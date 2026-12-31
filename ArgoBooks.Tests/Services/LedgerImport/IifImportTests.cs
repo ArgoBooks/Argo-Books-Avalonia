@@ -2,12 +2,12 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
-using ArgoBooks.Core.Services.BooksImport;
+using ArgoBooks.Core.Services.LedgerImport;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
-namespace ArgoBooks.Tests.Services.BooksImport;
+namespace ArgoBooks.Tests.Services.LedgerImport;
 
 /// <summary>Imports the sample QuickBooks Desktop and Reckon IIF exports into a Texas and a Sydney company.</summary>
 public class IifImportTests
@@ -15,36 +15,36 @@ public class IifImportTests
     private static readonly SalesTaxRulesService UsRules = SalesTaxTestRules.Service("US");
     private static readonly SalesTaxRulesService AuRules = SalesTaxTestRules.Service("AU");
 
-    private static BooksFile QuickBooks(CompanyData data) => IifReader.Read(
-        [(BooksImportFixtures.Text("quickbooks-lists.iif"), "quickbooks-lists.iif"), (BooksImportFixtures.Text("quickbooks-transactions.iif"), "quickbooks-transactions.iif")],
-        BooksText.For(data));
+    private static LedgerFile QuickBooks(CompanyData data) => IifReader.Read(
+        [(LedgerImportFixtures.Text("quickbooks-lists.iif"), "quickbooks-lists.iif"), (LedgerImportFixtures.Text("quickbooks-transactions.iif"), "quickbooks-transactions.iif")],
+        LedgerText.For(data));
 
-    private static (CompanyData Data, BooksImportPlan Plan, BooksImportResult Result) ImportQuickBooks(Action<CompanyData>? setUp = null)
+    private static (CompanyData Data, LedgerImportPlan Plan, LedgerImportResult Result) ImportQuickBooks(Action<CompanyData>? setUp = null)
     {
-        var data = BooksImportFixtures.Texas();
+        var data = LedgerImportFixtures.Texas();
         setUp?.Invoke(data);
-        var plan = BooksImporter.Plan(data, QuickBooks(data));
-        return (data, plan, BooksImporter.Import(data, plan, rules: UsRules));
+        var plan = LedgerImporter.Plan(data, QuickBooks(data));
+        return (data, plan, LedgerImporter.Import(data, plan, rules: UsRules));
     }
 
     [Fact]
     public void AnIifFile_IsToldApartFromOtherText()
     {
-        Assert.True(IifReader.IsIif(BooksImportFixtures.Text("quickbooks-transactions.iif")));
-        Assert.True(IifReader.IsIif(BooksImportFixtures.Text("reckon.iif")));
+        Assert.True(IifReader.IsIif(LedgerImportFixtures.Text("quickbooks-transactions.iif")));
+        Assert.True(IifReader.IsIif(LedgerImportFixtures.Text("reckon.iif")));
         Assert.False(IifReader.IsIif("Date,Description,Amount\n2026-10-01,Coffee,4.50"));
     }
 
     [Fact]
     public void TheListFile_GivesAccountsByKind_AndFoldsJobsIntoTheirCustomer()
     {
-        var file = QuickBooks(BooksImportFixtures.Texas());
+        var file = QuickBooks(LedgerImportFixtures.Texas());
 
-        Assert.Equal(BooksSource.QuickBooksDesktop, file.Source);
-        Assert.Equal(BooksAccountKind.Bank, file.Account("Checking")!.Kind);
-        Assert.Equal(BooksAccountKind.Tax, file.Account("Sales Tax Payable")!.Kind);
-        Assert.Equal(BooksAccountKind.Income, file.Account("Landscaping Services:Design")!.Kind);
-        Assert.Equal(BooksAccountKind.CostOfSales, file.Account("Cost of Goods Sold")!.Kind);
+        Assert.Equal(LedgerSource.QuickBooksDesktop, file.Source);
+        Assert.Equal(LedgerAccountKind.Bank, file.Account("Checking")!.Kind);
+        Assert.Equal(LedgerAccountKind.Tax, file.Account("Sales Tax Payable")!.Kind);
+        Assert.Equal(LedgerAccountKind.Income, file.Account("Landscaping Services:Design")!.Kind);
+        Assert.Equal(LedgerAccountKind.CostOfSales, file.Account("Cost of Goods Sold")!.Kind);
         Assert.True(file.Account("Utilities:Water")!.IsCategory);
         Assert.False(file.Account("Checking")!.IsCategory);
 
@@ -60,9 +60,9 @@ public class IifImportTests
     [Fact]
     public void AListsOnlyExport_BringsInContactsItemsAndCategories_AndReportsBankBalances()
     {
-        var data = BooksImportFixtures.Texas();
-        var plan = BooksImporter.Plan(data, IifReader.Read(BooksImportFixtures.Text("quickbooks-lists.iif"), "quickbooks-lists.iif", BooksText.For(data)));
-        var result = BooksImporter.Import(data, plan, rules: UsRules);
+        var data = LedgerImportFixtures.Texas();
+        var plan = LedgerImporter.Plan(data, IifReader.Read(LedgerImportFixtures.Text("quickbooks-lists.iif"), "quickbooks-lists.iif", LedgerText.For(data)));
+        var result = LedgerImporter.Import(data, plan, rules: UsRules);
 
         Assert.Equal(3, result.Customers);
         Assert.Equal(4, result.Suppliers);
@@ -77,7 +77,7 @@ public class IifImportTests
     [Fact]
     public void Items_ComeInWithTheirPricesAndAccounts_AndGroupsAreReported()
     {
-        var file = QuickBooks(BooksImportFixtures.Texas());
+        var file = QuickBooks(LedgerImportFixtures.Texas());
 
         var mulch = file.Item("Mulch")!;
         Assert.False(mulch.IsService);
@@ -92,7 +92,7 @@ public class IifImportTests
     [Fact]
     public void MonthFirstDates_AreReadSo_EvenWithTheHeadersYearFirstExportDate()
     {
-        var file = QuickBooks(BooksImportFixtures.Texas());
+        var file = QuickBooks(LedgerImportFixtures.Texas());
 
         var invoice = file.Documents.Single(d => d.Number == "1041");
         Assert.Equal(new DateTime(2026, 10, 5), invoice.Date);
@@ -110,9 +110,9 @@ public class IifImportTests
     [Fact]
     public void ThePlan_SummarisesTheFile_AndChangesNothing()
     {
-        var data = BooksImportFixtures.Texas();
-        var t = BooksText.For(data);
-        var plan = BooksImporter.Plan(data, QuickBooks(data), t);
+        var data = LedgerImportFixtures.Texas();
+        var t = LedgerText.For(data);
+        var plan = LedgerImporter.Plan(data, QuickBooks(data), t);
 
         Assert.Empty(data.Invoices);
         Assert.Empty(data.Customers);
@@ -167,7 +167,7 @@ public class IifImportTests
         var markedPaid = data.Invoices.Single(i => i.Id == "1044");
         Assert.Equal(0m, markedPaid.Balance);
         Assert.Contains("QuickBooks Desktop", data.Payments.Single(p => p.InvoiceId == "1044").Notes);
-        Assert.All(data.Revenues.Where(r => r.InvoiceId != null), r => Assert.Equal(BooksImporter.IifSource, r.ImportSource));
+        Assert.All(data.Revenues.Where(r => r.InvoiceId != null), r => Assert.Equal(LedgerImporter.IifSource, r.ImportSource));
     }
 
     [Fact]
@@ -227,9 +227,9 @@ public class IifImportTests
         var (data, _, _) = ImportQuickBooks();
         int invoices = data.Invoices.Count, revenues = data.Revenues.Count, expenses = data.Expenses.Count, payments = data.Payments.Count;
 
-        var again = BooksImporter.Plan(data, QuickBooks(data));
+        var again = LedgerImporter.Plan(data, QuickBooks(data));
         Assert.True(again.IsEmpty);
-        BooksImporter.Import(data, again, rules: UsRules);
+        LedgerImporter.Import(data, again, rules: UsRules);
 
         Assert.Equal(invoices, data.Invoices.Count);
         Assert.Equal(revenues, data.Revenues.Count);
@@ -257,12 +257,12 @@ public class IifImportTests
     [Fact]
     public void AReckonFile_ReadsItsAustralianTaxCodes()
     {
-        var data = BooksImportFixtures.Sydney();
-        var file = IifReader.Read(BooksImportFixtures.Text("reckon.iif"), "reckon.iif", BooksText.For(data));
-        var plan = BooksImporter.Plan(data, file);
-        BooksImporter.Import(data, plan, rules: AuRules);
+        var data = LedgerImportFixtures.Sydney();
+        var file = IifReader.Read(LedgerImportFixtures.Text("reckon.iif"), "reckon.iif", LedgerText.For(data));
+        var plan = LedgerImporter.Plan(data, file);
+        LedgerImporter.Import(data, plan, rules: AuRules);
 
-        Assert.Equal(BooksSource.Reckon, file.Source);
+        Assert.Equal(LedgerSource.Reckon, file.Source);
         Assert.Equal("Reckon Accounts", plan.ProgramName);
         var invoice = data.Invoices.Single();
         Assert.Equal(new DateTime(2026, 9, 14), invoice.IssueDate);

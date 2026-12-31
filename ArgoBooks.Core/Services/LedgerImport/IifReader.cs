@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace ArgoBooks.Core.Services.BooksImport;
+namespace ArgoBooks.Core.Services.LedgerImport;
 
 /// <summary>Reads an IIF file from QuickBooks Desktop or Reckon Accounts: its lists and its transactions, following Intuit's IIF Import Kit.</summary>
 public sealed partial class IifReader
 {
-    private readonly BooksText _t;
-    private readonly BooksFile _file = new();
+    private readonly LedgerText _t;
+    private readonly LedgerFile _file = new();
     private readonly Dictionary<string, string[]> _headers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (string Type, decimal? Rate)> _itemTypes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _otherLists = new(StringComparer.OrdinalIgnoreCase);
@@ -15,7 +15,7 @@ public sealed partial class IifReader
     private int _depositsOfPayments;
     private int _itemsWithStock;
 
-    private IifReader(BooksText t) => _t = t;
+    private IifReader(LedgerText t) => _t = t;
 
     /// <summary>True when the text reads as an IIF file: tab-separated rows under a header row that starts with an exclamation mark.</summary>
     public static bool IsIif(string text)
@@ -25,12 +25,12 @@ public sealed partial class IifReader
     }
 
     /// <summary>Reads the file's text into the shared shape, noting what cannot come in.</summary>
-    public static BooksFile Read(string text, string fileName, BooksText? t = null) => Read([(text, fileName)], t);
+    public static LedgerFile Read(string text, string fileName, LedgerText? t = null) => Read([(text, fileName)], t);
 
     /// <summary>Reads several files as one, so transactions find the accounts and items a separate list file declares.</summary>
-    public static BooksFile Read(IEnumerable<(string Text, string FileName)> files, BooksText? t = null)
+    public static LedgerFile Read(IEnumerable<(string Text, string FileName)> files, LedgerText? t = null)
     {
-        var reader = new IifReader(t ?? new BooksText());
+        var reader = new IifReader(t ?? new LedgerText());
         var texts = new List<string>();
         foreach (var (text, fileName) in files)
         {
@@ -48,7 +48,7 @@ public sealed partial class IifReader
 
     private void ReadAll(string text)
     {
-        _file.Source = BooksSource.QuickBooksDesktop;
+        _file.Source = LedgerSource.QuickBooksDesktop;
         var rows = Rows(text);
         _dayFirst = DatesAreDayFirst(rows);
 
@@ -62,7 +62,7 @@ public sealed partial class IifReader
             {
                 case "HDR":
                     if (row["PROD"].Contains("Reckon", StringComparison.OrdinalIgnoreCase))
-                        _file.Source = BooksSource.Reckon;
+                        _file.Source = LedgerSource.Reckon;
                     break;
                 case "ACCNT":
                     break;
@@ -97,7 +97,7 @@ public sealed partial class IifReader
             Transaction(transaction);
 
         if (_headers.TryGetValue("SPL", out var split) && split.Contains("TAXAMOUNT"))
-            _file.Source = BooksSource.Reckon;
+            _file.Source = LedgerSource.Reckon;
         FoldJobs();
         NoteOtherLists();
     }
@@ -117,9 +117,9 @@ public sealed partial class IifReader
             doc.Party = Root(doc.Party!);
     }
 
-    private static bool IsCustomerSide(BooksDocumentKind kind) =>
-        kind is BooksDocumentKind.Invoice or BooksDocumentKind.CashSale or BooksDocumentKind.CreditNote or BooksDocumentKind.DebitNote
-            or BooksDocumentKind.CustomerPayment or BooksDocumentKind.OtherIncome;
+    private static bool IsCustomerSide(LedgerDocumentKind kind) =>
+        kind is LedgerDocumentKind.Invoice or LedgerDocumentKind.CashSale or LedgerDocumentKind.CreditNote or LedgerDocumentKind.DebitNote
+            or LedgerDocumentKind.CustomerPayment or LedgerDocumentKind.OtherIncome;
 
     private List<Row> Rows(string text)
     {
@@ -171,26 +171,26 @@ public sealed partial class IifReader
         var extra = row["EXTRA"].ToUpperInvariant();
         var kind = type switch
         {
-            "INC" or "EXINC" => BooksAccountKind.Income,
-            "EXP" or "EXEXP" => BooksAccountKind.Expense,
-            "COGS" => BooksAccountKind.CostOfSales,
-            "BANK" or "CCARD" => BooksAccountKind.Bank,
-            "AR" => BooksAccountKind.Receivable,
-            "AP" => BooksAccountKind.Payable,
-            "EQUITY" => BooksAccountKind.Equity,
-            "NONPOSTING" => BooksAccountKind.NonPosting,
-            "OCLIAB" when extra == "SALESTAX" || LooksLikeTax(name) => BooksAccountKind.Tax,
-            _ => BooksAccountKind.OtherBalance
+            "INC" or "EXINC" => LedgerAccountKind.Income,
+            "EXP" or "EXEXP" => LedgerAccountKind.Expense,
+            "COGS" => LedgerAccountKind.CostOfSales,
+            "BANK" or "CCARD" => LedgerAccountKind.Bank,
+            "AR" => LedgerAccountKind.Receivable,
+            "AP" => LedgerAccountKind.Payable,
+            "EQUITY" => LedgerAccountKind.Equity,
+            "NONPOSTING" => LedgerAccountKind.NonPosting,
+            "OCLIAB" when extra == "SALESTAX" || LooksLikeTax(name) => LedgerAccountKind.Tax,
+            _ => LedgerAccountKind.OtherBalance
         };
-        _file.Accounts.Add(new BooksAccount
+        _file.Accounts.Add(new LedgerAccount
         {
             Name = name,
             Kind = kind,
-            TaxHead = kind == BooksAccountKind.Tax ? BooksTaxHead.SalesTax : null,
+            TaxHead = kind == LedgerAccountKind.Tax ? LedgerTaxHead.SalesTax : null,
             OpeningBalance = Amount(row["OBAMOUNT"])
         });
-        if (Amount(row["OBAMOUNT"]) is var opening and not 0 && kind is not (BooksAccountKind.Income or BooksAccountKind.Expense or BooksAccountKind.CostOfSales))
-            _file.LeftOut.Add(new BooksLeftOut(name, _t.Tr("Its opening balance of {0} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(opening)))));
+        if (Amount(row["OBAMOUNT"]) is var opening and not 0 && kind is not (LedgerAccountKind.Income or LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales))
+            _file.LeftOut.Add(new LedgerLeftOut(name, _t.Tr("Its opening balance of {0} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(opening)))));
     }
 
     private static bool LooksLikeTax(string name) =>
@@ -198,27 +198,27 @@ public sealed partial class IifReader
         || name.Contains("HST", StringComparison.OrdinalIgnoreCase) || name.Contains("VAT", StringComparison.OrdinalIgnoreCase);
 
     // A transaction file can name accounts its own list never declared, so the usual QuickBooks names stand in for the list.
-    private BooksAccountKind KindOf(string account, BooksAccountKind otherwise)
+    private LedgerAccountKind KindOf(string account, LedgerAccountKind otherwise)
     {
         if (_file.Account(account) is { } known)
             return known.Kind;
         if (account.Contains("Receivable", StringComparison.OrdinalIgnoreCase))
-            return BooksAccountKind.Receivable;
+            return LedgerAccountKind.Receivable;
         if (account.Contains("Payable", StringComparison.OrdinalIgnoreCase))
-            return LooksLikeTax(account) ? BooksAccountKind.Tax : BooksAccountKind.Payable;
+            return LooksLikeTax(account) ? LedgerAccountKind.Tax : LedgerAccountKind.Payable;
         if (account.Contains("Undeposited", StringComparison.OrdinalIgnoreCase))
-            return BooksAccountKind.OtherBalance;
+            return LedgerAccountKind.OtherBalance;
         if (LooksLikeTax(account))
-            return BooksAccountKind.Tax;
+            return LedgerAccountKind.Tax;
         return otherwise;
     }
 
     private static bool IsUndeposited(string account) => account.Contains("Undeposited", StringComparison.OrdinalIgnoreCase);
 
-    private BooksContact Contact(Row row, string addressPrefix)
+    private LedgerContact Contact(Row row, string addressPrefix)
     {
         var name = row["NAME"];
-        var contact = new BooksContact
+        var contact = new LedgerContact
         {
             Name = name,
             CompanyName = NullIfEmpty(row["COMPANYNAME"]),
@@ -246,7 +246,7 @@ public sealed partial class IifReader
     };
 
     // An address arrives as up to five lines; the city line reads "Anywhere, AZ 85740" in the US and "Sydney NSW 2000" in Australia.
-    private static void Address(BooksContact contact, List<string> lines)
+    private static void Address(LedgerContact contact, List<string> lines)
     {
         if (lines.Count > 0 && Countries.Contains(lines[^1]))
         {
@@ -283,7 +283,7 @@ public sealed partial class IifReader
 
         if (type == "GRP")
         {
-            _file.LeftOut.Add(new BooksLeftOut(name, _t.Tr("Argo Books has no item groups, so the items inside this group come in on their own.")));
+            _file.LeftOut.Add(new LedgerLeftOut(name, _t.Tr("Argo Books has no item groups, so the items inside this group come in on their own.")));
             return;
         }
         if (type is not ("SERV" or "PART" or "INVENTORY" or "OTHC" or "NONINVENTORY" or "INVENTORYASSEMBLY" or "ASSEMBLY"))
@@ -292,7 +292,7 @@ public sealed partial class IifReader
         var quantity = Amount(row["QNTY"]);
         if (quantity != 0)
             _itemsWithStock++;
-        _file.Items.Add(new BooksItem
+        _file.Items.Add(new LedgerItem
         {
             Name = name,
             Description = NullIfEmpty(row["DESC"]) ?? NullIfEmpty(row["PURCHASEDESC"]),
@@ -324,26 +324,26 @@ public sealed partial class IifReader
         var label = Label(type, number, date);
         if (date == null)
         {
-            _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It has no date Argo Books can read.")));
+            _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It has no date Argo Books can read.")));
             return;
         }
 
         switch (type)
         {
             case "INVOICE" or "STMT CHG":
-                Sale(head, splits, date.Value, label, BooksDocumentKind.Invoice);
+                Sale(head, splits, date.Value, label, LedgerDocumentKind.Invoice);
                 break;
             case "CASH SALE":
-                Sale(head, splits, date.Value, label, BooksDocumentKind.CashSale);
+                Sale(head, splits, date.Value, label, LedgerDocumentKind.CashSale);
                 break;
             case "PAYMENT":
                 CustomerPayment(head, splits, date.Value, label);
                 break;
             case "BILL" or "ITEMRECEIPT" or "ITEM RECEIPT":
-                Purchase(head, splits, date.Value, label, BooksDocumentKind.Bill);
+                Purchase(head, splits, date.Value, label, LedgerDocumentKind.Bill);
                 break;
             case "BILL REFUND" or "CCARD REFUND":
-                Purchase(head, splits, date.Value, label, BooksDocumentKind.SupplierCredit);
+                Purchase(head, splits, date.Value, label, LedgerDocumentKind.SupplierCredit);
                 break;
             case "CHECK" or "CREDIT CARD":
                 Spend(head, splits, date.Value, label, type == "CHECK" ? "Check" : "Credit Card");
@@ -358,28 +358,28 @@ public sealed partial class IifReader
                 Journal(head, splits, date.Value, label);
                 break;
             case "CREDIT MEMO" or "CASH REFUND":
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Credits and refunds to customers are left out. Record it as a return or refund on its sale in Argo Books.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Credits and refunds to customers are left out. Record it as a return or refund on its sale in Argo Books.")));
                 break;
             case "ESTIMATE" or "ESTIMATES":
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Estimates do not change the books. Add any you still need as quotes.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Estimates do not change the books. Add any you still need as quotes.")));
                 break;
             case "SALESORD":
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Sales orders do not change the books until they are billed. Add any still open as quotes.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Sales orders do not change the books until they are billed. Add any still open as quotes.")));
                 break;
             case "PURCHORD":
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Purchase orders do not change the books until they are billed. Add any still open as purchase orders.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Purchase orders do not change the books until they are billed. Add any still open as purchase orders.")));
                 break;
             case "TRANSFER":
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It moves money between your own accounts, which Argo Books does not keep.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It moves money between your own accounts, which Argo Books does not keep.")));
                 break;
             case "SALESTAXPMT" or "TAX PAYMENT" or "LIAB CHECK":
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Tax payments are left out, as Argo Books records them when you mark the tax period filed.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Tax payments are left out, as Argo Books records them when you mark the tax period filed.")));
                 break;
             case "PAYCHECK":
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Pay runs are left out. Run payroll in Argo Books for pay from now on.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Pay runs are left out. Run payroll in Argo Books for pay from now on.")));
                 break;
             default:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Argo Books cannot bring in this kind of transaction.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Argo Books cannot bring in this kind of transaction.")));
                 break;
         }
     }
@@ -411,12 +411,12 @@ public sealed partial class IifReader
             "PAYCHECK" => _t.Tr("Paycheck"),
             _ => type.Length > 0 ? type : _t.Tr("Transaction")
         };
-        return BooksLabels.Of(_t, kind, number, date);
+        return LedgerLabels.Of(_t, kind, number, date);
     }
 
-    private void Sale(Row head, List<Row> splits, DateTime date, string label, BooksDocumentKind kind)
+    private void Sale(Row head, List<Row> splits, DateTime date, string label, LedgerDocumentKind kind)
     {
-        var doc = new BooksDocument
+        var doc = new LedgerDocument
         {
             Kind = kind,
             Date = date,
@@ -426,7 +426,7 @@ public sealed partial class IifReader
             DueDate = Date(head["DUEDATE"]),
             Total = Amount(head["AMOUNT"]),
             MarkedPaid = head["PAID"].Equals("Y", StringComparison.OrdinalIgnoreCase),
-            PaidThrough = kind == BooksDocumentKind.CashSale ? NullIfEmpty(head["ACCNT"]) : null,
+            PaidThrough = kind == LedgerDocumentKind.CashSale ? NullIfEmpty(head["ACCNT"]) : null,
             Method = NullIfEmpty(head["PAYMETH"]),
             Label = label
         };
@@ -441,18 +441,18 @@ public sealed partial class IifReader
             if (IsPaymentItem(item))
             {
                 // A payment line on an invoice is money already taken against it.
-                _file.Documents.Add(new BooksDocument
+                _file.Documents.Add(new LedgerDocument
                 {
-                    Kind = BooksDocumentKind.CustomerPayment, Date = date, Number = doc.Number, Party = doc.Party, Total = -amount,
-                    Label = label, Settles = { new BooksSettlement(doc.Number, -amount) }
+                    Kind = LedgerDocumentKind.CustomerPayment, Date = date, Number = doc.Number, Party = doc.Party, Total = -amount,
+                    Label = label, Settles = { new LedgerSettlement(doc.Number, -amount) }
                 });
                 continue;
             }
             if (IsTaxItem(item) || split["EXTRA"].Equals("AUTOSTAX", StringComparison.OrdinalIgnoreCase)
-                || KindOf(account, BooksAccountKind.Income) == BooksAccountKind.Tax)
+                || KindOf(account, LedgerAccountKind.Income) == LedgerAccountKind.Tax)
             {
                 if (amount != 0)
-                    doc.Taxes.Add(new BooksTaxLine { Head = BooksTaxHead.SalesTax, Amount = amount, Rate = Percent(split["PRICE"]) ?? ItemRate(item) });
+                    doc.Taxes.Add(new LedgerTaxLine { Head = LedgerTaxHead.SalesTax, Amount = amount, Rate = Percent(split["PRICE"]) ?? ItemRate(item) });
                 continue;
             }
 
@@ -460,7 +460,7 @@ public sealed partial class IifReader
             if (Amount(split["TAXAMOUNT"]) is var lineTax and not 0)
             {
                 line.Tax = -lineTax;
-                doc.Taxes.Add(new BooksTaxLine { Head = BooksTaxHead.SalesTax, Amount = -lineTax, Rate = line.TaxRate });
+                doc.Taxes.Add(new LedgerTaxLine { Head = LedgerTaxHead.SalesTax, Amount = -lineTax, Rate = line.TaxRate });
             }
             doc.Lines.Add(line);
         }
@@ -469,7 +469,7 @@ public sealed partial class IifReader
             doc.Total = doc.Subtotal + doc.TaxTotal;
         if (doc.Lines.Count == 0)
         {
-            _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It has no lines to bring in.")));
+            _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It has no lines to bring in.")));
             return;
         }
         _file.Documents.Add(doc);
@@ -477,11 +477,11 @@ public sealed partial class IifReader
 
     private decimal? ItemRate(string item) => _itemTypes.TryGetValue(item, out var type) ? type.Rate : null;
 
-    private BooksLine Line(Row split, decimal amount, string item, string account)
+    private LedgerLine Line(Row split, decimal amount, string item, string account)
     {
         var quantity = Math.Abs(Amount(split["QNTY"]));
         var rate = Amount(split["PRICE"]);
-        var line = new BooksLine
+        var line = new LedgerLine
         {
             Item = NullIfEmpty(item),
             Account = NullIfEmpty(account),
@@ -497,10 +497,10 @@ public sealed partial class IifReader
         return line;
     }
 
-    private void Purchase(Row head, List<Row> splits, DateTime date, string label, BooksDocumentKind kind)
+    private void Purchase(Row head, List<Row> splits, DateTime date, string label, LedgerDocumentKind kind)
     {
-        var money = KindOf(head["ACCNT"], BooksAccountKind.Payable);
-        var doc = new BooksDocument
+        var money = KindOf(head["ACCNT"], LedgerAccountKind.Payable);
+        var doc = new LedgerDocument
         {
             Kind = kind,
             Date = date,
@@ -511,17 +511,17 @@ public sealed partial class IifReader
             DueDate = Date(head["DUEDATE"]),
             Total = Math.Abs(Amount(head["AMOUNT"])),
             MarkedPaid = head["PAID"].Equals("Y", StringComparison.OrdinalIgnoreCase),
-            PaidThrough = money is BooksAccountKind.Bank or BooksAccountKind.Cash ? head["ACCNT"] : null,
+            PaidThrough = money is LedgerAccountKind.Bank or LedgerAccountKind.Cash ? head["ACCNT"] : null,
             Label = label
         };
-        var sign = kind == BooksDocumentKind.SupplierCredit ? -1 : 1;
+        var sign = kind == LedgerDocumentKind.SupplierCredit ? -1 : 1;
         if (!AddSpendLines(doc, splits, sign, label))
             return;
         _file.Documents.Add(doc);
     }
 
     // Spending lines are debits to expense accounts or items; tax goes to the tax account; anything else cannot come in.
-    private bool AddSpendLines(BooksDocument doc, List<Row> splits, int sign, string label)
+    private bool AddSpendLines(LedgerDocument doc, List<Row> splits, int sign, string label)
     {
         foreach (var split in splits)
         {
@@ -530,27 +530,27 @@ public sealed partial class IifReader
             var amount = sign * Amount(split["AMOUNT"]);
             if (IsSkippedItem(item))
                 continue;
-            var kind = KindOf(account, BooksAccountKind.Expense);
-            if (IsTaxItem(item) || kind == BooksAccountKind.Tax)
+            var kind = KindOf(account, LedgerAccountKind.Expense);
+            if (IsTaxItem(item) || kind == LedgerAccountKind.Tax)
             {
                 if (amount != 0)
-                    doc.Taxes.Add(new BooksTaxLine { Head = BooksTaxHead.SalesTax, Amount = amount, Rate = Percent(split["PRICE"]) });
+                    doc.Taxes.Add(new LedgerTaxLine { Head = LedgerTaxHead.SalesTax, Amount = amount, Rate = Percent(split["PRICE"]) });
                 continue;
             }
-            if (kind is not (BooksAccountKind.Expense or BooksAccountKind.CostOfSales or BooksAccountKind.Income) && item.Length == 0)
+            if (kind is not (LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales or LedgerAccountKind.Income) && item.Length == 0)
             {
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(amount), account)));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(amount), account)));
                 continue;
             }
 
             // Stock bought goes to the stock account in QuickBooks, so its cost is filed under the item's cost account.
-            if (kind is not (BooksAccountKind.Expense or BooksAccountKind.CostOfSales) && _file.Item(item)?.CostAccount is { } cost)
+            if (kind is not (LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales) && _file.Item(item)?.CostAccount is { } cost)
                 account = cost;
             var line = Line(split, amount, item, account);
             if (Amount(split["TAXAMOUNT"]) is var lineTax and not 0)
             {
                 line.Tax = sign * lineTax;
-                doc.Taxes.Add(new BooksTaxLine { Head = BooksTaxHead.SalesTax, Amount = sign * lineTax, Rate = line.TaxRate });
+                doc.Taxes.Add(new LedgerTaxLine { Head = LedgerTaxHead.SalesTax, Amount = sign * lineTax, Rate = line.TaxRate });
             }
             doc.Lines.Add(line);
         }
@@ -558,7 +558,7 @@ public sealed partial class IifReader
         if (doc.Lines.Count == 0)
         {
             if (!_file.LeftOut.Any(l => l.What == label))
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It has no lines to bring in.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It has no lines to bring in.")));
             return false;
         }
         if (doc.Total == 0)
@@ -571,12 +571,12 @@ public sealed partial class IifReader
         var amount = Amount(head["AMOUNT"]);
         if (amount <= 0)
         {
-            _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Its amount is zero or below, so there is nothing to bring in.")));
+            _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Its amount is zero or below, so there is nothing to bring in.")));
             return;
         }
-        _file.Documents.Add(new BooksDocument
+        _file.Documents.Add(new LedgerDocument
         {
-            Kind = BooksDocumentKind.CustomerPayment,
+            Kind = LedgerDocumentKind.CustomerPayment,
             Date = date,
             Number = head["DOCNUM"],
             Reference = NullIfEmpty(head["DOCNUM"]),
@@ -591,9 +591,9 @@ public sealed partial class IifReader
 
     private void SupplierPayment(Row head, DateTime date, string label, string method)
     {
-        _file.Documents.Add(new BooksDocument
+        _file.Documents.Add(new LedgerDocument
         {
-            Kind = BooksDocumentKind.SupplierPayment,
+            Kind = LedgerDocumentKind.SupplierPayment,
             Date = date,
             Number = head["DOCNUM"],
             Party = NullIfEmpty(head["NAME"]),
@@ -608,23 +608,23 @@ public sealed partial class IifReader
     // A check or card charge pays for expenses, pays bills owed, or both.
     private void Spend(Row head, List<Row> splits, DateTime date, string label, string method)
     {
-        var toBills = splits.Where(s => KindOf(s["ACCNT"], BooksAccountKind.Expense) == BooksAccountKind.Payable).ToList();
+        var toBills = splits.Where(s => KindOf(s["ACCNT"], LedgerAccountKind.Expense) == LedgerAccountKind.Payable).ToList();
         var rest = splits.Except(toBills).ToList();
         var party = NullIfEmpty(head["NAME"]);
         if (toBills.Count > 0)
         {
-            _file.Documents.Add(new BooksDocument
+            _file.Documents.Add(new LedgerDocument
             {
-                Kind = BooksDocumentKind.SupplierPayment, Date = date, Number = head["DOCNUM"], Party = party ?? NullIfEmpty(toBills[0]["NAME"]),
+                Kind = LedgerDocumentKind.SupplierPayment, Date = date, Number = head["DOCNUM"], Party = party ?? NullIfEmpty(toBills[0]["NAME"]),
                 Total = toBills.Sum(s => Amount(s["AMOUNT"])), PaidThrough = NullIfEmpty(head["ACCNT"]), Method = method, Label = label
             });
         }
         if (rest.Count == 0)
             return;
 
-        var doc = new BooksDocument
+        var doc = new LedgerDocument
         {
-            Kind = BooksDocumentKind.Expense,
+            Kind = LedgerDocumentKind.Expense,
             Date = date,
             Number = head["DOCNUM"],
             Reference = NullIfEmpty(head["DOCNUM"]),
@@ -643,9 +643,9 @@ public sealed partial class IifReader
 
     private void Deposit(Row head, List<Row> splits, DateTime date, string label)
     {
-        var doc = new BooksDocument
+        var doc = new LedgerDocument
         {
-            Kind = BooksDocumentKind.OtherIncome, Date = date, Number = head["DOCNUM"], Memo = NullIfEmpty(head["MEMO"]),
+            Kind = LedgerDocumentKind.OtherIncome, Date = date, Number = head["DOCNUM"], Memo = NullIfEmpty(head["MEMO"]),
             PaidThrough = NullIfEmpty(head["ACCNT"]), Label = label
         };
         foreach (var split in splits)
@@ -657,19 +657,19 @@ public sealed partial class IifReader
                 _depositsOfPayments++;
                 continue;
             }
-            var kind = KindOf(account, BooksAccountKind.OtherBalance);
-            if (kind == BooksAccountKind.Income)
+            var kind = KindOf(account, LedgerAccountKind.OtherBalance);
+            if (kind == LedgerAccountKind.Income)
             {
                 doc.Party ??= NullIfEmpty(split["NAME"]);
                 doc.Lines.Add(Line(split, amount, split["INVITEM"], account));
             }
-            else if (kind == BooksAccountKind.Tax)
+            else if (kind == LedgerAccountKind.Tax)
             {
-                doc.Taxes.Add(new BooksTaxLine { Head = BooksTaxHead.SalesTax, Amount = amount });
+                doc.Taxes.Add(new LedgerTaxLine { Head = LedgerTaxHead.SalesTax, Amount = amount });
             }
             else
             {
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("The {0} from {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(amount), account)));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("The {0} from {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(amount), account)));
             }
         }
         if (doc.Lines.Count > 0)
@@ -683,24 +683,24 @@ public sealed partial class IifReader
     private void Journal(Row head, List<Row> splits, DateTime date, string label)
     {
         var all = new[] { head }.Concat(splits).ToList();
-        var lines = all.Select(r => (Row: r, Kind: KindOf(r["ACCNT"], BooksAccountKind.OtherBalance), Amount: Amount(r["AMOUNT"]))).ToList();
-        if (lines.Any(l => (l.Kind is BooksAccountKind.Expense or BooksAccountKind.CostOfSales && l.Amount < 0) || (l.Kind == BooksAccountKind.Income && l.Amount > 0)))
+        var lines = all.Select(r => (Row: r, Kind: KindOf(r["ACCNT"], LedgerAccountKind.OtherBalance), Amount: Amount(r["AMOUNT"]))).ToList();
+        if (lines.Any(l => (l.Kind is LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales && l.Amount < 0) || (l.Kind == LedgerAccountKind.Income && l.Amount > 0)))
         {
-            _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It takes money back out of income or expenses. Enter the change by hand in Argo Books.")));
+            _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It takes money back out of income or expenses. Enter the change by hand in Argo Books.")));
             return;
         }
 
-        var costs = lines.Where(l => l.Kind is BooksAccountKind.Expense or BooksAccountKind.CostOfSales).ToList();
-        var income = lines.Where(l => l.Kind == BooksAccountKind.Income).ToList();
+        var costs = lines.Where(l => l.Kind is LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales).ToList();
+        var income = lines.Where(l => l.Kind == LedgerAccountKind.Income).ToList();
         if (costs.Count == 0 && income.Count == 0)
         {
-            _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It only moves amounts between balance sheet accounts, which Argo Books does not keep.")));
+            _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It only moves amounts between balance sheet accounts, which Argo Books does not keep.")));
             return;
         }
 
         if (costs.Count > 0)
         {
-            var doc = new BooksDocument { Kind = BooksDocumentKind.Expense, Date = date, Number = head["DOCNUM"], Memo = NullIfEmpty(head["MEMO"]), Label = label };
+            var doc = new LedgerDocument { Kind = LedgerDocumentKind.Expense, Date = date, Number = head["DOCNUM"], Memo = NullIfEmpty(head["MEMO"]), Label = label };
             foreach (var cost in costs)
             {
                 doc.Party ??= NullIfEmpty(cost.Row["NAME"]);
@@ -711,7 +711,7 @@ public sealed partial class IifReader
         }
         if (income.Count > 0)
         {
-            var doc = new BooksDocument { Kind = BooksDocumentKind.OtherIncome, Date = date, Number = head["DOCNUM"], Memo = NullIfEmpty(head["MEMO"]), Label = label };
+            var doc = new LedgerDocument { Kind = LedgerDocumentKind.OtherIncome, Date = date, Number = head["DOCNUM"], Memo = NullIfEmpty(head["MEMO"]), Label = label };
             foreach (var sale in income)
             {
                 doc.Party ??= NullIfEmpty(sale.Row["NAME"]);
@@ -725,17 +725,17 @@ public sealed partial class IifReader
     private void NoteOtherLists()
     {
         if (_otherLists.GetValueOrDefault("EMP") is var employees and > 0)
-            _file.LeftOut.Add(new BooksLeftOut(_t.Tr("Employees: {0}", employees), _t.Tr("Employees are set up in Payroll, so add them there.")));
+            _file.LeftOut.Add(new LedgerLeftOut(_t.Tr("Employees: {0}", employees), _t.Tr("Employees are set up in Payroll, so add them there.")));
         if (_otherLists.GetValueOrDefault("OTHERNAME") is var others and > 0)
-            _file.LeftOut.Add(new BooksLeftOut(_t.Tr("Other names: {0}", others), _t.Tr("Names that are neither customers nor suppliers are left out.")));
+            _file.LeftOut.Add(new LedgerLeftOut(_t.Tr("Other names: {0}", others), _t.Tr("Names that are neither customers nor suppliers are left out.")));
         if (_otherLists.GetValueOrDefault("BUD") is var budgets and > 0)
-            _file.LeftOut.Add(new BooksLeftOut(_t.Tr("Budget rows: {0}", budgets), _t.Tr("Budgets are left out. Set them up again in Argo Books.")));
+            _file.LeftOut.Add(new LedgerLeftOut(_t.Tr("Budget rows: {0}", budgets), _t.Tr("Budgets are left out. Set them up again in Argo Books.")));
         if (_otherLists.GetValueOrDefault("TIMEACT") is var times and > 0)
-            _file.LeftOut.Add(new BooksLeftOut(_t.Tr("Time records: {0}", times), _t.Tr("Time records are left out.")));
+            _file.LeftOut.Add(new LedgerLeftOut(_t.Tr("Time records: {0}", times), _t.Tr("Time records are left out.")));
         if (_depositsOfPayments > 0)
-            _file.LeftOut.Add(new BooksLeftOut(_t.Tr("Bank deposits of customer payments: {0}", _depositsOfPayments), _t.Tr("Argo Books counts the payments themselves, so the deposits that move them to the bank are not needed.")));
+            _file.LeftOut.Add(new LedgerLeftOut(_t.Tr("Bank deposits of customer payments: {0}", _depositsOfPayments), _t.Tr("Argo Books counts the payments themselves, so the deposits that move them to the bank are not needed.")));
         if (_itemsWithStock > 0)
-            _file.LeftOut.Add(new BooksLeftOut(_t.Tr("Items with stock on hand: {0}", _itemsWithStock), _t.Tr("Count your stock in Inventory after the import, so the levels are right from that day.")));
+            _file.LeftOut.Add(new LedgerLeftOut(_t.Tr("Items with stock on hand: {0}", _itemsWithStock), _t.Tr("Count your stock in Inventory after the import, so the levels are right from that day.")));
     }
 
     private bool DatesAreDayFirst(List<Row> rows)
@@ -785,9 +785,9 @@ public sealed partial class IifReader
 }
 
 /// <summary>Names a document in a sentence the same way for every format.</summary>
-public static class BooksLabels
+public static class LedgerLabels
 {
-    public static string Of(BooksText t, string kind, string number, DateTime? date) =>
+    public static string Of(LedgerText t, string kind, string number, DateTime? date) =>
         (number.Length > 0, date) switch
         {
             (true, { } d) => t.Tr("{0} {1} on {2}", kind, number, t.Date(d)),

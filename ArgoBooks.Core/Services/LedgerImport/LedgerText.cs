@@ -2,15 +2,15 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 
-namespace ArgoBooks.Core.Services.BooksImport;
+namespace ArgoBooks.Core.Services.LedgerImport;
 
 /// <summary>Writes the import's sentences in the user's language, with dates and amounts the way the company shows them.</summary>
-public sealed class BooksText(ITranslationProvider? translations = null, string? dateFormat = null, string? currency = null)
+public sealed class LedgerText(ITranslationProvider? translations = null, string? dateFormat = null, string? currency = null)
 {
     private readonly ITranslationProvider _t = translations ?? DefaultTranslationProvider.Instance;
 
     /// <summary>The text for a company, in its date format and currency.</summary>
-    public static BooksText For(CompanyData data, ITranslationProvider? translations = null) =>
+    public static LedgerText For(CompanyData data, ITranslationProvider? translations = null) =>
         new(translations, data.Settings.Localization.DateFormat, data.Settings.Localization.Currency);
 
     public string Tr(string text) => _t.Translate(text);

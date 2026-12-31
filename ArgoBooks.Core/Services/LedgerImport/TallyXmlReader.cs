@@ -3,20 +3,20 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace ArgoBooks.Core.Services.BooksImport;
+namespace ArgoBooks.Core.Services.LedgerImport;
 
 /// <summary>Reads a TallyPrime or Tally.ERP 9 XML export: its masters (groups, ledgers, stock items, units) and its vouchers.</summary>
 public sealed class TallyXmlReader
 {
-    private readonly BooksText _t;
-    private readonly BooksFile _file = new() { Source = BooksSource.Tally };
+    private readonly LedgerText _t;
+    private readonly LedgerFile _file = new() { Source = LedgerSource.Tally };
     private readonly Dictionary<string, string> _groupParents = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _groupReserved = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _voucherTypeParents = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _unitCodes = new(StringComparer.OrdinalIgnoreCase);
     private int _itemsWithStock;
 
-    private TallyXmlReader(BooksText t) => _t = t;
+    private TallyXmlReader(LedgerText t) => _t = t;
 
     /// <summary>True when the text is a Tally export: an ENVELOPE holding Tally messages, masters or vouchers.</summary>
     public static bool IsTally(string text) =>
@@ -35,15 +35,15 @@ public sealed class TallyXmlReader
     }
 
     /// <summary>Reads an export's bytes into the shared shape, noting what cannot come in.</summary>
-    public static BooksFile Read(byte[] bytes, string fileName, BooksText? t = null) => Read(Decode(bytes), fileName, t);
+    public static LedgerFile Read(byte[] bytes, string fileName, LedgerText? t = null) => Read(Decode(bytes), fileName, t);
 
     /// <summary>Reads an export's text into the shared shape, noting what cannot come in.</summary>
-    public static BooksFile Read(string text, string fileName, BooksText? t = null) => Read([(text, fileName)], t);
+    public static LedgerFile Read(string text, string fileName, LedgerText? t = null) => Read([(text, fileName)], t);
 
     /// <summary>Reads several exports as one, so the vouchers in a Day Book find the ledgers a separate masters file holds.</summary>
-    public static BooksFile Read(IEnumerable<(string Text, string FileName)> files, BooksText? t = null)
+    public static LedgerFile Read(IEnumerable<(string Text, string FileName)> files, LedgerText? t = null)
     {
-        var reader = new TallyXmlReader(t ?? new BooksText());
+        var reader = new TallyXmlReader(t ?? new LedgerText());
         var documents = new List<XDocument>();
         foreach (var (text, fileName) in files)
         {
@@ -95,7 +95,7 @@ public sealed class TallyXmlReader
             Voucher(voucher);
 
         if (_itemsWithStock > 0)
-            _file.LeftOut.Add(new BooksLeftOut(_t.Tr("Items with stock on hand: {0}", _itemsWithStock), _t.Tr("Count your stock in Inventory after the import, so the levels are right from that day.")));
+            _file.LeftOut.Add(new LedgerLeftOut(_t.Tr("Items with stock on hand: {0}", _itemsWithStock), _t.Tr("Count your stock in Inventory after the import, so the levels are right from that day.")));
     }
 
     #region XML helpers
@@ -182,45 +182,45 @@ public sealed class TallyXmlReader
             _unitCodes[name] = code.Split('-')[0].Trim().ToUpperInvariant();
     }
 
-    private static readonly Dictionary<string, BooksAccountKind> Reserved = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, LedgerAccountKind> Reserved = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Sundry Debtors"] = BooksAccountKind.Receivable,
-        ["Sundry Creditors"] = BooksAccountKind.Payable,
-        ["Bank Accounts"] = BooksAccountKind.Bank,
-        ["Bank OD A/c"] = BooksAccountKind.Bank,
-        ["Bank OCC A/c"] = BooksAccountKind.Bank,
-        ["Cash-in-hand"] = BooksAccountKind.Cash,
-        ["Duties & Taxes"] = BooksAccountKind.Tax,
-        ["Sales Accounts"] = BooksAccountKind.Income,
-        ["Direct Incomes"] = BooksAccountKind.Income,
-        ["Indirect Incomes"] = BooksAccountKind.Income,
-        ["Income (Direct)"] = BooksAccountKind.Income,
-        ["Income (Indirect)"] = BooksAccountKind.Income,
-        ["Purchase Accounts"] = BooksAccountKind.CostOfSales,
-        ["Direct Expenses"] = BooksAccountKind.Expense,
-        ["Indirect Expenses"] = BooksAccountKind.Expense,
-        ["Expenses (Direct)"] = BooksAccountKind.Expense,
-        ["Expenses (Indirect)"] = BooksAccountKind.Expense,
-        ["Capital Account"] = BooksAccountKind.Equity,
-        ["Reserves & Surplus"] = BooksAccountKind.Equity,
-        ["Current Assets"] = BooksAccountKind.OtherBalance,
-        ["Current Liabilities"] = BooksAccountKind.OtherBalance,
-        ["Fixed Assets"] = BooksAccountKind.OtherBalance,
-        ["Investments"] = BooksAccountKind.OtherBalance,
-        ["Loans (Liability)"] = BooksAccountKind.OtherBalance,
-        ["Secured Loans"] = BooksAccountKind.OtherBalance,
-        ["Unsecured Loans"] = BooksAccountKind.OtherBalance,
-        ["Deposits (Asset)"] = BooksAccountKind.OtherBalance,
-        ["Loans & Advances (Asset)"] = BooksAccountKind.OtherBalance,
-        ["Misc. Expenses (ASSET)"] = BooksAccountKind.OtherBalance,
-        ["Provisions"] = BooksAccountKind.OtherBalance,
-        ["Stock-in-hand"] = BooksAccountKind.OtherBalance,
-        ["Suspense A/c"] = BooksAccountKind.OtherBalance,
-        ["Branch / Divisions"] = BooksAccountKind.OtherBalance
+        ["Sundry Debtors"] = LedgerAccountKind.Receivable,
+        ["Sundry Creditors"] = LedgerAccountKind.Payable,
+        ["Bank Accounts"] = LedgerAccountKind.Bank,
+        ["Bank OD A/c"] = LedgerAccountKind.Bank,
+        ["Bank OCC A/c"] = LedgerAccountKind.Bank,
+        ["Cash-in-hand"] = LedgerAccountKind.Cash,
+        ["Duties & Taxes"] = LedgerAccountKind.Tax,
+        ["Sales Accounts"] = LedgerAccountKind.Income,
+        ["Direct Incomes"] = LedgerAccountKind.Income,
+        ["Indirect Incomes"] = LedgerAccountKind.Income,
+        ["Income (Direct)"] = LedgerAccountKind.Income,
+        ["Income (Indirect)"] = LedgerAccountKind.Income,
+        ["Purchase Accounts"] = LedgerAccountKind.CostOfSales,
+        ["Direct Expenses"] = LedgerAccountKind.Expense,
+        ["Indirect Expenses"] = LedgerAccountKind.Expense,
+        ["Expenses (Direct)"] = LedgerAccountKind.Expense,
+        ["Expenses (Indirect)"] = LedgerAccountKind.Expense,
+        ["Capital Account"] = LedgerAccountKind.Equity,
+        ["Reserves & Surplus"] = LedgerAccountKind.Equity,
+        ["Current Assets"] = LedgerAccountKind.OtherBalance,
+        ["Current Liabilities"] = LedgerAccountKind.OtherBalance,
+        ["Fixed Assets"] = LedgerAccountKind.OtherBalance,
+        ["Investments"] = LedgerAccountKind.OtherBalance,
+        ["Loans (Liability)"] = LedgerAccountKind.OtherBalance,
+        ["Secured Loans"] = LedgerAccountKind.OtherBalance,
+        ["Unsecured Loans"] = LedgerAccountKind.OtherBalance,
+        ["Deposits (Asset)"] = LedgerAccountKind.OtherBalance,
+        ["Loans & Advances (Asset)"] = LedgerAccountKind.OtherBalance,
+        ["Misc. Expenses (ASSET)"] = LedgerAccountKind.OtherBalance,
+        ["Provisions"] = LedgerAccountKind.OtherBalance,
+        ["Stock-in-hand"] = LedgerAccountKind.OtherBalance,
+        ["Suspense A/c"] = LedgerAccountKind.OtherBalance,
+        ["Branch / Divisions"] = LedgerAccountKind.OtherBalance
     };
 
     // A ledger's group may sit under groups of the user's own, so the chain is walked up to one of Tally's own groups.
-    private BooksAccountKind? GroupKind(string group)
+    private LedgerAccountKind? GroupKind(string group)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var name = group; name.Length > 0 && seen.Add(name); name = _groupParents.GetValueOrDefault(name) ?? string.Empty)
@@ -238,74 +238,74 @@ public sealed class TallyXmlReader
         if (name.Length == 0)
             return;
         var kind = GroupKind(Value(ledger, "PARENT")) ?? GuessKind(name);
-        if (kind is BooksAccountKind.Income or BooksAccountKind.Expense && name.Contains("round", StringComparison.OrdinalIgnoreCase))
-            kind = BooksAccountKind.RoundOff;
+        if (kind is LedgerAccountKind.Income or LedgerAccountKind.Expense && name.Contains("round", StringComparison.OrdinalIgnoreCase))
+            kind = LedgerAccountKind.RoundOff;
 
         var taxType = Value(ledger, "TAXTYPE");
-        BooksTaxHead? head = null;
-        if (kind == BooksAccountKind.Tax)
+        LedgerTaxHead? head = null;
+        if (kind == LedgerAccountKind.Tax)
         {
             head = HeadOf(Value(ledger, "GSTDUTYHEAD"), name);
             // TDS and TCS sit under Duties & Taxes too, but they are not GST.
             if (taxType.Length > 0 && !taxType.Equals("GST", StringComparison.OrdinalIgnoreCase) && head == null)
-                kind = BooksAccountKind.OtherBalance;
+                kind = LedgerAccountKind.OtherBalance;
             else
-                head ??= BooksTaxHead.SalesTax;
+                head ??= LedgerTaxHead.SalesTax;
         }
 
         // Tally writes a debit as a negative amount.
         var opening = -Number(Value(ledger, "OPENINGBALANCE"));
-        _file.Accounts.Add(new BooksAccount { Name = name, Kind = kind, TaxHead = head, OpeningBalance = opening });
+        _file.Accounts.Add(new LedgerAccount { Name = name, Kind = kind, TaxHead = head, OpeningBalance = opening });
 
-        if (kind is BooksAccountKind.Receivable or BooksAccountKind.Payable)
+        if (kind is LedgerAccountKind.Receivable or LedgerAccountKind.Payable)
         {
             var contact = Party(ledger, name, opening);
-            (kind == BooksAccountKind.Receivable ? _file.Customers : _file.Suppliers).Add(contact);
+            (kind == LedgerAccountKind.Receivable ? _file.Customers : _file.Suppliers).Add(contact);
         }
-        else if (opening != 0 && kind is not (BooksAccountKind.Income or BooksAccountKind.Expense or BooksAccountKind.CostOfSales or BooksAccountKind.RoundOff))
+        else if (opening != 0 && kind is not (LedgerAccountKind.Income or LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales or LedgerAccountKind.RoundOff))
         {
-            _file.LeftOut.Add(new BooksLeftOut(name, _t.Tr("Its opening balance of {0} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(opening)))));
+            _file.LeftOut.Add(new LedgerLeftOut(name, _t.Tr("Its opening balance of {0} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(opening)))));
         }
     }
 
     // With no masters in the file, a ledger's name is all there is to go on.
-    private static BooksAccountKind GuessKind(string name)
+    private static LedgerAccountKind GuessKind(string name)
     {
         if (HeadOf(string.Empty, name) is not null)
-            return BooksAccountKind.Tax;
+            return LedgerAccountKind.Tax;
         if (name.Contains("round", StringComparison.OrdinalIgnoreCase))
-            return BooksAccountKind.RoundOff;
+            return LedgerAccountKind.RoundOff;
         if (name.Contains("Cash", StringComparison.OrdinalIgnoreCase))
-            return BooksAccountKind.Cash;
+            return LedgerAccountKind.Cash;
         if (name.Contains("Bank", StringComparison.OrdinalIgnoreCase))
-            return BooksAccountKind.Bank;
+            return LedgerAccountKind.Bank;
         if (name.Contains("Sales", StringComparison.OrdinalIgnoreCase) || name.Contains("Income", StringComparison.OrdinalIgnoreCase))
-            return BooksAccountKind.Income;
+            return LedgerAccountKind.Income;
         if (name.Contains("Purchase", StringComparison.OrdinalIgnoreCase))
-            return BooksAccountKind.CostOfSales;
+            return LedgerAccountKind.CostOfSales;
         if (name.Contains("Expense", StringComparison.OrdinalIgnoreCase))
-            return BooksAccountKind.Expense;
-        return BooksAccountKind.OtherBalance;
+            return LedgerAccountKind.Expense;
+        return LedgerAccountKind.OtherBalance;
     }
 
-    private static BooksTaxHead? HeadOf(string dutyHead, string ledgerName)
+    private static LedgerTaxHead? HeadOf(string dutyHead, string ledgerName)
     {
         foreach (var text in new[] { dutyHead, ledgerName })
         {
             var t = text.ToUpperInvariant();
             if (t.Contains("CENTRAL TAX") || t.Contains("CGST"))
-                return BooksTaxHead.Cgst;
+                return LedgerTaxHead.Cgst;
             if (t.Contains("STATE TAX") || t.Contains("SGST") || t.Contains("UTGST") || t.Contains("UT TAX"))
-                return BooksTaxHead.Sgst;
+                return LedgerTaxHead.Sgst;
             if (t.Contains("INTEGRATED TAX") || t.Contains("IGST"))
-                return BooksTaxHead.Igst;
+                return LedgerTaxHead.Igst;
             if (t.Contains("CESS"))
-                return BooksTaxHead.Cess;
+                return LedgerTaxHead.Cess;
         }
         return null;
     }
 
-    private BooksContact Party(XElement ledger, string name, decimal opening)
+    private LedgerContact Party(XElement ledger, string name, decimal opening)
     {
         var mailing = Latest(ledger, "LEDMAILINGDETAILS.LIST");
         var registration = Latest(ledger, "LEDGSTREGDETAILS.LIST");
@@ -315,7 +315,7 @@ public sealed class TallyXmlReader
             : [];
         var mailingName = Value(mailing, "MAILINGNAME") is { Length: > 0 } m ? m : Value(ledger, "MAILINGNAME");
 
-        var contact = new BooksContact
+        var contact = new LedgerContact
         {
             Name = name,
             CompanyName = mailingName.Length > 0 && !mailingName.Equals(name, StringComparison.OrdinalIgnoreCase) ? mailingName : null,
@@ -340,7 +340,7 @@ public sealed class TallyXmlReader
             if (amount == 0)
                 continue;
             var date = Date(Value(bill, "BILLDATE"));
-            contact.OpeningBills.Add(new BooksOpeningBill
+            contact.OpeningBills.Add(new LedgerOpeningBill
             {
                 Name = Value(bill, "NAME"),
                 Date = date,
@@ -366,7 +366,7 @@ public sealed class TallyXmlReader
         if (quantity != 0)
             _itemsWithStock++;
 
-        _file.Items.Add(new BooksItem
+        _file.Items.Add(new LedgerItem
         {
             Name = name,
             Description = NullIfEmpty(Value(item, "DESCRIPTION")),
@@ -440,12 +440,12 @@ public sealed class TallyXmlReader
         return VoucherBase.Other;
     }
 
-    private sealed record Posting(string Ledger, decimal Debit, BooksAccountKind Kind, XElement Entry)
+    private sealed record Posting(string Ledger, decimal Debit, LedgerAccountKind Kind, XElement Entry)
     {
         public decimal Credit => -Debit;
     }
 
-    private BooksAccountKind KindOf(string ledger) => _file.Account(ledger)?.Kind ?? GuessKind(ledger);
+    private LedgerAccountKind KindOf(string ledger) => _file.Account(ledger)?.Kind ?? GuessKind(ledger);
 
     private void Voucher(XElement voucher)
     {
@@ -454,23 +454,23 @@ public sealed class TallyXmlReader
             : voucher.Attributes().FirstOrDefault(a => a.Name.LocalName.Equals("VCHTYPE", StringComparison.OrdinalIgnoreCase))?.Value.Trim() ?? string.Empty;
         var number = Value(voucher, "VOUCHERNUMBER");
         var date = Date(Value(voucher, "DATE"));
-        var label = BooksLabels.Of(_t, typeName.Length > 0 ? typeName : _t.Tr("Voucher"), number, date);
+        var label = LedgerLabels.Of(_t, typeName.Length > 0 ? typeName : _t.Tr("Voucher"), number, date);
 
         if (Yes(voucher, "ISDELETED"))
             return;
         if (Yes(voucher, "ISCANCELLED"))
         {
-            _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It is cancelled in Tally, so there is nothing to bring in.")));
+            _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It is cancelled in Tally, so there is nothing to bring in.")));
             return;
         }
         if (Yes(voucher, "ISOPTIONAL"))
         {
-            _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It is marked optional in Tally, so it is not part of the books.")));
+            _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It is marked optional in Tally, so it is not part of the books.")));
             return;
         }
         if (date == null)
         {
-            _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It has no date Argo Books can read.")));
+            _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It has no date Argo Books can read.")));
             return;
         }
 
@@ -481,19 +481,19 @@ public sealed class TallyXmlReader
         switch (kind)
         {
             case VoucherBase.Sales:
-                Sale(context, BooksDocumentKind.Invoice);
+                Sale(context, LedgerDocumentKind.Invoice);
                 break;
             case VoucherBase.CreditNote:
-                Sale(context, BooksDocumentKind.CreditNote);
+                Sale(context, LedgerDocumentKind.CreditNote);
                 break;
             case VoucherBase.Purchase:
-                Purchase(context, BooksDocumentKind.Bill);
+                Purchase(context, LedgerDocumentKind.Bill);
                 break;
             case VoucherBase.DebitNote:
-                if (Party(context) is { } party && KindOf(party.Ledger) == BooksAccountKind.Receivable)
-                    Sale(context, BooksDocumentKind.DebitNote);
+                if (Party(context) is { } party && KindOf(party.Ledger) == LedgerAccountKind.Receivable)
+                    Sale(context, LedgerDocumentKind.DebitNote);
                 else
-                    Purchase(context, BooksDocumentKind.SupplierCredit);
+                    Purchase(context, LedgerDocumentKind.SupplierCredit);
                 break;
             case VoucherBase.Receipt:
                 Receipt(context);
@@ -505,28 +505,28 @@ public sealed class TallyXmlReader
                 Journal(context);
                 break;
             case VoucherBase.Contra:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It moves money between your own bank and cash accounts, which Argo Books does not keep.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It moves money between your own bank and cash accounts, which Argo Books does not keep.")));
                 break;
             case VoucherBase.SalesOrder:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Sales orders do not change the books until they are billed. Add any still open as quotes.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Sales orders do not change the books until they are billed. Add any still open as quotes.")));
                 break;
             case VoucherBase.PurchaseOrder:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Purchase orders do not change the books until they are billed. Add any still open as purchase orders.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Purchase orders do not change the books until they are billed. Add any still open as purchase orders.")));
                 break;
             case VoucherBase.Order:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Orders do not change the books until they are billed.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Orders do not change the books until they are billed.")));
                 break;
             case VoucherBase.StockMovement:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("It moves stock without changing the books. Count your stock in Inventory after the import.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("It moves stock without changing the books. Count your stock in Inventory after the import.")));
                 break;
             case VoucherBase.Memorandum:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Memorandum and reversing journals are not part of the books.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Memorandum and reversing journals are not part of the books.")));
                 break;
             case VoucherBase.Payroll:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Pay runs are left out. Run payroll in Argo Books for pay from now on.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Pay runs are left out. Run payroll in Argo Books for pay from now on.")));
                 break;
             default:
-                _file.LeftOut.Add(new BooksLeftOut(label, _t.Tr("Argo Books cannot bring in this kind of voucher.")));
+                _file.LeftOut.Add(new LedgerLeftOut(label, _t.Tr("Argo Books cannot bring in this kind of voucher.")));
                 break;
         }
     }
@@ -535,16 +535,16 @@ public sealed class TallyXmlReader
     private void KnowParty(XElement voucher, VoucherBase kind)
     {
         var name = Value(voucher, "PARTYLEDGERNAME");
-        if (name.Length == 0 || _file.Account(name) != null || GuessKind(name) != BooksAccountKind.OtherBalance)
+        if (name.Length == 0 || _file.Account(name) != null || GuessKind(name) != LedgerAccountKind.OtherBalance)
             return;
         var party = kind switch
         {
-            VoucherBase.Sales or VoucherBase.CreditNote => BooksAccountKind.Receivable,
-            VoucherBase.Purchase or VoucherBase.DebitNote => BooksAccountKind.Payable,
-            _ => (BooksAccountKind?)null
+            VoucherBase.Sales or VoucherBase.CreditNote => LedgerAccountKind.Receivable,
+            VoucherBase.Purchase or VoucherBase.DebitNote => LedgerAccountKind.Payable,
+            _ => (LedgerAccountKind?)null
         };
         if (party is { } known)
-            _file.Accounts.Add(new BooksAccount { Name = name, Kind = known });
+            _file.Accounts.Add(new LedgerAccount { Name = name, Kind = known });
     }
 
     private sealed record VoucherContext(XElement Voucher, string TypeName, string Number, DateTime Date, string Label, List<Posting> Postings);
@@ -586,67 +586,67 @@ public sealed class TallyXmlReader
         var name = Value(v.Voucher, "PARTYLEDGERNAME");
         return v.Postings.FirstOrDefault(p => name.Length > 0 && p.Ledger.Equals(name, StringComparison.OrdinalIgnoreCase))
                ?? v.Postings.FirstOrDefault(p => Value(p.Entry, "ISPARTYLEDGER").Equals("Yes", StringComparison.OrdinalIgnoreCase))
-               ?? v.Postings.FirstOrDefault(p => p.Kind is BooksAccountKind.Receivable or BooksAccountKind.Payable);
+               ?? v.Postings.FirstOrDefault(p => p.Kind is LedgerAccountKind.Receivable or LedgerAccountKind.Payable);
     }
 
-    private static bool IsMoney(BooksAccountKind kind) => kind is BooksAccountKind.Bank or BooksAccountKind.Cash;
+    private static bool IsMoney(LedgerAccountKind kind) => kind is LedgerAccountKind.Bank or LedgerAccountKind.Cash;
 
-    private static bool IsCategory(BooksAccountKind kind) => kind is BooksAccountKind.Income or BooksAccountKind.Expense or BooksAccountKind.CostOfSales;
+    private static bool IsCategory(LedgerAccountKind kind) => kind is LedgerAccountKind.Income or LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales;
 
     /// <summary>A sale, a credit note or a debit note to a customer; <paramref name="sign"/> turns the voucher's credits into amounts.</summary>
-    private void Sale(VoucherContext v, BooksDocumentKind kind)
+    private void Sale(VoucherContext v, LedgerDocumentKind kind)
     {
         // A sale credits income; a credit note debits it back.
-        var sign = kind == BooksDocumentKind.CreditNote ? -1 : 1;
+        var sign = kind == LedgerDocumentKind.CreditNote ? -1 : 1;
         var party = Party(v);
-        if (party == null || !(party.Kind == BooksAccountKind.Receivable || IsMoney(party.Kind) || party.Kind == BooksAccountKind.OtherBalance))
+        if (party == null || !(party.Kind == LedgerAccountKind.Receivable || IsMoney(party.Kind) || party.Kind == LedgerAccountKind.OtherBalance))
         {
-            _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("It names no customer or cash account to bring it in against.")));
+            _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("It names no customer or cash account to bring it in against.")));
             return;
         }
-        if (IsMoney(party.Kind) && kind != BooksDocumentKind.Invoice)
+        if (IsMoney(party.Kind) && kind != LedgerDocumentKind.Invoice)
         {
-            _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("Credits and refunds to customers are left out. Record it as a return or refund on its sale in Argo Books.")));
+            _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("Credits and refunds to customers are left out. Record it as a return or refund on its sale in Argo Books.")));
             return;
         }
 
-        var doc = Document(v, kind == BooksDocumentKind.Invoice && IsMoney(party.Kind) ? BooksDocumentKind.CashSale : kind, party);
+        var doc = Document(v, kind == LedgerDocumentKind.Invoice && IsMoney(party.Kind) ? LedgerDocumentKind.CashSale : kind, party);
         AddLines(v, doc, party, sign, isSale: true);
         if (doc.Lines.Count == 0)
         {
-            _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("It has no lines to bring in.")));
+            _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("It has no lines to bring in.")));
             return;
         }
         NoteParty(v, doc, _file.Customers);
         _file.Documents.Add(doc);
     }
 
-    private void Purchase(VoucherContext v, BooksDocumentKind kind)
+    private void Purchase(VoucherContext v, LedgerDocumentKind kind)
     {
         // A purchase debits costs; a debit note to a supplier credits them back.
-        var sign = kind == BooksDocumentKind.SupplierCredit ? -1 : 1;
+        var sign = kind == LedgerDocumentKind.SupplierCredit ? -1 : 1;
         var party = Party(v);
-        if (party == null || !(party.Kind == BooksAccountKind.Payable || IsMoney(party.Kind) || party.Kind == BooksAccountKind.OtherBalance))
+        if (party == null || !(party.Kind == LedgerAccountKind.Payable || IsMoney(party.Kind) || party.Kind == LedgerAccountKind.OtherBalance))
         {
-            _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("It names no supplier or cash account to bring it in against.")));
+            _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("It names no supplier or cash account to bring it in against.")));
             return;
         }
 
-        var doc = Document(v, kind == BooksDocumentKind.Bill && IsMoney(party.Kind) ? BooksDocumentKind.Expense : kind, party);
+        var doc = Document(v, kind == LedgerDocumentKind.Bill && IsMoney(party.Kind) ? LedgerDocumentKind.Expense : kind, party);
         doc.Reference = NullIfEmpty(Value(v.Voucher, "REFERENCE"));
         AddLines(v, doc, party, sign, isSale: false);
         if (doc.Lines.Count == 0)
         {
-            _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("It has no lines to bring in.")));
+            _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("It has no lines to bring in.")));
             return;
         }
         NoteParty(v, doc, _file.Suppliers);
         _file.Documents.Add(doc);
     }
 
-    private BooksDocument Document(VoucherContext v, BooksDocumentKind kind, Posting party)
+    private LedgerDocument Document(VoucherContext v, LedgerDocumentKind kind, Posting party)
     {
-        var doc = new BooksDocument
+        var doc = new LedgerDocument
         {
             Kind = kind,
             Date = v.Date,
@@ -670,13 +670,13 @@ public sealed class TallyXmlReader
             }
             else if (type.Equals("Agst Ref", StringComparison.OrdinalIgnoreCase) && name.Length > 0)
             {
-                doc.Settles.Add(new BooksSettlement(name, Math.Abs(Number(Value(bill, "AMOUNT")))));
+                doc.Settles.Add(new LedgerSettlement(name, Math.Abs(Number(Value(bill, "AMOUNT")))));
             }
         }
         return doc;
     }
 
-    private void AddLines(VoucherContext v, BooksDocument doc, Posting party, int sign, bool isSale)
+    private void AddLines(VoucherContext v, LedgerDocument doc, Posting party, int sign, bool isSale)
     {
         var items = InventoryEntries(v.Voucher);
         var allocated = new HashSet<XElement>(items.SelectMany(i => Kids(i, "ACCOUNTINGALLOCATIONS.LIST")));
@@ -697,10 +697,10 @@ public sealed class TallyXmlReader
             var nested = Kids(posting.Entry, "INVENTORYALLOCATIONS.LIST").ToList();
             switch (posting.Kind)
             {
-                case BooksAccountKind.Tax when HeadOf(string.Empty, posting.Ledger) is not null || _file.Account(posting.Ledger)?.TaxHead is not null:
-                    doc.Taxes.Add(new BooksTaxLine { Head = _file.Account(posting.Ledger)?.TaxHead ?? HeadOf(string.Empty, posting.Ledger)!.Value, Amount = amount });
+                case LedgerAccountKind.Tax when HeadOf(string.Empty, posting.Ledger) is not null || _file.Account(posting.Ledger)?.TaxHead is not null:
+                    doc.Taxes.Add(new LedgerTaxLine { Head = _file.Account(posting.Ledger)?.TaxHead ?? HeadOf(string.Empty, posting.Ledger)!.Value, Amount = amount });
                     break;
-                case BooksAccountKind.RoundOff:
+                case LedgerAccountKind.RoundOff:
                     doc.RoundOff += amount;
                     break;
                 case var k when IsCategory(k) && nested.Count > 0:
@@ -708,17 +708,17 @@ public sealed class TallyXmlReader
                         doc.Lines.Add(ItemLine(item, posting.Ledger, sign, isSale));
                     break;
                 case var k when IsCategory(k):
-                    doc.Lines.Add(new BooksLine { Account = posting.Ledger, Description = posting.Ledger, Quantity = 1, Rate = amount, Amount = amount });
+                    doc.Lines.Add(new LedgerLine { Account = posting.Ledger, Description = posting.Ledger, Quantity = 1, Rate = amount, Amount = amount });
                     break;
                 default:
                     if (amount != 0)
-                        _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(amount)), posting.Ledger)));
+                        _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(amount)), posting.Ledger)));
                     break;
             }
         }
     }
 
-    private BooksLine ItemLine(XElement entry, string? ledger, int sign, bool isSale)
+    private LedgerLine ItemLine(XElement entry, string? ledger, int sign, bool isSale)
     {
         var name = Value(entry, "STOCKITEMNAME");
         var item = _file.Item(name);
@@ -728,9 +728,9 @@ public sealed class TallyXmlReader
         var quantity = Math.Abs(Number(billed));
         var rate = Math.Abs(Number(Value(entry, "RATE")));
         // Tally keeps no sales account on a stock item, so the item is filed under the first sales ledger it is sold through.
-        if (item != null && isSale && ledger != null && _file.Account(ledger)?.Kind == BooksAccountKind.Income)
+        if (item != null && isSale && ledger != null && _file.Account(ledger)?.Kind == LedgerAccountKind.Income)
             item.IncomeAccount ??= ledger;
-        return new BooksLine
+        return new LedgerLine
         {
             Item = name,
             Account = ledger,
@@ -745,11 +745,11 @@ public sealed class TallyXmlReader
     }
 
     // A party missing from the masters is added from what the voucher says about it, GSTIN and state included.
-    private void NoteParty(VoucherContext v, BooksDocument doc, List<BooksContact> list)
+    private void NoteParty(VoucherContext v, LedgerDocument doc, List<LedgerContact> list)
     {
         if (doc.Party == null || _file.Customers.Concat(_file.Suppliers).Any(c => c.Name.Equals(doc.Party, StringComparison.OrdinalIgnoreCase)))
             return;
-        list.Add(new BooksContact
+        list.Add(new LedgerContact
         {
             Name = doc.Party,
             TaxNumber = NullIfEmpty(Value(v.Voucher, "PARTYGSTIN")),
@@ -763,26 +763,26 @@ public sealed class TallyXmlReader
     {
         var money = v.Postings.Where(p => IsMoney(p.Kind) && p.Debit > 0).ToList();
         var paidThrough = money.FirstOrDefault()?.Ledger;
-        var income = new BooksDocument { Kind = BooksDocumentKind.OtherIncome, Date = v.Date, Number = v.Number, Memo = NullIfEmpty(Value(v.Voucher, "NARRATION")), PaidThrough = paidThrough, Label = v.Label };
+        var income = new LedgerDocument { Kind = LedgerDocumentKind.OtherIncome, Date = v.Date, Number = v.Number, Memo = NullIfEmpty(Value(v.Voucher, "NARRATION")), PaidThrough = paidThrough, Label = v.Label };
         foreach (var posting in v.Postings.Where(p => !money.Contains(p)))
         {
             switch (posting.Kind)
             {
-                case BooksAccountKind.Receivable when posting.Credit > 0:
-                    _file.Documents.Add(Payment(v, posting, BooksDocumentKind.CustomerPayment, posting.Credit, paidThrough));
+                case LedgerAccountKind.Receivable when posting.Credit > 0:
+                    _file.Documents.Add(Payment(v, posting, LedgerDocumentKind.CustomerPayment, posting.Credit, paidThrough));
                     break;
-                case BooksAccountKind.Payable:
-                    _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("Refunds from suppliers are left out. Record it as a supplier credit in Argo Books.")));
+                case LedgerAccountKind.Payable:
+                    _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("Refunds from suppliers are left out. Record it as a supplier credit in Argo Books.")));
                     break;
-                case BooksAccountKind.Income:
-                    income.Lines.Add(new BooksLine { Account = posting.Ledger, Description = posting.Ledger, Rate = posting.Credit, Amount = posting.Credit });
+                case LedgerAccountKind.Income:
+                    income.Lines.Add(new LedgerLine { Account = posting.Ledger, Description = posting.Ledger, Rate = posting.Credit, Amount = posting.Credit });
                     break;
-                case BooksAccountKind.Tax when posting.Credit != 0 && income.Lines.Count > 0:
-                    income.Taxes.Add(new BooksTaxLine { Head = _file.Account(posting.Ledger)?.TaxHead ?? BooksTaxHead.SalesTax, Amount = posting.Credit });
+                case LedgerAccountKind.Tax when posting.Credit != 0 && income.Lines.Count > 0:
+                    income.Taxes.Add(new LedgerTaxLine { Head = _file.Account(posting.Ledger)?.TaxHead ?? LedgerTaxHead.SalesTax, Amount = posting.Credit });
                     break;
                 default:
                     if (posting.Debit != 0)
-                        _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(posting.Debit)), posting.Ledger)));
+                        _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(posting.Debit)), posting.Ledger)));
                     break;
             }
         }
@@ -793,23 +793,23 @@ public sealed class TallyXmlReader
         }
     }
 
-    private BooksDocument Payment(VoucherContext v, Posting party, BooksDocumentKind kind, decimal amount, string? paidThrough)
+    private LedgerDocument Payment(VoucherContext v, Posting party, LedgerDocumentKind kind, decimal amount, string? paidThrough)
     {
-        var doc = new BooksDocument
+        var doc = new LedgerDocument
         {
             Kind = kind, Date = v.Date, Number = v.Number, Reference = NullIfEmpty(Value(v.Voucher, "REFERENCE")), Party = party.Ledger,
             Memo = NullIfEmpty(Value(v.Voucher, "NARRATION")), Total = amount, PaidThrough = paidThrough, Label = v.Label
         };
         var bank = Kids(party.Entry, "BANKALLOCATIONS.LIST").FirstOrDefault()
                    ?? v.Postings.Where(p => IsMoney(p.Kind)).Select(p => Kids(p.Entry, "BANKALLOCATIONS.LIST").FirstOrDefault()).FirstOrDefault(b => b != null);
-        doc.Method = NullIfEmpty(Value(bank, "TRANSACTIONTYPE")) ?? (paidThrough != null && KindOf(paidThrough) == BooksAccountKind.Cash ? "Cash" : null);
+        doc.Method = NullIfEmpty(Value(bank, "TRANSACTIONTYPE")) ?? (paidThrough != null && KindOf(paidThrough) == LedgerAccountKind.Cash ? "Cash" : null);
         foreach (var bill in Kids(party.Entry, "BILLALLOCATIONS.LIST"))
         {
             var type = Value(bill, "BILLTYPE");
             var name = Value(bill, "NAME");
             var billAmount = Math.Abs(Number(Value(bill, "AMOUNT")));
             if (type.Equals("Agst Ref", StringComparison.OrdinalIgnoreCase) && name.Length > 0)
-                doc.Settles.Add(new BooksSettlement(name, billAmount));
+                doc.Settles.Add(new LedgerSettlement(name, billAmount));
         }
         return doc;
     }
@@ -818,35 +818,35 @@ public sealed class TallyXmlReader
     {
         var money = v.Postings.Where(p => IsMoney(p.Kind) && p.Credit > 0).ToList();
         var paidThrough = money.FirstOrDefault()?.Ledger;
-        var expense = new BooksDocument { Kind = BooksDocumentKind.Expense, Date = v.Date, Number = v.Number, Memo = NullIfEmpty(Value(v.Voucher, "NARRATION")), PaidThrough = paidThrough, Label = v.Label };
+        var expense = new LedgerDocument { Kind = LedgerDocumentKind.Expense, Date = v.Date, Number = v.Number, Memo = NullIfEmpty(Value(v.Voucher, "NARRATION")), PaidThrough = paidThrough, Label = v.Label };
         foreach (var posting in v.Postings.Where(p => !money.Contains(p)))
         {
             switch (posting.Kind)
             {
-                case BooksAccountKind.Payable when posting.Debit > 0:
-                    _file.Documents.Add(Payment(v, posting, BooksDocumentKind.SupplierPayment, posting.Debit, paidThrough));
+                case LedgerAccountKind.Payable when posting.Debit > 0:
+                    _file.Documents.Add(Payment(v, posting, LedgerDocumentKind.SupplierPayment, posting.Debit, paidThrough));
                     break;
-                case BooksAccountKind.Receivable:
-                    _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("Credits and refunds to customers are left out. Record it as a return or refund on its sale in Argo Books.")));
+                case LedgerAccountKind.Receivable:
+                    _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("Credits and refunds to customers are left out. Record it as a return or refund on its sale in Argo Books.")));
                     break;
-                case BooksAccountKind.Expense or BooksAccountKind.CostOfSales or BooksAccountKind.RoundOff:
-                    expense.Lines.Add(new BooksLine { Account = posting.Ledger, Description = posting.Ledger, Rate = posting.Debit, Amount = posting.Debit });
+                case LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales or LedgerAccountKind.RoundOff:
+                    expense.Lines.Add(new LedgerLine { Account = posting.Ledger, Description = posting.Ledger, Rate = posting.Debit, Amount = posting.Debit });
                     break;
-                case BooksAccountKind.Tax when expense.Lines.Count > 0 && posting.Debit != 0 && _file.Account(posting.Ledger)?.TaxHead is { } head:
-                    expense.Taxes.Add(new BooksTaxLine { Head = head, Amount = posting.Debit });
+                case LedgerAccountKind.Tax when expense.Lines.Count > 0 && posting.Debit != 0 && _file.Account(posting.Ledger)?.TaxHead is { } head:
+                    expense.Taxes.Add(new LedgerTaxLine { Head = head, Amount = posting.Debit });
                     break;
-                case BooksAccountKind.Tax:
-                    _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("Tax payments are left out, as Argo Books records them when you mark the tax period filed.")));
+                case LedgerAccountKind.Tax:
+                    _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("Tax payments are left out, as Argo Books records them when you mark the tax period filed.")));
                     break;
                 default:
                     if (posting.Debit != 0)
-                        _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(posting.Debit)), posting.Ledger)));
+                        _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(posting.Debit)), posting.Ledger)));
                     break;
             }
         }
         if (expense.Lines.Count > 0)
         {
-            expense.Party = NullIfEmpty(Value(v.Voucher, "PARTYLEDGERNAME")) is { } p && KindOf(p) == BooksAccountKind.Payable ? p : null;
+            expense.Party = NullIfEmpty(Value(v.Voucher, "PARTYLEDGERNAME")) is { } p && KindOf(p) == LedgerAccountKind.Payable ? p : null;
             expense.Total = expense.Subtotal + expense.TaxTotal;
             _file.Documents.Add(expense);
         }
@@ -856,16 +856,16 @@ public sealed class TallyXmlReader
     private void Journal(VoucherContext v)
     {
         var postings = v.Postings;
-        if (postings.Any(p => (p.Kind is BooksAccountKind.Expense or BooksAccountKind.CostOfSales && p.Debit < 0) || (p.Kind == BooksAccountKind.Income && p.Credit < 0)))
+        if (postings.Any(p => (p.Kind is LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales && p.Debit < 0) || (p.Kind == LedgerAccountKind.Income && p.Credit < 0)))
         {
-            _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("It takes money back out of income or expenses. Enter the change by hand in Argo Books.")));
+            _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("It takes money back out of income or expenses. Enter the change by hand in Argo Books.")));
             return;
         }
-        var costs = postings.Where(p => p.Kind is BooksAccountKind.Expense or BooksAccountKind.CostOfSales).ToList();
-        var income = postings.Where(p => p.Kind == BooksAccountKind.Income).ToList();
+        var costs = postings.Where(p => p.Kind is LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales).ToList();
+        var income = postings.Where(p => p.Kind == LedgerAccountKind.Income).ToList();
         if (costs.Count == 0 && income.Count == 0)
         {
-            _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("It only moves amounts between balance sheet accounts, which Argo Books does not keep.")));
+            _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("It only moves amounts between balance sheet accounts, which Argo Books does not keep.")));
             return;
         }
 
@@ -873,32 +873,32 @@ public sealed class TallyXmlReader
         if (costs.Count > 0)
         {
             // A cost owed to a supplier is a bill; any other is spent.
-            var supplier = postings.FirstOrDefault(p => p.Kind == BooksAccountKind.Payable && p.Credit > 0);
-            var doc = new BooksDocument
+            var supplier = postings.FirstOrDefault(p => p.Kind == LedgerAccountKind.Payable && p.Credit > 0);
+            var doc = new LedgerDocument
             {
-                Kind = supplier != null ? BooksDocumentKind.Bill : BooksDocumentKind.Expense, Date = v.Date, Number = v.Number, Party = supplier?.Ledger,
+                Kind = supplier != null ? LedgerDocumentKind.Bill : LedgerDocumentKind.Expense, Date = v.Date, Number = v.Number, Party = supplier?.Ledger,
                 Memo = memo, Label = v.Label, BillName = supplier != null ? Kids(supplier.Entry, "BILLALLOCATIONS.LIST").Select(b => Value(b, "NAME")).FirstOrDefault(n => n.Length > 0) : null
             };
-            doc.Lines.AddRange(costs.Select(c => new BooksLine { Account = c.Ledger, Description = c.Ledger, Rate = c.Debit, Amount = c.Debit }));
+            doc.Lines.AddRange(costs.Select(c => new LedgerLine { Account = c.Ledger, Description = c.Ledger, Rate = c.Debit, Amount = c.Debit }));
             doc.Total = doc.Subtotal;
             _file.Documents.Add(doc);
         }
         if (income.Count > 0)
         {
-            var customer = postings.FirstOrDefault(p => p.Kind == BooksAccountKind.Receivable && p.Debit > 0);
-            var doc = new BooksDocument
+            var customer = postings.FirstOrDefault(p => p.Kind == LedgerAccountKind.Receivable && p.Debit > 0);
+            var doc = new LedgerDocument
             {
-                Kind = customer != null ? BooksDocumentKind.Invoice : BooksDocumentKind.OtherIncome, Date = v.Date, Number = v.Number, Party = customer?.Ledger,
+                Kind = customer != null ? LedgerDocumentKind.Invoice : LedgerDocumentKind.OtherIncome, Date = v.Date, Number = v.Number, Party = customer?.Ledger,
                 Memo = memo, Label = v.Label, BillName = customer != null ? Kids(customer.Entry, "BILLALLOCATIONS.LIST").Select(b => Value(b, "NAME")).FirstOrDefault(n => n.Length > 0) : null
             };
-            doc.Lines.AddRange(income.Select(c => new BooksLine { Account = c.Ledger, Description = c.Ledger, Rate = c.Credit, Amount = c.Credit }));
+            doc.Lines.AddRange(income.Select(c => new LedgerLine { Account = c.Ledger, Description = c.Ledger, Rate = c.Credit, Amount = c.Credit }));
             doc.Total = doc.Subtotal;
             _file.Documents.Add(doc);
         }
-        foreach (var other in postings.Where(p => !IsCategory(p.Kind) && p.Kind is not (BooksAccountKind.Receivable or BooksAccountKind.Payable) && p.Debit != 0))
+        foreach (var other in postings.Where(p => !IsCategory(p.Kind) && p.Kind is not (LedgerAccountKind.Receivable or LedgerAccountKind.Payable) && p.Debit != 0))
         {
             if (!IsMoney(other.Kind))
-                _file.LeftOut.Add(new BooksLeftOut(v.Label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(other.Debit)), other.Ledger)));
+                _file.LeftOut.Add(new LedgerLeftOut(v.Label, _t.Tr("The {0} posted to {1} is left out, as Argo Books keeps no balance sheet accounts.", _t.Money(Math.Abs(other.Debit)), other.Ledger)));
         }
     }
 

@@ -5,9 +5,9 @@ namespace ArgoBooks.Modals;
 /// <summary>
 /// Shows what a QuickBooks Desktop, Reckon or Tally file brings in before it is written.
 /// </summary>
-public partial class BooksImportPreviewModal : UserControl
+public partial class LedgerImportPreviewModal : UserControl
 {
-    public BooksImportPreviewModal()
+    public LedgerImportPreviewModal()
     {
         InitializeComponent();
     }

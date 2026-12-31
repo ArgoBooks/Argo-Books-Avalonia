@@ -1,19 +1,19 @@
 using ArgoBooks.Core.Models.Entities;
 
-namespace ArgoBooks.Core.Services.BooksImport;
+namespace ArgoBooks.Core.Services.LedgerImport;
 
 /// <summary>What an import will bring in and what it will leave out, worked out before anything is written.</summary>
-public sealed class BooksImportPlan
+public sealed class LedgerImportPlan
 {
-    internal BooksImportPlan(BooksFile file) => File = file;
+    internal LedgerImportPlan(LedgerFile file) => File = file;
 
-    public BooksFile File { get; }
+    public LedgerFile File { get; }
 
     /// <summary>The program the file came from, by its own name.</summary>
     public string ProgramName => File.Source switch
     {
-        BooksSource.Reckon => "Reckon Accounts",
-        BooksSource.Tally => "Tally",
+        LedgerSource.Reckon => "Reckon Accounts",
+        LedgerSource.Tally => "Tally",
         _ => "QuickBooks Desktop"
     };
 
@@ -26,17 +26,17 @@ public sealed class BooksImportPlan
     public int MatchedProducts { get; internal set; }
 
     /// <summary>What it leaves out, each with the reason in plain words.</summary>
-    public List<BooksLeftOut> LeftOut { get; } = [];
+    public List<LedgerLeftOut> LeftOut { get; } = [];
 
     /// <summary>The documents it brings in, opening balances first, then by date.</summary>
-    internal List<BooksDocument> Documents { get; } = [];
+    internal List<LedgerDocument> Documents { get; } = [];
 
     internal Dictionary<string, Customer> CustomerMatches { get; } = new(StringComparer.OrdinalIgnoreCase);
     internal Dictionary<string, Supplier> SupplierMatches { get; } = new(StringComparer.OrdinalIgnoreCase);
-    internal List<BooksContact> Customers { get; } = [];
-    internal List<BooksContact> Suppliers { get; } = [];
-    internal List<BooksItem> Items { get; } = [];
-    internal List<BooksAccount> Categories { get; } = [];
+    internal List<LedgerContact> Customers { get; } = [];
+    internal List<LedgerContact> Suppliers { get; } = [];
+    internal List<LedgerItem> Items { get; } = [];
+    internal List<LedgerAccount> Categories { get; } = [];
 
     /// <summary>True when the import would bring in nothing at all.</summary>
     public bool IsEmpty => Documents.Count == 0 && NewCustomers == 0 && NewSuppliers == 0 && NewProducts == 0 && NewCategories == 0;
@@ -44,47 +44,47 @@ public sealed class BooksImportPlan
     /// <summary>Every date the import writes a record on, so exchange rates can be fetched before it starts.</summary>
     public List<DateTime> Dates => Documents.Select(d => d.Date.Date).Distinct().ToList();
 
-    public int Count(params BooksDocumentKind[] kinds) => Documents.Count(d => kinds.Contains(d.Kind));
+    public int Count(params LedgerDocumentKind[] kinds) => Documents.Count(d => kinds.Contains(d.Kind));
 
-    public decimal Total(params BooksDocumentKind[] kinds) => Documents.Where(d => kinds.Contains(d.Kind)).Sum(d => d.Total);
+    public decimal Total(params LedgerDocumentKind[] kinds) => Documents.Where(d => kinds.Contains(d.Kind)).Sum(d => d.Total);
 
     /// <summary>The summary's rows, each a heading and what the import does with it.</summary>
-    public List<BooksPlanRow> Rows(BooksText t)
+    public List<LedgerPlanRow> Rows(LedgerText t)
     {
-        var rows = new List<BooksPlanRow>();
+        var rows = new List<LedgerPlanRow>();
         void Contacts(string title, int fresh, int matched)
         {
             if (fresh + matched == 0)
                 return;
-            rows.Add(new BooksPlanRow(title, fresh + matched,
+            rows.Add(new LedgerPlanRow(title, fresh + matched,
                 matched > 0 ? t.Tr("{0} new, {1} already in Argo Books", fresh, matched) : t.Tr("{0} new", fresh)));
         }
-        void Kinds(string title, params BooksDocumentKind[] kinds)
+        void Kinds(string title, params LedgerDocumentKind[] kinds)
         {
             var documents = Documents.Where(d => !d.IsOpening && kinds.Contains(d.Kind)).ToList();
             if (documents.Count > 0)
-                rows.Add(new BooksPlanRow(title, documents.Count, t.Tr("{0}, totalling {1}", documents.Count, t.Money(documents.Sum(d => d.Total)))));
+                rows.Add(new LedgerPlanRow(title, documents.Count, t.Tr("{0}, totalling {1}", documents.Count, t.Money(documents.Sum(d => d.Total)))));
         }
 
         Contacts(t.Tr("Customers"), NewCustomers, MatchedCustomers);
         Contacts(t.Tr("Suppliers"), NewSuppliers, MatchedSuppliers);
         Contacts(t.Tr("Products and services"), NewProducts, MatchedProducts);
         if (NewCategories > 0)
-            rows.Add(new BooksPlanRow(t.Tr("Categories"), NewCategories, t.Tr("{0} new, from your income and expense accounts", NewCategories)));
-        Kinds(t.Tr("Invoices"), BooksDocumentKind.Invoice, BooksDocumentKind.DebitNote);
-        Kinds(t.Tr("Sales paid on the spot"), BooksDocumentKind.CashSale, BooksDocumentKind.OtherIncome);
-        Kinds(t.Tr("Credit notes"), BooksDocumentKind.CreditNote);
-        Kinds(t.Tr("Customer payments"), BooksDocumentKind.CustomerPayment);
-        Kinds(t.Tr("Bills"), BooksDocumentKind.Bill);
-        Kinds(t.Tr("Expenses"), BooksDocumentKind.Expense);
-        Kinds(t.Tr("Supplier credits"), BooksDocumentKind.SupplierCredit);
-        Kinds(t.Tr("Bill payments"), BooksDocumentKind.SupplierPayment);
+            rows.Add(new LedgerPlanRow(t.Tr("Categories"), NewCategories, t.Tr("{0} new, from your income and expense accounts", NewCategories)));
+        Kinds(t.Tr("Invoices"), LedgerDocumentKind.Invoice, LedgerDocumentKind.DebitNote);
+        Kinds(t.Tr("Sales paid on the spot"), LedgerDocumentKind.CashSale, LedgerDocumentKind.OtherIncome);
+        Kinds(t.Tr("Credit notes"), LedgerDocumentKind.CreditNote);
+        Kinds(t.Tr("Customer payments"), LedgerDocumentKind.CustomerPayment);
+        Kinds(t.Tr("Bills"), LedgerDocumentKind.Bill);
+        Kinds(t.Tr("Expenses"), LedgerDocumentKind.Expense);
+        Kinds(t.Tr("Supplier credits"), LedgerDocumentKind.SupplierCredit);
+        Kinds(t.Tr("Bill payments"), LedgerDocumentKind.SupplierPayment);
         var opening = Documents.Count(d => d.IsOpening);
         if (opening > 0)
-            rows.Add(new BooksPlanRow(t.Tr("Opening balances"), opening, t.Tr("{0} unpaid from before the books began, brought in as invoices and bills with no tax", opening)));
+            rows.Add(new LedgerPlanRow(t.Tr("Opening balances"), opening, t.Tr("{0} unpaid from before the books began, brought in as invoices and bills with no tax", opening)));
         return rows;
     }
 }
 
 /// <summary>One row of the summary shown before an import.</summary>
-public sealed record BooksPlanRow(string Title, int Count, string Detail);
+public sealed record LedgerPlanRow(string Title, int Count, string Detail);

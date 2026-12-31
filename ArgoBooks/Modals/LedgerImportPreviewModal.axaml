@@ -3,16 +3,16 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ArgoBooks.ViewModels"
-             xmlns:books="using:ArgoBooks.Core.Services.BooksImport"
+             xmlns:books="using:ArgoBooks.Core.Services.LedgerImport"
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:icons="using:ArgoBooks"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="560"
-             x:Class="ArgoBooks.Modals.BooksImportPreviewModal"
-             x:DataType="vm:BooksImportPreviewModalViewModel">
+             x:Class="ArgoBooks.Modals.LedgerImportPreviewModal"
+             x:DataType="vm:LedgerImportPreviewModalViewModel">
 
     <Design.DataContext>
-        <vm:BooksImportPreviewModalViewModel />
+        <vm:LedgerImportPreviewModalViewModel />
     </Design.DataContext>
 
     <!-- Escape and a backdrop click answer the caller waiting in ShowAsync, or every later import is refused. -->
@@ -46,7 +46,7 @@
 
                             <ItemsControl ItemsSource="{Binding Rows}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="books:BooksPlanRow">
+                                    <DataTemplate x:DataType="books:LedgerPlanRow">
                                         <Border Background="{DynamicResource SurfaceAltBrush}"
                                                 CornerRadius="6"
                                                 Padding="12,8"
@@ -88,7 +88,7 @@
                                     </StackPanel>
                                     <ItemsControl ItemsSource="{Binding LeftOut}">
                                         <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="books:BooksLeftOut">
+                                            <DataTemplate x:DataType="books:LedgerLeftOut">
                                                 <StackPanel Margin="24,4,0,4" Spacing="2">
                                                     <TextBlock Text="{Binding What}"
                                                                FontSize="12"

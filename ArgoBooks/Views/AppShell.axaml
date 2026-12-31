@@ -286,7 +286,7 @@
         <modals:ImportResultDialog DataContext="{Binding ImportResultDialogViewModel}" />
 
         <!-- Shows what a QuickBooks Desktop, Reckon or Tally file brings in before it is written -->
-        <modals:BooksImportPreviewModal DataContext="{Binding BooksImportPreviewModalViewModel}" />
+        <modals:LedgerImportPreviewModal DataContext="{Binding LedgerImportPreviewModalViewModel}" />
 
         <!-- Import Mapping Dialog -->
         <modals:ImportMappingDialog DataContext="{Binding ImportMappingDialogViewModel}" />

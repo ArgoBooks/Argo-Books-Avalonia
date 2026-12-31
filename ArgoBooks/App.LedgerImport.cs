@@ -1,6 +1,6 @@
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
-using ArgoBooks.Core.Services.BooksImport;
+using ArgoBooks.Core.Services.LedgerImport;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -63,7 +63,7 @@ public partial class App
             files.Add((text, path));
         }
 
-        await ImportBooksFileAsync(t => TallyXmlReader.Read(files, t), "tally");
+        await ImportLedgerFileAsync(t => TallyXmlReader.Read(files, t), "tally");
     }
 
     /// <summary>Previews and imports the IIF files chosen in the QuickBooks window, returning false when the person stops at the preview.</summary>
@@ -82,20 +82,20 @@ public partial class App
             files.Add((text, path));
         }
 
-        return await ImportBooksFileAsync(t => IifReader.Read(files, t), "iif");
+        return await ImportLedgerFileAsync(t => IifReader.Read(files, t), "iif");
     }
 
     /// <summary>Shows the preview and, once the person agrees, writes the file into the company as one step that undo takes back.</summary>
-    private static async Task<bool> ImportBooksFileAsync(Func<BooksText, BooksFile> read, string telemetry)
+    private static async Task<bool> ImportLedgerFileAsync(Func<LedgerText, LedgerFile> read, string telemetry)
     {
         if (CompanyManager?.CompanyData is not { } data || _appShellViewModel == null)
             return false;
 
-        var text = BooksText.For(data, LanguageServiceTranslationProvider.Instance);
-        BooksImportPlan plan;
+        var text = LedgerText.For(data, LanguageServiceTranslationProvider.Instance);
+        LedgerImportPlan plan;
         try
         {
-            plan = BooksImporter.Plan(data, read(text), text);
+            plan = LedgerImporter.Plan(data, read(text), text);
         }
         catch (Exception ex)
         {
@@ -106,7 +106,7 @@ public partial class App
         }
 
         _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportPreviewShown, telemetry);
-        if (!await _appShellViewModel.BooksImportPreviewModalViewModel.ShowAsync(plan, text))
+        if (!await _appShellViewModel.LedgerImportPreviewModalViewModel.ShowAsync(plan, text))
         {
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, telemetry + ":preview");
             return false;
@@ -117,10 +117,10 @@ public partial class App
             return false;
 
         var before = CreateCompanyDataSnapshot(data);
-        BooksImportResult result;
+        LedgerImportResult result;
         try
         {
-            result = BooksImporter.Import(data, plan, text);
+            result = LedgerImporter.Import(data, plan, text);
         }
         catch (Exception ex)
         {
@@ -149,7 +149,7 @@ public partial class App
         return true;
     }
 
-    private static List<SheetImportResult> ResultSheets(BooksImportResult result, BooksText t)
+    private static List<SheetImportResult> ResultSheets(LedgerImportResult result, LedgerText t)
     {
         var sheets = new List<SheetImportResult>();
         void Add(string name, int added)

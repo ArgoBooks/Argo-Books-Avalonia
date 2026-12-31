@@ -14,10 +14,10 @@ using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Validation;
 
-namespace ArgoBooks.Core.Services.BooksImport;
+namespace ArgoBooks.Core.Services.LedgerImport;
 
 /// <summary>Plans and writes an import from QuickBooks Desktop, Reckon or Tally into the company, matching what it already has.</summary>
-public static class BooksImporter
+public static class LedgerImporter
 {
     /// <summary>The import source of records an IIF file brought in.</summary>
     public const string IifSource = "iif";
@@ -28,17 +28,17 @@ public static class BooksImporter
     #region Plan
 
     /// <summary>Works out what the file brings in and what it leaves out, changing nothing.</summary>
-    public static BooksImportPlan Plan(CompanyData data, BooksFile file, BooksText? text = null)
+    public static LedgerImportPlan Plan(CompanyData data, LedgerFile file, LedgerText? text = null)
     {
-        var t = text ?? BooksText.For(data);
-        var plan = new BooksImportPlan(file);
+        var t = text ?? LedgerText.For(data);
+        var plan = new LedgerImportPlan(file);
         plan.LeftOut.AddRange(file.LeftOut);
         var india = IndiaCompany.Is(data);
 
         foreach (var account in file.Accounts.Where(a => a.IsCategory))
         {
             plan.Categories.Add(account);
-            var type = account.Kind == BooksAccountKind.Income ? CategoryType.Revenue : CategoryType.Expense;
+            var type = account.Kind == LedgerAccountKind.Income ? CategoryType.Revenue : CategoryType.Expense;
             if (!data.Categories.Any(c => c.Type == type && Same(c.Name, Leaf(account.Name))))
                 plan.NewCategories++;
         }
@@ -83,53 +83,53 @@ public static class BooksImporter
         foreach (var doc in documents)
         {
             if (Problem(data, file, plan, doc, india, numbers, t) is { } reason)
-                plan.LeftOut.Add(new BooksLeftOut(doc.Label, reason));
+                plan.LeftOut.Add(new LedgerLeftOut(doc.Label, reason));
             else
                 plan.Documents.Add(doc);
         }
         return plan;
     }
 
-    private static bool IsCustomerSide(BooksDocument d) =>
-        d.Kind is BooksDocumentKind.Invoice or BooksDocumentKind.CashSale or BooksDocumentKind.CreditNote or BooksDocumentKind.DebitNote
-            or BooksDocumentKind.CustomerPayment or BooksDocumentKind.OtherIncome;
+    private static bool IsCustomerSide(LedgerDocument d) =>
+        d.Kind is LedgerDocumentKind.Invoice or LedgerDocumentKind.CashSale or LedgerDocumentKind.CreditNote or LedgerDocumentKind.DebitNote
+            or LedgerDocumentKind.CustomerPayment or LedgerDocumentKind.OtherIncome;
 
     // Documents are written in date order, sales and purchases before the payments and notes against them.
-    private static int Order(BooksDocumentKind kind) => kind switch
+    private static int Order(LedgerDocumentKind kind) => kind switch
     {
-        BooksDocumentKind.CustomerPayment or BooksDocumentKind.SupplierPayment => 2,
-        BooksDocumentKind.CreditNote or BooksDocumentKind.DebitNote or BooksDocumentKind.SupplierCredit => 1,
+        LedgerDocumentKind.CustomerPayment or LedgerDocumentKind.SupplierPayment => 2,
+        LedgerDocumentKind.CreditNote or LedgerDocumentKind.DebitNote or LedgerDocumentKind.SupplierCredit => 1,
         _ => 0
     };
 
     // A party a document names that the lists left out still comes in, by its name alone.
-    private static List<BooksContact> ContactsOf(List<BooksContact> listed, IEnumerable<BooksDocument> documents)
+    private static List<LedgerContact> ContactsOf(List<LedgerContact> listed, IEnumerable<LedgerDocument> documents)
     {
         var all = listed.ToList();
         foreach (var name in documents.Select(d => d.Party).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!all.Any(c => Same(c.Name, name)))
-                all.Add(new BooksContact { Name = name });
+                all.Add(new LedgerContact { Name = name });
         }
         return all;
     }
 
-    private static string? Problem(CompanyData data, BooksFile file, BooksImportPlan plan, BooksDocument doc, bool india, HashSet<string> numbers, BooksText t)
+    private static string? Problem(CompanyData data, LedgerFile file, LedgerImportPlan plan, LedgerDocument doc, bool india, HashSet<string> numbers, LedgerText t)
     {
         if (FiledPeriodLock.IsLocked(data, doc.Date))
             return t.Tr("It falls in a sales tax period you have already filed, so it is left out to keep that return as filed.");
 
         switch (doc.Kind)
         {
-            case BooksDocumentKind.Invoice:
-            case BooksDocumentKind.DebitNote when !india:
+            case LedgerDocumentKind.Invoice:
+            case LedgerDocumentKind.DebitNote when !india:
                 if (doc.Party == null)
                     return t.Tr("It names no customer.");
                 var number = doc.Number.Trim();
                 if (number.Length > 0 && (data.Invoices.Any(i => Same(i.InvoiceNumber, number) || Same(i.Id, number)) || !numbers.Add(number)))
                     return t.Tr("An invoice numbered {0} is already in Argo Books.", number);
                 break;
-            case BooksDocumentKind.CreditNote or BooksDocumentKind.DebitNote:
+            case LedgerDocumentKind.CreditNote or LedgerDocumentKind.DebitNote:
                 if (!india)
                     return t.Tr("Credits and refunds to customers are left out. Record it as a return or refund on its sale in Argo Books.");
                 if (CorrectedInvoice(data, plan, doc) == null)
@@ -137,7 +137,7 @@ public static class BooksImporter
                 if ((data.GstNotes ?? []).Any(n => Same(n.Number, doc.Number)) || !numbers.Add("note:" + doc.Number))
                     return t.Tr("A note numbered {0} is already in Argo Books.", doc.Number);
                 break;
-            case BooksDocumentKind.CustomerPayment:
+            case LedgerDocumentKind.CustomerPayment:
                 if (doc.Party == null)
                     return t.Tr("It names no customer.");
                 if (plan.CustomerMatches.TryGetValue(doc.Party, out var payer)
@@ -145,7 +145,7 @@ public static class BooksImporter
                                               && Same(p.ReferenceNumber, doc.Reference ?? doc.Number)))
                     return t.Tr("It is already in Argo Books.");
                 break;
-            case BooksDocumentKind.SupplierPayment:
+            case LedgerDocumentKind.SupplierPayment:
                 if (doc.Party == null)
                     return t.Tr("It names no supplier.");
                 // A payment leaves no record of its own, only the bills it marked paid on its date.
@@ -156,8 +156,8 @@ public static class BooksImporter
             default:
                 var source = SourceOf(file);
                 var reference = doc.Reference ?? doc.Number;
-                IEnumerable<Transaction> records = doc.Kind is BooksDocumentKind.CashSale or BooksDocumentKind.OtherIncome ? data.Revenues : data.Expenses;
-                var sign = doc.Kind == BooksDocumentKind.SupplierCredit ? -1 : 1;
+                IEnumerable<Transaction> records = doc.Kind is LedgerDocumentKind.CashSale or LedgerDocumentKind.OtherIncome ? data.Revenues : data.Expenses;
+                var sign = doc.Kind == LedgerDocumentKind.SupplierCredit ? -1 : 1;
                 if (records.Any(r => r.ImportSource == source && r.Date.Date == doc.Date.Date && r.Total == sign * doc.Total && Same(r.ReferenceNumber, reference)))
                     return t.Tr("It is already in Argo Books.");
                 break;
@@ -165,14 +165,14 @@ public static class BooksImporter
         return null;
     }
 
-    private static string SourceOf(BooksFile file) => file.Source == BooksSource.Tally ? TallySource : IifSource;
+    private static string SourceOf(LedgerFile file) => file.Source == LedgerSource.Tally ? TallySource : IifSource;
 
     /// <summary>The invoice a credit or debit note corrects: the one it is set against by name, or the customer's only invoice.</summary>
-    private static string? CorrectedInvoice(CompanyData data, BooksImportPlan plan, BooksDocument note)
+    private static string? CorrectedInvoice(CompanyData data, LedgerImportPlan plan, LedgerDocument note)
     {
         foreach (var settle in note.Settles)
         {
-            if (plan.Documents.FirstOrDefault(d => d.Kind == BooksDocumentKind.Invoice && Same(d.Party, note.Party)
+            if (plan.Documents.FirstOrDefault(d => d.Kind == LedgerDocumentKind.Invoice && Same(d.Party, note.Party)
                                                    && (Same(d.BillName, settle.BillName) || Same(d.Number, settle.BillName))) is { } planned)
                 return planned.Number;
             if (data.Invoices.FirstOrDefault(i => Same(i.InvoiceNumber, settle.BillName) || Same(i.Id, settle.BillName)) is { } existing)
@@ -182,23 +182,23 @@ public static class BooksImporter
     }
 
     // Bills a party carried in from before the books began become unpaid invoices and bills.
-    private static List<BooksDocument> Openings(BooksFile file, BooksText t, List<BooksLeftOut> leftOut)
+    private static List<LedgerDocument> Openings(LedgerFile file, LedgerText t, List<LedgerLeftOut> leftOut)
     {
         var first = file.Documents.Count > 0 ? file.Documents.Min(d => d.Date).AddDays(-1) : DateTime.Today;
-        var documents = new List<BooksDocument>();
-        void Add(BooksContact contact, bool customer, string name, DateTime? date, decimal debit, DateTime? due)
+        var documents = new List<LedgerDocument>();
+        void Add(LedgerContact contact, bool customer, string name, DateTime? date, decimal debit, DateTime? due)
         {
             // A customer owes a debit and a supplier is owed a credit; the other way round is an advance.
             var owed = customer ? debit : -debit;
             var label = t.Tr("Opening bill {0} for {1}", name, contact.Name);
             if (owed < 0)
             {
-                leftOut.Add(new BooksLeftOut(label, t.Tr("The advance of {0} from before the books began is left out. Allow for it when you next settle up with them.", t.Money(-owed))));
+                leftOut.Add(new LedgerLeftOut(label, t.Tr("The advance of {0} from before the books began is left out. Allow for it when you next settle up with them.", t.Money(-owed))));
                 return;
             }
-            var doc = new BooksDocument
+            var doc = new LedgerDocument
             {
-                Kind = customer ? BooksDocumentKind.Invoice : BooksDocumentKind.Bill,
+                Kind = customer ? LedgerDocumentKind.Invoice : LedgerDocumentKind.Bill,
                 Date = date ?? first,
                 Number = name,
                 Reference = customer ? null : name,
@@ -207,7 +207,7 @@ public static class BooksImporter
                 Total = owed,
                 IsOpening = true,
                 Label = label,
-                Lines = { new BooksLine { Description = t.Tr("Opening balance"), Quantity = 1, Rate = owed, Amount = owed } }
+                Lines = { new LedgerLine { Description = t.Tr("Opening balance"), Quantity = 1, Rate = owed, Amount = owed } }
             };
             documents.Add(doc);
         }
@@ -245,7 +245,7 @@ public static class BooksImporter
     }
 
     // A GSTIN names one business for sure, an email nearly so, and a name only when no other record shares it.
-    internal static Customer? MatchCustomer(CompanyData data, BooksContact contact)
+    internal static Customer? MatchCustomer(CompanyData data, LedgerContact contact)
     {
         if (Gstin(contact.TaxNumber) is { } gstin && data.Customers.FirstOrDefault(c => Gstin(c.TaxNumber) == gstin) is { } byGstin)
             return byGstin;
@@ -255,7 +255,7 @@ public static class BooksImporter
         return named.Count == 1 ? named[0] : null;
     }
 
-    internal static Supplier? MatchSupplier(CompanyData data, BooksContact contact)
+    internal static Supplier? MatchSupplier(CompanyData data, LedgerContact contact)
     {
         if (Gstin(contact.TaxNumber) is { } gstin && data.Suppliers.FirstOrDefault(s => Gstin(s.India?.Gstin) == gstin || Gstin(s.TaxNumber) == gstin) is { } byGstin)
             return byGstin;
@@ -273,14 +273,14 @@ public static class BooksImporter
     #region Write
 
     /// <summary>Writes the plan into the company and returns what came in, with anything that could not.</summary>
-    public static BooksImportResult Import(CompanyData data, BooksImportPlan plan, BooksText? text = null, SalesTaxRulesService? rules = null)
+    public static LedgerImportResult Import(CompanyData data, LedgerImportPlan plan, LedgerText? text = null, SalesTaxRulesService? rules = null)
     {
-        var writer = new Writer(data, plan, text ?? BooksText.For(data), rules ?? SalesTaxRulesService.Shared);
+        var writer = new Writer(data, plan, text ?? LedgerText.For(data), rules ?? SalesTaxRulesService.Shared);
         writer.Run();
         return writer.Result;
     }
 
-    private sealed class Writer(CompanyData data, BooksImportPlan plan, BooksText t, SalesTaxRulesService rules)
+    private sealed class Writer(CompanyData data, LedgerImportPlan plan, LedgerText t, SalesTaxRulesService rules)
     {
         private readonly ImportTaxContext _tax = new(data, rules);
         private readonly bool _india = IndiaCompany.Is(data);
@@ -292,10 +292,10 @@ public static class BooksImporter
         private readonly Dictionary<string, Category> _categories = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Product> _items = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Product> _accountProducts = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<BooksDocument, Invoice> _invoices = [];
-        private readonly Dictionary<Expense, (BooksDocument Doc, decimal Owed)> _bills = [];
+        private readonly Dictionary<LedgerDocument, Invoice> _invoices = [];
+        private readonly Dictionary<Expense, (LedgerDocument Doc, decimal Owed)> _bills = [];
 
-        public BooksImportResult Result { get; } = new();
+        public LedgerImportResult Result { get; } = new();
 
         public void Run()
         {
@@ -326,7 +326,7 @@ public static class BooksImporter
             if (account is not { IsCategory: true })
                 return null;
 
-            var type = account.Kind == BooksAccountKind.Income ? CategoryType.Revenue : CategoryType.Expense;
+            var type = account.Kind == LedgerAccountKind.Income ? CategoryType.Revenue : CategoryType.Expense;
             // A QuickBooks sub-account such as "Utilities:Water" sits under its parent.
             var parts = accountName.Split(':', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             Category? parent = null;
@@ -400,7 +400,7 @@ public static class BooksImporter
             }
         }
 
-        private static Address AddressOf(BooksContact c) => new()
+        private static Address AddressOf(LedgerContact c) => new()
         {
             Street = c.Street ?? string.Empty,
             City = c.City ?? string.Empty,
@@ -409,11 +409,11 @@ public static class BooksImporter
             Country = c.Country ?? string.Empty
         };
 
-        private static string NotesOf(BooksContact c) =>
+        private static string NotesOf(LedgerContact c) =>
             string.Join(Environment.NewLine, new[] { c.ContactPerson, c.Notes }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
         // Tally names a registration Regular, Composition, Consumer or Unregistered, and an SEZ unit as one of its own.
-        private static GstStatus StatusOf(BooksContact c)
+        private static GstStatus StatusOf(LedgerContact c)
         {
             var type = c.GstRegistrationType ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(c.Country) && !CraFormat.IsIndia(c.Country))
@@ -468,7 +468,7 @@ public static class BooksImporter
             ?? (uqc != null && UqcUnits.TryGetValue(uqc, out var mapped) ? mapped : StockUnits.Each);
 
         // Argo Books files a sale or a cost under a category through its line's product, so an account line gets a product named after the account.
-        private Product? ProductFor(BooksLine line, bool sale)
+        private Product? ProductFor(LedgerLine line, bool sale)
         {
             if (sale && line.Item != null && _items.TryGetValue(line.Item, out var item))
                 return item;
@@ -508,27 +508,27 @@ public static class BooksImporter
 
         #region Documents
 
-        private void Write(BooksDocument doc)
+        private void Write(LedgerDocument doc)
         {
             switch (doc.Kind)
             {
-                case BooksDocumentKind.Invoice:
-                case BooksDocumentKind.DebitNote when !_india:
+                case LedgerDocumentKind.Invoice:
+                case LedgerDocumentKind.DebitNote when !_india:
                     WriteInvoice(doc);
                     break;
-                case BooksDocumentKind.CashSale or BooksDocumentKind.OtherIncome:
+                case LedgerDocumentKind.CashSale or LedgerDocumentKind.OtherIncome:
                     WriteSale(doc);
                     break;
-                case BooksDocumentKind.Bill or BooksDocumentKind.Expense or BooksDocumentKind.SupplierCredit:
+                case LedgerDocumentKind.Bill or LedgerDocumentKind.Expense or LedgerDocumentKind.SupplierCredit:
                     WriteExpense(doc);
                     break;
-                case BooksDocumentKind.CustomerPayment:
+                case LedgerDocumentKind.CustomerPayment:
                     WriteCustomerPayment(doc);
                     break;
-                case BooksDocumentKind.SupplierPayment:
+                case LedgerDocumentKind.SupplierPayment:
                     WriteSupplierPayment(doc);
                     break;
-                case BooksDocumentKind.CreditNote or BooksDocumentKind.DebitNote:
+                case LedgerDocumentKind.CreditNote or LedgerDocumentKind.DebitNote:
                     WriteNote(doc);
                     break;
             }
@@ -536,7 +536,7 @@ public static class BooksImporter
 
         private decimal? Rate(DateTime date) => UsdConversion.CachedRate(_currency, date);
 
-        private List<LineItem> Lines(BooksDocument doc, bool sale, out decimal discount)
+        private List<LineItem> Lines(LedgerDocument doc, bool sale, out decimal discount)
         {
             discount = 0m;
             var lines = new List<LineItem>();
@@ -603,7 +603,7 @@ public static class BooksImporter
             return PaymentMethod.Other;
         }
 
-        private void WriteInvoice(BooksDocument doc)
+        private void WriteInvoice(LedgerDocument doc)
         {
             var customer = CustomerOf(doc.Party)!;
             var lines = Lines(doc, sale: true, out var discount);
@@ -684,7 +684,7 @@ public static class BooksImporter
         }
 
         /// <summary>Where an Indian sale is supplied, or where a purchase comes from: the file's place of supply, else the party's state.</summary>
-        private GstState? PlaceOf(BooksDocument doc, bool sale)
+        private GstState? PlaceOf(LedgerDocument doc, bool sale)
         {
             if (!_india)
                 return null;
@@ -698,7 +698,7 @@ public static class BooksImporter
         }
 
         // Codes each line from its own GST rate or Reckon tax code, so the parts match what the file charged; false when the lines cannot all be coded.
-        private bool CodeInvoice(BooksDocument doc, Invoice invoice, GstState? place)
+        private bool CodeInvoice(LedgerDocument doc, Invoice invoice, GstState? place)
         {
             var codes = LineCodes(doc, invoice.IssueDate, place, sale: true);
             if (codes == null)
@@ -721,7 +721,7 @@ public static class BooksImporter
         }
 
         // The file's tax is what was charged and filed, so parts worked out from the rates are scaled to it when rounding sets them apart.
-        private void KeepFileTax(BooksDocument doc, List<RecordedTaxPart> parts, decimal worked, Action<List<RecordedTaxPart>> keep)
+        private void KeepFileTax(LedgerDocument doc, List<RecordedTaxPart> parts, decimal worked, Action<List<RecordedTaxPart>> keep)
         {
             var given = doc.TaxTotal;
             if (TaxPartMath.Round(worked) == TaxPartMath.Round(given) || parts.Count == 0)
@@ -731,14 +731,14 @@ public static class BooksImporter
             keep(TaxPartMath.ScaleChargedTo(parts, given));
         }
 
-        private void CheckTotal(BooksDocument doc, decimal total)
+        private void CheckTotal(LedgerDocument doc, decimal total)
         {
             if (doc.Total != 0 && Math.Abs(total - doc.Total) > 0.05m)
                 Result.Warnings.Add(t.Tr("{0}: the total comes to {1} here and {2} in the file.", doc.Label, t.Money(total), t.Money(doc.Total)));
         }
 
         /// <summary>The tax code for each line from the rates the file gives, or null when a line's rate is unknown or has no code.</summary>
-        private List<string?>? LineCodes(BooksDocument doc, DateTime date, GstState? place, bool sale)
+        private List<string?>? LineCodes(LedgerDocument doc, DateTime date, GstState? place, bool sale)
         {
             var lines = doc.Lines.Where(l => l.Amount >= 0).ToList();
             if (lines.Count == 0)
@@ -750,15 +750,15 @@ public static class BooksImporter
             return null;
         }
 
-        private List<string?>? IndiaCodes(BooksDocument doc, List<BooksLine> lines, DateTime date, GstState? place, bool sale)
+        private List<string?>? IndiaCodes(LedgerDocument doc, List<LedgerLine> lines, DateTime date, GstState? place, bool sale)
         {
-            var gst = doc.Taxes.Where(x => x.Head != BooksTaxHead.Cess).Sum(x => x.Amount);
+            var gst = doc.Taxes.Where(x => x.Head != LedgerTaxHead.Cess).Sum(x => x.Amount);
             if (gst == 0)
                 return null;
             var home = IndiaInvoices.HomeState(data);
-            var interstate = doc.Taxes.Any(x => x.Head == BooksTaxHead.Igst)
-                             || (!doc.Taxes.Any(x => x.Head is BooksTaxHead.Cgst or BooksTaxHead.Sgst) && place != null && home != null && place.Code != home.Code);
-            decimal? RateOf(BooksLine l) => l.TaxRate ?? (l.Item != null ? plan.File.Item(l.Item)?.GstRate : null);
+            var interstate = doc.Taxes.Any(x => x.Head == LedgerTaxHead.Igst)
+                             || (!doc.Taxes.Any(x => x.Head is LedgerTaxHead.Cgst or LedgerTaxHead.Sgst) && place != null && home != null && place.Code != home.Code);
+            decimal? RateOf(LedgerLine l) => l.TaxRate ?? (l.Item != null ? plan.File.Item(l.Item)?.GstRate : null);
             // Lines with no rate of their own, such as freight, carry whatever tax the rated lines leave over.
             var unrated = lines.Where(l => RateOf(l) == null).ToList();
             var leftover = gst - lines.Except(unrated).Sum(l => l.Amount * RateOf(l)!.Value / 100m);
@@ -807,7 +807,7 @@ public static class BooksImporter
             return id != null && _tax.Catalog.Resolve("AU:" + id, date) is { } resolved ? resolved.Id : null;
         }
 
-        private void WriteSale(BooksDocument doc)
+        private void WriteSale(LedgerDocument doc)
         {
             var lines = Lines(doc, sale: true, out var discount);
             var subtotal = InvoiceMath.Subtotal(lines);
@@ -842,7 +842,7 @@ public static class BooksImporter
             Result.Revenues++;
         }
 
-        private void TaxTransaction(BooksDocument doc, Transaction record, bool sale)
+        private void TaxTransaction(LedgerDocument doc, Transaction record, bool sale)
         {
             var place = PlaceOf(doc, sale);
             var codes = LineCodes(doc, record.Date, place, sale);
@@ -869,13 +869,13 @@ public static class BooksImporter
             }
         }
 
-        private void WriteExpense(BooksDocument doc)
+        private void WriteExpense(LedgerDocument doc)
         {
             var supplier = SupplierOf(doc.Party);
             var lines = Lines(doc, sale: false, out var discount);
             var subtotal = InvoiceMath.Subtotal(lines);
             var quantity = lines.Sum(l => l.Quantity);
-            var bill = doc.Kind == BooksDocumentKind.Bill;
+            var bill = doc.Kind == LedgerDocumentKind.Bill;
             var reference = doc.Reference ?? doc.Number;
             var expense = new Expense
             {
@@ -912,7 +912,7 @@ public static class BooksImporter
             CheckTotal(doc, expense.Total);
 
             // A supplier credit is a purchase below zero, so it comes off the same categories.
-            if (doc.Kind == BooksDocumentKind.SupplierCredit)
+            if (doc.Kind == LedgerDocumentKind.SupplierCredit)
             {
                 expense.UnitPrice = -expense.UnitPrice;
                 expense.Amount = -expense.Amount;
@@ -933,7 +933,7 @@ public static class BooksImporter
                 _bills[expense] = (doc, expense.Total);
                 Result.Bills++;
             }
-            else if (doc.Kind == BooksDocumentKind.Expense)
+            else if (doc.Kind == LedgerDocumentKind.Expense)
             {
                 Result.Expenses++;
             }
@@ -949,7 +949,7 @@ public static class BooksImporter
             _invoices.Where(p => p.Value.CustomerId == customer.Id && (Same(p.Key.BillName, name) || Same(p.Key.Number, name))).Select(p => p.Value).FirstOrDefault()
             ?? data.Invoices.FirstOrDefault(i => i.CustomerId == customer.Id && (Same(i.InvoiceNumber, name) || Same(i.Id, name)));
 
-        private void WriteCustomerPayment(BooksDocument doc)
+        private void WriteCustomerPayment(LedgerDocument doc)
         {
             var customer = CustomerOf(doc.Party)!;
             var left = doc.Total;
@@ -1000,10 +1000,10 @@ public static class BooksImporter
                 Result.Payments++;
             }
             if (left > 0.005m)
-                Result.LeftOut.Add(new BooksLeftOut(doc.Label, t.Tr("{0} of it matches no unpaid invoice for {1}, so that part is left out.", t.Money(left), customer.Name)));
+                Result.LeftOut.Add(new LedgerLeftOut(doc.Label, t.Tr("{0} of it matches no unpaid invoice for {1}, so that part is left out.", t.Money(left), customer.Name)));
         }
 
-        private void WriteSupplierPayment(BooksDocument doc)
+        private void WriteSupplierPayment(LedgerDocument doc)
         {
             var supplier = SupplierOf(doc.Party);
             var left = doc.Total;
@@ -1037,7 +1037,7 @@ public static class BooksImporter
                 }
             }
             if (left > 0.005m)
-                Result.LeftOut.Add(new BooksLeftOut(doc.Label, t.Tr("{0} of it matches no unpaid bill in this file, so that part is left out.", t.Money(left))));
+                Result.LeftOut.Add(new LedgerLeftOut(doc.Label, t.Tr("{0} of it matches no unpaid bill in this file, so that part is left out.", t.Money(left))));
         }
 
         // A bill or invoice the file marks paid, with no payment in the file to show for it, is paid on its own date.
@@ -1072,18 +1072,18 @@ public static class BooksImporter
         }
 
         // An Indian credit or debit note is issued against its invoice, so GST returns report it as a note on that invoice.
-        private void WriteNote(BooksDocument doc)
+        private void WriteNote(LedgerDocument doc)
         {
             var customer = CustomerOf(doc.Party);
             var invoice = doc.Settles.Select(s => customer != null ? InvoiceNamed(customer, s.BillName) : null).FirstOrDefault(i => i != null)
                           ?? doc.Settles.Select(s => data.Invoices.FirstOrDefault(i => Same(i.InvoiceNumber, s.BillName))).FirstOrDefault(i => i != null);
             if (invoice == null)
             {
-                Result.LeftOut.Add(new BooksLeftOut(doc.Label, t.Tr("The invoice it corrects is not in Argo Books or this file, so add the note from that invoice once it is.")));
+                Result.LeftOut.Add(new LedgerLeftOut(doc.Label, t.Tr("The invoice it corrects is not in Argo Books or this file, so add the note from that invoice once it is.")));
                 return;
             }
 
-            var kind = doc.Kind == BooksDocumentKind.CreditNote ? IndiaDocumentKind.CreditNote : IndiaDocumentKind.DebitNote;
+            var kind = doc.Kind == LedgerDocumentKind.CreditNote ? IndiaDocumentKind.CreditNote : IndiaDocumentKind.DebitNote;
             var note = GstNotes.Start(data, invoice, kind, doc.Date);
             note.Id = doc.Number;
             note.Number = doc.Number;
@@ -1097,7 +1097,7 @@ public static class BooksImporter
             FillNote(doc, invoice, note);
             if (note.Lines.All(l => l.Taxable == 0))
             {
-                Result.LeftOut.Add(new BooksLeftOut(doc.Label, t.Tr("It has no lines to bring in.")));
+                Result.LeftOut.Add(new LedgerLeftOut(doc.Label, t.Tr("It has no lines to bring in.")));
                 return;
             }
 
@@ -1112,7 +1112,7 @@ public static class BooksImporter
         }
 
         // Each note line goes against the invoice line for the same product, and an amount with no product is shared across the invoice's lines.
-        private void FillNote(BooksDocument doc, Invoice invoice, GstNote note)
+        private void FillNote(LedgerDocument doc, Invoice invoice, GstNote note)
         {
             var sources = GstNotes.Lines(data, invoice);
             foreach (var line in doc.Lines.Where(l => l.Amount > 0))
@@ -1150,7 +1150,7 @@ public static class BooksImporter
 }
 
 /// <summary>What an import brought in, and what it could not.</summary>
-public sealed class BooksImportResult
+public sealed class LedgerImportResult
 {
     public int Categories { get; internal set; }
     public int Customers { get; internal set; }
@@ -1168,7 +1168,7 @@ public sealed class BooksImportResult
     public int Payments { get; internal set; }
     public int BillsPaid { get; internal set; }
 
-    public List<BooksLeftOut> LeftOut { get; } = [];
+    public List<LedgerLeftOut> LeftOut { get; } = [];
 
     /// <summary>Things that came in but are worth a look, such as a total that differs from the file's.</summary>
     public List<string> Warnings { get; } = [];

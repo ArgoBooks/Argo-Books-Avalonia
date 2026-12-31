@@ -3,46 +3,46 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Invoices;
-using ArgoBooks.Core.Services.BooksImport;
+using ArgoBooks.Core.Services.LedgerImport;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Tests.Services.India;
 using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
-namespace ArgoBooks.Tests.Services.BooksImport;
+namespace ArgoBooks.Tests.Services.LedgerImport;
 
 /// <summary>Imports the sample TallyPrime masters and Day Book into a Pune company registered for GST.</summary>
 public class TallyImportTests
 {
     private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("IN");
 
-    private static BooksFile Tally(CompanyData data) => TallyXmlReader.Read(
-        [(BooksImportFixtures.Text("tally-masters.xml"), "tally-masters.xml"), (BooksImportFixtures.Text("tally-daybook.xml"), "tally-daybook.xml")],
-        BooksText.For(data));
+    private static LedgerFile Tally(CompanyData data) => TallyXmlReader.Read(
+        [(LedgerImportFixtures.Text("tally-masters.xml"), "tally-masters.xml"), (LedgerImportFixtures.Text("tally-daybook.xml"), "tally-daybook.xml")],
+        LedgerText.For(data));
 
-    private static (CompanyData Data, BooksImportPlan Plan, BooksImportResult Result) ImportTally()
+    private static (CompanyData Data, LedgerImportPlan Plan, LedgerImportResult Result) ImportTally()
     {
         var data = IndiaSampleBooks.Books();
-        var plan = BooksImporter.Plan(data, Tally(data));
-        return (data, plan, BooksImporter.Import(data, plan, rules: Rules));
+        var plan = LedgerImporter.Plan(data, Tally(data));
+        return (data, plan, LedgerImporter.Import(data, plan, rules: Rules));
     }
 
     [Fact]
     public void ATallyExport_IsToldApartFromOtherXml()
     {
-        Assert.True(TallyXmlReader.IsTally(BooksImportFixtures.Text("tally-daybook.xml")));
+        Assert.True(TallyXmlReader.IsTally(LedgerImportFixtures.Text("tally-daybook.xml")));
         Assert.False(TallyXmlReader.IsTally("<?xml version=\"1.0\"?><Invoice><ID>1</ID></Invoice>"));
     }
 
     [Fact]
     public void AUtf16Export_WithNoByteOrderMark_IsRead()
     {
-        var text = BooksImportFixtures.Text("tally-daybook.xml");
+        var text = LedgerImportFixtures.Text("tally-daybook.xml");
         var bytes = Encoding.Unicode.GetBytes(text);
 
         Assert.Equal(text, TallyXmlReader.Decode(bytes));
         Assert.Equal(Tally(IndiaSampleBooks.Books()).Documents.Count,
-            TallyXmlReader.Read([(BooksImportFixtures.Text("tally-masters.xml"), "m.xml"), (TallyXmlReader.Decode(bytes), "d.xml")]).Documents.Count);
+            TallyXmlReader.Read([(LedgerImportFixtures.Text("tally-masters.xml"), "m.xml"), (TallyXmlReader.Decode(bytes), "d.xml")]).Documents.Count);
     }
 
     [Fact]
@@ -50,15 +50,15 @@ public class TallyImportTests
     {
         var file = Tally(IndiaSampleBooks.Books());
 
-        Assert.Equal(BooksSource.Tally, file.Source);
-        Assert.Equal(BooksAccountKind.Receivable, file.Account("Patil Hardware Stores")!.Kind);
-        Assert.Equal(BooksAccountKind.Payable, file.Account("Finolex Distributors")!.Kind);
-        Assert.Equal(BooksAccountKind.Income, file.Account("Sales GST 18%")!.Kind);
-        Assert.Equal(BooksAccountKind.Expense, file.Account("Shop Rent")!.Kind);
-        Assert.Equal(BooksAccountKind.Bank, file.Account("HDFC Bank Current A/c")!.Kind);
-        Assert.Equal(BooksAccountKind.RoundOff, file.Account("Round Off")!.Kind);
-        Assert.Equal(BooksTaxHead.Cgst, file.Account("Output CGST")!.TaxHead);
-        Assert.Equal(BooksTaxHead.Igst, file.Account("Input IGST")!.TaxHead);
+        Assert.Equal(LedgerSource.Tally, file.Source);
+        Assert.Equal(LedgerAccountKind.Receivable, file.Account("Patil Hardware Stores")!.Kind);
+        Assert.Equal(LedgerAccountKind.Payable, file.Account("Finolex Distributors")!.Kind);
+        Assert.Equal(LedgerAccountKind.Income, file.Account("Sales GST 18%")!.Kind);
+        Assert.Equal(LedgerAccountKind.Expense, file.Account("Shop Rent")!.Kind);
+        Assert.Equal(LedgerAccountKind.Bank, file.Account("HDFC Bank Current A/c")!.Kind);
+        Assert.Equal(LedgerAccountKind.RoundOff, file.Account("Round Off")!.Kind);
+        Assert.Equal(LedgerTaxHead.Cgst, file.Account("Output CGST")!.TaxHead);
+        Assert.Equal(LedgerTaxHead.Igst, file.Account("Input IGST")!.TaxHead);
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public class TallyImportTests
     {
         var data = IndiaSampleBooks.Books();
         var invoices = data.Invoices.Count;
-        var t = BooksText.For(data);
-        var plan = BooksImporter.Plan(data, Tally(data), t);
+        var t = LedgerText.For(data);
+        var plan = LedgerImporter.Plan(data, Tally(data), t);
 
         Assert.Equal(invoices, data.Invoices.Count);
         var rows = plan.Rows(t).ToDictionary(r => r.Title);
@@ -237,9 +237,9 @@ public class TallyImportTests
         var (data, _, _) = ImportTally();
         int invoices = data.Invoices.Count, expenses = data.Expenses.Count, payments = data.Payments.Count;
 
-        var again = BooksImporter.Plan(data, Tally(data));
+        var again = LedgerImporter.Plan(data, Tally(data));
         Assert.True(again.IsEmpty);
-        BooksImporter.Import(data, again, rules: Rules);
+        LedgerImporter.Import(data, again, rules: Rules);
 
         Assert.Equal(invoices, data.Invoices.Count);
         Assert.Equal(expenses, data.Expenses.Count);
@@ -250,10 +250,10 @@ public class TallyImportTests
     [Fact]
     public void ACompanyOutsideIndia_LeavesOutCreditNotes()
     {
-        var data = BooksImportFixtures.Sydney();
-        var plan = BooksImporter.Plan(data, Tally(data));
+        var data = LedgerImportFixtures.Sydney();
+        var plan = LedgerImporter.Plan(data, Tally(data));
 
         Assert.Contains(plan.LeftOut, l => l.What.Contains("CN/001") && l.Reason.Contains("return or refund"));
-        Assert.Equal(0, plan.Count(BooksDocumentKind.CreditNote));
+        Assert.Equal(0, plan.Count(LedgerDocumentKind.CreditNote));
     }
 }

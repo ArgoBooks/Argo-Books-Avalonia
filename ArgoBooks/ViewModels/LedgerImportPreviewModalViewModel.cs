@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using ArgoBooks.Core.Services.BooksImport;
+using ArgoBooks.Core.Services.LedgerImport;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>Shows what a QuickBooks Desktop, Reckon or Tally file will bring in, and what it leaves out, before anything is written.</summary>
-public partial class BooksImportPreviewModalViewModel : ViewModelBase, ICompanyWindow
+public partial class LedgerImportPreviewModalViewModel : ViewModelBase, ICompanyWindow
 {
     [ObservableProperty]
     private bool _isOpen;
@@ -30,14 +30,14 @@ public partial class BooksImportPreviewModalViewModel : ViewModelBase, ICompanyW
     [ObservableProperty]
     private bool _hasLeftOut;
 
-    public ObservableCollection<BooksPlanRow> Rows { get; } = [];
+    public ObservableCollection<LedgerPlanRow> Rows { get; } = [];
 
-    public ObservableCollection<BooksLeftOut> LeftOut { get; } = [];
+    public ObservableCollection<LedgerLeftOut> LeftOut { get; } = [];
 
     private TaskCompletionSource<bool>? _completion;
 
     /// <summary>Returns true when the person chooses to import.</summary>
-    public Task<bool> ShowAsync(BooksImportPlan plan, BooksText text)
+    public Task<bool> ShowAsync(LedgerImportPlan plan, LedgerText text)
     {
         // A second preview cannot start while one is on screen, and replacing it would strand the first caller.
         if (_completion != null)

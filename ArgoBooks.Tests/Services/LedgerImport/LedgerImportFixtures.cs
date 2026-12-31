@@ -1,10 +1,10 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
 
-namespace ArgoBooks.Tests.Services.BooksImport;
+namespace ArgoBooks.Tests.Services.LedgerImport;
 
-/// <summary>The sample exports in Fixtures/BooksImport and the companies they are imported into.</summary>
-internal static class BooksImportFixtures
+/// <summary>The sample exports in Fixtures/LedgerImport and the companies they are imported into.</summary>
+internal static class LedgerImportFixtures
 {
     public static string Text(string name) => File.ReadAllText(PathOf(name));
 
@@ -42,7 +42,7 @@ internal static class BooksImportFixtures
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
             if (File.Exists(Path.Combine(dir.FullName, "ArgoBooks.sln")))
-                return Path.Combine(dir.FullName, "ArgoBooks.Tests", "Fixtures", "BooksImport", name);
+                return Path.Combine(dir.FullName, "ArgoBooks.Tests", "Fixtures", "LedgerImport", name);
         }
 
         throw new DirectoryNotFoundException("The repository root was not found above the test assembly.");

@@ -1,7 +1,7 @@
-namespace ArgoBooks.Core.Services.BooksImport;
+namespace ArgoBooks.Core.Services.LedgerImport;
 
 /// <summary>The program a books file came from.</summary>
-public enum BooksSource
+public enum LedgerSource
 {
     QuickBooksDesktop,
     Reckon,
@@ -9,7 +9,7 @@ public enum BooksSource
 }
 
 /// <summary>What an account or ledger is for, which decides what the records posted to it become.</summary>
-public enum BooksAccountKind
+public enum LedgerAccountKind
 {
     Income,
     Expense,
@@ -26,7 +26,7 @@ public enum BooksAccountKind
 }
 
 /// <summary>A GST tax head, or a sales tax with no head of its own.</summary>
-public enum BooksTaxHead
+public enum LedgerTaxHead
 {
     SalesTax,
     Cgst,
@@ -36,7 +36,7 @@ public enum BooksTaxHead
 }
 
 /// <summary>The kind of document a books file holds, as Argo Books records it.</summary>
-public enum BooksDocumentKind
+public enum LedgerDocumentKind
 {
     /// <summary>A sale on credit: an invoice the customer owes.</summary>
     Invoice,
@@ -70,56 +70,56 @@ public enum BooksDocumentKind
 }
 
 /// <summary>Everything a QuickBooks Desktop, Reckon or Tally export holds that Argo Books can bring in, read into one shape.</summary>
-public sealed class BooksFile
+public sealed class LedgerFile
 {
-    public BooksSource Source { get; set; }
+    public LedgerSource Source { get; set; }
 
     /// <summary>The names of the files read, for the summary.</summary>
     public List<string> FileNames { get; } = [];
 
-    public List<BooksAccount> Accounts { get; } = [];
+    public List<LedgerAccount> Accounts { get; } = [];
 
-    public List<BooksContact> Customers { get; } = [];
+    public List<LedgerContact> Customers { get; } = [];
 
-    public List<BooksContact> Suppliers { get; } = [];
+    public List<LedgerContact> Suppliers { get; } = [];
 
-    public List<BooksItem> Items { get; } = [];
+    public List<LedgerItem> Items { get; } = [];
 
-    public List<BooksDocument> Documents { get; } = [];
+    public List<LedgerDocument> Documents { get; } = [];
 
     /// <summary>What the file holds that cannot come into Argo Books, each with the reason.</summary>
-    public List<BooksLeftOut> LeftOut { get; } = [];
+    public List<LedgerLeftOut> LeftOut { get; } = [];
 
     /// <summary>True when the file holds nothing at all to bring in or report.</summary>
     public bool IsEmpty => Accounts.Count == 0 && Customers.Count == 0 && Suppliers.Count == 0
                            && Items.Count == 0 && Documents.Count == 0 && LeftOut.Count == 0;
 
-    public BooksAccount? Account(string? name) =>
+    public LedgerAccount? Account(string? name) =>
         string.IsNullOrWhiteSpace(name) ? null : Accounts.FirstOrDefault(a => string.Equals(a.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    public BooksItem? Item(string? name) =>
+    public LedgerItem? Item(string? name) =>
         string.IsNullOrWhiteSpace(name) ? null : Items.FirstOrDefault(i => string.Equals(i.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>An account in QuickBooks or Reckon, or a ledger in Tally.</summary>
-public sealed class BooksAccount
+public sealed class LedgerAccount
 {
     public string Name { get; set; } = string.Empty;
 
-    public BooksAccountKind Kind { get; set; }
+    public LedgerAccountKind Kind { get; set; }
 
     /// <summary>The tax head of a tax ledger, when it names one.</summary>
-    public BooksTaxHead? TaxHead { get; set; }
+    public LedgerTaxHead? TaxHead { get; set; }
 
     /// <summary>The balance it opened with, positive for a debit; zero when the file gives none.</summary>
     public decimal OpeningBalance { get; set; }
 
     /// <summary>True for an income or expense account, which becomes a category.</summary>
-    public bool IsCategory => Kind is BooksAccountKind.Income or BooksAccountKind.Expense or BooksAccountKind.CostOfSales;
+    public bool IsCategory => Kind is LedgerAccountKind.Income or LedgerAccountKind.Expense or LedgerAccountKind.CostOfSales;
 }
 
 /// <summary>A customer or supplier.</summary>
-public sealed class BooksContact
+public sealed class LedgerContact
 {
     public string Name { get; set; } = string.Empty;
 
@@ -158,11 +158,11 @@ public sealed class BooksContact
     public decimal OpeningBalance { get; set; }
 
     /// <summary>The unpaid bills that make up the opening balance.</summary>
-    public List<BooksOpeningBill> OpeningBills { get; } = [];
+    public List<LedgerOpeningBill> OpeningBills { get; } = [];
 }
 
 /// <summary>One unpaid bill a customer or supplier carried into the books.</summary>
-public sealed class BooksOpeningBill
+public sealed class LedgerOpeningBill
 {
     public string Name { get; set; } = string.Empty;
 
@@ -175,7 +175,7 @@ public sealed class BooksOpeningBill
 }
 
 /// <summary>A product, service or stock item.</summary>
-public sealed class BooksItem
+public sealed class LedgerItem
 {
     public string Name { get; set; } = string.Empty;
 
@@ -209,9 +209,9 @@ public sealed class BooksItem
 }
 
 /// <summary>An invoice, bill, payment or other document from the file.</summary>
-public sealed class BooksDocument
+public sealed class LedgerDocument
 {
-    public BooksDocumentKind Kind { get; set; }
+    public LedgerDocumentKind Kind { get; set; }
 
     public DateTime Date { get; set; }
 
@@ -228,9 +228,9 @@ public sealed class BooksDocument
 
     public DateTime? DueDate { get; set; }
 
-    public List<BooksLine> Lines { get; } = [];
+    public List<LedgerLine> Lines { get; } = [];
 
-    public List<BooksTaxLine> Taxes { get; } = [];
+    public List<LedgerTaxLine> Taxes { get; } = [];
 
     /// <summary>What was added to reach a round total, negative when it was rounded down.</summary>
     public decimal RoundOff { get; set; }
@@ -248,7 +248,7 @@ public sealed class BooksDocument
     public string? Method { get; set; }
 
     /// <summary>The bill names a payment or note is set against, each with the amount, positive.</summary>
-    public List<BooksSettlement> Settles { get; } = [];
+    public List<LedgerSettlement> Settles { get; } = [];
 
     /// <summary>The name later payments refer to this invoice or bill by, when it differs from its number.</summary>
     public string? BillName { get; set; }
@@ -268,7 +268,7 @@ public sealed class BooksDocument
 }
 
 /// <summary>One line of a document: an item sold or bought, or an amount posted to an account.</summary>
-public sealed class BooksLine
+public sealed class LedgerLine
 {
     public string? Item { get; set; }
 
@@ -299,9 +299,9 @@ public sealed class BooksLine
 }
 
 /// <summary>A tax charged on a document.</summary>
-public sealed class BooksTaxLine
+public sealed class LedgerTaxLine
 {
-    public BooksTaxHead Head { get; set; }
+    public LedgerTaxHead Head { get; set; }
 
     public decimal Amount { get; set; }
 
@@ -309,7 +309,7 @@ public sealed class BooksTaxLine
 }
 
 /// <summary>A bill a payment or note is set against.</summary>
-public sealed record BooksSettlement(string BillName, decimal Amount);
+public sealed record LedgerSettlement(string BillName, decimal Amount);
 
 /// <summary>Something in the file that does not come into Argo Books, said in plain words.</summary>
-public sealed record BooksLeftOut(string What, string Reason);
+public sealed record LedgerLeftOut(string What, string Reason);
