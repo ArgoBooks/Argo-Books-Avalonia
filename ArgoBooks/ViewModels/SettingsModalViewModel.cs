@@ -991,7 +991,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
     /// <summary>
     /// Whether at least one payment provider is connected.
     /// </summary>
-    public bool IsAnyPaymentProviderConnected => StripeConnected || PaypalConnected || SquareConnected;
+    public bool IsAnyPaymentProviderConnected => StripeConnected || PaypalConnected || SquareConnected || IsRazorpayConnected;
 
     /// <summary>
     /// The portal company name is required while a payment provider is connected.
@@ -1464,6 +1464,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         SquareConnected = settings.ConnectedAccounts.SquareConnected;
         SquareEmail = settings.ConnectedAccounts.SquareEmail;
         CompanyEmail = App.CompanyManager?.CompanyData?.Settings.Company.Email;
+        LoadRazorpayState();
 
         LoadStripeIntegrationState();
         LoadShopifyState();
