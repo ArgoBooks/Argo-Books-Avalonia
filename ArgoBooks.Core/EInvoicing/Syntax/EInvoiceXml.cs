@@ -100,8 +100,24 @@ public static class EInvoiceXml
     /// <summary>An element with its children, or null when every child is missing.</summary>
     internal static XElement? Group(XName name, params object?[] children)
     {
-        var present = children.Where(c => c != null).ToList();
+        var present = Flatten(children).ToList();
         return present.OfType<XElement>().Any() ? new XElement(name, present) : null;
+    }
+
+    private static IEnumerable<object> Flatten(IEnumerable<object?> items)
+    {
+        foreach (var item in items)
+        {
+            if (item is IEnumerable<object?> many)
+            {
+                foreach (var inner in Flatten(many))
+                    yield return inner;
+            }
+            else if (item != null)
+            {
+                yield return item;
+            }
+        }
     }
 
     internal static XAttribute? Attribute(XName name, string? value) => string.IsNullOrWhiteSpace(value) ? null : new XAttribute(name, value.Trim());

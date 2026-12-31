@@ -131,7 +131,7 @@ internal static class HrCiusRules
 
         c.Check(!d.Number.Any(char.IsWhiteSpace), "HR-BR-1");
         c.Check(d.IssueTime != null, "HR-BR-2");
-        if (d.Totals.Payable > 0)
+        if ((c.IsCreditNote ? -d.Totals.Payable : d.Totals.Payable) > 0)
             c.Check(d.DueDate != null, "HR-BR-4");
         if (d.Source != null)
             c.Check(d.Specification?.Trim() == EInvoiceProfiles.HrCiusId, "HR-BR-5");
