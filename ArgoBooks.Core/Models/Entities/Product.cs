@@ -95,6 +95,11 @@ public class Product : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? UnitCode { get; set; }
 
+    /// <summary>The KPD 2025 product code a Croatian eRačun line carries, picked once for the product.</summary>
+    [JsonPropertyName("kpdCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? KpdCode { get; set; }
+
     /// <summary>
     /// Minimum stock level before reordering (for physical products).
     /// </summary>

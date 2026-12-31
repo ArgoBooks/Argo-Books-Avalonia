@@ -278,7 +278,9 @@ public sealed class PhoneInvoiceHandler(
             response = new PortalPublishResponse { Success = false, Message = SomethingWentWrong };
         }
 
-        if (!response.Success)
+        // An invoice the tax system already recorded keeps its number and stays issued even when the portal fails.
+        var kept = !response.Success && eInvoice is { KeepsNumber: true };
+        if (!response.Success && !kept)
         {
             eInvoice?.Abandon();
             invoice.Status = status;
@@ -287,7 +289,7 @@ public sealed class PhoneInvoiceHandler(
                 StillSending: response.ErrorCode == InvoiceSendService.EmailInProgress || (response.MayHavePublished && sendKey != null));
         }
 
-        sender.RecordSent(invoice, recipient, emailFailed: !response.EmailSent);
+        sender.RecordSent(invoice, recipient, emailFailed: kept || !response.EmailSent);
         eInvoice?.Complete();
         InvoiceTotalsService.RecalculateStatus(invoice);
         invoice.UpdatedAt = DateTime.UtcNow;
@@ -297,9 +299,9 @@ public sealed class PhoneInvoiceHandler(
             RecurringInvoiceService.CopyFromSource(followed, invoice);
         InvoiceSendService.BookRevenue(invoice, data);
         // The count is in before the next send in the run reads it.
-        if (!response.EmailRepeat)
+        if (!response.EmailRepeat && !kept)
             await sender.CountSendAsync(invoice);
-        return new SendOutcome(null, EmailFailed: !response.EmailSent);
+        return new SendOutcome(null, EmailFailed: kept || !response.EmailSent);
     }
 
     private static async Task<bool> WasEmailedAsync(InvoiceSendService sender, Invoice invoice, CompanyData data, string? sendKey, CancellationToken ct)

@@ -481,6 +481,11 @@
                 <TextBlock Classes="label" Text="{loc:Loc 'FINA e-Račun certificate'}" />
                 <ContentControl Content="{Binding FinaCertificate}" />
             </StackPanel>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'FINA web service address'}" />
+                <TextBox Classes="form-input" Text="{Binding FinaAddress, Mode=TwoWay}" PlaceholderText="https://" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'FINA sends this address with your e-Račun account, one for its demo and one for production.'}" />
+            </StackPanel>
 
             <StackPanel Spacing="4" Margin="0,8,0,0">
                 <TextBlock Classes="section" Text="{loc:Loc 'Where you sell'}" />

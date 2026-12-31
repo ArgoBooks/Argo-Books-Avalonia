@@ -14,6 +14,11 @@ public partial class InvoiceModalsViewModel
     /// <summary>How long a send waits for an answer the printed invoice has to carry before the invoice is issued offline.</summary>
     internal static TimeSpan AnswerBeforePrintingWait { get; set; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>Whether to tell a Croatian company that Argo doesn't fiscalise its consumer invoices yet.</summary>
+    public bool ShowsCroatianNotice => ArgoBooks.Core.EInvoicing.Croatian.CroatianRelease.ShowsNotice(App.CompanyManager?.CompanyData);
+
+    public string CroatianNotice => ArgoBooks.Core.EInvoicing.Croatian.CroatianRelease.NotFiscalised.Translate();
+
     // An invoice the tax system holds changes only through a corrective document.
     private static async Task<bool> RefusedAsLockedAsync(Invoice? invoice)
     {

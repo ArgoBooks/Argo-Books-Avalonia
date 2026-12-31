@@ -607,6 +607,17 @@ public partial class EInvoicingSettingsViewModel
         }
     }
 
+    /// <summary>The web service address FINA gives with the e-Račun account.</summary>
+    public string? FinaAddress
+    {
+        get => Draft<CroatiaEInvoiceSettings>()?.FinaAddress;
+        set
+        {
+            if (Draft<CroatiaEInvoiceSettings>() is { } croatia)
+                Edit(croatia.FinaAddress, N(value), v => croatia.FinaAddress = v);
+        }
+    }
+
     public EInvoicingCertificateSlot? FinaCertificate { get; private set; }
 
     public EInvoicingCertificateSlot? FiscalCertificate { get; private set; }

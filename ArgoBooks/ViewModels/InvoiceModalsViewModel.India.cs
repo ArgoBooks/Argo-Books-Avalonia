@@ -351,6 +351,7 @@ public partial class InvoiceModalsViewModel
             var data = App.CompanyManager?.CompanyData;
             _indiaHome = data != null && IndiaCompany.Is(data) ? IndiaInvoices.HomeState(data) : null;
             IsIndia = _indiaHome != null;
+            OnPropertyChanged(nameof(ShowsCroatianNotice));
             _chosenKind = null;
             _chosenPlace = null;
             var registration = data == null ? null : IndiaCompany.GstRegistration(data);

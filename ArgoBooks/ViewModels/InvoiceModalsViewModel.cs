@@ -2234,9 +2234,17 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (eInvoice is { Stopped: true })
             return;
 
-        // Undoes what this attempt changed and says why it failed.
-        async Task SendFailedAsync(string message, bool mayHavePublished)
+        var emailFailed = false;
+        var portalFailed = false;
+
+        // Undoes what this attempt changed and says why it failed, or returns false for an invoice the tax system already holds, which stays issued.
+        async Task<bool> SendFailedAsync(string message, bool mayHavePublished)
         {
+            if (eInvoice is { KeepsNumber: true })
+            {
+                emailFailed = portalFailed = true;
+                return false;
+            }
             eInvoice?.Abandon();
             restoreDraft?.Invoke();
             if (!isContinuingDraft)
@@ -2248,10 +2256,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             }
 
             await ShowSendErrorAsync(message);
+            return true;
         }
 
         // The portal publishes the invoice and sends the email, via sendEmail: true.
-        var emailFailed = false;
         if (sender.CanPublish)
         {
             try
@@ -2262,20 +2270,17 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     // The portal still publishes when its email fails, so the invoice is sent but the customer has not been told.
                     emailFailed = !publishResponse.EmailSent;
                 }
-                else
+                else if (await SendFailedAsync(
+                             $"{"Failed to publish invoice to payment portal:".Translate()} {InvoiceSendService.FailureDetail(publishResponse)}",
+                             publishResponse.MayHavePublished))
                 {
-                    await SendFailedAsync(
-                        $"{"Failed to publish invoice to payment portal:".Translate()} {InvoiceSendService.FailureDetail(publishResponse)}",
-                        publishResponse.MayHavePublished);
                     return;
                 }
             }
             catch (Exception ex)
             {
-                await SendFailedAsync(
-                    $"{"Failed to publish invoice to payment portal:".Translate()} {ErrorText.For(ex)}",
-                    mayHavePublished: true);
-                return;
+                if (await SendFailedAsync($"{"Failed to publish invoice to payment portal:".Translate()} {ErrorText.For(ex)}", mayHavePublished: true))
+                    return;
             }
         }
 
@@ -2323,7 +2328,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Show success animation instead of closing immediately
         SuccessTitle = emailFailed ? "Email Not Sent".Translate() : "Invoice Sent!".Translate();
-        SuccessMessage = emailFailed
+        SuccessMessage = portalFailed
+            ? "The Tax Administration has recorded this invoice, so it keeps its number, but the payment portal couldn't be reached. Resend it from the Invoices page to try again.".Translate()
+            : emailFailed
             ? "Your invoice is on your payment portal, but the email to {0} could not be sent. Resend it from the Invoices page to try again.".TranslateFormat(customer.Email)
             : "Your invoice has been sent to {0} at {1}".TranslateFormat(customer.Name, customer.Email);
         IsShowingPreview = false;
