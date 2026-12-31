@@ -211,10 +211,10 @@ public partial class DueDatesModalViewModel : ViewModelBase
         _ => today.AddDays(60),
     };
 
-    /// <summary>The last day of the tax year holding the date: the end of February in South Africa, 31 December in Singapore, and 31 March, India's, for any other company.</summary>
+    /// <summary>The last day of the tax year holding the date: the end of February in South Africa, 31 December in Singapore and Ireland, and 31 March, India's, for any other company.</summary>
     public static DateTime TaxYearEnd(DateTime today, string? country) =>
         CraFormat.IsSouthAfrica(country) ? new DateTime(today.Month >= 3 ? today.Year + 1 : today.Year, 3, 1).AddDays(-1)
-        : CraFormat.IsSingapore(country) ? new DateTime(today.Year, 12, 31)
+        : CraFormat.IsSingapore(country) || CraFormat.IsIreland(country) ? new DateTime(today.Year, 12, 31)
         : IndiaFinancialYear.EndOf(today);
 
     private static IReadOnlyList<string> SpansFor(DateTime today, string? country) =>
@@ -223,7 +223,7 @@ public partial class DueDatesModalViewModel : ViewModelBase
     // SARS names a tax year by the year it ends in, so 1 March 2026 to 28 February 2027 is the 2027 tax year.
     private static string RestOfTaxYear(DateTime today, string? country) =>
         CraFormat.IsSouthAfrica(country) ? "Rest of the {0} tax year".TranslateFormat(TaxYearEnd(today, country).Year.ToString(CultureInfo.InvariantCulture))
-        : CraFormat.IsSingapore(country) ? "Rest of {0}".TranslateFormat(today.Year.ToString(CultureInfo.InvariantCulture))
+        : CraFormat.IsSingapore(country) || CraFormat.IsIreland(country) ? "Rest of {0}".TranslateFormat(today.Year.ToString(CultureInfo.InvariantCulture))
         : "Rest of {0}".TranslateFormat(IndiaFinancialYear.NameOf(today));
 
     private static IReadOnlyList<string> KindLabels(IEnumerable<DueDateKind> kinds) => ["All".Translate(), .. kinds.Select(KindLabel)];

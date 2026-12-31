@@ -198,49 +198,7 @@ public partial class PayRunsPageViewModel
     }
 
     /// <summary>When Revenue is paid for a pay month: the 23rd of the next month, Variable Direct Debit's collection day, or the 23rd after the quarter.</summary>
-    internal DateTime IeRevenueDue(IePayRevenue payRevenue, DateTime month)
-    {
-        DateTime next = new DateTime(month.Year, month.Month, 1).AddMonths(1);
-        switch (payRevenue)
-        {
-            case IePayRevenue.VariableDirectDebit:
-            {
-                IePayrollRateTable? rates = IeEdition(next);
-                int fromEnd = rates?.Deadlines.DirectDebitWorkingDayFromEnd is > 0 and var d ? d : 3;
-                DateTime day = next.AddMonths(1).AddDays(-1);
-                for (int found = 0; ; day = day.AddDays(-1))
-                {
-                    if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || rates?.IsPublicHoliday(day) == true)
-                        continue;
-                    if (++found == fromEnd)
-                        return day;
-                }
-            }
-            case IePayRevenue.Quarterly:
-            {
-                int lastMonth = (month.Month - 1) / 3 * 3 + 3;
-                DateTime after = new DateTime(month.Year, lastMonth, 1).AddMonths(1);
-                return new DateTime(after.Year, after.Month, IeRosPaymentDay(after));
-            }
-            default:
-                return new DateTime(next.Year, next.Month, IeRosPaymentDay(next));
-        }
-    }
-
-    private int IeRosPaymentDay(DateTime month) => IeEdition(month)?.Deadlines.RosPaymentDay is > 0 and var day ? day : 23;
-
-    private IePayrollRateTable? IeEdition(DateTime date)
-    {
-        try
-        {
-            return IeRates.GetForDate(date) ?? IeRates.GetAll().OrderBy(t => t.EffectiveFrom).LastOrDefault();
-        }
-        catch (Exception ex)
-        {
-            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadIeRates");
-            return null;
-        }
-    }
+    internal DateTime IeRevenueDue(IePayRevenue payRevenue, DateTime month) => IeRemittances.RevenueDue(month, payRevenue, IeRates);
 
     private static bool IePaid(CompanyData data, PayRun run, string agencyId, DateTime date) =>
         run.IeRemittanceExpenseIds?.GetValueOrDefault(agencyId) is { Length: > 0 } id

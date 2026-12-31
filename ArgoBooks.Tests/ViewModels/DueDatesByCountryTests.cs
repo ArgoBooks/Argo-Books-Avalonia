@@ -25,6 +25,7 @@ public class DueDatesByCountryTests : ModalViewModelTestBase
     [InlineData("South Africa", "2028-02-29", "2028-02-29", "Rest of the 2028 tax year")]
     [InlineData("Singapore", "2026-12-30", "2026-12-31", "Rest of 2026")]
     [InlineData("Singapore", "2027-01-15", "2027-12-31", "Rest of 2027")]
+    [InlineData("Ireland", "2027-04-01", "2027-12-31", "Rest of 2027")]
     [InlineData("India", "2027-01-15", "2027-03-31", "Rest of 2026-27")]
     [InlineData("India", "2027-04-01", "2028-03-31", "Rest of 2027-28")]
     public void TheRestOfTheYear_EndsAndIsNamedByTheCountrysTaxYear(string country, string today, string end, string name)
