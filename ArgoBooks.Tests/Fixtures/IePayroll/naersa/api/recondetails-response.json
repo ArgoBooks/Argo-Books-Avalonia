@@ -1,0 +1,49 @@
+{
+            "inputFields": {
+                        "taxYear": 2025,
+                        "employerReg": "1234567T",
+                        "payrollRunReference": "Week_01",
+                        "softwareUsed": "Payroll Software",
+                        "softwareVersion": "1.2.2",
+                        "agentTAIN": "99999A"
+             },
+            "data": {
+
+    "totalCount": 24000,
+    "batchNumber": 1,
+    "maxBatchNumber": 2,
+    "scheduleMemberSummary": [
+
+        {
+          "submissionID":"Week_01_02",
+           "lineitemID" : "Week_01_02_100",
+           "employeePPSN": "7001790JA",
+          "employeeFirstName": "Róisín",
+          "employeeFamilyName": "O'Donnell",
+           "employmentID":"923456E",
+          "aepnNumber": 1,
+          "payDate": "2025-12-12",
+          "lineitemSubmissionStatus": "CONDUE",
+          "lineitemSubmissionDate": "2025-12-12",
+          "grossPay": 1500.00,
+          "erContribution": 22.50,
+          "eeContribution": 22.50,
+          "payReason": "",
+          "exitDate": "2025-12-12"
+
+        }
+     ]
+  },
+"errors": {
+
+     "empty": true,
+     "errorDetails": [
+
+        {
+          "errorCode": "",
+          "message": ""
+
+        }
+     ]
+  }
+}

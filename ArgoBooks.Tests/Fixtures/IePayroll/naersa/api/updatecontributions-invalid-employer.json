@@ -1,0 +1,27 @@
+{
+"inputFields": {
+
+                        "taxYear": 2025,
+                        "employerReg": "1234567T",
+                        "payrollRunReference": "Week_01",
+                        "submissionID": "Week_01_02",
+                        "softwareUsed": "Payroll Software",
+                        "softwareVersion": "1.2.2",
+                        "agentTAIN": "99999A",
+                        "fileDate": "2025-12-12"
+             },
+"data": {
+  "fileAcknowledged": false,
+  "acknowledgementNumber": "NA"
+ },
+ "errors": {
+  "empty": false,
+  "errorDetails": [
+    {
+
+     "errorCode": " MFFINTERR0004",
+     "message": " Invalid employerReg."
+    }
+  ]
+ }
+}
