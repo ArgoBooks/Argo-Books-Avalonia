@@ -5,11 +5,13 @@ using ArgoBooks.Core.EInvoicing.Details;
 using ArgoBooks.Core.EInvoicing.Incoming;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.EInvoicing.Romanian;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.EInvoicing.Romania;
 using ArgoBooks.Tests.Services.EInvoicing;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -444,7 +446,6 @@ public class SettingsEInvoicingTests
 
     [Theory]
     [InlineData(EInvoiceCountry.Greece, "Greece", "Invopop")]
-    [InlineData(EInvoiceCountry.Romania, "Romania", "RO e-Factura")]
     [InlineData(EInvoiceCountry.Croatia, "Croatia", "FINA")]
     [InlineData(EInvoiceCountry.Slovakia, "Slovakia", "B2Brouter")]
     public async Task ACountryWithNoModuleYetSaysThereIsNoRoute(EInvoiceCountry country, string name, string service)
@@ -465,6 +466,34 @@ public class SettingsEInvoicingTests
         }
         finally
         {
+            EInvoicingRelease.RomaniaCertificate = false;
+        }
+    }
+
+    [Fact]
+    public async Task RomaniaSendingWithACertificateAsksForOneUntilItIsChosen()
+    {
+        using var scope = new EInvoicingScope();
+        EInvoicingRelease.Set(EInvoiceCountry.Romania, true);
+        EInvoicingRelease.RomaniaCertificate = true;
+        var supported = EInvoicingSettingsViewModel.CertificatesSupported;
+        EInvoicingSettingsViewModel.CertificatesSupported = () => true;
+        EInvoiceModules.Override(EInvoiceCountry.Romania, new RomaniaModule(new FakeCertificates(RomaniaTestKit.Certificate())));
+        try
+        {
+            var vm = Loaded(CompanyIn("Romania", "RO12345678"));
+            vm.IsLiveRoute = true;
+
+            await vm.TestConnectionCommand.ExecuteAsync(null);
+
+            Assert.False(vm.ConnectionOk);
+            Assert.Equal(AnafRoute.NoCertificate, vm.ConnectionMessage);
+            Assert.Equal(EInvoicingStatus.NotConnected, vm.Status);
+        }
+        finally
+        {
+            EInvoiceModules.Override(EInvoiceCountry.Romania, null);
+            EInvoicingSettingsViewModel.CertificatesSupported = supported;
             EInvoicingRelease.RomaniaCertificate = false;
         }
     }
