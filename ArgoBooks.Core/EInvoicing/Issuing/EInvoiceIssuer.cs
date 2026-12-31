@@ -194,6 +194,14 @@ public static partial class EInvoiceIssuer
     /// <summary>The shared core's model of a corrective document, when it builds one; the fallback below is used otherwise.</summary>
     static partial void BuildCorrectionDocument(CompanyData data, Invoice invoice, CorrectionNote note, EInvoiceCountry country, ref EInvoiceDocument? document);
 
+    /// <summary>The prepared model of a document already issued, which the outbox hands its route with the stored file.</summary>
+    internal static EInvoiceDocument DocumentFor(CompanyData data, EInvoiceCountry country, Invoice invoice, CorrectionNote? note)
+    {
+        var document = note == null ? EInvoiceBuilder.FromInvoice(data, invoice) : BuildCorrection(data, invoice, note, country);
+        EInvoiceModules.For(country)?.Prepare(data, document);
+        return document;
+    }
+
     private static EInvoiceDocument BuildCorrection(CompanyData data, Invoice invoice, CorrectionNote note, EInvoiceCountry country)
     {
         EInvoiceDocument? built = null;
