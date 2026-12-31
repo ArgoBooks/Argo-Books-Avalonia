@@ -17,10 +17,7 @@ public static class GermanIncoming
     /// <summary>What adding files found.</summary>
     public sealed record AddResult(int Added, int AlreadyThere, int NotInvoices);
 
-    /// <summary>
-    /// Reads one file. A plain PDF the business dropped in becomes an item that needs a look; any other file that isn't an
-    /// e-invoice gives null.
-    /// </summary>
+    /// <summary>Reads one file; a dropped plain PDF needs a look, and any other file that isn't an e-invoice gives null.</summary>
     public static IncomingEInvoice? FromFile(byte[] content, string fileName, IncomingEInvoiceSource source, DateTime receivedAt,
         string? sender = null)
     {

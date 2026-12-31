@@ -21,10 +21,7 @@ public sealed class PdfEmbeddedFile
     public byte[] Content { get; init; } = [];
 }
 
-/// <summary>
-/// Reads the embedded files and XMP metadata of a PDF: enough of the file structure to take the XML out of a
-/// ZUGFeRD or Factur-X invoice, including objects packed in object streams. It doesn't open encrypted files.
-/// </summary>
+/// <summary>Reads a PDF's embedded files and XMP metadata, object streams included, to take the XML out of a ZUGFeRD invoice.</summary>
 public static partial class PdfEmbeddedFiles
 {
     /// <summary>True when the bytes start like a PDF file.</summary>

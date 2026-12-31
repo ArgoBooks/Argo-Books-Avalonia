@@ -10,10 +10,7 @@ using QuestPDF.Infrastructure;
 
 namespace ArgoBooks.Core.EInvoicing.German;
 
-/// <summary>
-/// Draws the readable invoice from the e-invoice's own data, in the invoice template's layout, colours and logo, so the
-/// picture and the XML can't disagree (Factur-X BR-HYBRID-17 and 18).
-/// </summary>
+/// <summary>Draws the readable invoice from the e-invoice's own data, so the picture and the XML can't disagree (BR-HYBRID-17, 18).</summary>
 public static class GermanInvoicePdf
 {
     /// <summary>The look the invoice is drawn with.</summary>

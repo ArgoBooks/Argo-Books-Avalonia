@@ -379,6 +379,9 @@
         <!-- The invoice's sent card opens this one, so it is declared after the invoice modal and draws on top. -->
         <modals:ShareOnWhatsAppModal DataContext="{Binding ShareOnWhatsAppViewModel}" />
 
+        <!-- A German invoice opens this one when it is sent, so it is declared after the invoice modal and draws on top. -->
+        <modals:GermanEInvoiceModal DataContext="{Binding GermanEInvoiceModalViewModel}" />
+
         <!-- Unsaved Changes Dialog -->
         <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}" />
 

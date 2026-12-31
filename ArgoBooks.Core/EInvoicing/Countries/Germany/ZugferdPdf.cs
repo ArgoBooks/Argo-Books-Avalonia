@@ -7,11 +7,7 @@ using QuestPDF.Fluent;
 
 namespace ArgoBooks.Core.EInvoicing.German;
 
-/// <summary>
-/// Makes a ZUGFeRD 2.x / Factur-X 1.x invoice in the EN 16931 profile: the readable PDF/A-3b with the CII XML embedded as
-/// factur-x.xml, related as Alternative, which the German usage requires (Factur-X 1.10, chapter 6.2.2), and the
-/// Factur-X XMP extension schema and properties (chapter 6.3 and the specification's sample XMP).
-/// </summary>
+/// <summary>Makes a ZUGFeRD EN 16931 PDF/A-3b with factur-x.xml attached as Alternative and the Factur-X XMP (Factur-X 1.10, 6.2.2 and 6.3).</summary>
 public static class ZugferdPdf
 {
     public const string ConformanceLevel = "EN 16931";

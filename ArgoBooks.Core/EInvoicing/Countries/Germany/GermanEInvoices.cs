@@ -8,15 +8,13 @@ using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.EInvoicing.German;
 
 /// <summary>One line of "Checked before saving": an English text with its values, which the window translates and fills.</summary>
 public sealed record GermanCheckLine(string Text, params string[] Values);
-
-/// <summary>The files the invoice email carries for a German e-invoice.</summary>
-public sealed record GermanEmailFiles(byte[]? Pdf, string? PdfName, byte[]? Xml, string? XmlName);
 
 /// <summary>What changing an invoice's format did.</summary>
 public sealed record GermanFormatChange(bool Done, IReadOnlyList<EInvoiceProblem> Problems, string? Refused = null);
@@ -54,10 +52,7 @@ public static class GermanEInvoices
         return document;
     }
 
-    /// <summary>
-    /// Makes the invoice again in another format under the same number, replacing the saved file, and keeps the choice for
-    /// the customer. Refused once the e-invoice was emailed, since the customer already holds it.
-    /// </summary>
+    /// <summary>Makes the invoice again in another format under the same number and keeps the choice, until it is emailed.</summary>
     public static GermanFormatChange ChangeFormat(CompanyData data, Invoice invoice, GermanEInvoiceFormat format)
     {
         if (invoice.EInvoice is not { Country: EInvoiceCountry.Germany } record || EInvoiceModules.For(EInvoiceCountry.Germany) is not { } module)
@@ -149,15 +144,15 @@ public static class GermanEInvoices
     }
 
     /// <summary>The files to email: a ZUGFeRD PDF alone, or an XRechnung with a readable PDF beside it; null for PDF only.</summary>
-    public static GermanEmailFiles? EmailFiles(CompanyData data, Invoice invoice)
+    public static InvoiceEmailFiles? EmailFiles(CompanyData data, Invoice invoice)
     {
         if (invoice.EInvoice is not { Country: EInvoiceCountry.Germany, File: { } file } record)
             return null;
         return record.Format switch
         {
-            EInvoiceFormat.Zugferd => new GermanEmailFiles(file, record.FileName, null, null),
+            EInvoiceFormat.Zugferd => new InvoiceEmailFiles(file, record.FileName, null, null),
             EInvoiceFormat.XRechnungUbl or EInvoiceFormat.XRechnungCii =>
-                new GermanEmailFiles(ReadablePdf(data, invoice), Path.ChangeExtension(record.FileName ?? "E-Rechnung.xml", ".pdf"), file, record.FileName),
+                new InvoiceEmailFiles(ReadablePdf(data, invoice), Path.ChangeExtension(record.FileName ?? "E-Rechnung.xml", ".pdf"), file, record.FileName),
             _ => null
         };
     }

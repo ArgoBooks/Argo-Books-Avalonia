@@ -22,6 +22,10 @@ public class GermanIncomingTests
 
     internal static byte[] XRechnungCii => File.ReadAllBytes(EInvoiceTestData.Fixture("XRechnung", "01.01a-INVOICE_uncefact.xml"));
 
+    // The KoSIT sample's seller has the test company's own VAT ID, so the mailbox copy names another supplier's.
+    internal static byte[] SupplierUbl => System.Text.Encoding.UTF8.GetBytes(
+        System.Text.Encoding.UTF8.GetString(XRechnungUbl).Replace("<cbc:CompanyID>DE 123456789</cbc:CompanyID>", "<cbc:CompanyID>DE 811 907 980</cbc:CompanyID>"));
+
     /// <summary>A supplier's ZUGFeRD invoice to the test company.</summary>
     internal static byte[] SupplierZugferd()
     {
@@ -142,7 +146,7 @@ public class GermanIncomingTests
         server.Inbox.Add(Mail("rechnung@holzhandel-weber.example",
             ("Rechnung 4711.pdf", "application/pdf", SupplierZugferd()),
             ("logo.png", "image/png", [0x89, 0x50, 0x4E, 0x47])));
-        server.Inbox.Add(Mail("faktura@lieferant.example", ("xrechnung.xml", "application/xml", XRechnungUbl)));
+        server.Inbox.Add(Mail("faktura@lieferant.example", ("xrechnung.xml", "application/xml", SupplierUbl)));
         server.Inbox.Add(Mail("newsletter@example.com", ("Prospekt.pdf", "application/pdf", PlainPdf())));
         server.Inbox.Add(Mail("rechnung@nordwind.example", ("Kopie.xml", "text/xml", OwnXRechnung())));
         var context = EInvoiceRouteContext.For(test.Data, EInvoiceCountry.Germany, new HttpClient());

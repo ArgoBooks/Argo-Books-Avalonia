@@ -24,10 +24,7 @@ public sealed record GermanPdfOnlyRule(GermanPdfOnlyStatus Status, GermanPdfReas
     public DateTime LastAllowedDay => DutyFrom.AddDays(-1);
 }
 
-/// <summary>
-/// When a German business has to issue e-invoices to German business customers: § 27 Abs. 38 UStG and the BMF letter of
-/// 15 October 2024, Rn. 63 and 64 (from 1 January 2027 above EUR 800,000 turnover in 2026, from 1 January 2028 for everyone).
-/// </summary>
+/// <summary>When German businesses have to send e-invoices to each other: § 27 Abs. 38 UStG and BMF 15 Oct 2024, Rn. 63 and 64.</summary>
 public static class GermanDuty
 {
     public const decimal TurnoverThreshold = 800_000m;

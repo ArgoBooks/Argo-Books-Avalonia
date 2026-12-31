@@ -6,10 +6,7 @@ using ArgoBooks.Core.EInvoicing.Transport;
 
 namespace ArgoBooks.Core.EInvoicing.German;
 
-/// <summary>
-/// Reads supplier e-invoices from the business's own mailbox over IMAP; an email inbox is enough to receive e-invoices
-/// in Germany (BMF 15 October 2024, Rn. 40). German invoices are files the business sends itself, so nothing goes out here.
-/// </summary>
+/// <summary>Reads supplier e-invoices from the business's own mailbox, which is enough to receive them (BMF 15 Oct 2024, Rn. 40).</summary>
 public sealed class GermanMailboxRoute(EInvoiceRouteContext context, EInvoiceMailboxConnector? connector = null) : IEInvoiceRoute
 {
     // Texts are constants because the screens translate them when they show them.

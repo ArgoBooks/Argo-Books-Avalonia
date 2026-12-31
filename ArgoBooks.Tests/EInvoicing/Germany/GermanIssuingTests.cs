@@ -19,30 +19,20 @@ public class GermanIssuingTests
     {
         using var scope = new EInvoicingScope();
         using var test = new GermanTestData();
-        var shown = new List<EInvoiceRecord>();
-        void Show(CompanyData _, Invoice __, EInvoiceRecord record) => shown.Add(record);
-        GermanyModule.FileMade += Show;
-        try
-        {
-            var record = EInvoicingKit.Issue(test.Data, test.Invoice).Record!;
 
-            Assert.Equal(EInvoiceStatus.Accepted, record.Status);
-            Assert.True(record.IsLocked);
-            Assert.Equal(EInvoiceFormat.Zugferd, record.Format);
-            Assert.Equal(EInvoiceRouteKind.FileExport, record.Route);
-            Assert.EndsWith(".pdf", record.FileName);
-            Assert.StartsWith("Nordwind - ", record.FileName);
-            var saved = Path.Combine(test.Folder, record.FileName!);
-            Assert.Equal(record.File, File.ReadAllBytes(saved));
-            Assert.Equal(saved, GermanFiles.PathOf(test.Data, record));
-            Assert.Equal([EInvoiceResults.FileMade, GermanFiles.SavedText], record.History.Select(h => h.Text));
-            Assert.Same(record, Assert.Single(shown));
-            Assert.Equal("factur-x.xml", Assert.Single(PdfEmbeddedFiles.Read(record.File!)).Name);
-        }
-        finally
-        {
-            GermanyModule.FileMade -= Show;
-        }
+        var record = EInvoicingKit.Issue(test.Data, test.Invoice).Record!;
+
+        Assert.Equal(EInvoiceStatus.Accepted, record.Status);
+        Assert.True(record.IsLocked);
+        Assert.Equal(EInvoiceFormat.Zugferd, record.Format);
+        Assert.Equal(EInvoiceRouteKind.FileExport, record.Route);
+        Assert.EndsWith(".pdf", record.FileName);
+        Assert.StartsWith("Nordwind - ", record.FileName);
+        var saved = Path.Combine(test.Folder, record.FileName!);
+        Assert.Equal(record.File, File.ReadAllBytes(saved));
+        Assert.Equal(saved, GermanFiles.PathOf(test.Data, record));
+        Assert.Equal([EInvoiceResults.FileMade, GermanFiles.SavedText], record.History.Select(h => h.Text));
+        Assert.Equal("factur-x.xml", Assert.Single(PdfEmbeddedFiles.Read(record.File!)).Name);
     }
 
     [Fact]

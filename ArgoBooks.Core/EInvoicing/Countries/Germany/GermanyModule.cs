@@ -27,18 +27,12 @@ namespace ArgoBooks.Core.EInvoicing.Routes
 
 namespace ArgoBooks.Core.EInvoicing.German
 {
-    /// <summary>
-    /// Germany: XRechnung 3.0 in UBL or CII and ZUGFeRD in the EN 16931 profile, made as files the business saves and sends
-    /// itself (§ 14 UStG, BMF letters of 15 October 2024 and 15 October 2026), and supplier invoices read from a mailbox.
-    /// </summary>
+    /// <summary>Germany (§ 14 UStG): XRechnung 3.0 and ZUGFeRD EN 16931 files the business saves and sends itself, and supplier invoices from a mailbox.</summary>
     /// <param name="connector">Opens mail connections; tests hand in a fake server.</param>
     public sealed class GermanyModule(EInvoiceMailboxConnector? connector = null) : IEInvoiceCountryModule, IEInvoiceCoreProfile, IEInvoiceAfterIssue
     {
         /// <summary>Says whether the plan unlocks the watched mailbox; the app sets it, and with nothing set the mailbox stays off.</summary>
         public static Func<bool>? MailboxUnlocked { get; set; }
-
-        /// <summary>Raised when an invoice's e-invoice file has been made and saved, so the app can show it.</summary>
-        public static event Action<CompanyData, Invoice, EInvoiceRecord>? FileMade;
 
         // The texts are constants because the details window translates them when it shows them.
         public const string SellerTaxIdText = "Your Steuernummer or USt-IdNr is missing, and German invoices have to show one.";
@@ -128,8 +122,6 @@ namespace ArgoBooks.Core.EInvoicing.German
             var saved = GermanFiles.Save(data, record);
             record.Log(EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime, saved ? GermanFiles.SavedText : GermanFiles.NotSavedText,
                 saved ? EInvoiceHistoryState.Done : EInvoiceHistoryState.Failed);
-            if (note == null)
-                FileMade?.Invoke(data, invoice, record);
         }
 
         /// <summary>The invoice template and logo the readable PDF is drawn with: the invoice's own, else the company's default.</summary>

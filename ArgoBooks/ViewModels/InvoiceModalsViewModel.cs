@@ -2001,6 +2001,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             return;
         }
 
+        if (!await ConfirmGermanPdfOnlyAsync(companyData, recipient))
+            return;
+
         if (!await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
         {
             return;
@@ -2322,6 +2325,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         IsShowingPreview = false;
         OfferWhatsApp(invoice.Id);
         IsShowingSuccess = true;
+        ShowGermanEInvoice(invoice);
     }
 
     /// <summary>
