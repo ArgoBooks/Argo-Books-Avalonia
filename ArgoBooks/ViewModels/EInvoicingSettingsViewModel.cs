@@ -202,7 +202,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         nameof(Status), nameof(StatusTitle), nameof(StatusDetail), nameof(IsStatusOn), nameof(IsStatusTest), nameof(IsStatusNeutral),
         nameof(ShowSwitchEnvironment), nameof(SwitchEnvironmentText), nameof(ShowStatusTestConnection), nameof(ShowCheckMailbox),
         nameof(ShowTurnOn), nameof(ShowTurnOff), nameof(ShowSectionTestConnection), nameof(IsLiveRoute), nameof(IsFileRoute),
-        nameof(ShowConnection), nameof(Steps), nameof(LockText), nameof(ShowLock), nameof(NeedsPasswordNotice),
+        nameof(ShowConnection), nameof(Steps), nameof(HasSteps), nameof(LockText), nameof(ShowLock), nameof(NeedsPasswordNotice),
         nameof(InvoicePreview), nameof(CorrectivePreview), nameof(NumberingProblem), nameof(HasNumberingProblem), nameof(CanChangeOwnSeries),
         nameof(OperatorChoices), nameof(SelectedOperator), nameof(KsefCertificate), nameof(KsefOfflineCertificate),
         nameof(FinaCertificate), nameof(FiscalCertificate), nameof(TokenValidText), nameof(UsesKsefCertificate), nameof(UsesKsefToken),
@@ -245,8 +245,8 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     public bool ShowTurnOff => Status == EInvoicingStatus.FileRoute;
     public bool ShowSectionTestConnection => UsesLiveRoute && !ShowStatusTestConnection;
 
-    /// <summary>True when invoices go to the tax system from Argo, false when Argo saves files for the owner to upload.</summary>
-    private bool UsesLiveRoute => _draft != null && !IsGermany && (!HasRouteChoice || _draft.Route == EInvoiceRouteChoice.Live);
+    /// <summary>True when invoices go to the tax system from Argo, false when Argo saves files for the owner to upload, as Germany always does and Italy and Romania do until sending from Argo is switched on.</summary>
+    private bool UsesLiveRoute => _draft != null && !IsGermany && (!(IsItaly || IsRomania) || (HasRouteChoice && _draft.Route == EInvoiceRouteChoice.Live));
 
     /// <summary>True when the sign-in sections show: the company sends from Argo rather than saving files.</summary>
     public bool ShowConnection => UsesLiveRoute;

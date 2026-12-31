@@ -336,26 +336,26 @@ public partial class EInvoicingSettingsViewModel
     /// <summary>The tax regimes of FatturaPA's RegimeFiscaleType, with their official Italian names.</summary>
     public IReadOnlyList<EInvoicingChoice<string>> RegimeChoices { get; } =
     [
-        new("RF01", "RF01 Ordinario"),
+        new("RF01", "RF01 Regime ordinario"),
         new("RF02", "RF02 Contribuenti minimi"),
-        new("RF04", "RF04 Agricoltura e pesca"),
-        new("RF05", "RF05 Vendita sali e tabacchi"),
+        new("RF04", "RF04 Produttori agricoli"),
+        new("RF05", "RF05 Vendita tabacchi"),
         new("RF06", "RF06 Commercio fiammiferi"),
         new("RF07", "RF07 Editoria"),
-        new("RF08", "RF08 Gestione servizi telefonia pubblica"),
-        new("RF09", "RF09 Rivendita documenti di trasporto e sosta"),
+        new("RF08", "RF08 Telefonia/telecomunicazioni"),
+        new("RF09", "RF09 Rivendita documenti di viaggio e sosta"),
         new("RF10", "RF10 Intrattenimenti, giochi e altre attività"),
-        new("RF11", "RF11 Agenzie viaggi e turismo"),
+        new("RF11", "RF11 Agenzie di viaggio e turismo"),
         new("RF12", "RF12 Agriturismo"),
         new("RF13", "RF13 Vendite a domicilio"),
-        new("RF14", "RF14 Rivendita beni usati, oggetti d'arte, antiquariato"),
-        new("RF15", "RF15 Agenzie di vendite all'asta"),
+        new("RF14", "RF14 Rivendita beni usati, arte e antiquariato"),
+        new("RF15", "RF15 Agenzie di vendite all'asta beni usati"),
         new("RF16", "RF16 IVA per cassa P.A."),
         new("RF17", "RF17 IVA per cassa"),
         new("RF18", "RF18 Altro"),
         new("RF19", "RF19 Forfettario"),
         new("RF20", "RF20 Franchigia IVA transfrontaliera"),
-        new("RF21", "RF21 Forfettario enti del Terzo settore")
+        new("RF21", "RF21 Forfetario del Terzo settore (art. 86 D.Lgs. 117/2017)")
     ];
 
     public EInvoicingChoice<string>? SelectedRegime

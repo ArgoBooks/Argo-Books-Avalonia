@@ -26,3 +26,11 @@ Sources for the German checks in `ArgoBooks.Core/EInvoicing/Checks/PeppolRules.c
 ## Test samples
 
 The files in `ArgoBooks.Tests/Fixtures/EInvoicing/XRechnung/` are from the `instances` folder of the KoSIT XRechnung test suite, https://github.com/itplr-kosit/xrechnung-testsuite/releases/download/v2026-08-31/xrechnung-3.0.2-testsuite-2026-08-31.zip, read on 2026-12-31.
+
+## Settings tab (P12)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| ustg-27-abs-38.txt | Umsatzsteuergesetz § 27 Abs. 38 (transition for invoices not in the form of § 14 Abs. 1 Satz 6), copied from the full UStG text saved at `Tax sources/Sales tax sources/DE/ustg-full.txt` | UStG as published on gesetze-im-internet.de | 2026-12-31 | https://www.gesetze-im-internet.de/ustg_1980/__27.html |
+
+What it settles: a business whose total turnover (§ 19 Abs. 2) was at most EUR 800,000 in the previous calendar year may send paper or, with the recipient's consent, other electronic invoices for supplies made in 2027 (Nr. 2); above that, only until the end of 2026 (Nr. 1). The tab's turnover switch and its EUR 800,000 line (`GermanTurnover.Threshold`) come from here.
