@@ -165,7 +165,8 @@ public static class IeRegisterOfEmployees
     private static string AddressOf(Employee e)
     {
         IeEmployee ie = e.Ie!;
-        List<string> parts = [.. ie.AddressLines.Append(ie.County).Append(ie.Eircode).Select(p => p.Trim()).Where(p => p.Length > 0)];
+        // A town that names its county, such as Galway, is written once.
+        List<string> parts = [.. ie.AddressLines.Append(ie.County).Append(ie.Eircode).Select(p => p.Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
         if (parts.Count > 0)
         {
             if (ie.Country.Trim() is { Length: > 0 } country && !country.Equals("IRL", StringComparison.OrdinalIgnoreCase) && !country.Equals("Ireland", StringComparison.OrdinalIgnoreCase))
