@@ -10,14 +10,22 @@ using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Settings;
+using ArgoBooks.Tests.Services.EInvoicing;
 using Xunit;
 using static ArgoBooks.Tests.EInvoicing.Greece.GreeceTestKit;
 
 namespace ArgoBooks.Tests.EInvoicing.Greece;
 
 // The answers are Invopop's documented job, workspace and workflow shapes, GOBL's IAPR example stamps, and AADE's ResponseDoc and RequestedDoc samples.
-public sealed class GreeceRouteTests
+[Collection(EInvoicingStaticsCollection.Name)]
+public sealed class GreeceRouteTests : IDisposable
 {
+    private readonly EInvoicingScope _scope = new();
+
+    public GreeceRouteTests() => EInvoicingRelease.Set(EInvoiceCountry.Greece, true);
+
+    public void Dispose() => _scope.Dispose();
+
     private static readonly XNamespace Ecls = MyDataNames.Expenses;
 
     private static (GreeceRoute Route, EInvoiceSubmission Submission, Core.Data.CompanyData Data) Ready(FakeGreece fake, bool myData = true)

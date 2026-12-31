@@ -51,7 +51,7 @@ public sealed class GreeceIssuingTests : IDisposable
         Assert.Equal(EInvoiceFormat.Gobl, record.Format);
         Assert.Equal(EInvoiceRouteKind.Provider, record.Route);
         Assert.Equal(EInvoiceStatus.WaitingToSend, record.Status);
-        Assert.Equal("INV-0042.json", record.FileName);
+        Assert.Equal(("INV/2027/0001", "INV_2027_0001.json"), (invoice.InvoiceNumber, record.FileName));
         Assert.Equal("1.1", (string?)Gobl(record.File!)["tax"]!["ext"]!["gr-mydata-invoice-type"]);
         Assert.Contains(data.EInvoiceOutbox!, i => i.DocumentId == invoice.Id && i.Action == EInvoiceOutboxAction.Send);
     }
@@ -71,7 +71,7 @@ public sealed class GreeceIssuingTests : IDisposable
         Assert.Equal("5.1", (string?)gobl["tax"]!["ext"]!["gr-mydata-invoice-type"]);
         var preceding = gobl["preceding"]![0]!;
         Assert.Equal(("iapr-mark", Mark), ((string?)preceding["stamps"]![0]!["prv"], (string?)preceding["stamps"]![0]!["val"]));
-        Assert.Equal(("INV", "0042"), ((string?)preceding["series"], (string?)preceding["code"]));
+        Assert.Equal(("INV/2027", "0001"), ((string?)preceding["series"], (string?)preceding["code"]));
         var line = gobl["lines"]!.AsArray().Single();
         Assert.Equal("40.00", (string?)line!["item"]!["price"]);
         Assert.Equal("1.00", (string?)line["quantity"]);

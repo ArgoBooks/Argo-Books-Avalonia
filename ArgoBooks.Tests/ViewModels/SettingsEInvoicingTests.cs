@@ -459,7 +459,6 @@ public class SettingsEInvoicingTests
     }
 
     [Theory]
-    [InlineData(EInvoiceCountry.Greece, "Greece", "Invopop")]
     [InlineData(EInvoiceCountry.Slovakia, "Slovakia", "B2Brouter")]
     public async Task ACountryWithNoModuleYetSaysThereIsNoRoute(EInvoiceCountry country, string name, string service)
     {

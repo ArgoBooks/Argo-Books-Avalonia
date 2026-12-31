@@ -102,14 +102,16 @@ public sealed class GreekDocumentTests
         var document = Prepared(data, invoice);
         var greek = GreekInvoice.From(data, document);
 
-        Assert.Equal(3, greek.Lines.Count);
-        Assert.True(greek.Lines[2].IsCharge);
+        var shipping = document.AllowancesCharges.Count(a => a.IsCharge);
+        Assert.Equal(2 + shipping, greek.Lines.Count);
+        Assert.All(greek.Lines.Skip(2), l => Assert.True(l.IsCharge));
+        Assert.Equal(5m, greek.Lines.Skip(2).Sum(l => l.Net));
         Assert.Equal(document.Totals.TaxExclusive, greek.TotalNet);
         Assert.Equal(document.Totals.TaxTotal, greek.TotalVat);
         Assert.Equal(9m, greek.Lines.Sum(l => l.Discount));
         var gobl = Gobl(GoblWriter.Write(document, greek, "0190a15e-c559-7000-837c-822e43253969"));
         Assert.Null(gobl["discounts"]);
-        Assert.Equal(3, gobl["lines"]!.AsArray().Count);
+        Assert.Equal(2 + shipping, gobl["lines"]!.AsArray().Count);
     }
 
     [Fact]

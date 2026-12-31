@@ -13,10 +13,7 @@ using static ArgoBooks.Core.EInvoicing.Greek.GreekMessages;
 
 namespace ArgoBooks.Core.EInvoicing.Greek;
 
-/// <summary>
-/// Greece: invoices go as GOBL documents through the business's own Invopop workspace, whose IAPR workflow sends them to myDATA through ILYDA;
-/// classifications, supplier invoices and rejections go to myDATA's ERP channel with the business's own user id and subscription key.
-/// </summary>
+/// <summary>Greece: invoices go as GOBL through the business's Invopop workspace; classifications, supplier invoices and refusals go to myDATA's ERP channel.</summary>
 public sealed partial class GreeceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, IEInvoiceRejectsIncoming
 {
     public const string IncomeClassification = "income-classification";

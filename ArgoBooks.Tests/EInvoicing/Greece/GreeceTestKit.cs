@@ -17,7 +17,9 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Tests.Services.EInvoicing;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.EInvoicing.Greece;
@@ -34,6 +36,10 @@ internal static class GreeceTestKit
     public const string Mark = "400001929816893";
 
     public static readonly DateTime IssueDay = new(2027, 3, 10);
+
+    private static readonly Lazy<SalesTaxRulesService> Service = new(() => SalesTaxTestRules.Service("GR"));
+
+    public static EInvoiceBuildOptions Options => new() { Rules = Service.Value };
 
     public static string Fixture(params string[] parts) => EInvoiceTestData.Fixture(["Greece", .. parts]);
 
@@ -137,7 +143,7 @@ internal static class GreeceTestKit
     /// <summary>The invoice built and prepared the way the issuer does it.</summary>
     public static EInvoiceDocument Prepared(CompanyData data, Invoice invoice)
     {
-        var document = EInvoiceBuilder.FromInvoice(data, invoice, EInvoiceTestData.Options);
+        var document = EInvoiceBuilder.FromInvoice(data, invoice, Options);
         new GreeceModule().Prepare(data, document);
         return document;
     }

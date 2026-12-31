@@ -9,10 +9,7 @@ using EInvoiceProfile = ArgoBooks.Core.EInvoicing.Checks.EInvoiceProfile;
 
 namespace ArgoBooks.Core.EInvoicing.Greek;
 
-/// <summary>
-/// Greece: every invoice is reported to AADE's myDATA and gets its MARK. Argo writes it as GOBL for the business's Invopop workspace, which sends it
-/// through ILYDA, or as a myDATA InvoicesDoc for a business that saves files.
-/// </summary>
+/// <summary>Greece: each invoice goes to myDATA for its MARK, as GOBL through the business's Invopop workspace or as a myDATA InvoicesDoc file.</summary>
 public sealed class GreeceModule : IEInvoiceCountryModule, IEInvoiceCoreProfile
 {
     public EInvoiceCountry Country => EInvoiceCountry.Greece;
