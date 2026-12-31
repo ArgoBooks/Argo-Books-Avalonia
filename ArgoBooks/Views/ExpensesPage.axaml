@@ -180,6 +180,17 @@
                     <Button Classes="secondary-button"
                             Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
                             Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding OpenIncomingInvoicesCommand}"
+                            IsVisible="{Binding ShowIncomingInvoices}"
+                            ToolTip.Tip="{loc:Loc 'Supplier e-invoices to add as expenses'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.Inbox}" Width="16" Height="16" />
+                            <TextBlock Text="{Binding IncomingInvoicesText}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
                             Command="{Binding Selection.EnterCommand}"
                             IsVisible="{Binding !Selection.IsActive}"
                             ToolTip.Tip="{loc:Loc 'Select expenses to change or delete together'}">

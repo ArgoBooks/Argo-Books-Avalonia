@@ -403,6 +403,7 @@ public ExpensesPageViewModel()
     {
         _allExpenses.Clear();
         Expenses.Clear();
+        RefreshIncomingButton();
 
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData?.Expenses == null)
