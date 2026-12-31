@@ -15,3 +15,11 @@ What each file settles:
 - The release notes show the only Slovak additions: scheme 0245 for the DIČ, and invoice type 384 between two Slovak parties.
 
 The VAT Act already saved on disk (`Tax sources/Sales tax sources/SK/zz-222-2004-20270101.txt`, version in force from 1.1.2027) gave § 27 (only the rates 23, 19 and 5 percent, so no domestic zero rate), § 74(1)(h) (an exemption is shown by the legal reference or the words "dodanie je oslobodené od dane"), § 29 (health care, which spans Directive 2006/112/EC art. 132(1)(b), (c), (d), (e) and (p)), § 31 (education, art. 132(1)(i)), § 37, § 38 and § 39.
+
+## Printed copy (P14)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| zz-222-2004-20270101-par-71-74.txt | Zákon č. 222/2004 Z. z. o dani z pridanej hodnoty, § 71 to § 74 (excerpt) | Časová verzia účinná od 1.1.2027 | 2026-12-31 | https://www.slov-lex.sk/static/pdf/2004/222/ZZ_2004_222_20270101.pdf |
+
+What it settles: § 74 lists what an invoice holds and asks for no system mark or code on a copy given to the customer, so a Slovak invoice prints as before; § 71 ods. 2 treats a document that changes an invoice and refers to it specifically and clearly as an invoice, which the printed corrective document does by citing the invoice it corrects.

@@ -68,3 +68,15 @@ The lookup uses the interface specification listed at the top, section 1.8.9 /qu
 - Rule 7: taxNumberDetail holds the full tax number in the invoiceData format, which fills the customer's tax number.
 - Rule 8: a taxpayer can have several addresses (HQ registered seat, SITE, BRANCH); the registered seat fills the customer's address.
 - The vatCode digit is not mapped to a VAT status: the specification gives its type but not what each value means for a customer.
+
+## Printed copy (P14)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| afa-tv-2027-168-170.txt | 2007. évi CXXVII. törvény az általános forgalmi adóról, 168. § to 170. § (excerpt) | "Hatály: 2027.I.1. - 2027.VI.30." | 2026-12-31 | https://net.jogtar.hu/jogszabaly?docid=a0700127.tv&timeshift=20270101 |
+| ngm-decree-23-2014.txt | 23/2014. (VI. 30.) NGM rendelet, as above | as above | 2026-12-31 | as above |
+
+What each settles:
+
+- Áfa tv. 169. § lists what an invoice holds and none of it is a NAV mark, and the decree sets no NAV identifier or code on the copy: a Hungarian invoice prints as before.
+- Áfa tv. 170. §: a modifying document shows its own date and number, refers to the invoice it changes and shows what changed, which the printed corrective document does with "Corrects invoice", the NAV reference and its lines.

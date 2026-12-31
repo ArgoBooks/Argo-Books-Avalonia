@@ -34,3 +34,16 @@ The VAT Act already saved on disk (`Tax sources/Sales tax sources/PL/PL-ustawa-v
 - Licence: MIT, copied with its attribution to `ArgoBooks.Core/EInvoicing/Countries/Poland/Ksef/LICENCE-ksef-client-csharp.txt`
 - Relied on for: the XAdES signature on the sign-in request (`SignatureService`, adapted in `KsefXadesSigner`), the self-signed seal certificate KSeF's TEST system accepts (`SelfSignedCertificateForSealBuilder`: organizationIdentifier VATPL-{NIP}, RSA 2048 with PSS), and the order of calls in its end-to-end tests for sign-in, online sessions, UPO and incremental invoice retrieval.
 - Saved as: not copied; the licence file names the commit.
+
+## Printed copy (P14)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| ksef-docs-kody-qr.md | KSeF API 2.0 documentation, kody-qr.md (Kody weryfikujące QR), as above | commit ac7de0f | 2026-12-31 | https://github.com/CIRFMF/ksef-docs/blob/main/kody-qr.md |
+| ustawa-vat-art-106gb-106j-106nda.txt | Ustawa o podatku od towarów i usług, art. 106gb, 106j and 106nda (excerpt) | Dz.U. 2026 poz. 1263 | 2026-12-31 | https://api.sejm.gov.pl/eli/acts/DU/2026/1263/text.pdf |
+
+What each settles:
+
+- kody-qr.md: an online invoice shows one code (KOD I) and an offline one two (KOD I and KOD II); under KOD I goes the KSeF number once known, else "OFFLINE" ("dotyczy faktur offline przed przesłaniem lub online oczekujących na numer"); KOD II is labelled "CERTYFIKAT". This is what `EInvoicePrint` prints.
+- Art. 106gb ust. 5 and art. 106nda: a structured invoice given to the buyer outside KSeF carries the verification codes that let the buyer reach it in KSeF.
+- Art. 106j: a corrective invoice refers to the invoice it corrects, which the printed corrective document shows with that invoice's KSeF number.

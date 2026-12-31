@@ -56,3 +56,18 @@ Sources for `ArgoBooks.Core/EInvoicing/Countries/Croatia/`: CIS fiscalisation of
 | fina-ws-zaprimanje-sinkrono.txt, fina-sync-wsdl/ | FINA, Technical specification: web service for e-invoice for business users with synchronized processing (B2BFinaInvoiceWebService: incoming list, get, change status) with its WSDL and schemas | as published | https://info.fina.hr/digitalizacija-poslovanja/e-racun/tehnicka-specifikacija/technical-specification-web-service-for-e-invoice-for-business-users-with-synchronized-processing (WSDL https://info.fina.hr/ngsite/content/download/13352/204174/1) | 2026-12-31 |
 | fina-integracija-vodic.txt | FINA, Integracija računovodstvenog programa s Fina e-Računom i testiranje na demookolini (two-way TLS with the FINA application certificate, demo environment; the service addresses come with the contract) | as published | https://www.fina.hr/digitalizacija-poslovanja/e-racun/vodici-za-integraciju-racunovodstvenog-programa-sa-servisom-fina-e-racun/integracija-racunovodstvenog-programa-s-fina-e-racunom-i-testiranje-na-demookolini | 2026-12-31 |
 | kpd-2025-dzs.json | Državni zavod za statistiku, KPD 2025 classification items (source of `ArgoBooks.Core/Resources/EInvoicing/kpd-2025.tsv.gz`, 3359 six digit codes with Croatian and English names) | valid 1. 1. 2025 to 31. 12. 2026 | https://web.dzs.hr/App/klasus/Download/GenericFillerFrm.aspx?id=17294173&parent=ClassificationVersion&content=ClassificationItems&action=downloadJson (listed at https://data.gov.hr/ckan/en/dataset/kpd-2025) | 2026-12-31 |
+
+## Printed copy (P14)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| zakon-o-fiskalizaciji-nn-89-2025.txt | Zakon o fiskalizaciji, as above | NN 89/2025 | 2026-12-31 | https://narodne-novine.nn.hr/clanci/sluzbeni/full/2025_06_89_1233.html |
+| cis-b2c-tehnicka-specifikacija-2.7.txt | Porezna uprava, Fiskalizacija: Tehnička specifikacija za korisnike, as above | 2.7, 21. 7. 2026 | 2026-12-31 | as above |
+
+What each settles:
+
+- Čl. 7 st. 1: a fiscalised receipt shows the time of issue (hour and minute), the operator's mark, the payment method "novčanice, kartica, transakcijski račun, ostalo", the JIR, the ZKI and the QR code. The payment words print as the Act gives them.
+- Čl. 8: the operator's mark is the mark of the person who issued it, tied to their OIB in an internal act; Argo prints the operator's name from settings, or the OIB when there is no name.
+- Čl. 15 st. 5 and čl. 21 st. 1: the JIR and ZKI print on the receipt; while the Tax Administration can't be reached the receipt is issued without the JIR.
+- Čl. 29: a document issued before the invoice that shows payment details must say «OVO NIJE FISKALIZIRANI RAČUN», which a Croatian quote with the company's IBAN prints.
+- Specification 2.7, the QR code chapter: at least 2 x 2 cm with a 2 mm quiet zone and error correction of at least L, which the printed 120 px code (about 3 cm, correction M) meets.

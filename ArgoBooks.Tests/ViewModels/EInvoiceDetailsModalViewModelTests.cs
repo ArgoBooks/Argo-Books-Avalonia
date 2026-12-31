@@ -6,6 +6,7 @@ using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Tests.Services.EInvoicing;
 using ArgoBooks.ViewModels;
@@ -260,5 +261,35 @@ public sealed class EInvoiceDetailsModalViewModelTests : ModalViewModelTestBase,
 
         Assert.Contains(window.Identifiers, f => f.Label == "MARK" && f.Value == "400001234567890");
         Assert.Contains(window.Identifiers, f => f.Label == "UID");
+    }
+
+    [Fact]
+    public async Task AnIssuedCorrectiveDocument_SavesAsAPdf_CarryingItsKsefMarks()
+    {
+        var invoice = Issued(EInvoiceCountry.Poland, "Poland", EInvoiceStatus.Accepted);
+        var note = new CorrectionNote
+        {
+            Id = "KOR/1", Number = "KOR/1", Kind = DocumentKind.CreditNote, Correction = CorrectionKind.CreditPart, Date = new DateTime(2027, 3, 11),
+            InvoiceId = invoice.Id, CustomerId = invoice.CustomerId, Status = CorrectionNoteStatus.Issued,
+            EInvoice = new EInvoiceRecord
+            {
+                Country = EInvoiceCountry.Poland, Status = EInvoiceStatus.Accepted,
+                Ids = new EInvoiceIdentifiers { KsefNumber = "5252870341-20270311-0A1B2C3D4E5F-11", QrUrl = "https://qr-test.ksef.mf.gov.pl/invoice/x" }
+            }
+        };
+        (Company.CorrectionNotes ??= []).Add(note);
+        string? printed = null;
+        var window = Window();
+        window.PrintPdf = html =>
+        {
+            printed = html;
+            return Task.FromResult<byte[]?>([1, 2, 3]);
+        };
+
+        window.Open(Company, note);
+        await window.RunCommand.ExecuteAsync(window.Actions.Single(a => a.Key == EInvoiceDetailsModalViewModel.SavePdf));
+
+        Assert.Contains("5252870341-20270311-0A1B2C3D4E5F-11", printed);
+        Assert.Equal(("KOR-1.pdf", new byte[] { 1, 2, 3 }), _saved.Single());
     }
 }

@@ -50,3 +50,11 @@ What each file settles:
 - Law 88/2026: "Dacă beneficiarul, persoană fizică, nu se identifică prin niciun cod de identificare fiscală, facturile se emit utilizând un cod format din 13 cifre de zero în locul codului de identificare fiscală al beneficiarului."
 
 Not reached from this machine: the Ministry of Finance e-Factura pages (mfinante.gov.ro reset the connection), so the official swagger files and the CIUS-RO schematron package were not read. The parameters of `upload` and `uploadb2c` (`standard`, `cif`, `extern`), the `validare/{FACT1|FCN}` validator, the answers of `upload`, `stareMesaj`, `listaMesajeFactura` and `descarcare`, and the call limits come from the research notes, which cite the anafpy reference (https://anafpy.readthedocs.io/en/latest/anaf-reference/efactura/api/) as a secondary source quoting the Ministry's swagger. The tests replay those documented answers. The CIUS-RO checks Argo adds rest on the two orders and the code guide above.
+
+## Printed copy (P14)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| cod-fiscal-art-319.txt | Legea nr. 227/2015 privind Codul fiscal, art. 319 Facturarea (excerpt of the ANAF annotated edition) | Last updated by Legea nr. 204/2026 | 2026-12-31 | https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm |
+
+What it settles: art. 319 lists the content of an invoice and asks for no e-Factura mark on a copy given to the customer (between Romanian businesses the invoice is the XML sent through RO e-Factura, alin. (1^1)). A Romanian invoice prints as before; a printed corrective document refers to the invoice it corrects and what it changes (art. 319 alin. (2), and alin. (21) e) for a simplified invoice).

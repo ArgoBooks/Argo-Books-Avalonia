@@ -60,3 +60,18 @@ What each settles:
 - The same entries, field 2.1.1.3 <Data>: the date of receipt of the supplier's invoice, or a date in the month it was received, which is why the self-invoice takes the expense date.
 - The same entries, field 2.1.1.4 <Numero>: "consigliabile adoperare una numerazione progressiva ad hoc", which is why self-invoices have their own AF/{YYYY}/{0000} series.
 - TU IVA art. 77 c.4 b): data on operations received from sellers not established in Italy go "entro il quindicesimo giorno del mese successivo a quello di ricevimento del documento comprovante l'operazione o di effettuazione dell'operazione", the deadline `EInvoiceDeadlines.SelfInvoice` gives.
+
+## Printed copy (P14)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| provvedimento-433608-2022-consolidato.txt | Agenzia delle entrate, Provvedimento n. 89757 del 30 aprile 2018 as consolidated by Provvedimento n. 433608 del 24 novembre 2022 (regole tecniche per l'emissione e la ricezione delle fatture elettroniche) | Testo coordinato 2022 | 2026-12-31 | https://www.agenziaentrate.gov.it/portale/documents/20143/4875624/Provvedimento+del+24+novembre+2022+testo+coordinato.pdf |
+| guida-fattura-elettronica-dicembre-2025-excerpt.txt | Agenzia delle entrate, guida "La fattura elettronica e i servizi gratuiti dell'Agenzia delle entrate" (excerpt) | Dicembre 2025 | 2026-12-31 | https://www.agenziaentrate.gov.it/portale/documents/d/guest/guida_fattura_elettronica_dicembre_2025 |
+| dlgs-10-2026-tu-iva-art-77.txt | D.Lgs. 10/2026, Testo unico IVA, art. 77 (excerpt) | Normattiva, update of 2026-12-07 | 2026-12-31 | https://www.normattiva.it/ (D.Lgs. 10/2026) |
+
+What each settles:
+
+- Provvedimento point 3.4 c): a consumer's invoice goes to their reserved area, and the seller hands them a paper or electronic copy "comunicando contestualmente che il documento è messo a sua disposizione dal SdI nell'area riservata del sito web dell'Agenzia delle entrate". `EInvoicePrint.ItalianReservedArea` says this.
+- Points 3.3, 3.4 a) and 3.4 e): the same notice is due when SdI could not deliver (MC, `AcceptedNotDelivered`) and when a business gave neither a codice destinatario nor a PEC; it "può essere effettuata anche mediante la consegna di una copia informatica o analogica della fattura elettronica".
+- TU IVA art. 77 c.3: invoices to consumers "sono rese disponibili a questi ultimi dai servizi telematici dell'Agenzia delle entrate; una copia della fattura elettronica ovvero in formato analogico sarà messa a disposizione direttamente da chi emette la fattura".
+- A business reached through its code or PEC needs no notice; its copy says it is a courtesy copy (`EInvoicePrint.ItalianCourtesyCopy`), the usual wording, so the paper is not taken for the original. A customer abroad (XXXXXXX) gets the copy as their invoice and it prints as before.

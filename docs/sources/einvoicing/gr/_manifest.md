@@ -26,3 +26,17 @@ The Greek VAT Code already saved on disk (`Tax sources/Sales tax sources/GR/GR-n
 | mydata-v2.0.2-classification-labels-firebed-mirror.txt | Greek labels of each income and expense classification category and type, from the mirror's `IncomeClassificationCategory`, `IncomeClassificationType`, `ExpenseClassificationCategory` and `ExpenseClassificationType` enums (secondary: not read from AADE itself) | myDATA v2.0.2 | 2026-12-31 | https://github.com/firebed/aade-mydata/tree/6.x/src/Enums |
 
 What these settle: the default classifications the settings tab offers are values of `IncomeClassificationCategoryType` and `IncomeClassificationValueType` (category1_1 to category1_5; E3_561_001 to E3_561_007 and E3_562) and of `ExpensesClassificationCategoryType` and `ExpensesClassificationValueType` (category2_1 to category2_5 and category2_7; E3_102_001, 002, 004, 005 and 006, E3_202_001, E3_585_009 to E3_585_016) in `SimpleTypes-v2.0.2.xsd`. The English labels on the tab are plain renderings of the mirror's Greek labels.
+
+## Printed copy (P14)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| aade-a1112-2025-art5-annex-b.txt | Απόφαση Α.1112/01.08.2025 της ΑΑΔΕ (ΦΕΚ Β΄ 4206/01.08.2025), the paragraphs on transmission failures, article 5 and Annex B (excerpt). AADE's own site answers automated downloads with HTTP 403, so the text was read from taxheaven's publication of the decision | ΦΕΚ Β΄ 4206/01.08.2025 | 2026-12-31 | https://www.taxheaven.gr/circulars/50780 |
+
+What it settles:
+
+- Article 5(5): every document issued through a provider carries the provider's name and website, the authentication string, the MARK, the date and time of issue and the document identifier (UID).
+- Article 5(6): a printed copy also carries the QR code and the provider's ΥΠΑΗΕΣ software licence number.
+- Article 5(6)(a): when the business can't reach its provider, the copy carries none of the Annex B data and says «Απώλεια Διασύνδεσης Επιχείρησης - Παρόχου - Transmission Failure_1».
+- Article 5(6)(b): when the provider can't reach AADE, the copy carries the Annex B data without the MARK and the authentication string and says «Απώλεια Διασύνδεσης Παρόχου - ΑΑΔΕ - Transmission Failure_2».
+- `EInvoicePrint` takes Failure_1 from a record marked offline with no MARK, and Failure_2 from a record with a UID and no MARK. The Greek module fills `ProviderName`, `ProviderWebsite` and `ProviderLicence` on the record.
