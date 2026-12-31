@@ -69,7 +69,7 @@ public sealed class CzechFlatTaxDueDatesTests : IDisposable
         Assert.Equal(new DateTime(2025, 4, 22), payments[3].Date);
         Assert.Equal(8_716m, payments[3].Amount);
         Assert.Equal(new DateTime(2026, 6, 22), payments[17].Date);
-        Assert.Equal(9_162m, payments[17].Amount);
+        Assert.Equal(9_984m, payments[17].Amount);
         Assert.Contains(rows, r => r.Id == "cz-flat-tax:notice:2026" && r.Date == new DateTime(2026, 1, 12));
     }
 

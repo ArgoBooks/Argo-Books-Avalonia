@@ -155,7 +155,11 @@ public static class CzechFlatTax
             band = band with { Monthly = band.Monthly + EetOffSurcharge, Tax = band.Tax + EetOffSurcharge };
 
         var months = Enumerable.Range(1, 12).Select(month =>
-            new CzechFlatTaxMonth(month, Due(year, month), band?.Monthly, setup.Payments.FirstOrDefault(p => p.Year == year && p.Month == month))).ToList();
+            new CzechFlatTaxMonth(month, Due(year, month), MonthlyIn(year, month, band), setup.Payments.FirstOrDefault(p => p.Year == year && p.Month == month))).ToList();
         return new CzechFlatTaxYear(year, choice.Band, band, eetOff, setup.Activity, Limit(choice.Band, setup.Activity), IncomeIn(data, year, today), months);
     }
+
+    // Band 1 drops from 9 984 Kč to 9 162 Kč from July 2026 (Finanční správa, 23 June 2026), so January to June are due at the higher amount.
+    private static decimal? MonthlyIn(int year, int month, CzechFlatTaxBand? band) =>
+        band is { Number: 1 } && year == 2026 && month <= 6 ? 9_984m : band?.Monthly;
 }
