@@ -52,15 +52,6 @@ public static partial class CfdiPayload
 
     private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
 
-    // Names from c_ClaveUnidad for the units Argo offers; other units go without a name, which the CFDI allows.
-    private static readonly Dictionary<string, string> UnitNames = new()
-    {
-        ["H87"] = "Pieza", ["E48"] = "Unidad de servicio", ["ACT"] = "Actividad", ["KGM"] = "Kilogramo", ["LTR"] = "Litro", ["HUR"] = "Hora",
-        ["XBX"] = "Caja", ["C62"] = "Uno", ["EA"] = "Elemento", ["XUN"] = "Unidad", ["XPK"] = "Paquete", ["SET"] = "Conjunto", ["KT"] = "Kit",
-        ["PR"] = "Par", ["DAY"] = "Día", ["WEE"] = "Semana", ["MON"] = "Mes", ["ANN"] = "Año", ["MIN"] = "Minuto", ["MTR"] = "Metro",
-        ["MTK"] = "Metro cuadrado", ["MTQ"] = "Metro cúbico", ["GRM"] = "Gramo", ["A9"] = "Tarifa", ["E51"] = "Trabajo"
-    };
-
     /// <summary>Nothing to add: the shared builder already gives each line its product's SAT key.</summary>
     public static void Prepare(CompanyData data, EInvoiceDocument document)
     {
@@ -243,7 +234,7 @@ public static partial class CfdiPayload
         string? taxCodeId, string category, decimal? rate)
     {
         var taxability = ObjetoImp(data, document, taxCodeId, category);
-        var unit = unitCode.Trim().ToUpperInvariant();
+        var unit = SatCatalogs.IsUnitKey(unitCode.Trim()) ? unitCode.Trim() : unitCode.Trim().ToUpperInvariant();
         return new JsonObject
         {
             ["description"] = description,
@@ -253,7 +244,7 @@ public static partial class CfdiPayload
             ["taxability"] = taxability,
             ["taxes"] = Taxes(taxability, category, rate),
             ["unit_key"] = unit,
-            ["unit_name"] = UnitNames.GetValueOrDefault(unit)
+            ["unit_name"] = SatCatalogs.UnitKeyName(unit)
         };
     }
 

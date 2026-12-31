@@ -105,10 +105,10 @@ public partial class IncomingEInvoicesModalViewModel
         {
             switch (MexicoIncoming.ReceiverOf(data, facts))
             {
-                case CfdiReceiver.GeneralPublic:
+                case CfdiAddressee.GeneralPublic:
                     notes.Add(MexicoIncoming.GeneralPublicWarning.TranslateFormat(own));
                     break;
-                case CfdiReceiver.OtherRfc:
+                case CfdiAddressee.OtherRfc:
                     notes.Add(MexicoIncoming.OtherRfcWarning.TranslateFormat(facts.ReceiverRfc, own));
                     break;
             }

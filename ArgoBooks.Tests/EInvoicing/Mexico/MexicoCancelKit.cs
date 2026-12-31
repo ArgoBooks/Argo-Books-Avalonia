@@ -23,7 +23,7 @@ internal sealed record FacturapiCall(HttpMethod Method, string Path, string Quer
 }
 
 /// <summary>Stands in for Facturapi's API with the invoice and error shapes of its API reference and its cancellation and error guides; each path answers in turn, repeating the last.</summary>
-internal sealed class FakeFacturapi : HttpMessageHandler
+internal sealed class CancelFakeFacturapi : HttpMessageHandler
 {
     public const string InvoiceId = "58e93bd8e86eb318b019743d";
     public const string Uuid = "39c85a3f-275b-4341-b259-e8971d9f8a94";
@@ -47,7 +47,7 @@ internal sealed class FakeFacturapi : HttpMessageHandler
          "errors":[{"message":"{{message}}","code":"{{code}}","source":"facturapi"}]}
         """;
 
-    public FakeFacturapi()
+    public CancelFakeFacturapi()
     {
         On("DELETE /invoices/" + InvoiceId, Invoice("canceled", "accepted"));
         On("GET /invoices/" + InvoiceId, Invoice("canceled", "accepted"));
@@ -112,8 +112,8 @@ internal static class MexicoCancelKit
     }
 
     /// <summary>Invoice A-0041 for MX$11,600, stamped by Facturapi and on the books as sent.</summary>
-    public static Invoice Stamped(CompanyData data, string id = "INV-1", string number = "A-0041", string customer = "CUS-1", string facturapiId = FakeFacturapi.InvoiceId,
-        string uuid = FakeFacturapi.Uuid)
+    public static Invoice Stamped(CompanyData data, string id = "INV-1", string number = "A-0041", string customer = "CUS-1", string facturapiId = CancelFakeFacturapi.InvoiceId,
+        string uuid = CancelFakeFacturapi.Uuid)
     {
         var invoice = new Invoice
         {
@@ -175,6 +175,7 @@ internal static class MexicoCancelKit
             EInvoice = StampedRecord("6650f4bd2a8b5c001a9d3e99", "0a6b3c2d-1e4f-4a5b-8c7d-9e0f1a2b3c4d", StampedOn.AddDays(5))
         };
         payment.EInvoice.Status = status;
+        payment.EInvoice.File = Encoding.UTF8.GetBytes($$"""{"type":"P","complements":[{"type":"pago","data":[{"related_documents":[{"uuid":"{{invoice.EInvoice!.Ids.Uuid}}"}]}]}]}""");
         data.Payments.Add(payment);
         return payment;
     }

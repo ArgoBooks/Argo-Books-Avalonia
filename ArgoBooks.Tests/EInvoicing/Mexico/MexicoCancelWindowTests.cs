@@ -58,7 +58,7 @@ public sealed class MexicoCancelWindowTests : ModalViewModelTestBase, IDisposabl
         Assert.True(_sent);
         var note = Assert.Single(Company.CorrectionNotes!);
         Assert.Equal((CorrectionNoteStatus.Issued, "03"), (note.Status, note.SatMotive));
-        Assert.Equal(("03", FakeFacturapi.InvoiceId), (Request(note.EInvoice!).Motive, Request(note.EInvoice!).InvoiceId));
+        Assert.Equal(("03", CancelFakeFacturapi.InvoiceId), (Request(note.EInvoice!).Motive, Request(note.EInvoice!).InvoiceId));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class MexicoCancelWindowTests : ModalViewModelTestBase, IDisposabl
         var record = invoice.EInvoice!;
         record.Log(Today, FacturapiMessages.CancelRequested);
         record.Log(Today, FacturapiMessages.Cancelled);
-        record.Receipts.Add(new EInvoiceReceipt { At = Today, Kind = CfdiCancellation.AcuseKind, FileName = "A-0046-acuse.xml", Content = Encoding.UTF8.GetBytes(FakeFacturapi.Acuse) });
+        record.Receipts.Add(new EInvoiceReceipt { At = Today, Kind = CfdiCancellation.AcuseKind, FileName = "A-0046-acuse.xml", Content = Encoding.UTF8.GetBytes(CancelFakeFacturapi.Acuse) });
         var window = new EInvoiceDetailsModalViewModel(() => Today)
         {
             SaveFile = (name, content) =>

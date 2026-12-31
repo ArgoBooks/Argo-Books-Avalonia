@@ -7,7 +7,7 @@ using ArgoBooks.Core.EInvoicing.Settings;
 namespace ArgoBooks.Core.EInvoicing.Mexican;
 
 /// <summary>Who a received CFDI is made out to, from the company's side.</summary>
-public enum CfdiReceiver
+public enum CfdiAddressee
 {
     /// <summary>The company's own RFC, or the company has no RFC to compare with.</summary>
     Company,
@@ -86,12 +86,12 @@ public static class MexicoIncoming
         EInvoiceSettingsDraft.HomeRegistration(data)?.Number is { } number && Normal(number) is { Length: > 0 } rfc ? rfc : null;
 
     /// <summary>Who the CFDI is made out to, compared with the company's RFC.</summary>
-    public static CfdiReceiver ReceiverOf(CompanyData data, CfdiFacts facts)
+    public static CfdiAddressee ReceiverOf(CompanyData data, CfdiFacts facts)
     {
         var receiver = Normal(facts.ReceiverRfc);
         if (receiver == SatCatalogs.GeneralPublicRfc)
-            return CfdiReceiver.GeneralPublic;
-        return CompanyRfc(data) is { } own && receiver.Length > 0 && receiver != own ? CfdiReceiver.OtherRfc : CfdiReceiver.Company;
+            return CfdiAddressee.GeneralPublic;
+        return CompanyRfc(data) is { } own && receiver.Length > 0 && receiver != own ? CfdiAddressee.OtherRfc : CfdiAddressee.Company;
     }
 
     /// <summary>True when the SAT status check is switched on and the CFDI carries what it asks for.</summary>

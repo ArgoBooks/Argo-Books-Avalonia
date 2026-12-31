@@ -197,6 +197,11 @@ public sealed partial class FacturapiRoute(EInvoiceRouteContext context) : IEInv
         List<EInvoiceReceipt> receipts = xml.Ok && xml.Body.Length > 0
             ? [new EInvoiceReceipt { At = Now, Kind = CfdiReceipt, FileName = XmlFileName(submission, uuid ?? id), Content = xml.Body, Summary = stamped }]
             : [];
+        if (receipts.Count > 0 && CfdiStamp.Read(xml.Body) is { } stamp)
+        {
+            ids.Uuid = string.IsNullOrEmpty(ids.Uuid) ? stamp.Uuid : ids.Uuid;
+            ids.SatCertificateNumber = string.IsNullOrEmpty(ids.SatCertificateNumber) ? stamp.SatCertificateNumber : ids.SatCertificateNumber;
+        }
 
         var history = stamped;
         // A test CFDI never reaches the SAT, so it isn't emailed to a real customer either.

@@ -98,6 +98,17 @@ public sealed class MexicoStampPayloadTests : IDisposable
     }
 
     [Fact]
+    public void AUnitKeyOnlyTheSatHas_ReachesTheCfdiWithItsName()
+    {
+        var data = Company();
+        data.Products.Single(p => p.Id == LaptopId).UnitCode = "18";
+        var body = Write(data, Document(data, PaidLater(data)));
+
+        var laptop = body["items"]![0]!["product"]!;
+        Assert.Equal(("18", "Tambor de cincuenta y cinco galones (EUA)"), ((string?)laptop["unit_key"], (string?)laptop["unit_name"]));
+    }
+
+    [Fact]
     public void PaidLater_WithoutAForm_SendsPorDefinir()
     {
         var data = Company();

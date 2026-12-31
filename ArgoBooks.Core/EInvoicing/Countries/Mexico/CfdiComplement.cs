@@ -8,21 +8,21 @@ using ArgoBooks.Core.EInvoicing.Records;
 namespace ArgoBooks.Core.EInvoicing.Mexican;
 
 /// <summary>A CFDI's receiver as the SAT's register has it: name, RFC, régimen and the postal code of the fiscal address.</summary>
-public sealed record CfdiReceiver(string LegalName, string TaxId, string TaxSystem, string Zip);
+public sealed record CfdiStampedReceiver(string LegalName, string TaxId, string TaxSystem, string Zip);
 
 /// <summary>One tax of a stamped invoice added up over its concepts, or the share of it that one payment carries.</summary>
-public sealed record CfdiTax(string Type, string Factor, decimal Rate, bool Withholding, decimal Base);
+public sealed record CfdiStampedTax(string Type, string Factor, decimal Rate, bool Withholding, decimal Base);
 
 /// <summary>What a stamped invoice's XML says that its payment complements repeat: the receiver, the currency, the total and the taxes.</summary>
-public sealed record CfdiStampedInvoice(CfdiReceiver Receiver, string Currency, decimal Total, IReadOnlyList<CfdiTax> Taxes);
+public sealed record CfdiStampedInvoice(CfdiStampedReceiver Receiver, string Currency, decimal Total, IReadOnlyList<CfdiStampedTax> Taxes);
 
 /// <summary>One invoice a payment complement pays: its folio fiscal, which instalment this is, what was owed before it and what it paid.</summary>
-public sealed record CfdiPaidDocument(string Uuid, string Currency, int Installment, decimal LastBalance, decimal Amount, IReadOnlyList<CfdiTax> Taxes);
+public sealed record CfdiPaidDocument(string Uuid, string Currency, int Installment, decimal LastBalance, decimal Amount, IReadOnlyList<CfdiStampedTax> Taxes);
 
 /// <summary>Everything a CFDI de pago says about one payment received.</summary>
 public sealed class CfdiComplementRequest
 {
-    public required CfdiReceiver Receiver { get; init; }
+    public required CfdiStampedReceiver Receiver { get; init; }
 
     /// <summary>The c_FormaPago code, never 99.</summary>
     public required string PaymentForm { get; init; }
@@ -130,14 +130,14 @@ public static class CfdiComplement
         }
 
         return new CfdiStampedInvoice(
-            new CfdiReceiver(
+            new CfdiStampedReceiver(
                 receiver.Attribute("Nombre")?.Value ?? string.Empty,
                 receiver.Attribute("Rfc")?.Value ?? string.Empty,
                 receiver.Attribute("RegimenFiscalReceptor")?.Value ?? string.Empty,
                 receiver.Attribute("DomicilioFiscalReceptor")?.Value ?? string.Empty),
             root.Attribute("Moneda")?.Value ?? "MXN",
             total,
-            [.. taxes.Select(t => new CfdiTax(t.Key.Type, t.Key.Factor, t.Key.Rate, t.Key.Withholding, t.Value))]);
+            [.. taxes.Select(t => new CfdiStampedTax(t.Key.Type, t.Key.Factor, t.Key.Rate, t.Key.Withholding, t.Value))]);
 
         void Add(IEnumerable<XElement>? lines, bool withholding)
         {
@@ -154,7 +154,7 @@ public static class CfdiComplement
     }
 
     /// <summary>The share of each invoice tax a payment carries, since the SAT applies a payment to the concepts in proportion and BaseDR must be above zero.</summary>
-    public static IReadOnlyList<CfdiTax> Prorate(CfdiStampedInvoice invoice, decimal amount) =>
+    public static IReadOnlyList<CfdiStampedTax> Prorate(CfdiStampedInvoice invoice, decimal amount) =>
         invoice.Total <= 0m
             ? []
             : [.. invoice.Taxes.Select(t => t with { Base = Math.Round(t.Base * amount / invoice.Total, 2, MidpointRounding.AwayFromZero) }).Where(t => t.Base > 0m)];

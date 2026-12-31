@@ -20,12 +20,12 @@ namespace ArgoBooks.Tests.EInvoicing.Mexico;
 [Collection(EInvoicingStaticsCollection.Name)]
 public sealed class MexicoCancelRouteTests : IDisposable
 {
-    private const string DeletePath = "DELETE /invoices/" + FakeFacturapi.InvoiceId;
-    private const string GetPath = "GET /invoices/" + FakeFacturapi.InvoiceId;
-    private const string AcusePath = "GET /invoices/" + FakeFacturapi.InvoiceId + "/cancellation_receipt/xml";
+    private const string DeletePath = "DELETE /invoices/" + CancelFakeFacturapi.InvoiceId;
+    private const string GetPath = "GET /invoices/" + CancelFakeFacturapi.InvoiceId;
+    private const string AcusePath = "GET /invoices/" + CancelFakeFacturapi.InvoiceId + "/cancellation_receipt/xml";
 
     private readonly EInvoicingScope _scope = new();
-    private readonly FakeFacturapi _fake = new();
+    private readonly CancelFakeFacturapi _fake = new();
 
     public MexicoCancelRouteTests() => EInvoicingRelease.Set(EInvoiceCountry.Mexico, true);
 
@@ -62,8 +62,8 @@ public sealed class MexicoCancelRouteTests : IDisposable
         Assert.Equal(EInvoiceStatus.Accepted, record.Status);
         Assert.Equal([FacturapiMessages.CancelRequested, FacturapiMessages.Cancelled], History(record).TakeLast(2));
         var acuse = Assert.Single(record.Receipts);
-        Assert.Equal((CfdiCancellation.AcuseKind, note.Number + "-acuse.xml", FakeFacturapi.Acuse), (acuse.Kind, acuse.FileName, Encoding.UTF8.GetString(acuse.Content)));
-        Assert.Equal(FakeFacturapi.InvoiceId, record.Ids.FacturapiId);
+        Assert.Equal((CfdiCancellation.AcuseKind, note.Number + "-acuse.xml", CancelFakeFacturapi.Acuse), (acuse.Kind, acuse.FileName, Encoding.UTF8.GetString(acuse.Content)));
+        Assert.Equal(CancelFakeFacturapi.InvoiceId, record.Ids.FacturapiId);
         Assert.True(CfdiCancellation.IsRequest(record));
 
         var original = invoice.EInvoice!;
@@ -77,8 +77,8 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [Fact]
     public async Task Motive03_WaitsForTheCustomersYes_ThenTheSatCancels()
     {
-        _fake.On(DeletePath, FakeFacturapi.Invoice("valid", "pending"));
-        _fake.On(GetPath, FakeFacturapi.Invoice("valid", "pending"), FakeFacturapi.Invoice("valid", "pending"), FakeFacturapi.Invoice("canceled", "accepted"));
+        _fake.On(DeletePath, CancelFakeFacturapi.Invoice("valid", "pending"));
+        _fake.On(GetPath, CancelFakeFacturapi.Invoice("valid", "pending"), CancelFakeFacturapi.Invoice("valid", "pending"), CancelFakeFacturapi.Invoice("canceled", "accepted"));
         var (data, invoice, note) = Cancelled(motive: "03");
         var record = note.EInvoice!;
 
@@ -119,8 +119,8 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [InlineData("expired", Says.Expired, Says.NotAnswered)]
     public async Task ACancellationTheCustomerTurnsDownOrLetsExpire_IsRejected_AndTheCfdiStands(string state, string meaning, string line)
     {
-        _fake.On(DeletePath, FakeFacturapi.Invoice("valid", "pending"));
-        _fake.On(GetPath, FakeFacturapi.Invoice("valid", state));
+        _fake.On(DeletePath, CancelFakeFacturapi.Invoice("valid", "pending"));
+        _fake.On(GetPath, CancelFakeFacturapi.Invoice("valid", state));
         var (data, invoice, note) = Cancelled();
         var record = note.EInvoice!;
         await Run(data);
@@ -142,8 +142,8 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [Fact]
     public async Task ARefusedCancellation_SentAgain_AsksFacturapiAgain()
     {
-        _fake.On(DeletePath, FakeFacturapi.Invoice("valid", "pending"), FakeFacturapi.Invoice("canceled", "accepted"));
-        _fake.On(GetPath, FakeFacturapi.Invoice("valid", "rejected"));
+        _fake.On(DeletePath, CancelFakeFacturapi.Invoice("valid", "pending"), CancelFakeFacturapi.Invoice("canceled", "accepted"));
+        _fake.On(GetPath, CancelFakeFacturapi.Invoice("valid", "rejected"));
         var (data, invoice, note) = Cancelled();
         await Run(data);
         _scope.Clock.Advance(TimeSpan.FromHours(1));
@@ -163,7 +163,7 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [Fact]
     public async Task Motive01_WaitsForTheReplacement_ThenCancelsQuotingItsFolioFiscal()
     {
-        _fake.On(DeletePath, FakeFacturapi.Invoice("canceled", "accepted", motive: "01"));
+        _fake.On(DeletePath, CancelFakeFacturapi.Invoice("canceled", "accepted", motive: "01"));
         var (data, invoice, note) = Cancelled(CorrectionKind.FixDetails, motive: "03");
         var record = note.EInvoice!;
         var replacement = data.GetInvoice(note.ReplacementInvoiceId!)!;
@@ -185,13 +185,13 @@ public sealed class MexicoCancelRouteTests : IDisposable
         Assert.Equal(Now.AddMinutes(1), item.NextAttemptAt);
         Assert.Single(record.History, h => h.Text == Says.WaitingForReplacement);
 
-        replacement.EInvoice = StampedRecord(FakeFacturapi.ReplacementId, FakeFacturapi.ReplacementUuid, Now);
+        replacement.EInvoice = StampedRecord(CancelFakeFacturapi.ReplacementId, CancelFakeFacturapi.ReplacementUuid, Now);
         _scope.Clock.Advance(TimeSpan.FromMinutes(1));
         await Run(data);
 
         var call = Assert.Single(_fake.To(DeletePath));
-        Assert.Equal($"?motive=01&substitution={FakeFacturapi.ReplacementUuid}", call.Query);
-        Assert.Equal(FakeFacturapi.ReplacementUuid, Request(record).Substitution);
+        Assert.Equal($"?motive=01&substitution={CancelFakeFacturapi.ReplacementUuid}", call.Query);
+        Assert.Equal(CancelFakeFacturapi.ReplacementUuid, Request(record).Substitution);
         Assert.Equal((EInvoiceStatus.Accepted, FacturapiMessages.Cancelled), (record.Status, record.History.Last().Text));
         Assert.NotNull(CfdiCancellation.CancelledOn(invoice.EInvoice!));
         Assert.Null(CfdiCancellation.CancelledOn(replacement.EInvoice!));
@@ -225,12 +225,12 @@ public sealed class MexicoCancelRouteTests : IDisposable
         Assert.Equal([FacturapiMessages.Stamped], History(invoice.EInvoice!));
 
         _fake.Down = false;
-        _fake.On(DeletePath, (HttpStatusCode.ServiceUnavailable, FakeFacturapi.Error(503, "invoice_cancellation_service_unavailable", "El servicio de cancelación no está disponible.")));
+        _fake.On(DeletePath, (HttpStatusCode.ServiceUnavailable, CancelFakeFacturapi.Error(503, "invoice_cancellation_service_unavailable", "El servicio de cancelación no está disponible.")));
         _scope.Clock.Advance(TimeSpan.FromMinutes(1));
         await Run(data);
         Assert.Equal((EInvoiceStatus.WaitingToSend, 2), (record.Status, data.EInvoiceOutbox!.Single().Attempts));
 
-        _fake.On(DeletePath, FakeFacturapi.Invoice("canceled", "accepted"));
+        _fake.On(DeletePath, CancelFakeFacturapi.Invoice("canceled", "accepted"));
         _scope.Clock.Advance(TimeSpan.FromMinutes(5));
         await Run(data);
 
@@ -241,8 +241,8 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [Fact]
     public async Task AnAnswerLostOnTheWay_IsReadBackWithoutCancellingTwice()
     {
-        _fake.On(DeletePath, (HttpStatusCode.Conflict, FakeFacturapi.Error(409, "invoice_cancellation_in_progress", "La factura tiene una solicitud de cancelación pendiente.")));
-        _fake.On(GetPath, FakeFacturapi.Invoice("valid", "pending"));
+        _fake.On(DeletePath, (HttpStatusCode.Conflict, CancelFakeFacturapi.Error(409, "invoice_cancellation_in_progress", "La factura tiene una solicitud de cancelación pendiente.")));
+        _fake.On(GetPath, CancelFakeFacturapi.Invoice("valid", "pending"));
         var (data, _, note) = Cancelled();
 
         await Run(data);
@@ -255,13 +255,13 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [Fact]
     public async Task AnOutageWhileFetchingTheAcuse_ReadsTheInvoiceAgainRatherThanCancellingAgain()
     {
-        _fake.On(AcusePath, (HttpStatusCode.InternalServerError, FakeFacturapi.Error(500, "internal_error", "Error inesperado.")), (HttpStatusCode.OK, FakeFacturapi.Acuse));
+        _fake.On(AcusePath, (HttpStatusCode.InternalServerError, CancelFakeFacturapi.Error(500, "internal_error", "Error inesperado.")), (HttpStatusCode.OK, CancelFakeFacturapi.Acuse));
         var (data, invoice, note) = Cancelled();
         var record = note.EInvoice!;
 
         await Run(data);
         Assert.Equal(Says.CouldNotReach, record.History.Last().Text);
-        Assert.Equal(FakeFacturapi.InvoiceId, record.Ids.FacturapiId);
+        Assert.Equal(CancelFakeFacturapi.InvoiceId, record.Ids.FacturapiId);
         Assert.Null(CfdiCancellation.CancelledOn(invoice.EInvoice!));
 
         _scope.Clock.Advance(TimeSpan.FromMinutes(1));
@@ -277,7 +277,7 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [Fact]
     public async Task AnAcuseFacturapiDoesntHave_DoesntHoldTheCancellationUp()
     {
-        _fake.On(AcusePath, (HttpStatusCode.BadRequest, FakeFacturapi.Error(400, "invoice_cancellation_receipt_external",
+        _fake.On(AcusePath, (HttpStatusCode.BadRequest, CancelFakeFacturapi.Error(400, "invoice_cancellation_receipt_external",
             "El acuse sólo está disponible para CFDI cuya cancelación se solicitó mediante Facturapi.")));
         var (data, invoice, note) = Cancelled();
 
@@ -294,7 +294,7 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [InlineData("invoice_cancellation_failed", "No se pudo cancelar la factura.", Says.Refused)]
     public async Task ARefusal_IsRejectedWithFacturapisWords(string code, string message, string meaning)
     {
-        _fake.On(DeletePath, (HttpStatusCode.BadRequest, FakeFacturapi.Error(400, code, message)));
+        _fake.On(DeletePath, (HttpStatusCode.BadRequest, CancelFakeFacturapi.Error(400, code, message)));
         var (data, invoice, note) = Cancelled();
 
         await Run(data);
@@ -330,7 +330,7 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [Fact]
     public async Task AKeyFacturapiTurnsDown_Waits()
     {
-        _fake.On(DeletePath, (HttpStatusCode.Unauthorized, FakeFacturapi.Error(401, "authentication_error", "API Key inválida.")));
+        _fake.On(DeletePath, (HttpStatusCode.Unauthorized, CancelFakeFacturapi.Error(401, "authentication_error", "API Key inválida.")));
         var (data, _, note) = Cancelled();
 
         await Run(data);
@@ -342,7 +342,7 @@ public sealed class MexicoCancelRouteTests : IDisposable
     [Fact]
     public async Task TheSatStillVerifying_IsCheckedAgainSoon()
     {
-        _fake.On(DeletePath, FakeFacturapi.Invoice("valid", "verifying"));
+        _fake.On(DeletePath, CancelFakeFacturapi.Invoice("valid", "verifying"));
         var (data, _, note) = Cancelled();
 
         await Run(data);

@@ -106,11 +106,7 @@ public static class CfdiCancellation
         : note.SatMotive.Trim();
 
     /// <summary>The payments on the invoice whose payment complements stand, which the SAT won't let the invoice be cancelled under.</summary>
-    public static IEnumerable<Payment> StandingComplements(CompanyData data, Invoice invoice) =>
-        data.Payments.Where(p => p.InvoiceId == invoice.Id
-                                 && p.EInvoice is { Status: EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending or EInvoiceStatus.Accepted
-                                     or EInvoiceStatus.AcceptedNotDelivered } record
-                                 && CancelledOn(record) == null);
+    public static IEnumerable<Payment> StandingComplements(CompanyData data, Invoice invoice) => MexicoComplements.StandingOn(data, invoice);
 
     /// <summary>When the SAT cancelled the record's CFDI, for the invoice's own record or the request that cancelled it, or null while it stands.</summary>
     public static DateTime? CancelledOn(EInvoiceRecord record) =>

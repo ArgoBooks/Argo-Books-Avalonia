@@ -34,7 +34,7 @@ public sealed class MexicoCancelRelationsTests
 
         var relation = Assert.Single(CfdiRelations.For(data, Document("A-0042", EInvoiceTypeCodes.CreditNote)));
 
-        Assert.Equal(("01", FakeFacturapi.Uuid), (relation.Relationship, Assert.Single(relation.Uuids)));
+        Assert.Equal(("01", CancelFakeFacturapi.Uuid), (relation.Relationship, Assert.Single(relation.Uuids)));
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class MexicoCancelRelationsTests
 
         var relation = Assert.Single(CfdiRelations.For(data, Document("A-0042", EInvoiceTypeCodes.DebitNote)));
 
-        Assert.Equal(("02", FakeFacturapi.Uuid), (relation.Relationship, Assert.Single(relation.Uuids)));
+        Assert.Equal(("02", CancelFakeFacturapi.Uuid), (relation.Relationship, Assert.Single(relation.Uuids)));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class MexicoCancelRelationsTests
 
         var relation = Assert.Single(CfdiRelations.For(data, Document("A-0047", EInvoiceTypeCodes.Invoice)));
 
-        Assert.Equal(("04", FakeFacturapi.Uuid), (relation.Relationship, Assert.Single(relation.Uuids)));
+        Assert.Equal(("04", CancelFakeFacturapi.Uuid), (relation.Relationship, Assert.Single(relation.Uuids)));
         Assert.Empty(CfdiCancellation.Check(data, Document("A-0047", EInvoiceTypeCodes.Invoice)));
     }
 

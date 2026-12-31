@@ -159,7 +159,7 @@ public static class EInvoiceBuilder
         var gross = invoice.PricesIncludeTax;
 
         for (var i = 0; i < items.Count; i++)
-            document.Lines.Add(Line(data, items[i], taxes[i], i, gross));
+            document.Lines.Add(Line(data, items[i], taxes[i], i, gross, document.Seller.Address.CountryCode == "MX"));
 
         var amounts = cancelled ? (Discount: 0m, Fee: 0m, Shipping: 0m) : DocumentAmounts(invoice, items);
         AddDocumentAmounts(invoice, items, amounts, document, taxes, gross);
@@ -399,7 +399,7 @@ public static class EInvoiceBuilder
         return payment;
     }
 
-    private static EInvoiceLine Line(CompanyData data, LineItem item, EInvoiceLineTax tax, int index, bool gross)
+    private static EInvoiceLine Line(CompanyData data, LineItem item, EInvoiceLineTax tax, int index, bool gross, bool mexican)
     {
         var divisor = gross ? 1m + tax.Percent / 100m : 1m;
         var price = Math.Max(0m, item.UnitPrice);
@@ -410,7 +410,9 @@ public static class EInvoiceBuilder
         {
             Id = (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
             Quantity = item.Quantity,
-            UnitCode = UnitCodeFor(item.Unit, item.UnitCode ?? product?.UnitCode),
+            UnitCode = mexican && Trimmed(item.UnitCode ?? product?.UnitCode) is { } satUnit && Mexican.SatCatalogs.IsUnitKey(satUnit)
+                ? satUnit
+                : UnitCodeFor(item.Unit, item.UnitCode ?? product?.UnitCode),
             NetPrice = Math.Round(price / divisor, 6, MidpointRounding.AwayFromZero),
             Name = item.Description.Trim(),
             SellerItemId = Trimmed(product?.Sku),

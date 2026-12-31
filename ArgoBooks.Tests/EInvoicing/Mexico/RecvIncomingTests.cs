@@ -116,11 +116,11 @@ public sealed class RecvIncomingTests : IDisposable
         var other = CfdiReader.Facts(RecvKit.Cfdi("I", OtherUuid, receiver: "XYZ010101AAA"))!;
         var publico = CfdiReader.Facts(RecvKit.Cfdi("I", OtherUuid, receiver: "XAXX010101000"))!;
 
-        Assert.Equal(CfdiReceiver.Company, MexicoIncoming.ReceiverOf(RecvKit.Company(), fibra));
-        Assert.Equal(CfdiReceiver.Company, MexicoIncoming.ReceiverOf(RecvKit.Company("eku-900317 3c9"), fibra));
-        Assert.Equal(CfdiReceiver.OtherRfc, MexicoIncoming.ReceiverOf(RecvKit.Company(), other));
-        Assert.Equal(CfdiReceiver.GeneralPublic, MexicoIncoming.ReceiverOf(RecvKit.Company(), publico));
-        Assert.Equal(CfdiReceiver.Company, MexicoIncoming.ReceiverOf(RecvKit.Company(rfc: null), other));
+        Assert.Equal(CfdiAddressee.Company, MexicoIncoming.ReceiverOf(RecvKit.Company(), fibra));
+        Assert.Equal(CfdiAddressee.Company, MexicoIncoming.ReceiverOf(RecvKit.Company("eku-900317 3c9"), fibra));
+        Assert.Equal(CfdiAddressee.OtherRfc, MexicoIncoming.ReceiverOf(RecvKit.Company(), other));
+        Assert.Equal(CfdiAddressee.GeneralPublic, MexicoIncoming.ReceiverOf(RecvKit.Company(), publico));
+        Assert.Equal(CfdiAddressee.Company, MexicoIncoming.ReceiverOf(RecvKit.Company(rfc: null), other));
     }
 
     [Fact]

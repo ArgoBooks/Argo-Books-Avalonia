@@ -194,7 +194,7 @@ public static class MexicoComplements
 
         var problems = new List<EInvoiceProblem>();
         var documents = new List<CfdiPaidDocument>();
-        CfdiReceiver? receiver = null;
+        CfdiStampedReceiver? receiver = null;
         foreach (var (part, invoice) in paid)
         {
             if (CfdiComplement.ReadStamped(invoice!.EInvoice!) is not { } stamped)
@@ -314,7 +314,7 @@ public static class MexicoComplements
     };
 
     // The stamped invoice names the receiver as the SAT had it then; the customer's régimen and postal code as kept now win, since those are what the owner fixes after a refusal.
-    private static CfdiReceiver ReceiverFor(CompanyData data, Invoice invoice, CfdiReceiver stamped)
+    private static CfdiStampedReceiver ReceiverFor(CompanyData data, Invoice invoice, CfdiStampedReceiver stamped)
     {
         var customer = data.GetCustomer(invoice.CustomerId);
         if (!string.Equals(customer?.TaxNumber?.Trim(), stamped.TaxId, StringComparison.OrdinalIgnoreCase))

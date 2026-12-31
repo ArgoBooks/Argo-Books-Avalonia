@@ -176,9 +176,9 @@ public sealed class MexicoCancelChecksTests
         var file = CfdiCancellation.Write(data, document, record);
 
         Assert.Equal(("A-0046-cancelacion.json", EInvoiceFormat.Cfdi40, "application/json"), (file.FileName, file.Format, file.MediaType));
-        Assert.Equal($$"""{"invoice_id":"{{FakeFacturapi.InvoiceId}}","motive":"{{expected}}"}""", System.Text.Encoding.UTF8.GetString(file.Content));
+        Assert.Equal($$"""{"invoice_id":"{{CancelFakeFacturapi.InvoiceId}}","motive":"{{expected}}"}""", System.Text.Encoding.UTF8.GetString(file.Content));
         Assert.Null(record.Ids.FacturapiId);
         var request = CfdiCancellationRequest.Read(file.Content)!;
-        Assert.Equal($"/invoices/{FakeFacturapi.InvoiceId}?motive={expected}", request.Path);
+        Assert.Equal($"/invoices/{CancelFakeFacturapi.InvoiceId}?motive={expected}", request.Path);
     }
 }
