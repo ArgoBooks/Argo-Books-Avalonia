@@ -4749,6 +4749,7 @@ public partial class App : Application
             data.Employees,
             data.Assets,
             data.OwnerMoney,
+            data.GstNotes,
             data.TaxCodes,
             data.PendingConversions,
             data.Settings.DocumentSeries,
@@ -4885,7 +4886,8 @@ public partial class App : Application
                || AnyNew("BankImportSessions", data.BankImportSessions.Select(r => r.Id))
                || AnyNew("Employees", data.Employees.Select(r => r.Id))
                || AnyNew("Assets", data.Assets.Select(r => r.Id))
-               || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id));
+               || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id))
+               || AnyNew("GstNotes", (data.GstNotes ?? []).Select(r => r.Id));
     }
 
     /// <summary>The ids of the tax codes a snapshot holds, or null when there is no snapshot or it holds none.</summary>
@@ -4959,6 +4961,8 @@ public partial class App : Application
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
         RestoreList(data.OwnerMoney, "OwnerMoney");
+        if (root.TryGetProperty("GstNotes", out _))
+            RestoreList(data.GstNotes ??= [], "GstNotes");
         // Numbering an imported invoice moves its series on, so the series goes back with the invoices or the next one skips their numbers.
         if (root.TryGetProperty("DocumentSeries", out var series))
             data.Settings.DocumentSeries = System.Text.Json.JsonSerializer.Deserialize<Core.Models.Invoices.DocumentSeriesSettings?>(series.GetRawText(), options);
