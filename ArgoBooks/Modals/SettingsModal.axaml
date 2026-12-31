@@ -1230,17 +1230,20 @@
                                                            FontSize="12"
                                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                                            IsVisible="{Binding IsRazorpayNotConnected}" />
-                                                <StackPanel Orientation="Horizontal" Spacing="6"
-                                                            IsVisible="{Binding IsRazorpayConnecting}">
-                                                    <controls:LoadingSpinner SizePreset="Small"
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6"
+                                                      IsVisible="{Binding IsRazorpayConnecting}">
+                                                    <controls:LoadingSpinner Grid.Column="0"
+                                                                             SizePreset="Small"
                                                                              IsSpinning="{Binding IsRazorpayConnecting}"
                                                                              SpinnerBrush="{DynamicResource PrimaryBrush}"
                                                                              VerticalAlignment="Center" />
-                                                    <TextBlock Text="{loc:Loc 'Finish connecting in your browser'}"
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{loc:Loc 'Finish connecting in your browser'}"
                                                                FontSize="12"
+                                                               TextWrapping="Wrap"
                                                                VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                </StackPanel>
+                                                </Grid>
                                                 <TextBlock Text="{loc:Loc 'Connected'}"
                                                            FontSize="12"
                                                            Foreground="{DynamicResource SuccessBrush}"
