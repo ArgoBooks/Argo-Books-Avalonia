@@ -107,6 +107,18 @@ public class IeRegisterOfEmployeesTests : IDisposable
     }
 
     [Fact]
+    public void ATownNamedAfterItsCountyIsWrittenOnce()
+    {
+        CompanyData data = Company();
+        IeEmployee ie = IeSampleCompany.Employee(data, IeSampleCompany.CianId).Ie!;
+        ie.AddressLines = ["17 Seamus Quirke Road", "Galway"];
+        ie.County = "Galway";
+        ie.Eircode = "H91 T8C3";
+
+        Assert.Equal("17 Seamus Quirke Road, Galway, H91 T8C3", IeRegisterOfEmployees.Rows(data, 2027).Single(r => r.EmployeeId == IeSampleCompany.CianId).Address);
+    }
+
+    [Fact]
     public void EachYearHoldsOnlyThePeopleEmployedInIt()
     {
         CompanyData data = Company();

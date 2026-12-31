@@ -1,16 +1,18 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll.Ie;
 using ArgoBooks.Tests.Services.Payroll;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
 
-/// <summary>The Payroll Summary and Payroll Remittance reports for South African and Singapore payroll, which have a column or row for each amount owed to government.</summary>
+/// <summary>The Payroll Summary and Payroll Remittance reports for South African, Singapore and Irish payroll, which have a column or row for each amount owed to government.</summary>
 [Collection(PayrollReleaseSwitchesCollection.Name)]
 public class StatutoryPayrollReportTests
 {
@@ -113,6 +115,103 @@ public class StatutoryPayrollReportTests
 
         Assert.Equal(["Employee", "Gross", "Net"], Summary().ColumnHeaders);
         Assert.Contains(Summary().Rows, r => r.Label == "No payroll in this period");
+    }
+
+    private static PayRunLine IeLine(string id, string name, decimal gross, decimal net, params PayrollStatutoryLine[] statutory) =>
+        new() { EmployeeId = id, EmployeeName = name, GrossPay = gross, NetPay = net, Ie = new IePayLine { Statutory = [.. statutory] } };
+
+    private static PayRunLine Siobhan() => IeLine("EMP-4", "Siobhán Walsh", 650m, 553.50m,
+        Statutory(IePayrollEngine.IncomeTaxName, IeAgencies.Revenue, "Revenue", 48.26m), Statutory(IePayrollEngine.UscName, IeAgencies.Revenue, "Revenue", 10.21m),
+        Statutory(IePayrollEngine.PrsiName, IeAgencies.Revenue, "Revenue", 28.28m, 74.10m), Statutory(IePayrollEngine.MyFutureFundName, IeAgencies.Naersa, "NAERSA", 9.75m, 9.75m));
+
+    /// <summary>December 2026 for Cian and Siobhán with Revenue's four parts, MyFutureFund and Cian's PRSA, a voided run of Siobhán's with its reversal, and a draft that counts nowhere.</summary>
+    private static CompanyData Ireland()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Ireland";
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001", PayDate = December, Status = PayRunStatus.Approved,
+            Lines =
+            [
+                IeLine("EMP-2", "Cian Murphy", 3750m, 2923.80m,
+                    Statutory(IePayrollEngine.IncomeTaxName, IeAgencies.Revenue, "Revenue", 358.33m), Statutory(IePayrollEngine.UscName, IeAgencies.Revenue, "Revenue", 72.24m),
+                    Statutory(IePayrollEngine.PrsiName, IeAgencies.Revenue, "Revenue", 163.13m, 427.50m), Statutory(IePayrollEngine.LptName, IeAgencies.Revenue, "Revenue", 45m),
+                    Statutory(IePayrollEngine.PrsaName, IeAgencies.Pension("PEN-CIAN-PRSA"), "Galway Bay PRSA", 187.50m, 112.50m)),
+                Siobhan(),
+            ]
+        });
+
+        var voided = Siobhan();
+        var reversal = Siobhan();
+        reversal.GrossPay = -reversal.GrossPay;
+        reversal.NetPay = -reversal.NetPay;
+        reversal.Ie!.Statutory = reversal.Ie.Statutory.Select(s => s.Negated()).ToList();
+        data.PayRuns.Add(new PayRun { Id = "PR-0002", PayDate = new DateTime(2026, 11, 27), Status = PayRunStatus.Void, Lines = [voided] });
+        data.PayRuns.Add(new PayRun { Id = "PR-0003", PayDate = new DateTime(2026, 11, 27), Status = PayRunStatus.Approved, VoidsPayRunId = "PR-0002", Lines = [reversal] });
+
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0004", PayDate = December, Status = PayRunStatus.Draft,
+            Lines = [IeLine("EMP-4", "Siobhán Walsh", 9000m, 9000m, Statutory(IePayrollEngine.AvcName, IeAgencies.Pension("PEN-X"), "Other", 5m, 5m))]
+        });
+        return data;
+    }
+
+    [Fact]
+    public void IrishSummary_HasAColumnForEachAmountTakenOffPay_InRevenuesOrder_AndTheEmployersSharesBelow()
+    {
+        using var _ = new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: true);
+
+        var d = new AccountingReportDataService(Ireland(), Filters()).GetReportData(AccountingReportType.PayrollSummary);
+
+        Assert.Equal("Payroll Summary", d.Title);
+        Assert.Equal(["Employee", "Gross", "Income tax", "USC", "PRSI", "Local Property Tax", "MyFutureFund", "PRSA", "Net"], d.ColumnHeaders);
+        Assert.Equal(d.ColumnHeaders.Count, d.ColumnWidthRatios.Count);
+        Assert.Equal(["$3,750.00", "$358.33", "$72.24", "$163.13", "$45.00", "$0.00", "$187.50", "$2,923.80"], Row(d, "Cian Murphy"));
+        Assert.Equal(["$650.00", "$48.26", "$10.21", "$28.28", "$0.00", "$9.75", "$0.00", "$553.50"], Row(d, "Siobhán Walsh"));
+        Assert.Equal(["$4,400.00", "$406.59", "$82.45", "$191.41", "$45.00", "$9.75", "$187.50", "$3,477.30"], Row(d, "Total"));
+        Assert.Equal(["", "", "", "$501.60", "", "$9.75", "$112.50", ""], Row(d, "Employer contributions"));
+        Assert.Equal("$5,023.85", Row(d, "Total payroll cost")[0]);
+        Assert.Equal("From 3 pay runs.", d.Footnote);
+    }
+
+    [Fact]
+    public void IrishRemittance_OwesRevenueWithItsPartsBeneath_ThenNaersa_ThenThePensionProvider()
+    {
+        using var _ = new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: true);
+
+        var d = new AccountingReportDataService(Ireland(), Filters()).GetReportData(AccountingReportType.PayrollRemittance);
+
+        Assert.Equal("Payroll Remittance", d.Title);
+        Assert.Equal(["Agency", "Withheld", "Employer", "Total"], d.ColumnHeaders);
+        Assert.Equal(["$725.45", "$501.60", "$1,227.05"], Row(d, "Revenue"));
+        Assert.Equal(["$191.41", "$501.60", "$693.01"], Row(d, "PRSI"));
+        Assert.Equal(1, d.Rows.Single(r => r.Label == "PRSI").IndentLevel);
+        Assert.Equal(["$9.75", "$9.75", "$19.50"], Row(d, "NAERSA"));
+        Assert.Equal(["$187.50", "$112.50", "$300.00"], Row(d, "Galway Bay PRSA"));
+        Assert.Equal(["$922.70", "$623.85", "$1,546.55"], Row(d, "Total to remit"));
+        Assert.Contains(d.Rows, r => r.Label == "Pay runs included: 3");
+    }
+
+    [Fact]
+    public void AnIrishCompanyWithNoRuns_GetsTheIrishReport_OnceIrishPayrollIsReleased()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Ireland";
+
+        AccountingTableData Summary() => new AccountingReportDataService(data, Filters()).GetReportData(AccountingReportType.PayrollSummary);
+
+        using (new PayrollReleaseScope(ireland: false))
+        {
+            Assert.Equal(["Employee", "Gross Pay", "CPP/QPP", "EI/QPIP", "Income Tax", "Net Pay"], Summary().ColumnHeaders);
+        }
+
+        using (new PayrollReleaseScope(ireland: true))
+        {
+            Assert.Equal(["Employee", "Gross", "Net"], Summary().ColumnHeaders);
+            Assert.Contains(Summary().Rows, r => r.Label == "No payroll in this period");
+        }
     }
 
     [Fact]

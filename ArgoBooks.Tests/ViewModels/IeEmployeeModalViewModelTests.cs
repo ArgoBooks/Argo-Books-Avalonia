@@ -287,6 +287,18 @@ public class IeEmployeeModalViewModelTests : ModalViewModelTestBase, IDisposable
     }
 
     [Fact]
+    public void ASavedIbanShowsInGroupsOfFour()
+    {
+        using PayrollReleaseScope release = IrelandOn();
+        Staff(Corrib.SiobhanId).Ie!.Iban = "IE29AIBK93115212345678";
+
+        IeEmployeeModalViewModel window = Edit(Corrib.SiobhanId);
+
+        Assert.Equal("IE29 AIBK 9311 5212 3456 78", window.Iban);
+        Assert.True(window.IsIbanChecked);
+    }
+
+    [Fact]
     public void EditingSiobhanSavesInPlaceAndUndoes()
     {
         using PayrollReleaseScope release = IrelandOn();

@@ -13,6 +13,7 @@ public class PayrollAccessTests
     [Theory]
     [InlineData("Canada")]
     [InlineData("United States")]
+    [InlineData("Ireland")]
     public void PremiumOnly_NeverHasPayroll(string country)
     {
         Assert.False(PayrollAccess.Allows(PlanTier.Premium, false, country));
@@ -99,6 +100,9 @@ public class PayrollAccessTests
 
         Assert.Null(PayrollAccess.CountryFor(staff));
         Assert.Null(PayrollAccess.CountryFor(runs));
+
+        staff.Employees.Add(new Employee { Id = "EMP-002", Name = "Sam" });
+        Assert.Equal("Canada", PayrollAccess.CountryFor(staff));
     }
 
     [Fact]
@@ -175,14 +179,15 @@ public class PayrollAccessTests
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void CanadianPayrollInANewCountry_CoversCanadaOnlyOnceThatCountryIsReleased(string country)
     {
-        using (new PayrollReleaseScope(southAfrica: false, singapore: false))
+        using (new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: false))
         {
             Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, country));
         }
 
-        using (new PayrollReleaseScope(southAfrica: true, singapore: true))
+        using (new PayrollReleaseScope(southAfrica: true, singapore: true, ireland: true))
         {
             Assert.True(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, country));
             Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, true, country));
