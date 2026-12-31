@@ -13,7 +13,7 @@ using ArgoBooks.Core.Services.InvoiceTemplates;
 namespace ArgoBooks.Core.EInvoicing.Printing;
 
 /// <summary>What each e-invoicing country requires on the customer's copy; Hungary, Romania and Slovakia require nothing beyond the invoice itself.</summary>
-public static class EInvoicePrint
+public static partial class EInvoicePrint
 {
     /// <summary>Croatia's Fiscalisation Act article 29 wording for a document before the invoice that shows payment details.</summary>
     public const string CroatianQuoteNotice = "OVO NIJE FISKALIZIRANI RAČUN";
@@ -36,7 +36,8 @@ public static class EInvoicePrint
         if (Issued(data, invoice.EInvoice) is not { } record)
             return null;
         var printout = new EInvoicePrintout();
-        AddCountry(printout, data, record, data.GetCustomer(invoice.CustomerId), invoice.EInvoiceDetails, t ?? DefaultTranslationProvider.Instance);
+        AddCountry(printout, data, record, data.GetCustomer(invoice.CustomerId), invoice.EInvoiceDetails, invoice.OriginalCurrency,
+            t ?? DefaultTranslationProvider.Instance);
         return printout.IsEmpty ? null : printout;
     }
 
@@ -46,12 +47,14 @@ public static class EInvoicePrint
         if (Issued(data, note.EInvoice) is not { } record)
             return null;
         t ??= DefaultTranslationProvider.Instance;
+        if (record.Country == EInvoiceCountry.Mexico)
+            return MexicanNote(data, note, original, record, t);
         var printout = new EInvoicePrintout();
         if (original != null)
             printout.Field(t.Translate("Corrects invoice"), $"{original.InvoiceNumber}, {Date(original.IssueDate)}");
         printout.Field(OriginalIdLabel(record.Country, t), note.OriginalSystemId);
         printout.Field(t.Translate("Reason"), note.ReasonText);
-        AddCountry(printout, data, record, data.GetCustomer(note.CustomerId), original?.EInvoiceDetails, t);
+        AddCountry(printout, data, record, data.GetCustomer(note.CustomerId), original?.EInvoiceDetails, original?.OriginalCurrency, t);
         return printout.IsEmpty ? null : printout;
     }
 
@@ -59,15 +62,16 @@ public static class EInvoicePrint
     public static EInvoicePrintout? ForQuote(CompanyData data) =>
         CroatianQuotes.ShowsPaymentDetails(data) ? new EInvoicePrintout().Notice(CroatianQuoteNotice) : null;
 
-    // Only a record in the company's own country prints, and a document the tax system refused was never issued.
+    // Only a record in the company's own country prints, and a document the tax system refused was never issued, so a refused CFDI prints as not stamped.
     private static EInvoiceRecord? Issued(CompanyData data, EInvoiceRecord? record) =>
         record != null && EInvoiceCountries.Of(data) == record.Country
-                       && record.Status is not (EInvoiceStatus.Rejected or EInvoiceStatus.NotNeeded)
+                       && (record.Status is not (EInvoiceStatus.Rejected or EInvoiceStatus.NotNeeded)
+                           || record is { Country: EInvoiceCountry.Mexico, Status: EInvoiceStatus.Rejected })
             ? record
             : null;
 
     private static void AddCountry(EInvoicePrintout printout, CompanyData data, EInvoiceRecord record, Customer? customer,
-        InvoiceEInvoiceDetails? details, ITranslationProvider t)
+        InvoiceEInvoiceDetails? details, string? currency, ITranslationProvider t)
     {
         switch (record.Country)
         {
@@ -82,6 +86,9 @@ public static class EInvoicePrint
                 break;
             case EInvoiceCountry.Italy:
                 Italy(printout, data, record, customer);
+                break;
+            case EInvoiceCountry.Mexico:
+                Mexico(printout, data, record, customer, details, currency, null, t);
                 break;
         }
     }

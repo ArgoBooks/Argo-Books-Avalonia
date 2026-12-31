@@ -57,7 +57,7 @@ public partial class InvoicesPageViewModel
                 AmountFormatted = CurrencyInfo.FormatAmount(n.Total, data.GetInvoice(n.InvoiceId)?.OriginalCurrency ?? "INR"),
                 Status = n.Status,
                 IsEInvoice = n.Correction != null || n.EInvoice != null,
-                HasFile = n.EInvoice?.File != null,
+                HasFile = EInvoiceDetailsModalViewModel.DownloadOf(n.EInvoice) != null,
                 StatusDisplay = n.Status switch
                 {
                     CorrectionNoteStatus.Draft => "Draft".Translate(),

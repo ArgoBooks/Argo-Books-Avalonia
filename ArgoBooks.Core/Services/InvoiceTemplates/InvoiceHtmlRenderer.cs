@@ -95,7 +95,7 @@ public partial class InvoiceHtmlRenderer(
             AddNote(notes, cashBasis);
         AddNote(notes, InvoiceParticulars.BusinessNote(data, customer, _rules));
 
-        var numbers = SalesTaxRegistrations.NumberLines(data, _rules);
+        var numbers = RegistrationLines(data);
         return new TaxWording(notes, numbers.Count > 0 ? string.Join(" \u2022 ", numbers) : null);
     }
 
@@ -454,7 +454,7 @@ public partial class InvoiceHtmlRenderer(
         }
         else if (invoice.TaxRate > 0)
         {
-            var taxLabel = TaxSystems.InvoiceLabel(TaxSystems.For(companySettings.Company.Country));
+            var taxLabel = TaxName(companySettings.Company.Country);
             // A fixed tax stores a dollar amount in TaxRate, so only a percent tax gets a "(x%)" suffix.
             var taxRateSuffix = invoice.TaxIsFixed ? "" : $" ({invoice.TaxRate}%)";
             sb.AppendLine($"{taxLabel}{taxRateSuffix}: {currencySymbol}{Money(NonNegative(invoice.TaxAmount), decimals, invoice.OriginalCurrency)}");
@@ -536,7 +536,7 @@ public partial class InvoiceHtmlRenderer(
         bool editable, bool coded, IReadOnlyList<RecordedTaxPart> printedParts, bool taxIncluded, string currencySymbol, int decimals)
     {
         var system = TaxSystems.For(data.Settings.Company.Country);
-        var systemLabel = TaxSystems.InvoiceLabel(system);
+        var systemLabel = TaxName(data.Settings.Company.Country);
         // A Canadian or US line can carry a provincial, state or combined rate, which the name of one tax would misstate.
         var rateLabel = system is TaxSystem.GstHst or TaxSystem.SalesTax ? TaxSystems.InvoiceLabel(TaxSystem.Tax) : systemLabel;
 
@@ -592,9 +592,10 @@ public partial class InvoiceHtmlRenderer(
             lineRates, showLineRates, $"{rateLabel} %", summary, rateLabel, homeTax, homeRate);
     }
 
-    // A customer in a country with a value added tax knows its number by that name.
+    // A customer in a country with a value added tax knows its number by that name, and a Mexican one as its RFC.
     private string NumberWord(string? country) =>
-        TaxSystems.For(Countries.Find(country)?.Name ?? country) == TaxSystem.VAT || _rules.MemberOf(country) != null ? _t.Translate("VAT number") : _t.Translate("Tax number");
+        IsMexico(country) ? MexicanNumberName
+        : TaxSystems.For(Countries.Find(country)?.Name ?? country) == TaxSystem.VAT || _rules.MemberOf(country) != null ? _t.Translate("VAT number") : _t.Translate("Tax number");
 
     // Built here rather than in each template, since every template prints the summary the same way under its tax notes.
     private string? TaxDetailsHtml(Extras extras, InvoiceTemplate template)
@@ -710,7 +711,7 @@ public partial class InvoiceHtmlRenderer(
             includedTaxRows = [];
         var taxDetailsHtml = TaxDetailsHtml(extras, template);
         var taxNotes = wording.Notes.Select(n => new Dictionary<string, object?> { ["NoteText"] = n }).ToList();
-        var taxLabel = TaxSystems.InvoiceLabel(TaxSystems.For(companySettings.Company.Country));
+        var taxLabel = TaxName(companySettings.Company.Country);
         if (onePartInBox)
             taxLabel = PartLabel(chargedParts[0]);
         else if (coded && editable && chargedParts.Count > 1)

@@ -13,14 +13,17 @@ public sealed record PrintedQr(string Payload, string? Caption);
 /// <summary>What the copy of an e-invoice given to the customer must carry by law: notices, labelled values and QR codes.</summary>
 public sealed class EInvoicePrintout
 {
-    /// <summary>The printed width of each QR code in CSS pixels, about 3 cm, above Croatia's 2 cm minimum.</summary>
+    /// <summary>The printed width of each QR code in CSS pixels, about 3.2 cm, above Croatia's 2 cm and Mexico's 2.75 cm minimums.</summary>
     public const int QrSize = 120;
 
     public List<string> Notices { get; } = [];
     public List<PrintedField> Fields { get; } = [];
     public List<PrintedQr> Codes { get; } = [];
 
-    public bool IsEmpty => Notices.Count == 0 && Fields.Count == 0 && Codes.Count == 0;
+    /// <summary>Values too long for the fields table, such as a CFDI's seals, printed across the full width under it.</summary>
+    public List<PrintedField> Texts { get; } = [];
+
+    public bool IsEmpty => Notices.Count == 0 && Fields.Count == 0 && Codes.Count == 0 && Texts.Count == 0;
 
     public EInvoicePrintout Notice(string text)
     {
@@ -39,6 +42,13 @@ public sealed class EInvoicePrintout
     {
         if (!string.IsNullOrWhiteSpace(payload))
             Codes.Add(new PrintedQr(payload, caption));
+        return this;
+    }
+
+    public EInvoicePrintout Text(string label, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            Texts.Add(new PrintedField(label, value.Trim()));
         return this;
     }
 
@@ -61,15 +71,21 @@ public sealed class EInvoicePrintout
             sb.Append("</table>");
         }
         sb.Append("</td>");
-        foreach (var code in Codes)
+        // With long texts under the fields, the QR codes sit beside those texts, so the fields keep the full width.
+        if (Texts.Count == 0)
+            AppendCodes(sb, color);
+        sb.Append("</tr>");
+        if (Texts.Count > 0)
         {
-            sb.Append($"<td style=\"vertical-align: top; text-align: center; width: {QrSize + 16}px; padding: 0 0 0 12px;\">");
-            sb.Append($"<img src=\"{DataUri(code.Payload)}\" alt=\"QR\" width=\"{QrSize}\" height=\"{QrSize}\" style=\"display: block; width: {QrSize}px; height: {QrSize}px; margin: 0 auto; background-color: #ffffff;\">");
-            if (!string.IsNullOrWhiteSpace(code.Caption))
-                sb.Append($"<div style=\"margin-top: 3px; font-size: 10px; font-family: monospace; color: {color}; word-break: break-all;\">{E(code.Caption)}</div>");
-            sb.Append("</td>");
+            sb.Append($"<tr><td style=\"vertical-align: top; padding: 8px 0 0 0;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"width: 100%; border-collapse: collapse;\"><tr>");
+            AppendCodes(sb, color, before: true);
+            sb.Append("<td style=\"vertical-align: top; padding: 0;\">");
+            foreach (var text in Texts)
+                sb.Append($"<div style=\"margin: 0 0 2px 0; font-size: 11px; font-weight: 600; color: {color};\">{E(text.Label)}</div>"
+                    + $"<div style=\"margin: 0 0 8px 0; font-size: 9px; line-height: 1.35; font-family: monospace; color: {color}; word-break: break-all; overflow-wrap: anywhere;\">{E(text.Value)}</div>");
+            sb.Append("</td></tr></table></td></tr>");
         }
-        sb.Append("</tr></table>");
+        sb.Append("</table>");
         return sb.ToString();
     }
 
@@ -80,10 +96,25 @@ public sealed class EInvoicePrintout
             yield return notice;
         foreach (var field in Fields)
             yield return $"{field.Label}: {field.Value}";
+        foreach (var text in Texts)
+            yield return $"{text.Label}: {text.Value}";
         foreach (var code in Codes)
             yield return string.IsNullOrWhiteSpace(code.Caption)
                 ? $"{t.Translate("QR code")}: {code.Payload}"
                 : $"{t.Translate("QR code")} ({code.Caption}): {code.Payload}";
+    }
+
+    private void AppendCodes(StringBuilder sb, string color, bool before = false)
+    {
+        var padding = before ? "0 12px 0 0" : "0 0 0 12px";
+        foreach (var code in Codes)
+        {
+            sb.Append($"<td style=\"vertical-align: top; text-align: center; width: {QrSize + 16}px; padding: {padding};\">");
+            sb.Append($"<img src=\"{DataUri(code.Payload)}\" alt=\"QR\" width=\"{QrSize}\" height=\"{QrSize}\" style=\"display: block; width: {QrSize}px; height: {QrSize}px; margin: 0 auto; background-color: #ffffff;\">");
+            if (!string.IsNullOrWhiteSpace(code.Caption))
+                sb.Append($"<div style=\"margin-top: 3px; font-size: 10px; font-family: monospace; color: {color}; word-break: break-all;\">{WebUtility.HtmlEncode(code.Caption)}</div>");
+            sb.Append("</td>");
+        }
     }
 
     private static string DataUri(string payload) => "data:image/png;base64," + Convert.ToBase64String(QrCodes.Png(payload, pixelsPerModule: 8));
