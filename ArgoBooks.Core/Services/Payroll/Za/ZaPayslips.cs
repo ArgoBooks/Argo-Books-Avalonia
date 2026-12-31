@@ -218,12 +218,12 @@ public static class ZaPayslips
         (string.IsNullOrEmpty(run.RateEditionId) ? null : ZaPayrollRateService.Shared.GetEdition(run.RateEditionId))
         ?? ZaPayrollRateService.Shared.GetForDate(run.PayDate);
 
-    /// <summary>The employee's other recorded lines in the pay date's tax year up to the pay date; a voided run and its reversal cancel each other out.</summary>
+    /// <summary>The employee's lines from the other runs that still stand in the pay date's tax year up to the pay date.</summary>
     private static IEnumerable<PayRunLine> EarlierThisTaxYear(CompanyData data, string employeeId, PayRun run)
     {
         DateTime from = ZaTaxYear.Start(ZaTaxYear.For(run.PayDate));
         return data.PayRuns
-            .Where(r => r.Id != run.Id && r.Status != PayRunStatus.Draft && r.PayDate.Date >= from && r.PayDate.Date <= run.PayDate.Date)
+            .Where(r => r.Id != run.Id && ZaPayrollService.Stands(r) && r.PayDate.Date >= from && r.PayDate.Date <= run.PayDate.Date)
             .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employeeId && l.Za != null));
     }
 
