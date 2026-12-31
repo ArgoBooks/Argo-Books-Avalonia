@@ -1859,6 +1859,8 @@ public partial class App : Application
 
             WireCompanySwitcherEvents(desktop);
 
+            WireAccountantMode();
+
             WireSettingsModalEvents();
 
             WireExportEvents(desktop);
@@ -2240,7 +2242,10 @@ public partial class App : Application
                 var hasPremium = await licenseLoad;
                 if (hasPremium)
                 {
-                    _appShellViewModel.SetPlanStatus(LicenseService.LoadPlanTier());
+                    var tier = LicenseService.LoadPlanTier();
+                    await PrepareAccountantModeAsync(tier);
+                    _appShellViewModel.SetPlanStatus(tier);
+                    StartAccountantMode();
 
                     // Validate license online in the background
                     _ = ValidateLicenseOnStartupAsync();
@@ -2428,6 +2433,7 @@ public partial class App : Application
             {
                 case LicenseValidationStatus.Valid:
                     await ApplyValidatedPlanAsync(LicenseService, result);
+                    await RecordAccountantCheckAsync(result);
                     return;
 
                 case LicenseValidationStatus.NetworkError:
@@ -2458,11 +2464,10 @@ public partial class App : Application
                     break;
 
                 case LicenseValidationStatus.WrongDevice:
+                    var deactivatedTier = LicenseService.LoadPlanTier();
                     await LicenseService.ClearLicenseAsync();
                     _appShellViewModel.SetPlanStatus(false);
-                    await ShowErrorDialogAsync(
-                        "License Deactivated".Translate(),
-                        "Your license key has been activated on a different device. Premium features have been deactivated on this device. You can re-enter your key in the Upgrade menu to reactivate.".Translate());
+                    await ShowErrorDialogAsync("License Deactivated".Translate(), AccountantText.WrongComputerMessage(deactivatedTier));
                     break;
             }
         }

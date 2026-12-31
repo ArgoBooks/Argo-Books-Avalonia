@@ -9,6 +9,7 @@
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:tracking="using:ArgoBooks.Core.Models.Tracking"
+             xmlns:settings="using:ArgoBooks.Views.Settings"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="550"
              x:Class="ArgoBooks.Modals.SettingsModal"
              x:DataType="vm:SettingsModalViewModel">
@@ -1788,6 +1789,11 @@
 
                             </StackPanel>
                         </ScrollViewer>
+                    </TabItem>
+
+                    <!-- Accountant Tab -->
+                    <TabItem Header="{loc:Loc Accountant}">
+                        <settings:AccountantSettingsTab DataContext="{Binding Accountant}" />
                     </TabItem>
 
                     <!-- Invoices Tab: the WhatsApp message, the one invoice setting kept here -->
