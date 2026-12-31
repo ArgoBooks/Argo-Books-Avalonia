@@ -2,7 +2,9 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Building;
+using EInvoiceProfile = ArgoBooks.Core.EInvoicing.Checks.EInvoiceProfile;
 using ArgoBooks.Core.EInvoicing.Codes;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Poland.Ksef;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Records;
@@ -15,7 +17,7 @@ namespace ArgoBooks.Core.EInvoicing.Poland;
 /// Poland's KSeF: every invoice, consumers' included, is written as FA(3) and sent to KSeF at issue, which numbers it; a
 /// change is a corrective invoice (KOR) citing the original's KSeF number.
 /// </summary>
-public sealed class PolandModule : IEInvoiceCountryModule
+public sealed class PolandModule : IEInvoiceCountryModule, IEInvoiceCoreProfile
 {
     public const string SplitPaymentCode = "PL:split-payment";
 
@@ -30,6 +32,9 @@ public sealed class PolandModule : IEInvoiceCountryModule
         if (document.Lines.Any(l => l.TaxCodeId == SplitPaymentCode))
             poland.SplitPayment = true;
     }
+
+    /// <summary>None: FA(3) has rules of its own, which KSeF checks, and EN 16931's would refuse what FA(3) allows, such as a consumer with no address.</summary>
+    public EInvoiceProfile? CoreProfile(CompanyData data, EInvoiceDocument document) => null;
 
     public EInvoiceFormat FormatFor(CompanyData data, EInvoiceDocument document) => EInvoiceFormat.KsefFa3;
 

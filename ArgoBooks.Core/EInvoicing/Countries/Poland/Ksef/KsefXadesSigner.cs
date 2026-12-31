@@ -75,7 +75,7 @@ internal static class KsefXadesSigner
     private static XmlNodeList QualifyingProperties(X509Certificate2 certificate, DateTimeOffset signingTime)
     {
         var digest = Convert.ToBase64String(certificate.GetCertHash(HashAlgorithmName.SHA256));
-        var serial = new BigInteger(certificate.GetSerialNumber()).ToString(CultureInfo.InvariantCulture);
+        var serial = new BigInteger(certificate.GetSerialNumber(), isUnsigned: true).ToString(CultureInfo.InvariantCulture);
         var issuer = System.Security.SecurityElement.Escape(certificate.Issuer);
         var document = new XmlDocument { XmlResolver = null };
         document.LoadXml(

@@ -84,11 +84,11 @@ internal static partial class KsefAuth
     public static async Task<(KsefTokenInfo Access, KsefTokenInfo Refresh)> SignInAsync(KsefClient client, KsefConnection connection, EInvoiceCredentials credentials,
         PolandEInvoiceSettings? settings, string nip, TimeProvider clock, IReadOnlyList<TimeSpan> waits, CancellationToken ct)
     {
-        var (challenge, timestamp) = await client.ChallengeAsync(ct);
         string reference, authenticationToken;
         if (UsesCertificate(credentials, settings))
         {
             using var certificate = Certificate(credentials, settings) ?? throw new KsefSignInException(0, KsefProblems.NoCredentials, null);
+            var (challenge, _) = await client.ChallengeAsync(ct);
             var signed = KsefXadesSigner.Sign(KsefXadesSigner.AuthTokenRequest(challenge, nip), certificate, clock.GetUtcNow());
             (reference, authenticationToken) = await client.SignatureSignInAsync(signed, ct);
         }
@@ -96,6 +96,7 @@ internal static partial class KsefAuth
         {
             if (string.IsNullOrWhiteSpace(credentials.KsefToken))
                 throw new KsefSignInException(0, KsefProblems.NoCredentials, null);
+            var (challenge, timestamp) = await client.ChallengeAsync(ct);
             var key = await PublicKeyAsync(client, connection, "KsefTokenEncryption", clock, ct);
             var encrypted = KsefCrypto.EncryptForKsef(Encoding.UTF8.GetBytes(credentials.KsefToken.Trim() + "|" + timestamp.ToString(CultureInfo.InvariantCulture)), key.Certificate);
             (reference, authenticationToken) = await client.TokenSignInAsync(challenge, nip, encrypted, key.PublicKeyId, ct);
