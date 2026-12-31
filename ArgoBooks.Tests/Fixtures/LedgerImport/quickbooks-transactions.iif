@@ -1,0 +1,67 @@
+!TRNS	TRNSID	TRNSTYPE	DATE	ACCNT	NAME	CLASS	AMOUNT	DOCNUM	MEMO	CLEAR	TOPRINT	NAMEISTAXABLE	DUEDATE	TERMS	PAID	PAYMETH
+!SPL	SPLID	TRNSTYPE	DATE	ACCNT	NAME	CLASS	AMOUNT	DOCNUM	MEMO	CLEAR	QNTY	PRICE	INVITEM	TAXABLE	EXTRA
+!ENDTRNS
+TRNS	101	INVOICE	10/05/26	Accounts Receivable	Riverside Dental:Front Courtyard		1132.90	1041	Front courtyard replanting	N	N	N	11/04/26	Net 30	N	
+SPL	102	INVOICE	10/05/26	Landscaping Services:Design			-570.00		Garden design, per hour	N	-6	95.00	Garden Design	N	
+SPL	103	INVOICE	10/05/26	Plant Sales			-340.00		Boxwood shrub, 3 gallon	N	-10	34.00	Shrub:Boxwood	Y	
+SPL	104	INVOICE	10/05/26	Plant Sales			-180.00		Hardwood mulch, per cubic yard	N	-4	45.00	Mulch	Y	
+SPL	105	INVOICE	10/05/26	Sales Tax Payable	Texas Comptroller		-42.90			N		8.25%	Austin Sales Tax	N	AUTOSTAX
+ENDTRNS
+TRNS	111	INVOICE	10/12/26	Accounts Receivable	Garcia, Maria		260.00	1042	October mowing	N	N	N	11/11/26	Net 30	N	
+SPL	112	INVOICE	10/12/26	Landscaping Services:Maintenance			-260.00		Weekly lawn mowing	N	-4	65.00	Lawn Mowing	N	
+SPL	113	INVOICE	10/12/26	Sales Tax Payable	Texas Comptroller		0.00			N		8.25%	Austin Sales Tax	N	AUTOSTAX
+ENDTRNS
+TRNS	121	CASH SALE	10/15/26	Undeposited Funds	Cash Customer		97.43	2007		N	N	N			Y	Visa
+SPL	122	CASH SALE	10/15/26	Plant Sales			-90.00		Hardwood mulch, per cubic yard	N	-2	45.00	Mulch	Y	
+SPL	123	CASH SALE	10/15/26	Sales Tax Payable	Texas Comptroller		-7.43			N		8.25%	Austin Sales Tax	N	AUTOSTAX
+ENDTRNS
+TRNS	131	PAYMENT	10/20/26	Undeposited Funds	Garcia, Maria		260.00	2231		N	N	N			N	Check
+SPL	132	PAYMENT	10/20/26	Accounts Receivable	Garcia, Maria		-260.00			N				N	
+ENDTRNS
+TRNS	141	DEPOSIT	10/21/26	Checking			357.43		Deposit	N	N	N			N	
+SPL	142	DEPOSIT	10/21/26	Undeposited Funds	Garcia, Maria		-260.00			N				N	
+SPL	143	DEPOSIT	10/21/26	Undeposited Funds	Cash Customer		-97.43			N				N	
+ENDTRNS
+TRNS	151	DEPOSIT	10/31/26	Checking			4.12		Interest	N	N	N			N	
+SPL	152	DEPOSIT	10/31/26	Interest Income			-4.12		October interest	N				N	
+ENDTRNS
+TRNS	161	BILL	10/03/26	Accounts Payable	Lone Star Nursery		-940.00	INV-88412	Plants and mulch	N	N	N	10/18/26	Net 15	N	
+SPL	162	BILL	10/03/26	Cost of Goods Sold			280.00		Boxwood 3 gal	N	20	14.00	Shrub:Boxwood	N	
+SPL	163	BILL	10/03/26	Inventory Asset			660.00		Hardwood mulch	N	30	22.00	Mulch	N	
+ENDTRNS
+TRNS	171	BILLPMT	10/17/26	Checking	Lone Star Nursery		-940.00	5012		N	N	N			N	
+SPL	172	BILLPMT	10/17/26	Accounts Payable	Lone Star Nursery		940.00			N				N	
+ENDTRNS
+TRNS	181	BILL	11/20/26	Accounts Payable	City of Austin Utilities		-86.40	UB-20261120	November water	N	N	N	12/10/26	Net 20	N	
+SPL	182	BILL	11/20/26	Utilities:Water			86.40		November water	N				N	
+ENDTRNS
+TRNS	191	CHECK	10/25/26	Checking	Austin Yard Space		-1200.00	5013	November yard rent	N	N	N			N	
+SPL	192	CHECK	10/25/26	Rent			1200.00		November yard rent	N				N	
+ENDTRNS
+TRNS	201	CREDIT CARD	10/28/26	Visa Card	Shell		-64.18		Fuel for the truck	N	N	N			N	
+SPL	202	CREDIT CARD	10/28/26	Fuel			64.18		Fuel for the truck	N				N	
+ENDTRNS
+TRNS	211	PAYMENT	11/02/26	Undeposited Funds	Riverside Dental:Front Courtyard		600.00	10877		N	N	N			N	Check
+SPL	212	PAYMENT	11/02/26	Accounts Receivable	Riverside Dental:Front Courtyard		-600.00			N				N	
+ENDTRNS
+TRNS	221	GENERAL JOURNAL	10/31/26	Depreciation Expense			300.00	JE-14	Truck depreciation, October	N	N	N			N	
+SPL	222	GENERAL JOURNAL	10/31/26	Truck			-300.00		Truck depreciation, October	N				N	
+ENDTRNS
+TRNS	231	GENERAL JOURNAL	11/01/26	Checking			-500.00	JE-15	Owner draw	N	N	N			N	
+SPL	232	GENERAL JOURNAL	11/01/26	Opening Balance Equity			500.00		Owner draw	N				N	
+ENDTRNS
+TRNS	241	CREDIT MEMO	11/05/26	Accounts Receivable	Garcia, Maria		-65.00	1043	Missed visit	N	N	N			N	
+SPL	242	CREDIT MEMO	11/05/26	Landscaping Services:Maintenance			65.00		Weekly lawn mowing	N	1	65.00	Lawn Mowing	N	
+ENDTRNS
+TRNS	251	ESTIMATE	11/10/26	Estimates	Riverside Dental		2400.00	EST-9	Back garden	N	N	N			N	
+SPL	252	ESTIMATE	11/10/26	Landscaping Services:Design			-2400.00		Garden design, per hour	N	-24	100.00	Garden Design	N	
+ENDTRNS
+TRNS	261	TRANSFER	11/12/26	Checking			-1000.00		To savings	N	N	N			N	
+SPL	262	TRANSFER	11/12/26	Savings			1000.00		To savings	N				N	
+ENDTRNS
+TRNS	271	SALESTAXPMT	11/15/26	Checking	Texas Comptroller		-42.90	5014	Q3 sales tax	N	N	N			N	
+SPL	272	SALESTAXPMT	11/15/26	Sales Tax Payable	Texas Comptroller		42.90			N				N	
+ENDTRNS
+TRNS	281	INVOICE	11/18/26	Accounts Receivable	Garcia, Maria		130.00	1044	November mowing	N	N	N	12/18/26	Net 30	Y	
+SPL	282	INVOICE	11/18/26	Landscaping Services:Maintenance			-130.00		Weekly lawn mowing	N	-2	65.00	Lawn Mowing	N	
+ENDTRNS

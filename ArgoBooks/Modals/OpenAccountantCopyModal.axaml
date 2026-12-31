@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.OpenAccountantCopyModal"
+             x:DataType="vm:OpenAccountantCopyModalViewModel">
+
+    <Design.DataContext>
+        <vm:OpenAccountantCopyModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="600"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Open an accountant','s copy'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="16">
+
+                                <!-- Whose books -->
+                                <Border Classes="item-card" Padding="14">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <controls:CompanyAvatar Grid.Column="0" Width="44" Height="44" CornerRadius="8" FontSize="18"
+                                                                Margin="0,0,14,0" Initial="{Binding ClientInitial}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding ClientName}" FontSize="16" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding FromText}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Text="{Binding FileText}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Its dates and plan -->
+                                <ItemsControl ItemsSource="{Binding Facts}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AccountantFact">
+                                            <StackPanel Spacing="3" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Label}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Text="{Binding Value}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- The copy's password -->
+                                <StackPanel Spacing="6" IsVisible="{Binding HasLicence}">
+                                    <TextBlock Text="{Binding PasswordLabel}" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding Password}">
+                                        <TextBox.KeyBindings>
+                                            <KeyBinding Gesture="Enter" Command="{Binding OpenCopyCommand}" />
+                                        </TextBox.KeyBindings>
+                                    </TextBox>
+                                    <TextBlock Text="{Binding Error}" FontSize="13" TextWrapping="Wrap"
+                                               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource ErrorBrush}" />
+                                    <CheckBox IsChecked="{Binding RememberPassword}" Margin="0,2,0,0">
+                                        <TextBlock Text="{loc:Loc 'Remember this password on this computer'}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </StackPanel>
+
+                                <!-- Without the accountant licence the copy cannot be opened, and joining is free -->
+                                <Border Classes="status-panel" BorderBrush="{DynamicResource InfoBrush}" IsVisible="{Binding NeedsLicence}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource InfoBrush}" />
+                                        <TextBlock Grid.Column="1" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   Text="{loc:Loc 'Accountant','s copies open in Argo Books for Accountants, which is free. Join to open this one.'}" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- What can be changed in it -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{loc:Loc 'What you can do in this copy'}" FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Rules}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="8" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:AccountantRule">
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <Panel Grid.Column="0" Width="16" Margin="0,1,10,0" VerticalAlignment="Top">
+                                                            <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="15" Height="15"
+                                                                      IsVisible="{Binding Allowed}"
+                                                                      Foreground="{DynamicResource SuccessBrush}" />
+                                                            <PathIcon Data="{x:Static icons:Icons.Lock}" Width="14" Height="14"
+                                                                      IsVisible="{Binding IsLocked}"
+                                                                      Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        </Panel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Open copy'}" Command="{Binding OpenCopyCommand}"
+                                        IsVisible="{Binding HasLicence}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Join free'}" Command="{Binding JoinCommand}"
+                                        IsVisible="{Binding NeedsLicence}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

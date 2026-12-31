@@ -79,7 +79,10 @@ public partial class AppShellViewModel : ViewModelBase
     private Gstr3bModalViewModel? _gstr3bModalViewModel;
     private Gstr9ModalViewModel? _gstr9ModalViewModel;
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
+    private ReferFriendModalViewModel? _referFriendModalViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
+    private GifiExportModalViewModel? _gifiExportModalViewModel;
+    private DatevExportModalViewModel? _datevExportModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
     private BankStatementImportModalViewModel? _bankStatementImportModalViewModel;
@@ -148,6 +151,10 @@ public partial class AppShellViewModel : ViewModelBase
 
     public QuickBooksImportModalViewModel QuickBooksImportModalViewModel { get; }
 
+    public BooksImportModalViewModel BooksImportModalViewModel { get; }
+
+    public BooksImportSummaryViewModel BooksImportSummaryViewModel { get; }
+
     public ImportFilePromptModalViewModel ImportFilePromptModalViewModel { get; }
 
     public UpdateEmailModalViewModel UpdateEmailModalViewModel { get; }
@@ -155,6 +162,8 @@ public partial class AppShellViewModel : ViewModelBase
     public ImportValidationDialogViewModel ImportValidationDialogViewModel { get; }
 
     public ImportResultDialogViewModel ImportResultDialogViewModel { get; }
+
+    public LedgerImportPreviewModalViewModel LedgerImportPreviewModalViewModel { get; } = new();
 
     public ImportMappingDialogViewModel ImportMappingDialogViewModel { get; }
 
@@ -998,6 +1007,19 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public ReferFriendModalViewModel ReferFriendModalViewModel
+    {
+        get
+        {
+            if (_referFriendModalViewModel == null)
+            {
+                _referFriendModalViewModel = new ReferFriendModalViewModel();
+                OnPropertyChanged();
+            }
+            return _referFriendModalViewModel;
+        }
+    }
+
     public SendToAccountantModalViewModel SendToAccountantModalViewModel
     {
         get
@@ -1008,6 +1030,32 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _sendToAccountantModalViewModel;
+        }
+    }
+
+    public GifiExportModalViewModel GifiExportModalViewModel
+    {
+        get
+        {
+            if (_gifiExportModalViewModel == null)
+            {
+                _gifiExportModalViewModel = new GifiExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gifiExportModalViewModel;
+        }
+    }
+
+    public DatevExportModalViewModel DatevExportModalViewModel
+    {
+        get
+        {
+            if (_datevExportModalViewModel == null)
+            {
+                _datevExportModalViewModel = new DatevExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _datevExportModalViewModel;
         }
     }
 
@@ -1244,6 +1292,8 @@ public partial class AppShellViewModel : ViewModelBase
 
         ImportModalViewModel = new ImportModalViewModel();
         QuickBooksImportModalViewModel = new QuickBooksImportModalViewModel();
+        BooksImportModalViewModel = new BooksImportModalViewModel();
+        BooksImportSummaryViewModel = new BooksImportSummaryViewModel();
         ImportFilePromptModalViewModel = new ImportFilePromptModalViewModel();
         UpdateEmailModalViewModel = new UpdateEmailModalViewModel();
 
@@ -1298,6 +1348,9 @@ public partial class AppShellViewModel : ViewModelBase
         // Wire up header's upgrade button to open upgrade modal
         HeaderViewModel.OpenUpgradeRequested += (_, _) =>
             _ = OpenPastDashboardEditAsync(() => UpgradeModalViewModel.OpenCommand.Execute(null));
+
+        HeaderViewModel.OpenReferFriendRequested += (_, _) =>
+            _ = OpenPastDashboardEditAsync(() => _ = ReferFriendModalViewModel.OpenAsync());
 
         // Wire up header's settings button to open settings modal
         HeaderViewModel.OpenSettingsRequested += (_, _) =>
@@ -1693,6 +1746,7 @@ public partial class AppShellViewModel : ViewModelBase
     /// </summary>
     public void SetPlanStatus(PlanTier tier)
     {
+        tier = App.ApplyAccountantPlan(this, tier);
         var hasPremium = tier != PlanTier.Free;
         var hasTrialFeatures = hasPremium || App.IsPremiumTrialActive;
 
@@ -1705,6 +1759,7 @@ public partial class AppShellViewModel : ViewModelBase
         UpgradeModalViewModel.Plan = tier;
         HeaderViewModel.HasPremium = hasPremium;
         HeaderViewModel.RefreshTrial();
+        SetPartnerName(hasPremium ? App.LicenseService?.GetPartnerName() : null);
         App.SchedulePremiumTrialCheck(hasPremium);
 
         if (_invoiceModalsViewModel != null)
@@ -1715,6 +1770,13 @@ public partial class AppShellViewModel : ViewModelBase
 
         // Notify lazily-created page ViewModels (e.g., InsightsPageViewModel)
         App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures, HasPayrollFeatures(null), CoversCanadaOnly(null));
+    }
+
+    /// <summary>Shows which partner organisation the Premium came through, or hides the line when null.</summary>
+    public void SetPartnerName(string? partnerName)
+    {
+        HeaderViewModel.PartnerName = partnerName;
+        UpgradeModalViewModel.PartnerName = partnerName;
     }
 
     /// <summary>

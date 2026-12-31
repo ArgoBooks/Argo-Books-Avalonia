@@ -86,7 +86,8 @@ public sealed class BackupService(IErrorLogger? errorLogger = null)
         try
         {
             var companyName = companyManager.CurrentCompanyName;
-            if (string.IsNullOrWhiteSpace(companyName) || !companyManager.IsCompanyOpen)
+            // An accountant's copy is not the company's own books, so it never goes in the client's backups.
+            if (string.IsNullOrWhiteSpace(companyName) || !companyManager.IsCompanyOpen || Accountant.AccountantLock.IsCopy(companyManager.CompanyData))
                 return null;
 
             var folder = FolderFor(settings, companyManager.CurrentFilePath);

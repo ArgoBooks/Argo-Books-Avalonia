@@ -42,6 +42,7 @@ public class LicenseService
         public DateTime ActivationDate { get; init; }
         public string? Plan { get; init; }
         public bool IsAppSumo { get; init; }
+        public string? PartnerName { get; init; }
     }
 
     /// <summary>
@@ -87,7 +88,8 @@ public class LicenseService
     /// <param name="licenseKey">The license key that was verified.</param>
     /// <param name="plan">The plan string the server returned, stored as given.</param>
     /// <param name="isAppSumo">Whether the website says the key was bought on AppSumo.</param>
-    public async Task SaveLicenseAsync(bool hasPremium, string? licenseKey, string? plan = null, bool isAppSumo = false)
+    /// <param name="partnerName">The partner organisation the website says the Premium came through, if any.</param>
+    public async Task SaveLicenseAsync(bool hasPremium, string? licenseKey, string? plan = null, bool isAppSumo = false, string? partnerName = null)
     {
         var settings = _settingsService.GetSettings();
         if (settings == null)
@@ -99,7 +101,8 @@ public class LicenseService
             LicenseKey = licenseKey,
             ActivationDate = DateTime.UtcNow,
             Plan = plan,
-            IsAppSumo = isAppSumo
+            IsAppSumo = isAppSumo,
+            PartnerName = LicensePlanSync.NormalizePartnerName(partnerName)
         };
 
         var json = JsonSerializer.Serialize(licenseData);
@@ -200,6 +203,22 @@ public class LicenseService
     }
 
     /// <summary>
+    /// The partner organisation the stored Premium came through, as the website last said, or null.
+    /// </summary>
+    public string? GetPartnerName()
+    {
+        try
+        {
+            return ReadLicense() is { HasPremium: true } license ? LicensePlanSync.NormalizePartnerName(license.PartnerName) : null;
+        }
+        catch (Exception ex)
+        {
+            _errorLogger?.LogError(ex, ErrorCategory.License, "Failed to read the license's partner name");
+            return null;
+        }
+    }
+
+    /// <summary>
     /// The stored license, decrypted, or null when there is none or it cannot be read. Safe to call
     /// from any thread: a caller arriving mid-decrypt waits for that result instead of repeating it.
     /// </summary>
@@ -285,7 +304,10 @@ public class LicenseService
     /// <summary>
     /// Validates the stored license key online, checking subscription status and device ownership.
     /// </summary>
-    public async Task<LicenseValidationResult> ValidateLicenseOnlineAsync(CancellationToken cancellationToken = default)
+    /// <param name="companyId">The open company's ID, which asks the website for that company's signed plan pass.</param>
+    /// <param name="companyName">The open company's name, which the website keeps beside the pass.</param>
+    public async Task<LicenseValidationResult> ValidateLicenseOnlineAsync(CancellationToken cancellationToken = default,
+        string? companyId = null, string? companyName = null)
     {
         var licenseKey = GetLicenseKey();
         if (string.IsNullOrEmpty(licenseKey))
@@ -300,8 +322,7 @@ public class LicenseService
         try
         {
             var deviceId = GetDeviceId();
-            var requestBody = new { license_key = licenseKey, device_id = deviceId };
-            var json = JsonSerializer.Serialize(requestBody);
+            var json = JsonSerializer.Serialize(ValidateRequestBody(licenseKey, deviceId, companyId, companyName));
             using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
             using var response = await HttpClient.PostAsync(LicenseValidateUrl, content, cancellationToken);
@@ -346,6 +367,19 @@ public class LicenseService
         }
     }
 
+    /// <summary>The validate endpoint's request, naming the company only when there is one.</summary>
+    internal static Dictionary<string, string> ValidateRequestBody(string licenseKey, string deviceId, string? companyId, string? companyName)
+    {
+        var body = new Dictionary<string, string> { ["license_key"] = licenseKey, ["device_id"] = deviceId };
+        if (!string.IsNullOrWhiteSpace(companyId))
+        {
+            body["company_id"] = companyId;
+            if (!string.IsNullOrWhiteSpace(companyName))
+                body["company_name"] = companyName;
+        }
+        return body;
+    }
+
     /// <summary>
     /// Turns the validate endpoint's JSON answer into a result.
     /// </summary>
@@ -369,7 +403,12 @@ public class LicenseService
                 Status = LicenseValidationStatus.Valid,
                 Message = result.Message,
                 Plan = result.Plan,
-                IsAppSumo = result.AppSumo
+                IsAppSumo = result.AppSumo,
+                PartnerName = LicensePlanSync.NormalizePartnerName(result.PartnerName),
+                ComputersInUse = result.DevicesUsed,
+                ComputerLimit = result.DeviceLimit,
+                AccountantStatus = result.AccountantStatus,
+                PlanPass = string.IsNullOrWhiteSpace(result.PlanPass) ? null : result.PlanPass
             };
         }
 
@@ -385,7 +424,9 @@ public class LicenseService
         return new LicenseValidationResult
         {
             Status = status,
-            Message = result.Message
+            Message = result.Message,
+            ComputersInUse = result.DevicesUsed,
+            ComputerLimit = result.DeviceLimit
         };
     }
 
@@ -426,6 +467,21 @@ public class LicenseService
 
         [JsonPropertyName("appsumo")]
         public bool AppSumo { get; init; }
+
+        [JsonPropertyName("partner_name")]
+        public string? PartnerName { get; init; }
+
+        [JsonPropertyName("devices_used")]
+        public int? DevicesUsed { get; init; }
+
+        [JsonPropertyName("device_limit")]
+        public int? DeviceLimit { get; init; }
+
+        [JsonPropertyName("accountant_status")]
+        public string? AccountantStatus { get; init; }
+
+        [JsonPropertyName("plan_pass")]
+        public string? PlanPass { get; init; }
     }
 }
 
@@ -453,4 +509,19 @@ public class LicenseValidationResult
 
     /// <summary>Whether the website says the key was bought on AppSumo.</summary>
     public bool IsAppSumo { get; init; }
+
+    /// <summary>The partner organisation the website says the Premium came through, or null.</summary>
+    public string? PartnerName { get; init; }
+
+    /// <summary>How many computers the key is in use on, when the website says.</summary>
+    public int? ComputersInUse { get; init; }
+
+    /// <summary>How many computers the key may be in use on, when the website says.</summary>
+    public int? ComputerLimit { get; init; }
+
+    /// <summary>For an accountant's key, whether their membership is pending, verified or declined.</summary>
+    public string? AccountantStatus { get; init; }
+
+    /// <summary>The signed plan pass for the company the check named, which an accountant's copy of it carries.</summary>
+    public string? PlanPass { get; init; }
 }

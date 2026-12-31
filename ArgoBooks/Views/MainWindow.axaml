@@ -198,6 +198,9 @@
                     </Grid>
                 </Border>
 
+                <controls:AccountantCopyStrip DockPanel.Dock="Top" DataContext="{Binding AccountantCopyStrip}"
+                                              IsVisible="{Binding IsVisible}" />
+
                 <!-- Main Content Area -->
                 <ContentControl x:Name="MainContent" Content="{Binding CurrentView}" />
             </DockPanel>
@@ -209,6 +212,36 @@
 
             <!-- Every dialog that sits over the whole window. The layer starts below the title bar, so a backdrop never covers it and the window can still be moved and closed. -->
             <Panel x:Name="OverlayLayer" Margin="0,30,0,0" ZIndex="175">
+                <!-- The accountant's windows, over the welcome screen and under the password prompt a client file may need -->
+                <modals:AccountantClientsModal DataContext="{Binding AccountantClients}"
+                                               HorizontalAlignment="Stretch"
+                                               VerticalAlignment="Stretch"
+                                               ZIndex="170" />
+                <modals:AccountantLicenceModal DataContext="{Binding AccountantLicence}"
+                                               HorizontalAlignment="Stretch"
+                                               VerticalAlignment="Stretch"
+                                               ZIndex="171" />
+                <modals:AccountantSignUpModal DataContext="{Binding AccountantSignUp}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch"
+                                              ZIndex="171" />
+                <modals:InviteAccountantModal DataContext="{Binding InviteAccountant}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch"
+                                              ZIndex="171" />
+                <modals:OpenAccountantCopyModal DataContext="{Binding OpenAccountantCopy}"
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Stretch"
+                                                ZIndex="172" />
+                <modals:SendChangesBackModal DataContext="{Binding SendChangesBack}"
+                                             HorizontalAlignment="Stretch"
+                                             VerticalAlignment="Stretch"
+                                             ZIndex="172" />
+                <modals:ReviewAccountantChangesModal DataContext="{Binding ReviewAccountantChanges}"
+                                                     HorizontalAlignment="Stretch"
+                                                     VerticalAlignment="Stretch"
+                                                     ZIndex="173" />
+
                 <!-- Password Prompt Modal (above WelcomeScreen so it can be shown when opening encrypted files) -->
                 <modals:PasswordPromptModal DataContext="{Binding PasswordPromptModalViewModel}"
                                             HorizontalAlignment="Stretch"

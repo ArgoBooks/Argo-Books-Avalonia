@@ -1,0 +1,217 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.ReviewAccountantChangesModal"
+             x:DataType="vm:ReviewAccountantChangesModalViewModel">
+
+    <Design.DataContext>
+        <vm:ReviewAccountantChangesModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.clash-choice">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.clash-choice.selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="940" Height="800"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}"
+                                              Subtitle="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="16">
+
+                                <!-- The accountant's note -->
+                                <Border Classes="item-card" Padding="14" IsVisible="{Binding IsClientReview}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <controls:CompanyAvatar Grid.Column="0" Width="36" Height="36" CornerRadius="18" FontSize="14"
+                                                                Margin="0,0,12,0" VerticalAlignment="Top" Initial="{Binding AccountantInitial}" />
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding AccountantName}" FontSize="14" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding SentText}" FontSize="12" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Note}" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasNote}"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- What the accountant changed that the client changed too, each to settle -->
+                                <ItemsControl ItemsSource="{Binding Clashes}" IsVisible="{Binding HasClashes}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="10" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AccountantClashRow">
+                                            <Border Classes="status-panel" BorderBrush="{DynamicResource WarningBrush}">
+                                                <StackPanel Spacing="10">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.WarningCircle}" Width="18" Height="18"
+                                                                  VerticalAlignment="Top" Foreground="{DynamicResource WarningBrush}" />
+                                                        <StackPanel Grid.Column="1" Spacing="2">
+                                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="*,12,*" Margin="28,0,0,0">
+                                                        <Border Grid.Column="0" Classes="clash-choice" Classes.selected="{Binding KeepYours}">
+                                                            <RadioButton IsChecked="{Binding KeepYours}">
+                                                                <TextBlock Text="{Binding Yours}" TextWrapping="Wrap" />
+                                                            </RadioButton>
+                                                        </Border>
+                                                        <Border Grid.Column="2" Classes="clash-choice" Classes.selected="{Binding KeepTheirs}">
+                                                            <RadioButton IsChecked="{Binding KeepTheirs}">
+                                                                <TextBlock Text="{Binding Theirs}" TextWrapping="Wrap" />
+                                                            </RadioButton>
+                                                        </Border>
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Edits a copy does not carry back -->
+                                <Border Classes="status-panel" BorderBrush="{DynamicResource InfoBrush}" IsVisible="{Binding HasNotAllowed}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource InfoBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding NotAllowedText}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Every change, by group -->
+                                <ItemsControl ItemsSource="{Binding Groups}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="16" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AccountantChangeGroup">
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap"
+                                                           IsVisible="{Binding HasDetail}"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8">
+                                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:AccountantChangeRow">
+                                                                <Border Padding="14,10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                                    <Grid ColumnDefinitions="150,*,300" ColumnSpacing="16">
+                                                                        <StackPanel Grid.Column="0" Spacing="1">
+                                                                            <TextBlock Text="{Binding Kind}" FontSize="13" FontWeight="Medium"
+                                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                            <TextBlock Text="{Binding Date}" FontSize="12"
+                                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Grid.Column="1" Spacing="3">
+                                                                            <TextBlock Text="{Binding What}" FontSize="13" TextWrapping="Wrap"
+                                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasNote}">
+                                                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Chat}" Width="12" Height="12"
+                                                                                          VerticalAlignment="Top" Margin="0,3,6,0"
+                                                                                          Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                                <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap"
+                                                                                           FontStyle="Italic" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                            </Grid>
+                                                                            <Button Classes="link-button" HorizontalAlignment="Left" Padding="0" MinHeight="0"
+                                                                                    FontSize="12" Content="{Binding MoreText}" IsVisible="{Binding HasMore}"
+                                                                                    Command="{Binding ShowAllCommand}" />
+                                                                        </StackPanel>
+                                                                        <ItemsControl Grid.Column="2" ItemsSource="{Binding Fields}" IsVisible="{Binding HasChange}">
+                                                                            <ItemsControl.ItemsPanel>
+                                                                                <ItemsPanelTemplate>
+                                                                                    <StackPanel Spacing="6" />
+                                                                                </ItemsPanelTemplate>
+                                                                            </ItemsControl.ItemsPanel>
+                                                                            <ItemsControl.ItemTemplate>
+                                                                                <DataTemplate x:DataType="vm:AccountantFieldChange">
+                                                                                    <StackPanel Spacing="2">
+                                                                                        <TextBlock Text="{Binding Field}" FontSize="12" IsVisible="{Binding HasField}"
+                                                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                                        <WrapPanel>
+                                                                                            <TextBlock Text="{Binding Before}" FontSize="13" TextDecorations="Strikethrough"
+                                                                                                       IsVisible="{Binding HasBefore}" Margin="0,0,6,0" TextWrapping="Wrap"
+                                                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                                            <PathIcon Data="{x:Static icons:Icons.ArrowForward}" Width="11" Height="11"
+                                                                                                      IsVisible="{Binding HasBefore}" Margin="0,0,6,0"
+                                                                                                      Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                                            <TextBlock Text="{Binding After}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                                        </WrapPanel>
+                                                                                    </StackPanel>
+                                                                                </DataTemplate>
+                                                                            </ItemsControl.ItemTemplate>
+                                                                        </ItemsControl>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding HasError}"
+                                               Foreground="{DynamicResource ErrorBrush}" />
+                                    <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding FooterText}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="danger-outline-button" Content="{loc:Loc 'Turn down'}" Command="{Binding TurnDownCommand}"
+                                            IsVisible="{Binding IsClientReview}" />
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Not now'}" Command="{Binding CloseCommand}"
+                                            IsVisible="{Binding IsClientReview}" />
+                                    <Button Classes="primary-button" Content="{Binding AcceptText}" Command="{Binding AcceptCommand}"
+                                            IsVisible="{Binding ShowAccept}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Renew to accept'}" Command="{Binding RenewCommand}"
+                                            IsVisible="{Binding ShowRenew}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}"
+                                            IsVisible="{Binding IsPreview}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

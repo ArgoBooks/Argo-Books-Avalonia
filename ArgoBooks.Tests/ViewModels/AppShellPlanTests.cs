@@ -89,4 +89,30 @@ public class AppShellPlanTests : ModalViewModelTestBase, IDisposable
         Assert.False(_last.HasPremium);
         Assert.False(_last.HasPayrollFeatures);
     }
+
+    [Fact]
+    public void SetPartnerName_ShowsInTheHeaderOnlyWithPremium()
+    {
+        _shell.SetPlanStatus(PlanTier.Premium);
+        _shell.SetPartnerName("CPA Ontario");
+
+        Assert.Equal("Premium through CPA Ontario", _shell.HeaderViewModel.PartnerText);
+        Assert.True(_shell.HeaderViewModel.ShowPartner);
+        Assert.Equal("CPA Ontario", _shell.UpgradeModalViewModel.PartnerName);
+
+        _shell.HeaderViewModel.HasPremium = false;
+        Assert.False(_shell.HeaderViewModel.ShowPartner);
+    }
+
+    [Fact]
+    public void SetPlanStatusFalse_ClearsThePartnerName()
+    {
+        _shell.SetPartnerName("CPA Ontario");
+
+        _shell.SetPlanStatus(false);
+
+        Assert.Null(_shell.HeaderViewModel.PartnerName);
+        Assert.Null(_shell.UpgradeModalViewModel.PartnerName);
+        Assert.False(_shell.HeaderViewModel.ShowPartner);
+    }
 }

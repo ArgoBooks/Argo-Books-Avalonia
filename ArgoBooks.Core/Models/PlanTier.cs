@@ -8,5 +8,8 @@ public enum PlanTier
     Free,
     Premium,
     PremiumPayroll,
-    PremiumPayrollCanada
+    PremiumPayrollCanada,
+
+    /// <summary>The free licence for accountants and bookkeepers, whose Premium depends on which company is open.</summary>
+    Accountant
 }

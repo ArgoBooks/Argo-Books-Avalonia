@@ -1,0 +1,9 @@
+{}
+Co./Last Name	First Name	Card ID	Card Status	Addr 1 - Line 1	- Line 2	- Line 3	- Line 4	- City	- State	- Postcode	- Country	- Phone No. 1	- Phone No. 2	- Phone No. 3	- Fax No.	- Email	- WWW	- Contact Name	- Salutation	Notes	Identifiers	Custom List 1	Custom List 2	Custom List 3	Custom Field 1	Custom Field 2	Custom Field 3	Billing Rate	Terms - Payment is Due	- Discount Days	- Balance Due Days	- % Discount	- % Monthly Charge	Tax Code	Credit Limit	Tax ID No.	Volume Discount %	Sales/Purchase Layout	Price Level	Payment Method	Payment Notes	Name on Card	Card Number	BSB	Account Number	Account Name	A.B.N. 	A.B.N. Branch	Account	Salesperson	Salesperson Card ID	Comment	Shipping Method	Printed Form	Freight Tax Code	Use Customer's Tax Code	Receipt Memo	Invoice/Purchase Order Delivery	Record ID
+Greenacre Primary School		*None	N	40 Boronia Road				Greenacre	NSW	2190	Australia	02 9642 1100				office@greenacreps.nsw.edu.au		Ruth Adeyemi											2		30			GST	$5,000.00			I	0								72 321 456 987											P	11
+
+Thompson	Mary	CUS0002	N	9 Wattle Street				Punchbowl	NSW	2196	Australia					mary.t@example.com													2		30			GST	$5,000.00			I	0																			P	12
+
+Riverside Council		CUS0003	N	PO Box 77				Parramatta	NSW	2124	Australia					accounts@riverside.nsw.gov.au				Purchase orders required									2		30			GST	$5,000.00			I	0																			P	13
+
+Old Customer Pty Ltd		CUS0004	Y																										2		30			GST	$5,000.00			I	0																			P	14

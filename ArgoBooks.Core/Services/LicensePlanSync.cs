@@ -1,7 +1,7 @@
 namespace ArgoBooks.Core.Services;
 
 /// <summary>
-/// Decides when a licence check's answer carries a plan, or an AppSumo flag, that should replace the stored one.
+/// Decides when a licence check's answer carries a plan, AppSumo flag or partner name that should replace the stored one.
 /// </summary>
 public static class LicensePlanSync
 {
@@ -17,4 +17,13 @@ public static class LicensePlanSync
     /// <summary>Whether the key is from AppSumo, when the check passed and says otherwise than what is stored; otherwise null.</summary>
     public static bool? AppSumoToStore(bool storedAppSumo, LicenseValidationResult result) =>
         result.Status == LicenseValidationStatus.Valid && result.IsAppSumo != storedAppSumo ? result.IsAppSumo : null;
+
+    /// <summary>Whether a passed check names a different partner than the stored one, where no name clears it.</summary>
+    public static bool PartnerNameChanged(string? storedPartnerName, LicenseValidationResult result) =>
+        result.Status == LicenseValidationStatus.Valid
+        && NormalizePartnerName(result.PartnerName) != NormalizePartnerName(storedPartnerName);
+
+    /// <summary>The partner name trimmed, or null when it is missing or blank.</summary>
+    public static string? NormalizePartnerName(string? partnerName) =>
+        string.IsNullOrWhiteSpace(partnerName) ? null : partnerName.Trim();
 }

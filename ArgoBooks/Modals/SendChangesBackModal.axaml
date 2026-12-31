@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.SendChangesBackModal"
+             x:DataType="vm:SendChangesBackModalViewModel">
+
+    <Design.DataContext>
+        <vm:SendChangesBackModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.count-cell">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.count-head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Send changes back'}"
+                                              Subtitle="{Binding ToText}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="16">
+
+                                <!-- The changes by kind of record -->
+                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8">
+                                    <StackPanel>
+                                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8,8,0,0" Padding="14,8"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                            <Grid ColumnDefinitions="*,90,90,90">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc Records}" FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Grid.Column="1" Classes="count-head" Text="{loc:Loc Changed}" />
+                                                <TextBlock Grid.Column="2" Classes="count-head" Text="{loc:Loc Added}" />
+                                                <TextBlock Grid.Column="3" Classes="count-head" Text="{loc:Loc Removed}" />
+                                            </Grid>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding ByKind}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:AccountantChangeCount">
+                                                    <Border Padding="14,9" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                        <Grid ColumnDefinitions="*,90,90,90">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="13"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Grid.Column="1" Classes="count-cell" Text="{Binding Changed}" />
+                                                            <TextBlock Grid.Column="2" Classes="count-cell" Text="{Binding Added}" />
+                                                            <TextBlock Grid.Column="3" Classes="count-cell" Text="{Binding Removed}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Border Padding="14,9">
+                                            <Grid ColumnDefinitions="*,90,90,90">
+                                                <Button Grid.Column="0" Classes="link-button" HorizontalAlignment="Left" Padding="0" MinHeight="0"
+                                                        FontSize="13" Content="{loc:Loc 'Review every change'}"
+                                                        Command="{Binding ReviewEveryCommand}" />
+                                                <TextBlock Grid.Column="1" Classes="count-cell" FontWeight="SemiBold" Text="{Binding TotalChanged}" />
+                                                <TextBlock Grid.Column="2" Classes="count-cell" FontWeight="SemiBold" Text="{Binding TotalAdded}" />
+                                                <TextBlock Grid.Column="3" Classes="count-cell" FontWeight="SemiBold" Text="{Binding TotalRemoved}" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{Binding NoteLabel}" />
+                                    <TextBox Classes="form-input" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap"
+                                             MinHeight="84" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'How to send it'}" />
+                                    <RadioButton GroupName="back" IsChecked="{Binding ThroughArgo}">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{loc:Loc 'Send through Argo'}" FontWeight="Medium" />
+                                            <TextBlock Classes="hint" Text="{Binding ThroughArgoDetail}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton GroupName="back" IsChecked="{Binding SaveTheFile}">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{loc:Loc 'Save the file'}" FontWeight="Medium" />
+                                            <TextBlock Classes="hint" Text="{loc:Loc 'Send it yourself by email, a cloud drive or a USB stick.'}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </StackPanel>
+
+                                <Border Classes="status-panel" BorderBrush="{DynamicResource WarningBrush}" IsVisible="{Binding HasWarning}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource WarningBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Warning}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Classes="status-panel" BorderBrush="{DynamicResource InfoBrush}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Lock}" Width="18" Height="18"
+                                                  VerticalAlignment="Top" Foreground="{DynamicResource InfoBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding LockText}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="{Binding Error}" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasError}"
+                                           Foreground="{DynamicResource ErrorBrush}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="{Binding BusyText}" FontSize="13" VerticalAlignment="Center"
+                                           IsVisible="{Binding IsBusy}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Send changes back'}" Command="{Binding SendCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -1,0 +1,46 @@
+!HDR	PROD	VER	REL	IIFVER	DATE	TIME	ACCNTNT	ACCNTNTSPLITTIME
+HDR	QuickBooks Premier	Version 34.0D	Release R5P	1	2026-11-30	1795700000	N	0
+!ACCNT	NAME	REFNUM	TIMESTAMP	ACCNTTYPE	OBAMOUNT	DESC	ACCNUM	SCD	BANKNUM	EXTRA	HIDDEN	DELCOUNT	USEID
+ACCNT	Checking	1	1795000001	BANK	12500.00	Business checking	1000				N	0	N
+ACCNT	Accounts Receivable	2	1795000002	AR	0.00		1200				N	0	N
+ACCNT	Undeposited Funds	3	1795000003	OCASSET	0.00	Funds received, not yet deposited to a bank account	1499			UNDEPOSIT	N	0	N
+ACCNT	Inventory Asset	4	1795000004	OCASSET	0.00		1120			INVENTORYASSET	N	0	N
+ACCNT	Truck	5	1795000005	FIXASSET	18000.00	2022 Ford F-250	1500				N	0	N
+ACCNT	Accounts Payable	6	1795000006	AP	0.00		2000				N	0	N
+ACCNT	Visa Card	7	1795000007	CCARD	0.00	Business Visa	2050				N	0	N
+ACCNT	Sales Tax Payable	8	1795000008	OCLIAB	0.00		2200			SALESTAX	N	0	N
+ACCNT	Opening Balance Equity	9	1795000009	EQUITY	-30500.00		3000			OPENBAL	N	0	N
+ACCNT	Landscaping Services	10	1795000010	INC			4000				N	0	N
+ACCNT	Landscaping Services:Design	11	1795000011	INC		Garden design hours	4010				N	0	N
+ACCNT	Landscaping Services:Maintenance	12	1795000012	INC		Lawn and garden upkeep	4020				N	0	N
+ACCNT	Plant Sales	13	1795000013	INC			4100				N	0	N
+ACCNT	Interest Income	14	1795000014	EXINC			7010				N	0	N
+ACCNT	Cost of Goods Sold	15	1795000015	COGS			5000			COGS	N	0	N
+ACCNT	Fuel	16	1795000016	EXP		Truck and mower fuel	6100				N	0	N
+ACCNT	Rent	17	1795000017	EXP		Yard and office rent	6200				N	0	N
+ACCNT	Utilities	18	1795000018	EXP			6300				N	0	N
+ACCNT	Utilities:Water	19	1795000019	EXP			6310				N	0	N
+ACCNT	Depreciation Expense	20	1795000020	EXP			6900				N	0	N
+ACCNT	Estimates	21	1795000021	NONPOSTING							N	0	N
+!CUST	NAME	REFNUM	TIMESTAMP	BADDR1	BADDR2	BADDR3	BADDR4	BADDR5	SADDR1	SADDR2	SADDR3	SADDR4	SADDR5	PHONE1	PHONE2	FAXNUM	EMAIL	NOTE	CONT1	CONT2	CTYPE	TERMS	TAXABLE	SALESTAXCODE	LIMIT	RESALENUM	REP	TAXITEM	NOTEPAD	SALUTATION	COMPANYNAME	FIRSTNAME	MIDINIT	LASTNAME	HIDDEN	DELCOUNT	PRICELEVEL
+CUST	Garcia, Maria	31	1795000031	Maria Garcia	418 Elm Street	Austin, TX 78704	USA							512-555-0142			maria.garcia@example.com		Maria Garcia		Residential	Net 30	Y	Tax				Austin Sales Tax	Gate code 4412	Ms.		Maria		Garcia	N	0	
+CUST	Riverside Dental	32	1795000032	Riverside Dental Group	Attn: Accounts	2200 S Lamar Blvd Ste 4	Austin, TX 78704							512-555-0190			billing@riversidedental.example		Dana Holt		Commercial	Net 30	Y	Tax				Austin Sales Tax			Riverside Dental Group				N	0	
+CUST	Riverside Dental:Front Courtyard	33	1795000033	Riverside Dental Group	Attn: Accounts	2200 S Lamar Blvd Ste 4	Austin, TX 78704							512-555-0190			billing@riversidedental.example		Dana Holt		Commercial	Net 30	Y	Tax				Austin Sales Tax			Riverside Dental Group				N	0	
+CUST	Cash Customer	34	1795000034																				Y	Tax				Austin Sales Tax							N	0	
+!VEND	NAME	REFNUM	TIMESTAMP	PRINTAS	ADDR1	ADDR2	ADDR3	ADDR4	ADDR5	VTYPE	CONT1	CONT2	PHONE1	PHONE2	FAXNUM	EMAIL	NOTE	TAXID	LIMIT	TERMS	NOTEPAD	SALUTATION	COMPANYNAME	FIRSTNAME	MIDINIT	LASTNAME	1099	HIDDEN	DELCOUNT
+VEND	Lone Star Nursery	41	1795000041	Lone Star Nursery	Lone Star Nursery	9100 FM 1826	Austin, TX 78737			Supplies	Ray Dunn		512-555-0170			orders@lonestarnursery.example		74-1234567		Net 15			Lone Star Nursery				N	N	0
+VEND	City of Austin Utilities	42	1795000042		City of Austin Utilities	PO Box 2267	Austin, TX 78783			Utilities			512-494-9400							Net 20							N	N	0
+VEND	Shell	43	1795000043							Fuel																	N	N	0
+VEND	Texas Comptroller	44	1795000044	Texas Comptroller of Public Accounts	PO Box 149354	Austin, TX 78714				Tax agency																	N	N	0
+!OTHERNAME	NAME	REFNUM	TIMESTAMP	BADDR1	BADDR2	BADDR3	BADDR4	BADDR5	PHONE1	PHONE2	FAXNUM	EMAIL	NOTE	CONT1	CONT2	NOTEPAD	SALUTATION	COMPANYNAME	FIRSTNAME	MIDINIT	LASTNAME	HIDDEN	DELCOUNT
+OTHERNAME	Owner Draws	51	1795000051																			N	0
+!EMP	NAME	REFNUM	TIMESTAMP	INIT	ADDR1	ADDR2	ADDR3	ADDR4	ADDR5	SSNO	PHONE1	PHONE2	NOTEPAD	FIRSTNAME	MIDINIT	LASTNAME	SALUTATION	CUSTFLD1	HIDDEN	DELCOUNT
+EMP	Luis Ortega	61	1795000061	LO										Luis		Ortega			N	0
+!INVITEM	NAME	REFNUM	TIMESTAMP	INVITEMTYPE	DESC	PURCHASEDESC	ACCNT	ASSETACCNT	COGSACCNT	QNTY	QNTY	PRICE	COST	TAXABLE	SALESTAXCODE	PAYMETH	TAXVEND	PREFVEND	REORDERPOINT	EXTRA	HIDDEN	DELCOUNT
+INVITEM	Lawn Mowing	71	1795000071	SERV	Weekly lawn mowing		Landscaping Services:Maintenance			0	0	65.00	0.00	N	Non						N	0
+INVITEM	Garden Design	72	1795000072	SERV	Garden design, per hour		Landscaping Services:Design			0	0	95.00	0.00	N	Non						N	0
+INVITEM	Mulch	73	1795000073	INVENTORY	Hardwood mulch, per cubic yard	Hardwood mulch	Plant Sales	Inventory Asset	Cost of Goods Sold	40	880.00	45.00	22.00	Y	Tax			Lone Star Nursery	10		N	0
+INVITEM	Shrub:Boxwood	74	1795000074	PART	Boxwood shrub, 3 gallon	Boxwood 3 gal	Plant Sales		Cost of Goods Sold	0	0	34.00	14.00	Y	Tax			Lone Star Nursery			N	0
+INVITEM	Spring Package	75	1795000075	GRP	Spring clean-up package					0	0	0.00	0.00	N							N	0
+INVITEM	Austin Sales Tax	76	1795000076	COMPTAX	Austin, TX sales tax		Sales Tax Payable			0	0	8.25%	0.00	N			Texas Comptroller				N	0
+INVITEM	Subtotal	77	1795000077	SUBT	Subtotal					0	0	0.00	0.00	N							N	0

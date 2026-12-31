@@ -195,7 +195,8 @@ public partial class App
                     // every single time, and worse, called SaveCompanyAsync on a file the app
                     // treats as read-only everywhere else. This is the second notification path;
                     // CheckAndSendNotifications below is gated separately.
-                    if (CompanyManager.CompanyData != null && !CompanyManager.IsSampleCompany)
+                    if (CompanyManager.CompanyData != null && !CompanyManager.IsSampleCompany
+                        && !Core.Services.Accountant.AccountantLock.IsCopy(CompanyManager.CompanyData))
                     {
                         var generatedRecurring = RecurringInvoiceService
                             .GenerateDueInvoices(CompanyManager.CompanyData, DateTime.Today);
@@ -1701,6 +1702,15 @@ public partial class App
                 return;
             }
 
+            if (format.ToUpperInvariant() == "TALLY")
+            {
+                await ImportTallyAsync(desktop);
+                return;
+            }
+
+            if (OpenBooksImport(format))
+                return;
+
             // Excel and CSV import supported
             if (format.ToUpperInvariant() != "EXCEL")
             {
@@ -1763,6 +1773,7 @@ public partial class App
         };
 
         WireQuickBooksImportEvents(desktop);
+        WireBooksImportEvents(desktop);
     }
 
     /// <summary>
@@ -1787,7 +1798,7 @@ public partial class App
                 [
                     new FilePickerFileType("QuickBooks exports")
                     {
-                        Patterns = ["*.xlsx", "*.xls", "*.csv", "*.zip", .. QuickBooksImportModalViewModel.UnreadableExtensions.Select(e => "*" + e)]
+                        Patterns = ["*.xlsx", "*.xls", "*.csv", "*.zip", "*.iif", .. QuickBooksImportModalViewModel.UnreadableExtensions.Select(e => "*" + e)]
                     }
                 ]
             });
@@ -1809,6 +1820,10 @@ public partial class App
             if (paths.Count == 0)
                 return;
 
+            // IIF files are read as they are and previewed, so they come in first and the reports then find their customers and items.
+            var iif = paths.Where(QuickBooksImportModalViewModel.IsIif).ToList();
+            paths = paths.Except(iif).ToList();
+
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportOpened, $"quickbooks:{paths.Count}");
 
             // One at a time. Each export is a different report with its own columns, so
@@ -1819,6 +1834,8 @@ public partial class App
             var flattened = Path.Combine(Path.GetTempPath(), "ArgoBooks-quickbooks-" + Guid.NewGuid().ToString("N"));
             try
             {
+                if (iif.Count > 0 && !await ImportIifFilesAsync(iif))
+                    return;
                 foreach (var path in paths)
                 {
                     var report = QuickBooksReportFlattener.FlattenOpenInvoices(path, flattened) ?? path;

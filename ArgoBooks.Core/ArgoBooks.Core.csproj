@@ -31,6 +31,7 @@
         <EmbeddedResource Include="Resources\Mileage\*.json" />
         <EmbeddedResource Include="Resources\IncomeTax\*.json" />
         <EmbeddedResource Include="Resources\India\*.tsv;Resources\India\*.tsv.gz" />
+        <EmbeddedResource Include="Resources\AccountantExports\*.json;Resources\AccountantExports\*.txt" />
     </ItemGroup>
 
     <ItemGroup>
