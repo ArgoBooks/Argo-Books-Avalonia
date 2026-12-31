@@ -261,10 +261,15 @@ public sealed class MyDataReader : IEInvoiceReader
         var totalNet = Decimal(summary, "totalNetValue");
         var totalVat = Decimal(summary, "totalVatAmount");
         var gross = Decimal(summary, "totalGrossValue");
+        // Fees and stamp duty are added to the price outside VAT, so they come in as charges the expense keeps as its fee.
+        foreach (var (amount, reason) in new[] { (Decimal(summary, "totalFeesAmount"), "Fees"), (Decimal(summary, "totalStampDutyAmount"), "Stamp duty") })
+            if (amount != 0)
+                document.AllowancesCharges.Add(new EInvoiceAllowanceCharge { IsCharge = true, Amount = amount, Reason = reason, VatCategory = EInvoiceVatCategories.OutOfScope });
+        var charges = document.AllowancesCharges.Sum(c => c.Amount);
         document.Totals = new EInvoiceTotals
         {
-            LineNetTotal = document.Lines.Sum(l => l.NetAmount), TaxExclusive = totalNet, TaxTotal = totalVat,
-            TaxInclusive = totalNet + totalVat, Payable = gross
+            LineNetTotal = document.Lines.Sum(l => l.NetAmount), ChargeTotal = charges, TaxExclusive = totalNet + charges, TaxTotal = totalVat,
+            TaxInclusive = totalNet + charges + totalVat, Payable = gross
         };
         foreach (var group in document.Lines.Select((l, i) => (Line: l, Vat: vats[i])).GroupBy(x => (x.Line.VatCategory, x.Line.VatRate)))
             document.VatBreakdown.Add(new EInvoiceVatBreakdown

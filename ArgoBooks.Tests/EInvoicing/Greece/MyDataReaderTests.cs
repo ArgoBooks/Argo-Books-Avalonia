@@ -1,6 +1,7 @@
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Building;
 using ArgoBooks.Core.EInvoicing.Greek;
+using ArgoBooks.Core.EInvoicing.Incoming;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
@@ -38,9 +39,25 @@ public sealed class MyDataReaderTests
         Assert.Equal(1, read.Country.Greece.Branch);
         Assert.Equal([(1m, "C62", 5000m, 5000m, EInvoiceVatCategories.Standard, (decimal?)24m)], Lines(read));
         Assert.Equal([(EInvoiceVatCategories.Standard, 24m, 5000m, 1200m)], Breakdown(read));
-        Assert.Equal((5000m, 5000m, 1200m), (read.Totals.LineNetTotal, read.Totals.TaxExclusive, read.Totals.TaxTotal));
+        Assert.Equal((5000m, 5060m, 1200m), (read.Totals.LineNetTotal, read.Totals.TaxExclusive, read.Totals.TaxTotal));
         Assert.Equal(["8000000165487234", "8000000165487568", "8000000165487101"], read.PrecedingInvoices.Select(p => p.SystemId ?? "").ToArray());
         Assert.Throws<FormatException>(() => new MyDataReader().Read(invoices[1].File));
+    }
+
+    [Fact]
+    public void TheSamplesFeesAndStampDuty_ComeInAsChargesTheExpenseKeepsAsItsFee()
+    {
+        var (invoices, _) = MyDataReader.Requested(File.ReadAllBytes(Fixture("MyData", "request-doc-response.xml")));
+        var read = new MyDataReader().Read(invoices[0].File);
+
+        Assert.Equal([("Fees", 50m), ("Stamp duty", 10m)], read.AllowancesCharges.Select(c => (c.Reason!, c.Amount)));
+        Assert.All(read.AllowancesCharges, c => Assert.Equal((true, EInvoiceVatCategories.OutOfScope), (c.IsCharge, c.VatCategory)));
+        Assert.Equal((60m, 5060m, 6260m, 6000m), (read.Totals.ChargeTotal, read.Totals.TaxExclusive, read.Totals.TaxInclusive, read.Totals.Payable));
+
+        var item = new IncomingEInvoice { Country = EInvoiceCountry.Greece, File = invoices[0].File, Number = read.Number };
+        var expense = IncomingExpenses.Add(Company(), item, new IncomingExpenseChoices(), Options.Rules, (_, _) => 1.08m).Expense;
+
+        Assert.Equal((5000m, 60m, 1200m, 6260m), (expense.Amount, expense.Fee, expense.TaxAmount, expense.Total));
     }
 
     [Fact]

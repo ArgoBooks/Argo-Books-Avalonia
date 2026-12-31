@@ -175,6 +175,7 @@ public static class FilePickerTypes
         [
             .. SpreadsheetFileType.Patterns!, "*.pdf",
             .. Core.Services.OfxStatementReader.Extensions.Select(e => "*" + e),
+            .. Core.Services.QifStatementReader.Extensions.Select(e => "*" + e),
             .. Core.Services.StatementImages.Extensions.Select(e => "*" + e)
         ]
     };
