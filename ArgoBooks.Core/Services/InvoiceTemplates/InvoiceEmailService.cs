@@ -130,6 +130,10 @@ public class InvoiceEmailService(ArgoEmailClient client) : IDisposable
     public string? RenderIndiaTemplatePreview(InvoiceTemplate template, CompanyData companyData) =>
         _htmlRenderer.RenderIndiaPreview(template, companyData);
 
+    /// <summary>Renders a preview as a Czech invoice, or returns null for a company that is not Czech.</summary>
+    public string? RenderCzechTemplatePreview(InvoiceTemplate template, CompanyData companyData) =>
+        _htmlRenderer.RenderCzechPreview(template, companyData);
+
     /// <summary>Fills the subject template. The total is written in the invoice's own currency.</summary>
     internal static string BuildSubject(string template, Invoice invoice, CompanySettings settings) =>
         template

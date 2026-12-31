@@ -565,6 +565,11 @@
 
                                                 <StackPanel Spacing="8" IsVisible="{Binding IsCzech}">
                                                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,6" />
+                                                    <CheckBox IsChecked="{Binding PrintInCzech}"
+                                                              Content="{loc:Loc 'Print the invoice in Czech'}" />
+                                                    <TextBlock Text="{loc:Loc 'Turn this off for customers abroad. The labels, amounts and dates then print in English, and the IČO, DIČ and VAT notes stay in Czech.'}"
+                                                               FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
                                                     <CheckBox IsChecked="{Binding ShowQrPlatba}"
                                                               Content="{loc:Loc 'Show QR Platba code'}" />
                                                     <TextBlock Text="{loc:Loc 'Printed on invoices in Czech crowns, for the account in Edit Company.'}"

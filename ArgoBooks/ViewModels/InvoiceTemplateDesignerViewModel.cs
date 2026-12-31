@@ -1038,7 +1038,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         var template = BuildTemplateFromForm();
         var companyData = App.CompanyManager?.CompanyData;
         var companySettings = companyData?.Settings ?? new();
-        PreviewHtml = (companyData != null ? _emailService.RenderIndiaTemplatePreview(template, companyData) : null)
+        PreviewHtml = (companyData != null ? _emailService.RenderIndiaTemplatePreview(template, companyData) ?? CzechPreview(template, companyData) : null)
                       ?? _emailService.RenderTemplatePreview(template, companySettings, LockAspectRatio);
     }
 

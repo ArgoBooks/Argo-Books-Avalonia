@@ -17,6 +17,7 @@ public static class DateFormats
     [
         "MM/DD/YYYY",
         "DD/MM/YYYY",
+        "DD.MM.YYYY",
         "YYYY-MM-DD",
         "MMM D, YYYY"
     ];
@@ -25,6 +26,7 @@ public static class DateFormats
     public static string ToDotNet(string? setting) => setting switch
     {
         "DD/MM/YYYY" => "dd/MM/yyyy",
+        "DD.MM.YYYY" => "dd.MM.yyyy",
         "YYYY-MM-DD" => "yyyy-MM-dd",
         "MMM D, YYYY" => "MMM d, yyyy",
         _ => "MM/dd/yyyy"

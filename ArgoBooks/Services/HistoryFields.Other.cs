@@ -37,7 +37,8 @@ public static partial class HistoryFields
         .Text("Copy label", t => Words(t.CopyLabel))
         .YesNo("Round the total to whole rupees", t => t.RoundToWholeRupees)
         .YesNo("Show UPI QR code", t => t.ShowUpiQr)
-        .YesNo("Show QR Platba code", t => t.ShowQrPlatba);
+        .YesNo("Show QR Platba code", t => t.ShowQrPlatba)
+        .YesNo("Print the invoice in Czech", t => t.PrintInCzech);
 
     public static readonly HistoryFields<RecurringInvoice> RecurringInvoice = new HistoryFields<RecurringInvoice>()
         .Text("Customer", s => Customer(s.CustomerId))
