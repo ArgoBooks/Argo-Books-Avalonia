@@ -350,6 +350,10 @@ public class MexicoEInvoiceSettings : EInvoiceCountrySettings
     [JsonPropertyName("regimenFiscal")]
     public string RegimenFiscal { get; set; } = "601";
 
+    /// <summary>True once the owner picks the régimen; until then it follows the company's business type (see MexicoRegimen).</summary>
+    [JsonPropertyName("regimenChosen")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RegimenChosen { get; set; }
+
     /// <summary>The company's name exactly as its Constancia de Situación Fiscal gives it, which CFDI 4.0 checks against the SAT's register.</summary>
     [JsonPropertyName("legalName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LegalName { get; set; }

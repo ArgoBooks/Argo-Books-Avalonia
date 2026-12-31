@@ -117,6 +117,7 @@
                                 <controls:SearchableDropdown ItemsSource="{Binding UnitCodeChoices}"
                                                              SelectedItem="{Binding ModalUnitCode}"
                                                              DisplayMemberPath="Label"
+                                                             SearchMemberPath="OfficialName"
                                                              Placeholder="{loc:Loc 'Search units'}"
                                                              ShowAddNew="False" />
                                 <TextBlock Text="{Binding UnitCodeHint}"
@@ -136,9 +137,10 @@
 
                             <StackPanel Spacing="6" IsVisible="{Binding IsMexico}">
                                 <TextBlock Text="{loc:Loc 'SAT product key (clave de producto o servicio)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <controls:SearchableDropdown ItemsSource="{Binding SatProductKeyChoices}"
+                                <controls:SearchableDropdown SearchProvider="{Binding SatProductKeySearch}"
                                                              SelectedItem="{Binding ModalSatProductKey}"
                                                              DisplayMemberPath="Label"
+                                                             EnterSelectsBestMatch="True"
                                                              Placeholder="{loc:Loc 'Search SAT keys'}"
                                                              ShowAddNew="False" />
                                 <TextBlock Text="{loc:Loc 'Every CFDI line names what you sold with a key from the SAT catalogue. Pick it once here.'}"

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
@@ -766,6 +767,7 @@ public class CompanyManager : IDisposable
                 CompanyData.Settings.Company = companyInfo;
                 StarterCategories.AddTo(CompanyData, companyInfo.Industry);
             }
+            MexicoRegimen.Follow(CompanyData);
 
             // A new company has no records to give codes, and its registrations are the ones the owner confirmed, so the update never adds any back.
             CompanyData.Settings.TaxCodesHealedVersion = TaxCodesHealVersion;
@@ -961,6 +963,7 @@ public class CompanyManager : IDisposable
             MileageLog.AssignCarless(CompanyData);
             MileageLog.KeepKilometresFromBefore(CompanyData);
             BusinessTypes.MarkCorporationFromBefore(CompanyData.Settings);
+            MexicoRegimen.Follow(CompanyData);
 
             CurrentFilePath = filePath;
             _currentPassword = password;

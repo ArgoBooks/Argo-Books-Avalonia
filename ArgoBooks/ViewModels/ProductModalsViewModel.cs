@@ -5,6 +5,7 @@ using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Services;
+using System.Collections;
 using System.Collections.ObjectModel;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Enums;
@@ -188,8 +189,11 @@ public partial class ProductModalsViewModel : ViewModelBase
         ? "Every CFDI line names its unit with a SAT key, such as E48 for a service or H87 for a piece.".Translate()
         : "E-invoices name each unit with a standard code. Pick the one closest to this unit.".Translate();
 
-    /// <summary>The common e-invoice unit codes, searched by code or name.</summary>
-    public IReadOnlyList<UnitCodeOption> UnitCodeChoices { get; } = UnitCodeOptions.All();
+    /// <summary>The unit codes offered, searched by code or name: every SAT unit key for Mexico, the common e-invoice codes elsewhere.</summary>
+    public IReadOnlyList<UnitCodeOption> UnitCodeChoices => IsMexico ? _mexicoUnitCodeChoices ??= UnitCodeOptions.Mexico() : _unitCodeChoices ??= UnitCodeOptions.All();
+
+    private IReadOnlyList<UnitCodeOption>? _unitCodeChoices;
+    private IReadOnlyList<UnitCodeOption>? _mexicoUnitCodeChoices;
 
     [ObservableProperty]
     private UnitCodeOption? _modalUnitCode;
@@ -202,25 +206,27 @@ public partial class ProductModalsViewModel : ViewModelBase
     private void LoadEInvoicing(Product? product)
     {
         IsEInvoicing = EInvoiceCountries.Of(App.CompanyManager?.CompanyData) != null;
+        IsMexico = EInvoiceCountries.Of(App.CompanyManager?.CompanyData) == EInvoiceCountry.Mexico;
         _savedUnitCode = product?.UnitCode;
         ModalUnitCode = UnitCodeChoices.FirstOrDefault(o => o.Code == product?.UnitCode);
         IsCroatia = EInvoiceCountries.Of(App.CompanyManager?.CompanyData) == EInvoiceCountry.Croatia;
         _savedKpdCode = product?.KpdCode;
         ModalKpdCode = IsCroatia ? KpdChoices.FirstOrDefault(o => o.Code == product?.KpdCode) : null;
-        IsMexico = EInvoiceCountries.Of(App.CompanyManager?.CompanyData) == EInvoiceCountry.Mexico;
         _savedSatProductKey = product?.SatProductKey;
-        ModalSatProductKey = IsMexico ? SatProductKeyChoices.FirstOrDefault(o => o.Code == product?.SatProductKey) : null;
+        ModalSatProductKey = IsMexico ? SatProductKeyOption.For(product?.SatProductKey) : null;
     }
 
     /// <summary>Whether the company is Mexican, whose CFDI lines carry a SAT product key and unit key.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowUnitCode), nameof(UnitCodeLabel), nameof(UnitCodeHint))]
+    [NotifyPropertyChangedFor(nameof(ShowUnitCode), nameof(UnitCodeLabel), nameof(UnitCodeHint), nameof(UnitCodeChoices))]
     private bool _isMexico;
 
-    /// <summary>The SAT product and service keys, searched by code or name.</summary>
-    public IReadOnlyList<SatProductKeyOption> SatProductKeyChoices => _satProductKeyChoices ??= SatProductKeyOption.All();
+    // The full catalogue holds over fifty thousand keys, too many to list, so the picker asks for the matches to what is typed.
+    public Func<string, IEnumerable> SatProductKeySearch => _satProductKeySearch ??= text =>
+        SatProductKeyOption.Search(text, ModalSatProductKey?.Code ?? _savedSatProductKey,
+            App.CompanyManager?.CompanyData?.Products.Select(p => p.SatProductKey) ?? []);
 
-    private IReadOnlyList<SatProductKeyOption>? _satProductKeyChoices;
+    private Func<string, IEnumerable>? _satProductKeySearch;
 
     [ObservableProperty]
     private SatProductKeyOption? _modalSatProductKey;

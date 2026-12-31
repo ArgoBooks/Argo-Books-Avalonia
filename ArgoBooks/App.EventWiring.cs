@@ -2,6 +2,7 @@ using System.Text.Json;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using ArgoBooks.Helpers;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Portal;
@@ -921,6 +922,7 @@ public partial class App
                     var oldOpeningBalance = settings.OpeningBalance;
                     var oldRegistrations = settings.Company.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                     var oldIndia = settings.Company.India is { } savedIndia ? savedIndia with { } : null;
+                    var oldRegimen = CompanyManager.CompanyData is { } before ? MexicoRegimen.Current(before) : null;
                     var history = HistoryFields.Company.Capture(settings);
 
                     // Save old logo bytes for potential undo restore
@@ -961,6 +963,9 @@ public partial class App
                     var newRegistrations = args.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                     var registrationsChanged = JsonSerializer.Serialize(oldRegistrations) != JsonSerializer.Serialize(newRegistrations);
                     settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                    if ((oldBusinessType != args.BusinessType || oldCountry != args.Country) && CompanyManager.CompanyData is { } mexican)
+                        MexicoRegimen.Follow(mexican);
+                    var newRegimen = CompanyManager.CompanyData is { } after ? MexicoRegimen.Current(after) : null;
 
                     // Handle logo update if a new one was uploaded
                     if (!string.IsNullOrEmpty(args.LogoPath))
@@ -1070,6 +1075,8 @@ public partial class App
                         settings.OpeningBalance = oldOpeningBalance;
                         settings.Company.SalesTaxRegistrations = oldRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                         settings.Company.India = oldIndia is null ? null : oldIndia with { };
+                        if (CompanyManager?.CompanyData is { } undone)
+                            MexicoRegimen.Restore(undone, oldRegimen);
 
                         // An earlier edit may have queued a rename of its own, which stays queued.
                         CompanyManager?.RestorePendingRename(renameBefore);
@@ -1095,6 +1102,8 @@ public partial class App
                         settings.OpeningBalance = newOpeningBalance;
                         settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                         settings.Company.India = newIndia is null ? null : newIndia with { };
+                        if (CompanyManager?.CompanyData is { } redone)
+                            MexicoRegimen.Restore(redone, newRegimen);
 
                         CompanyManager?.RestorePendingRename(renameAfter);
 

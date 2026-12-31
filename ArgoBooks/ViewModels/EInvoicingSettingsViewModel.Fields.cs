@@ -801,7 +801,11 @@ public partial class EInvoicingSettingsViewModel
         set
         {
             if (value != null && Draft<MexicoEInvoiceSettings>() is { } mexico)
-                Edit(mexico.RegimenFiscal, value.Value, v => mexico.RegimenFiscal = v);
+                Edit(mexico.RegimenFiscal, value.Value, v =>
+                {
+                    mexico.RegimenFiscal = v;
+                    mexico.RegimenChosen = true;
+                });
         }
     }
 
