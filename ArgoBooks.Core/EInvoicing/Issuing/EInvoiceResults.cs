@@ -10,7 +10,7 @@ public static class EInvoiceResults
     public static bool IsFinal(EInvoiceStatus status) => status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered
         or EInvoiceStatus.Rejected or EInvoiceStatus.RejectedByCustomer or EInvoiceStatus.NotNeeded;
 
-    /// <summary>Applies a route's answer that is not a try-again: status, identifiers, receipts, problems, dates and a history line.</summary>
+    /// <summary>Applies a route's answer that is not a try-again: status, identifiers, receipts, problems, dates and a history line, which a repeated wait doesn't add again.</summary>
     public static void Apply(EInvoiceRecord record, EInvoiceRouteResult result, DateTime now, DateTime issuedOn)
     {
         record.Status = result.Status;
@@ -39,7 +39,9 @@ public static class EInvoiceResults
             EInvoiceStatus.Sending => EInvoiceHistoryState.Waiting,
             _ => EInvoiceHistoryState.Done
         };
-        record.Log(now, result.HistoryText ?? DefaultText(result.Status), state);
+        var text = result.HistoryText ?? DefaultText(result.Status);
+        if (state != EInvoiceHistoryState.Waiting || record.History.LastOrDefault() is not { State: EInvoiceHistoryState.Waiting } last || last.Text != text)
+            record.Log(now, text, state);
     }
 
     /// <summary>Notes a try-again on the record without changing what the tax system last said.</summary>

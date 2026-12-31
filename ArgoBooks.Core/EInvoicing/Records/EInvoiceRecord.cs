@@ -176,6 +176,10 @@ public class EInvoiceIdentifiers
     [JsonPropertyName("sdiIdentifier")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SdiIdentifier { get; set; }
 
+    /// <summary>The SdI PEC address an Italian file was sent to.</summary>
+    [JsonPropertyName("sdiPecAddress")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SdiPecAddress { get; set; }
+
     [JsonPropertyName("mark")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Mark { get; set; }
 

@@ -111,6 +111,9 @@ public static class EInvoiceBuilder
             Buyer = Buyer(data, customer, rules)
         };
 
+        if (document.Seller.Address.CountryCode == "IT")
+            document.Country.Italy = ItalyData(details, customer);
+
         if (customer == null)
             document.BuildProblems.Add(EInvoiceChecks.Problem(EInvoiceRules.CustomerMissing, null));
         if (invoice.TaxIsFixed && invoice.TaxRate != 0)
@@ -505,6 +508,21 @@ public static class EInvoiceBuilder
 
     /// <summary>The number as the invoice stores it, without the "#" the app shows in front of it.</summary>
     internal static string CleanNumber(string number) => number.Trim().TrimStart('#').Trim();
+
+    // Copies, so the Italian module can work out the amounts without changing what is stored on the invoice.
+    private static EInvoiceItalyData ItalyData(Details.InvoiceEInvoiceDetails? details, Customer? customer) => new()
+    {
+        CodiceDestinatario = Trimmed(customer?.EInvoicing?.CodiceDestinatario)?.ToUpperInvariant() ?? "0000000",
+        PecDestinatario = Trimmed(customer?.EInvoicing?.Pec),
+        BuyerCodiceFiscale = Trimmed(customer?.EInvoicing?.NationalTaxId)?.ToUpperInvariant(),
+        HealthToPatient = details?.ItalyHealthToPatient == true,
+        Withholding = details?.ItalyWithholding is { } w
+            ? new EInvoiceItalyWithholding { Type = w.Type, Rate = w.Rate, Amount = w.Amount, PaymentReason = w.PaymentReason }
+            : null,
+        PensionFund = details?.ItalyPensionFund is { } p
+            ? new EInvoiceItalyPensionFund { Type = p.Type, Rate = p.Rate, Amount = p.Amount, Base = p.Base, VatRate = p.VatRate, Natura = p.Natura }
+            : null
+    };
 
     private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

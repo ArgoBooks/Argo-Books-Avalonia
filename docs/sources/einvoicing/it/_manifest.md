@@ -22,3 +22,23 @@ The Testo unico IVA already saved on disk (`Tax sources/Sales tax sources/IT/DLg
 - Relied on for: an invoice rejected by SdI (ricevuta di scarto) counts as not issued and is resent within 5 days of the rejection notice with the original number and date; if that is impossible, a new number and date linked to the rejected one, or a sezionale number such as "1/R" (par. 1.6). The circular says "ricevuta di scarto"; the code NS is not in this text.
 - Saved as: circolare-13e-2018.txt
 - Key text: "la fattura elettronica, relativa al file scartato dal SdI, vada preferibilmente emessa (ossia nuovamente inviata tramite SdI entro cinque giorni dalla notifica di scarto) con la data ed il numero del documento originario." (par. 1.6)
+
+## P6: FatturaPA files, SdI receipts and the PEC channel
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| allegato-a-specifiche-tecniche-v1.10.txt | Allegato A, as above | Versione 1.10 | 2026-12-31 | as above |
+| ade-imposta-di-bollo-fatture-elettroniche-2026-06.txt | Agenzia delle Entrate, L'imposta di bollo sulle fatture elettroniche, text extracted with pdftotext | Giugno 2026 | 2026-12-31 | https://www.agenziaentrate.gov.it/portale/documents/d/guest/l-imposta_di_bollo_sulle_fatture_elettroniche |
+| (test fixture) ITHVQWPH73P42H501Y_00023.xml, _X0024.xml, Hash_00022/23/24.txt, _00022_RC/NS/MC/MT_001.xml | Agenzia delle Entrate, Esempi di fattura, hash e ricevute | Samples of 2018 | 2026-12-31 | https://www.agenziaentrate.gov.it/portale/web/guest/esempi-fattura-hash-e-ricevute |
+| MessaggiFatturaTypes_v1.0.xsd | Agenzia delle Entrate, schema of SdI's receipts (RicevutaConsegna, RicevutaScarto, RicevutaImpossibilitaRecapito, FileMetadati) | v1.0 | 2026-12-31 | https://www.agenziaentrate.gov.it/portale/documents/20143/288192/ST+Fatturazione+elettronica+-+MessaggiFatturaTypes_MessaggiFatturaTypes_v1.0.xsd/2b799419-1311-d901-80cf-8a64d4e23522 |
+| (test fixture) xmldsig-core-schema.xsd | W3C, XML Signature schema the FatturaPA schema imports | REC 2002-02-12 | 2026-12-31 | https://www.w3.org/TR/2002/REC-xmldsig-core-20020212/xmldsig-core-schema.xsd |
+| (test fixture) IT01234567890_FPR01.xml to _FPR03.xml | FatturaPA, sample invoices for format 1.2 | v1.2 | 2026-12-31 | https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.2/IT01234567890_FPR01.xml (FPR02, FPR03 alongside) |
+
+What each settles:
+
+- Allegato A 1.2.2: the file name is the country code, the sender's tax id, an underscore and a progressive of up to 5 letters and digits, with .xml or .xml.p7m; a name SdI has seen is refused (00002), and a rejected file's name does not count, so the invoice goes again under a new name.
+- Allegato A, PEC channel (section on "Posta Elettronica Certificata"): the first file goes to sdi01@pec.fatturapa.it, and SdI's first answer gives the address to use from then on; the PEC provider's acceptance and delivery receipts prove only that the message reached SdI, not that the invoice was issued.
+- Allegato A 1.5.7 and the receipts schema: RC (ricevuta di consegna) accepted and delivered, NS (ricevuta di scarto) rejected with ListaErrori, MC (ricevuta di impossibilita di recapito) accepted and left in the buyer's reserved area, MT the metadata sent with an invoice received; receipt files are named after the invoice file plus _RC_, _NS_, _MC_ or _MT_ and a 3-character progressive, and Hash is the SHA-256 of the file sent.
+- Allegato A, Appendix 1 (controls 00001 to 00477): the codes and Italian descriptions behind `SdiErrors`, including 00417 (buyer with neither partita IVA nor codice fiscale), 00421 to 00423 (the one-cent and one-euro rounding tolerances the writer meets), 00445 (generic N2, N3, N6 refused) and 00471 to 00476 (TD17 to TD19 need a foreign seller and the buyer's partita IVA).
+- The bollo guide (section "L'elenco B"): EUR 2 is due when the line totals with Natura N2.1, N2.2, N3.5, N3.6 or N4 come to more than EUR 77.47; BolloVirtuale "SI" in DatiBollo declares it.
+- The AdE samples: the receipts and hashes are read and checked in tests, and the invoice samples validate against the 1.2.4 schema. The sample receipts lack the schema's `versione` attribute and NS's `Suggerimento`, so the reader takes both as optional; the 2018 batch sample FPR02 carries a ContattiTrasmittente the 1.2.4 schema no longer accepts, so it is read but not validated.
