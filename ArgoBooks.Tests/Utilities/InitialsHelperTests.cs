@@ -31,8 +31,29 @@ public class InitialsHelperTests
     [InlineData("Acme Ltd", "AC")]
     [InlineData("Ltd Edition Records", "LR")]
     [InlineData("Pty Ltd", "PT")]
+    [InlineData("Smith Sons & Co", "SS")]
     public void From_CompanyName_LeavesOutTheLegalFormAtTheEnd(string name, string expected)
     {
         Assert.Equal(expected, InitialsHelper.From(name));
+    }
+
+    [Theory]
+    [InlineData("Smith & Co", "SC")]
+    [InlineData("John & Mary Smith", "JS")]
+    [InlineData("O'Brien Ltd", "OB")]
+    [InlineData("123 Plumbing", "PL")]
+    [InlineData("&", "&")]
+    public void From_Name_TakesLettersOnly(string name, string expected)
+    {
+        Assert.Equal(expected, InitialsHelper.From(name));
+    }
+
+    [Theory]
+    [InlineData("Mary", "Co", "MC")]
+    [InlineData("Ana", "Sa", "AS")]
+    [InlineData("Lena", "Ag", "LA")]
+    public void From_PersonWhoseSurnameIsAlsoALegalForm_KeepsTheSurname(string firstName, string lastName, string expected)
+    {
+        Assert.Equal(expected, InitialsHelper.From(firstName, lastName));
     }
 }
