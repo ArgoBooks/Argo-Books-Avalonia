@@ -80,6 +80,8 @@ public partial class AppShellViewModel : ViewModelBase
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
     private ReferFriendModalViewModel? _referFriendModalViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
+    private GifiExportModalViewModel? _gifiExportModalViewModel;
+    private DatevExportModalViewModel? _datevExportModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
     private BankStatementImportModalViewModel? _bankStatementImportModalViewModel;
@@ -147,6 +149,10 @@ public partial class AppShellViewModel : ViewModelBase
     public ImportModalViewModel ImportModalViewModel { get; }
 
     public QuickBooksImportModalViewModel QuickBooksImportModalViewModel { get; }
+
+    public BooksImportModalViewModel BooksImportModalViewModel { get; }
+
+    public BooksImportSummaryViewModel BooksImportSummaryViewModel { get; }
 
     public ImportFilePromptModalViewModel ImportFilePromptModalViewModel { get; }
 
@@ -1011,6 +1017,32 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public GifiExportModalViewModel GifiExportModalViewModel
+    {
+        get
+        {
+            if (_gifiExportModalViewModel == null)
+            {
+                _gifiExportModalViewModel = new GifiExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gifiExportModalViewModel;
+        }
+    }
+
+    public DatevExportModalViewModel DatevExportModalViewModel
+    {
+        get
+        {
+            if (_datevExportModalViewModel == null)
+            {
+                _datevExportModalViewModel = new DatevExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _datevExportModalViewModel;
+        }
+    }
+
     public StockAdjustmentsModalsViewModel StockAdjustmentsModalsViewModel
     {
         get
@@ -1244,6 +1276,8 @@ public partial class AppShellViewModel : ViewModelBase
 
         ImportModalViewModel = new ImportModalViewModel();
         QuickBooksImportModalViewModel = new QuickBooksImportModalViewModel();
+        BooksImportModalViewModel = new BooksImportModalViewModel();
+        BooksImportSummaryViewModel = new BooksImportSummaryViewModel();
         ImportFilePromptModalViewModel = new ImportFilePromptModalViewModel();
         UpdateEmailModalViewModel = new UpdateEmailModalViewModel();
 

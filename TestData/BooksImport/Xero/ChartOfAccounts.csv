@@ -1,0 +1,14 @@
+﻿*Code,*Name,*Type,*Tax Code,Description,Dashboard,Expense Claims,Enable Payments
+090,Business Bank Account,Bank,BAS Excluded,,Yes,No,No
+200,Sales,Revenue,GST on Income,Income from any normal business activity,No,No,No
+260,Other Revenue,Revenue,GST on Income,Any other income that does not relate to normal business activities,No,No,No
+310,Cost of Goods Sold,Direct Costs,GST on Expenses,Cost of goods sold by the business,No,No,No
+400,Advertising,Overhead,GST on Expenses,Expenses incurred for advertising,No,Yes,No
+429,General Expenses,Overhead,GST on Expenses,General expenses related to the running of the business,No,Yes,No
+469,Rent,Overhead,GST on Expenses,The payment to lease a building or area,No,No,No
+610,Accounts Receivable,Current Asset,BAS Excluded,Outstanding invoices the company has issued out to the client but has not yet received in cash at balance date,No,No,No
+710,Office Equipment,Fixed Asset,GST on Capital,Office equipment that is owned and controlled by the business,No,No,No
+800,Accounts Payable,Current Liability,BAS Excluded,Outstanding invoices the company has received from suppliers but has not yet paid at balance date,No,No,No
+820,GST,Current Liability,BAS Excluded,The balance in this account represents GST owing to or from the ATO,No,No,No
+880,Owner A Drawings,Equity,BAS Excluded,Withdrawals by the owners,No,No,No
+970,Owner A Funds Introduced,Equity,BAS Excluded,Funds contributed by the owner,No,No,No

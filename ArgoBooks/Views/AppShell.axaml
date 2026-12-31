@@ -274,6 +274,10 @@
         <!-- QuickBooks Import Modal -->
         <modals:QuickBooksImportModal DataContext="{Binding QuickBooksImportModalViewModel}" />
 
+        <!-- Xero and MYOB AccountRight import, and the summary shown before it writes anything -->
+        <modals:BooksImportModal DataContext="{Binding BooksImportModalViewModel}" />
+        <modals:BooksImportSummaryModal DataContext="{Binding BooksImportSummaryViewModel}" />
+
         <!-- Asks for the right file before any import opens a picker -->
         <modals:ImportFilePromptModal DataContext="{Binding ImportFilePromptModalViewModel}" />
 
@@ -297,6 +301,8 @@
         <!-- Export As Modal -->
         <modals:ExportAsModal DataContext="{Binding ExportAsModalViewModel}" />
         <modals:SendToAccountantModal DataContext="{Binding SendToAccountantModalViewModel}" />
+        <modals:GifiExportModal DataContext="{Binding GifiExportModalViewModel}" />
+        <modals:DatevExportModal DataContext="{Binding DatevExportModalViewModel}" />
 
         <!-- Note: PasswordPromptModal is now at MainWindow level to appear above WelcomeScreen -->
 

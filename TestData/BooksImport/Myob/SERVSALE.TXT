@@ -1,0 +1,4 @@
+{}
+Co./Last Name	First Name	Addr 1 - Line 1	- Line 2	- Line 3	- Line 4	Inclusive	Invoice No.	Date	Customer PO	Ship Via	Delivery Status	Description	Account No.	Amount	Job	Comment	Journal Memo	Salesperson Last Name	Salesperson First Name	Promised Date	Referral Source	Tax Code	Tax Amount	Freight Amount	Freight Tax Code	Freight Tax Amount	Sale Status	Currency Code	Terms - Payment is Due	- Discount Days	- Balance Due Days	- % Discount	- % Monthly Charge	Amount Paid	Payment Method	Payment Notes	Name on Card	Card Number	Authorisation Code	BSB	Account Number	Drawer/Account Name	Cheque Number	Category	Card ID	Record ID
+Riverside Council						X	00000104	15/12/2026	RC-9910		E	Garden design consultation	4-2000	$1,100.00								GST	$100.00	$0.00	GST	$0.00	I		5		20			$500.00											CUS0003	
+Riverside Council						X	00000104	15/12/2026	RC-9910		E	Site visit travel	4-3000	$55.00								GST	$5.00	$0.00	GST	$0.00	I		5		20			$500.00											CUS0003	

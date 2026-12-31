@@ -1,0 +1,17 @@
+{}
+Tax Code	Description	Tax Type	Rate	Linked Account for Tax Collected	Linked Account for Tax Paid	Linked Card for Tax Authority	Luxury Car Tax Threshold
+GST	Goods & Services Tax	Goods & Services Tax	10.00	2-1310	2-1330		
+
+GS1	GST on utilities	Goods & Services Tax	10.00	2-1310	2-1330		
+
+FRE	GST Free	Goods & Services Tax	0.00	2-1310	2-1330		
+
+CAP	Capital Acquisitions	Goods & Services Tax	10.00	2-1310	2-1330		
+
+EXP	Exports	Goods & Services Tax	0.00	2-1310	2-1330		
+
+INP	Input Taxed	Input Taxed	0.00				
+
+ITS	Input Taxed Sales	Input Taxed	0.00				
+
+N-T	Not Reportable	No Tax	0.00				

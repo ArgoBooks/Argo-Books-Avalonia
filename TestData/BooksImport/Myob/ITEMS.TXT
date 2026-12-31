@@ -1,0 +1,5 @@
+{}
+Item Number	Item Name	Buy	Sell	Inventory	Asset Acct	Income Acct	Expense/COS Acct	Description	Use Desc. On Invoice	Custom List 1	Custom List 2	Custom List 3	Custom Field 1	Custom Field 2	Custom Field 3	Primary Supplier	Supplier Item Number	Tax Code When Bought	Buy Unit Measure	No. Items/Buy Unit	Reorder Quantity	Minimum Level	Selling Price	Sell Unit Measure	Tax Code When Sold	Sell Price Inclusive	Sales Tax Calc. Method	No. Items/Sell Unit	Inactive Item	Standard Cost
+GUM-150	Gum tree seedling 150mm	B	S	I	1-1300	4-1000	5-1000	Eucalyptus seedling in a 150mm pot								Native Nursery Wholesale		GST	Each	1			$12.10	Each	GST	X	0	1	N	$4.00
+
+LAND-HR	Landscaping labour (hour)		S			4-2000		Landscaping labour per hour															$65.00		GST				N	

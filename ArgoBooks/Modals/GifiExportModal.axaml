@@ -1,0 +1,154 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.GifiExportModal"
+             x:DataType="vm:GifiExportModalViewModel">
+
+    <Design.DataContext>
+        <vm:GifiExportModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="GifiRowTemplate" DataType="vm:GifiAccountRow">
+            <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                <Grid ColumnDefinitions="*,12,120,12,300">
+                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" TextWrapping="Wrap"
+                               VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding AmountText}" FontSize="13" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox Grid.Column="4" ItemsSource="{Binding Choices}"
+                              SelectedItem="{Binding Selected, Mode=TwoWay}"
+                              Classes="form-combobox" HorizontalAlignment="Stretch" MaxDropDownHeight="360">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="vm:GifiCodeOption">
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="720" MaxHeight="820">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'GIFI File'}" CloseCommand="{Binding CloseCommand}">
+                            <TextBlock Text="{loc:Loc 'Your balance sheet and income statement for a year, as a file your accountant can import into T2 tax software'}"
+                                       FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </controls:ModalHeader>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'Financial year'}" FontSize="12"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding Years}"
+                                              SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                        IsVisible="{Binding NoticeMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <Grid ColumnDefinitions="Auto,8,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningNoticeTextBrush}"
+                                                   Text="{Binding NoticeMessage}" />
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Spacing="16" IsVisible="{Binding HasAccounts}">
+                                    <TextBlock Text="{loc:Loc 'Each account has a suggested GIFI code. Change any your accountant reports differently, and Argo remembers it for next year.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                    <Grid ColumnDefinitions="*,12,120,12,300">
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Balance Sheet'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{loc:Loc 'Amount'}" FontSize="12" HorizontalAlignment="Right"
+                                                   VerticalAlignment="Bottom" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Grid.Column="4" Text="{loc:Loc 'GIFI code'}" FontSize="12"
+                                                   VerticalAlignment="Bottom" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding BalanceSheetRows}" ItemTemplate="{StaticResource GifiRowTemplate}" Margin="0,-8,0,0" />
+
+                                    <Grid ColumnDefinitions="*,12,120,12,300">
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Income Statement'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{loc:Loc 'Amount'}" FontSize="12" HorizontalAlignment="Right"
+                                                   VerticalAlignment="Bottom" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Grid.Column="4" Text="{loc:Loc 'GIFI code'}" FontSize="12"
+                                                   VerticalAlignment="Bottom" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding IncomeRows}" ItemTemplate="{StaticResource GifiRowTemplate}" Margin="0,-8,0,0" />
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                        <Grid ColumnDefinitions="*,Auto,32,*,Auto" RowDefinitions="Auto,8,Auto,8,Auto">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc 'Total assets'}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TotalAssetsText}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc 'Total liabilities'}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TotalLiabilitiesText}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc 'Shareholder equity'}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding TotalEquityText}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="3" Text="{loc:Loc 'Total revenue'}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Row="0" Grid.Column="4" Text="{Binding TotalRevenueText}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="3" Text="{loc:Loc 'Total expenses'}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBlock Grid.Row="2" Grid.Column="4" Text="{Binding TotalExpensesText}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Grid.Row="4" Grid.Column="3" Text="{loc:Loc 'Net income'}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Grid.Row="4" Grid.Column="4" Text="{Binding NetIncomeText}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <TextBlock Text="{loc:Loc 'Amounts are in Canadian dollars, rounded to whole dollars as the CRA asks.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding ErrorMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Close'}"
+                                        Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Save GIFI File'}"
+                                        Command="{Binding SaveCommand}" IsEnabled="{Binding HasAccounts}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

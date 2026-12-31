@@ -1,0 +1,6 @@
+﻿ContactName,EmailAddress,POAddressLine1,POAddressLine2,POAddressLine3,POAddressLine4,POCity,PORegion,POPostalCode,POCountry,InvoiceNumber,Reference,InvoiceDate,DueDate,Total,TaxTotal,InvoiceAmountPaid,InvoiceAmountDue,InventoryItemCode,Description,Quantity,UnitAmount,Discount,LineAmount,AccountCode,TaxType,TaxAmount,TrackingName1,TrackingOption1,TrackingName2,TrackingOption2,Currency,Type,Sent,Status
+Beanstalk Roasters,,,,,,,,,,BR-1042,October beans,02/10/2026,16/10/2026,660.00,0.00,660.00,0.00,BEANS-1KG,Roasted beans 1kg bag,30.0000,22.00,,660.00,310,GST Free Expenses,0.00,,,,,AUD,Bill,,Paid
+Pacific Office Supplies,,,,,,,,,,POS-889,,08/11/2026,22/11/2026,115.50,10.50,0.00,115.50,,"Printer paper, box of 5 reams",5.0000,9.00,,45.00,429,GST on Expenses,4.50,,,,,AUD,Bill,,Awaiting Payment
+Pacific Office Supplies,,,,,,,,,,POS-889,,08/11/2026,22/11/2026,115.50,10.50,0.00,115.50,,Desk lamp,1.0000,60.00,,60.00,710,GST on Capital,6.00,,,,,AUD,Bill,,Awaiting Payment
+Coastal Realty,,,,,,,,,,RENT-DEC,Shop 2 rent,01/12/2026,07/12/2026,"2,640.00",240.00,"1,000.00","1,640.00",,"December rent, Shop 2",1.0000,"2,400.00",,"2,400.00",469,GST on Expenses,240.00,,,,,AUD,Bill,,Awaiting Payment
+Beanstalk Roasters,,,,,,,,,,BR-1100,,20/12/2026,03/01/2027,440.00,0.00,0.00,440.00,BEANS-1KG,Roasted beans 1kg bag,20.0000,22.00,,440.00,310,GST Free Expenses,0.00,,,,,AUD,Bill,,Draft

@@ -281,6 +281,8 @@ public partial class App : Application
     public static Gstr9ModalViewModel? Gstr9ModalViewModel => _appShellViewModel?.Gstr9ModalViewModel;
     public static ShareOnWhatsAppViewModel? ShareOnWhatsAppViewModel => _appShellViewModel?.ShareOnWhatsAppViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
+    public static GifiExportModalViewModel? GifiExportModalViewModel => _appShellViewModel?.GifiExportModalViewModel;
+    public static DatevExportModalViewModel? DatevExportModalViewModel => _appShellViewModel?.DatevExportModalViewModel;
 
     /// <summary>
     /// Gets the stock adjustments modals view model for shared access.
@@ -4749,7 +4751,8 @@ public partial class App : Application
             data.OwnerMoney,
             data.TaxCodes,
             data.PendingConversions,
-            data.Settings.DocumentSeries
+            data.Settings.DocumentSeries,
+            data.Settings.OpeningBalance
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
     }
@@ -4959,6 +4962,9 @@ public partial class App : Application
         // Numbering an imported invoice moves its series on, so the series goes back with the invoices or the next one skips their numbers.
         if (root.TryGetProperty("DocumentSeries", out var series))
             data.Settings.DocumentSeries = System.Text.Json.JsonSerializer.Deserialize<Core.Models.Invoices.DocumentSeriesSettings?>(series.GetRawText(), options);
+        // A move from Xero or MYOB can start the company's opening balance, which goes back with the rest of the import.
+        if (root.TryGetProperty("OpeningBalance", out var opening))
+            data.Settings.OpeningBalance = System.Text.Json.JsonSerializer.Deserialize<Core.Models.OpeningBalance?>(opening.GetRawText(), options);
         // Codes are made and deleted without undo steps, so only the codes the import itself made or took away change.
         if (root.TryGetProperty("TaxCodes", out _))
         {
