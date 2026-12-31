@@ -115,25 +115,35 @@ public static class SatCatalogs
         new("04", "Operación nominativa relacionada en una factura global")
     ];
 
-    /// <summary>The product and service keys from c_ClaveProdServ that the product window offers.</summary>
-    public static IReadOnlyList<SatCode> ProductKeys { get; } =
+    /// <summary>The key the Anexo 20 guide says to use when nothing in c_ClaveProdServ fits.</summary>
+    public const string NotInCatalogue = "01010101";
+
+    private static readonly Lazy<SatKeyCatalog> ProductKeyCatalog = new(() => SatKeyCatalog.Load("cfdi-clave-prod-serv.tsv.gz"));
+    private static readonly Lazy<SatKeyCatalog> UnitKeyCatalog = new(() => SatKeyCatalog.Load("cfdi-clave-unidad.tsv.gz"));
+
+    /// <summary>Every product and service key in c_ClaveProdServ, read from the app's copy of the catalogue when first needed.</summary>
+    public static IReadOnlyList<SatCode> ProductKeys => ProductKeyCatalog.Value.Codes;
+
+    /// <summary>Keys many small businesses sell under, which the product window lists before anything is typed.</summary>
+    public static IReadOnlyList<string> CommonProductKeys { get; } =
     [
-        new("01010101", "No existe en el catálogo"),
-        new("43211503", "Computadores notebook"),
-        new("43211507", "Computadores de escritorio"),
-        new("43211509", "Computadores de tableta"),
-        new("50181900", "Pan, galletas y pastelitos dulces"),
-        new("80101500", "Servicios de consultoría de negocios y administración corporativa"),
-        new("80101507", "Servicios de asesoramiento sobre tecnologías de la información"),
-        new("80141600", "Actividades de ventas y promoción de negocios"),
-        new("81111500", "Ingeniería de software o hardware"),
-        new("81112100", "Servicios de internet"),
-        new("81112501", "Servicio de licencias del software del computador"),
-        new("84111500", "Servicios contables"),
-        new("84111506", "Servicios de facturación"),
-        new("90101500", "Establecimientos para comer y beber"),
-        new("90101600", "Servicios de banquetes y catering")
+        NotInCatalogue, "43211503", "43211507", "43211509", "50181900", "80101500", "80101507", "80141600", "81111500", "81112100",
+        "81112501", "84111500", "84111506", "90101500", "90101600"
     ];
+
+    public static SatCode? FindProductKey(string? code) => ProductKeyCatalog.Value.Find(code);
+    public static string? ProductKeyName(string? code) => FindProductKey(code)?.Name;
+    public static bool IsProductKey(string? code) => FindProductKey(code) != null;
+
+    /// <summary>The product and service keys matching a key's first digits or words of its name, best first.</summary>
+    public static IReadOnlyList<SatCode> SearchProductKeys(string? text, int limit = 50) => ProductKeyCatalog.Value.Search(text, limit);
+
+    /// <summary>Every unit key in c_ClaveUnidad, read from the app's copy of the catalogue when first needed.</summary>
+    public static IReadOnlyList<SatCode> UnitKeys => UnitKeyCatalog.Value.Codes;
+
+    public static SatCode? FindUnitKey(string? code) => UnitKeyCatalog.Value.Find(code);
+    public static string? UnitKeyName(string? code) => FindUnitKey(code)?.Name;
+    public static bool IsUnitKey(string? code) => FindUnitKey(code) != null;
 
     /// <summary>A company's RFC has 12 characters and a person's 13.</summary>
     public static bool IsCompanyRfc(string? rfc) => rfc?.Trim().Length == 12;
