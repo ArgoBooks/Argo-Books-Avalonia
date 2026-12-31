@@ -715,7 +715,7 @@ public partial class InvoiceHtmlRenderer(
         var portalConfigured = IsPortalConfigured(companySettings);
         // Passing the fee to the customer is a per-invoice setting, defaulting to on.
         var passProcessingFee = invoice.PassProcessingFee ?? true;
-        var feesActive = portalConfigured && passProcessingFee;
+        var feesActive = portalConfigured && passProcessingFee && ProcessingFee.AppliesTo(invoiceCurrency);
         // IsPaidInFull, not Balance alone: a paid invoice can keep a fraction of a cent of balance,
         // and the fee's fixed part would turn that into a charge.
         var hasUnpaidBalance = invoice.Balance > 0 && !invoice.IsPaidInFull;
@@ -1165,6 +1165,7 @@ public partial class InvoiceHtmlRenderer(
         if (accounts.StripeConnected) providers.Add("Stripe");
         if (accounts.PaypalConnected) providers.Add("PayPal");
         if (accounts.SquareConnected) providers.Add("Square");
+        if (accounts.RazorpayConnected) providers.Add("Razorpay");
 
         return providers.Count > 0 ? string.Format(w.ProcessingFee, string.Join(" / ", providers)) : w.PaymentProcessingFee;
     }
@@ -1177,7 +1178,7 @@ public partial class InvoiceHtmlRenderer(
     private static bool IsPortalConfigured(CompanySettings companySettings)
     {
         var accounts = companySettings.PaymentPortal.ConnectedAccounts;
-        return accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected;
+        return accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected || accounts.RazorpayConnected;
     }
 
     [GeneratedRegex(@"\{\{#(\w+)\}\}([\s\S]*?)\{\{/\1\}\}", RegexOptions.Compiled)]

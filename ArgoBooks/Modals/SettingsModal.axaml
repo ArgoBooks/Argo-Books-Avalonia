@@ -1217,6 +1217,85 @@
                                                    Foreground="{DynamicResource WarningNoticeTextBrush}" />
                                     </Border>
 
+                                    <!-- Razorpay, first for an Indian company because it is the provider that takes UPI and netbanking -->
+                                    <Border Classes="status-panel" Classes.on="{Binding IsRazorpayConnected}"
+                                            IsVisible="{Binding ShowRazorpay}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Razorpay'}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Not connected'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding IsRazorpayNotConnected}" />
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6"
+                                                      IsVisible="{Binding IsRazorpayConnecting}">
+                                                    <controls:LoadingSpinner Grid.Column="0"
+                                                                             SizePreset="Small"
+                                                                             IsSpinning="{Binding IsRazorpayConnecting}"
+                                                                             SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                                             VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{loc:Loc 'Finish connecting in your browser'}"
+                                                               FontSize="12"
+                                                               TextWrapping="Wrap"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                                <TextBlock Text="{loc:Loc 'Connected'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}"
+                                                           IsVisible="{Binding IsRazorpayConnected}" />
+                                                <TextBlock Text="{Binding RazorpayAccountId}"
+                                                           FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding IsRazorpayConnected}" />
+                                                <TextBlock Text="{Binding RazorpayError}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource ErrorBrush}"
+                                                           IsVisible="{Binding IsRazorpayFailed}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Classes="primary-button"
+                                                    Content="{loc:Loc Connect}"
+                                                    Command="{Binding ConnectRazorpayCommand}"
+                                                    IsVisible="{Binding IsRazorpayNotConnected}"
+                                                    IsEnabled="{Binding CanConnectProvider}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                            <Button Grid.Column="1"
+                                                    Classes="primary-button"
+                                                    Content="{loc:Loc 'Try Again'}"
+                                                    Command="{Binding ConnectRazorpayCommand}"
+                                                    IsVisible="{Binding IsRazorpayFailed}"
+                                                    IsEnabled="{Binding CanConnectProvider}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                            <Button Grid.Column="1"
+                                                    Classes="secondary-button"
+                                                    Content="{loc:Loc Cancel}"
+                                                    Command="{Binding CancelRazorpayConnectCommand}"
+                                                    IsVisible="{Binding IsRazorpayConnecting}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                            <Button Grid.Column="1"
+                                                    Classes="danger-outline-button"
+                                                    Content="{loc:Loc Disconnect}"
+                                                    Command="{Binding DisconnectRazorpayCommand}"
+                                                    IsVisible="{Binding IsRazorpayConnected}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                        </Grid>
+                                    </Border>
+
                                     <!-- Stripe -->
                                     <Border Classes="status-panel" Classes.on="{Binding StripeConnected}">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">

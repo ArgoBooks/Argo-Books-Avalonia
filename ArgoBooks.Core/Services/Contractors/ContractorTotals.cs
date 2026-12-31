@@ -13,7 +13,7 @@ public sealed record ContractorTotal(Supplier Supplier, decimal Amount, int Pend
 public static class ContractorTotals
 {
     private static readonly PaymentMethod[] UsExcludedMethods =
-        [PaymentMethod.CreditCard, PaymentMethod.DebitCard, PaymentMethod.PayPal, PaymentMethod.Stripe, PaymentMethod.Square];
+        [PaymentMethod.CreditCard, PaymentMethod.DebitCard, PaymentMethod.PayPal, PaymentMethod.Stripe, PaymentMethod.Square, PaymentMethod.Razorpay];
 
     /// <summary>One row per contractor with a counted or pending payment, or a saved amount, in the year, ordered by slip name.</summary>
     public static List<ContractorTotal> ForYear(CompanyData data, int taxYear)

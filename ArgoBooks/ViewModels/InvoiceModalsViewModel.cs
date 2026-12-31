@@ -308,7 +308,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             var accounts = App.CompanyManager?.CompanyData?.Settings.PaymentPortal?.ConnectedAccounts;
             var portal = accounts != null &&
-                (accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected);
+                (accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected || accounts.RazorpayConnected);
             // So the live recompute can take it off the balance. Fixed for the life of the
             // dialog, since payments cannot be edited from this screen.
             decimal paid = string.IsNullOrEmpty(_editingInvoiceId)
@@ -324,7 +324,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 locale = MoneyFormat.IsRupees(SelectedCurrencyCode) ? "en-IN" : "en-US",
                 deposit = SecurityDeposit,
                 portal,
-                passFee = OptPassProcessingFee,
+                passFee = OptPassProcessingFee && ShowPassProcessingFee,
                 paid
             });
         }
@@ -620,9 +620,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private DateTime? SavedSupplyDate =>
         ModalSupplyDate is { } supplied && supplied.Date != (ModalIssueDate ?? DateTimeOffset.Now).Date ? supplied.DateTime : null;
 
+    /// <summary>Whether the fee option is offered, which it never is on a rupee invoice.</summary>
+    public bool ShowPassProcessingFee => Core.Services.InvoiceTemplates.ProcessingFee.AppliesTo(SelectedCurrencyCode);
+
     partial void OnSelectedCurrencyChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedCurrencyCode));
+        OnPropertyChanged(nameof(ShowPassProcessingFee));
         OnPropertyChanged(nameof(InvoiceCurrencySymbol));
         OnPropertyChanged(nameof(TotalsConfigJson));
         var code = SelectedCurrencyCode;
@@ -2431,9 +2435,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             await App.ShowInfoDialogAsync(
                 "Processing Fees".Translate(),
-                ("When customers pay online, Stripe and Square deduct a processing fee " +
-                 "from each payment before depositing the rest into your account. Enabling this " +
-                 "adds the fee to the customer's payment so you receive the full invoiced amount.").Translate());
+                RazorpayRelease.IsOfferedTo(App.CompanyManager?.CompanyData)
+                    ? "When customers pay online, Razorpay, Stripe and Square deduct a processing fee from each payment before depositing the rest into your account. Enabling this adds the fee to the customer's payment so you receive the full invoiced amount.".Translate()
+                    : ("When customers pay online, Stripe and Square deduct a processing fee " +
+                       "from each payment before depositing the rest into your account. Enabling this " +
+                       "adds the fee to the customer's payment so you receive the full invoiced amount.").Translate());
         }
         finally
         {

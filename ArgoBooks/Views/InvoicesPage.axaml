@@ -249,7 +249,13 @@
                             <TextBlock Text="{loc:Loc 'Enable the payment portal to let customers pay invoices online via Stripe or Square.'}"
                                        FontSize="13"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" />
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding !OffersRazorpay}" />
+                            <TextBlock Text="{loc:Loc 'Enable the payment portal to let customers pay invoices online via Razorpay, Stripe or Square.'}"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding OffersRazorpay}" />
                         </StackPanel>
                         <Button Grid.Column="2"
                                 Classes="primary-button"

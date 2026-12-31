@@ -132,7 +132,7 @@ public class PortalPaymentRecord
     public string Currency { get; set; } = "USD";
 
     /// <summary>
-    /// The payment provider used: "stripe", "paypal", or "square".
+    /// The payment provider used: "stripe", "paypal", "square" or "razorpay".
     /// </summary>
     [JsonPropertyName("paymentMethod")]
     public string PaymentMethod { get; set; } = string.Empty;

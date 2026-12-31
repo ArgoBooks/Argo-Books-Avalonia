@@ -933,7 +933,14 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _isPortalConfigured;
 
-    private void CheckPortalConfiguration() => IsPortalConfigured = PaymentProviderService.IsPortalReady();
+    /// <summary>Whether the payment portal card names Razorpay among the ways customers can pay.</summary>
+    public bool OffersRazorpay => RazorpayRelease.IsOfferedTo(App.CompanyManager?.CompanyData);
+
+    private void CheckPortalConfiguration()
+    {
+        IsPortalConfigured = PaymentProviderService.IsPortalReady();
+        OnPropertyChanged(nameof(OffersRazorpay));
+    }
 
     [RelayCommand]
     private void OpenPortalSettings()

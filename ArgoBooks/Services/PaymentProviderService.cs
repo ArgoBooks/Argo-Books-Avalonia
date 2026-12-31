@@ -64,6 +64,16 @@ public static class PaymentProviderService
             settings.ConnectedAccounts.SquareConnected = true;
         }
 
+        if (!methods.Contains(Core.Services.PaymentProviders.Razorpay))
+        {
+            settings.ConnectedAccounts.RazorpayConnected = false;
+            settings.ConnectedAccounts.RazorpayAccountId = null;
+        }
+        else
+        {
+            settings.ConnectedAccounts.RazorpayConnected = true;
+        }
+
         NotifyProvidersChanged();
     }
 
@@ -94,6 +104,8 @@ public static class PaymentProviderService
             methods.Add(Core.Services.PaymentProviders.PayPal);
         if (settings.ConnectedAccounts.SquareConnected)
             methods.Add(Core.Services.PaymentProviders.Square);
+        if (settings.ConnectedAccounts.RazorpayConnected)
+            methods.Add(Core.Services.PaymentProviders.Razorpay);
         return methods;
     }
 }

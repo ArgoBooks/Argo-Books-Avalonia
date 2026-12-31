@@ -240,7 +240,7 @@
                                             <!-- Behaviour toggles: how the invoice works (fees, recurrence). -->
                                             <StackPanel Spacing="10">
                                                 <TextBlock Text="OPTIONS" Classes="sidebar-label" />
-                                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding ShowPassProcessingFee}">
                                                     <CheckBox IsChecked="{Binding OptPassProcessingFee}" Content="{loc:Loc 'Pass processing fee to customer'}" VerticalAlignment="Center" />
                                                     <Button Classes="icon-button" Padding="4" VerticalAlignment="Center"
                                                             ToolTip.Tip="{loc:Loc 'Learn more'}" Click="OnProcessingFeeInfoClick">

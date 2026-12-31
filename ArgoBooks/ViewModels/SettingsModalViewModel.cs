@@ -991,7 +991,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
     /// <summary>
     /// Whether at least one payment provider is connected.
     /// </summary>
-    public bool IsAnyPaymentProviderConnected => StripeConnected || PaypalConnected || SquareConnected;
+    public bool IsAnyPaymentProviderConnected => StripeConnected || PaypalConnected || SquareConnected || IsRazorpayConnected;
 
     /// <summary>
     /// The portal company name is required while a payment provider is connected.
@@ -1238,22 +1238,24 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         }
     }
 
-    private async Task ConnectProviderAsync(string provider)
+    /// <returns>The status checks that wait for the browser step, or null when the browser was not opened.</returns>
+    private async Task<Task?> ConnectProviderAsync(string provider, CancellationToken cancellationToken = default)
     {
         var portalService = App.PaymentPortalService;
-        if (portalService == null) return;
+        if (portalService == null) return null;
 
         // If no API key exists, try to auto-register first
         if (!PortalSettings.IsConfigured)
         {
             var registered = await TryRegisterPortalAsync(portalService);
-            if (!registered) return;
+            if (!registered) return null;
         }
 
         IsConnectingProvider = true;
         try
         {
             var response = await portalService.InitiateConnectAsync(provider);
+            if (cancellationToken.IsCancellationRequested) return null;
             if (response.Success && !string.IsNullOrEmpty(response.AuthUrl)
                 && Uri.TryCreate(response.AuthUrl, UriKind.Absolute, out var authUri)
                 && (authUri.Scheme == "https" || authUri.Scheme == "http"))
@@ -1261,7 +1263,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
                 UrlHelper.SafeOpenUrl(response.AuthUrl);
 
                 // Poll for status updates so the UI refreshes when the user completes OAuth
-                _ = PollForProviderConnectionAsync(provider);
+                return PollForProviderConnectionAsync(provider, cancellationToken);
             }
             else
             {
@@ -1280,6 +1282,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         {
             IsConnectingProvider = false;
         }
+        return null;
     }
 
     /// <summary>
@@ -1376,6 +1379,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
                     PaypalEmail = response.ConnectedProviders.PaypalEmail;
                     SquareConnected = response.ConnectedProviders.SquareConnected;
                     SquareEmail = response.ConnectedProviders.SquareEmail;
+                    ApplyRazorpayStatus(response.ConnectedProviders);
                 }
                 else
                 {
@@ -1393,6 +1397,9 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
                         case PaymentProviders.Square:
                             SquareConnected = false;
                             SquareEmail = null;
+                            break;
+                        case PaymentProviders.Razorpay:
+                            ApplyRazorpayStatus(null);
                             break;
                     }
                 }
@@ -1464,6 +1471,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         SquareConnected = settings.ConnectedAccounts.SquareConnected;
         SquareEmail = settings.ConnectedAccounts.SquareEmail;
         CompanyEmail = App.CompanyManager?.CompanyData?.Settings.Company.Email;
+        LoadRazorpayState();
 
         LoadStripeIntegrationState();
         LoadShopifyState();
@@ -1511,6 +1519,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
                 PaypalEmail = status.ConnectedProviders.PaypalEmail;
                 SquareConnected = status.ConnectedProviders.SquareConnected;
                 SquareEmail = status.ConnectedProviders.SquareEmail;
+                ApplyRazorpayStatus(status.ConnectedProviders);
                 SaveConnectedAccounts();
 
                 // Persist PortalUrl so other pages (e.g. Invoices) see it immediately
@@ -1555,7 +1564,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         }
     }
 
-    private async Task PollForProviderConnectionAsync(string provider)
+    private async Task PollForProviderConnectionAsync(string provider, CancellationToken cancellationToken = default)
     {
         var portalService = App.PaymentPortalService;
         if (portalService == null) return;
@@ -1571,13 +1580,20 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
 
         for (var i = 0; i < maxAttempts; i++)
         {
-            await Task.Delay(intervalMs);
+            try
+            {
+                await Task.Delay(intervalMs, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
             if (CompanyChanged()) return;
 
             try
             {
-                var status = await portalService.CheckStatusAsync();
-                if (CompanyChanged()) return;
+                var status = await portalService.CheckStatusAsync(cancellationToken);
+                if (CompanyChanged() || cancellationToken.IsCancellationRequested) return;
                 if (status.Success && status.ConnectedProviders != null)
                 {
                     var connected = provider switch
@@ -1585,22 +1601,27 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
                         PaymentProviders.Stripe => status.ConnectedProviders.StripeConnected,
                         PaymentProviders.PayPal => status.ConnectedProviders.PaypalConnected,
                         PaymentProviders.Square => status.ConnectedProviders.SquareConnected,
+                        PaymentProviders.Razorpay => status.ConnectedProviders.RazorpayConnected,
                         _ => false
                     };
 
+                    // Razorpay also reports a connect that was refused or failed, which ends the wait as surely as a connection does.
+                    var refused = provider == PaymentProviders.Razorpay && !string.IsNullOrEmpty(status.ConnectedProviders.RazorpayError);
+
                     // A merchant/account ID in the DB is what makes the connection real. Emails are informational and may be blank (Stripe Express accounts, Square locations without a business_email, etc.).
-                    if (connected)
+                    if (connected || refused)
                     {
                         // Dispatch property updates to the UI thread to ensure bindings refresh
                         Dispatcher.UIThread.Post(() =>
                         {
-                            if (CompanyChanged()) return;
+                            if (CompanyChanged() || cancellationToken.IsCancellationRequested) return;
                             StripeConnected = status.ConnectedProviders.StripeConnected;
                             StripeEmail = status.ConnectedProviders.StripeEmail;
                             PaypalConnected = status.ConnectedProviders.PaypalConnected;
                             PaypalEmail = status.ConnectedProviders.PaypalEmail;
                             SquareConnected = status.ConnectedProviders.SquareConnected;
                             SquareEmail = status.ConnectedProviders.SquareEmail;
+                            ApplyRazorpayStatus(status.ConnectedProviders, endWait: provider == PaymentProviders.Razorpay);
                             SaveConnectedAccounts();
 
                             // Persist PortalUrl so other pages (e.g. Invoices) see it immediately
@@ -1614,7 +1635,8 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
                             // Notify invoice views and other subscribers that provider state changed
                             PaymentProviderService.NotifyProvidersChanged();
                         });
-                        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentProviderConnected, provider);
+                        if (connected)
+                            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentProviderConnected, provider);
                         return;
                     }
                 }
@@ -1669,6 +1691,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         settings.ConnectedAccounts.PaypalEmail = PaypalEmail;
         settings.ConnectedAccounts.SquareConnected = SquareConnected;
         settings.ConnectedAccounts.SquareEmail = SquareEmail;
+        SaveRazorpayAccount(settings.ConnectedAccounts);
     }
 
     #endregion
