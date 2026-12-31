@@ -161,7 +161,7 @@ public class IeEngineNotesTests : IDisposable
             Ppsn = niamh.Ie.Ppsn,
             EmploymentId = niamh.Ie.EmploymentId,
             EnrolmentDate = new DateTime(2027, 1, 25),
-            Status = "ENROLLED",
+            Status = "Active",
             EmployeeRate = 1.5m,
             EmployerRate = 1.5m,
             DownloadedAt = IeSampleCompany.AepnDownloaded,
