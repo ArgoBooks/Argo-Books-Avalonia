@@ -458,9 +458,22 @@ public class SettingsEInvoicingTests
         Assert.Equal(Core.EInvoicing.Croatian.CroatiaModule.FiscalCertificateMissing, vm.ConnectionMessage);
     }
 
+    [Fact]
+    public async Task Slovakia_AsksForTheB2BrouterKeyBeforeConnecting()
+    {
+        using var scope = new EInvoicingScope();
+        EInvoicingRelease.Set(EInvoiceCountry.Slovakia, true);
+        var vm = Loaded(CompanyIn("Slovakia"));
+        vm.IsLiveRoute = true;
+
+        await vm.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.False(vm.ConnectionOk);
+        Assert.Equal(Core.EInvoicing.Slovak.B2BrouterMessages.KeyMissing, vm.ConnectionMessage);
+    }
+
     [Theory]
     [InlineData(EInvoiceCountry.Greece, "Greece", "Invopop")]
-    [InlineData(EInvoiceCountry.Slovakia, "Slovakia", "B2Brouter")]
     public async Task ACountryWithNoModuleYetSaysThereIsNoRoute(EInvoiceCountry country, string name, string service)
     {
         using var scope = new EInvoicingScope();
