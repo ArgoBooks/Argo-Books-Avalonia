@@ -2620,7 +2620,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             ? companyData.Invoices.FirstOrDefault(i => i.Id == _editingInvoiceId)
             : null;
 
-        if (existingDraft != null && !HasEditModalChanges)
+        if (existingDraft != null && !HasEditModalChanges && !EInvoiceLock.ReopensForEditing(existingDraft))
         {
             CloseCreateEditModal();
             return;

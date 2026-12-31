@@ -315,6 +315,14 @@ public sealed partial class DocumentNumbering(CompanyData data)
         return null;
     }
 
+    /// <summary>Gives an e-invoicing company's corrective documents a series of their own, apart from its invoices.</summary>
+    public void KeepCorrectiveSeries(string? pattern = null)
+    {
+        if (_country is not { } country || data.Settings.DocumentSeries?.Series.Any(s => s.Kind == DocumentKind.CorrectiveInvoice) == true)
+            return;
+        Settings().Series.Add(new DocumentSeries { Kind = DocumentKind.CorrectiveInvoice, Pattern = pattern ?? DefaultPattern(country, DocumentKind.CorrectiveInvoice) });
+    }
+
     /// <summary>Changes the pattern a kind of document is numbered with. Documents already numbered keep their numbers.</summary>
     public void SetPattern(DocumentKind kind, string pattern) => Series(kind).Pattern = pattern;
 
