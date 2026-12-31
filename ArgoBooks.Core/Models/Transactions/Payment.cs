@@ -246,5 +246,10 @@ public class Payment : IRecord
     [JsonPropertyName("bankMatchedLineId")]
     public string? BankMatchedLineId { get; set; }
 
+    /// <summary>Where the payment's Mexican payment complement (CFDI de pago) stands, or null when the payment needs none.</summary>
+    [JsonPropertyName("eInvoice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Records.EInvoiceRecord? EInvoice { get; set; }
+
     #endregion
 }

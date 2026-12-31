@@ -5,7 +5,10 @@ public enum EInvoiceDocumentKind
 {
     Invoice,
     CorrectionNote,
-    SelfInvoice
+    SelfInvoice,
+
+    /// <summary>A Mexican payment complement, whose record is on the payment.</summary>
+    PaymentComplement
 }
 
 /// <summary>What the outbox does with an item.</summary>

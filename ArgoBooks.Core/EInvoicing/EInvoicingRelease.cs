@@ -29,6 +29,9 @@ public static class EInvoicingRelease
     /// <summary>Mexican CFDI stamped through the business's own Facturapi account.</summary>
     public static bool Mexico { get; internal set; }
 
+    /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
+    public static bool MexicoReceived { get; internal set; }
+
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
         EInvoiceCountry.Poland => Poland,
