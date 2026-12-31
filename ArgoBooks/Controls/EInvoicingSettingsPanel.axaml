@@ -100,11 +100,13 @@
                     </StackPanel>
                 </Grid>
             </Border>
-            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasConnectionMessage}">
-                <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding ConnectionOk}" />
-                <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !ConnectionOk}" />
-                <TextBlock Text="{Binding ConnectionMessage}" FontSize="12" TextWrapping="Wrap" MaxWidth="560" Foreground="{DynamicResource TextSecondaryBrush}" />
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasConnectionMessage}">
+                <Panel VerticalAlignment="Top" Margin="0,1,0,0">
+                    <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding ConnectionOk}" />
+                    <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !ConnectionOk}" />
+                </Panel>
+                <TextBlock Grid.Column="1" Text="{Binding ConnectionMessage}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
             <TextBlock Classes="hint" Text="{loc:Loc 'Working...'}" IsVisible="{Binding IsTesting}" />
         </StackPanel>
 
@@ -234,11 +236,13 @@
 
             <!-- Every other country: the start date on its own row -->
             <StackPanel Spacing="6" IsVisible="{Binding !IsPoland}">
-                <StackPanel Spacing="6" IsVisible="{Binding !IsHungary}">
-                    <TextBlock Classes="label" Text="{loc:Loc 'Issue e-invoices from'}" />
-                    <DatePicker Classes="form-datepicker" SelectedDate="{Binding StartDate, Mode=TwoWay}" HorizontalAlignment="Left" />
-                    <TextBlock Classes="hint" Text="{loc:Loc 'Earlier invoices stay as they are.'}" />
-                </StackPanel>
+                <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding !IsHungary}">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Issue e-invoices from'}" />
+                        <DatePicker Classes="form-datepicker" SelectedDate="{Binding StartDate, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Stretch" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Earlier invoices stay as they are.'}" />
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </StackPanel>
 
@@ -384,11 +388,13 @@
                             <TextBlock Classes="hint" Text="{Binding AuditMessage}" IsVisible="{Binding HasAuditMessage}" VerticalAlignment="Center" />
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding NumberingCheckClean}" />
-                        <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !NumberingCheckClean}" />
-                        <TextBlock Classes="hint" Text="{Binding NumberingCheckText}" MaxWidth="540" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                        <Panel VerticalAlignment="Top" Margin="0,1,0,0">
+                            <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding NumberingCheckClean}" />
+                            <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !NumberingCheckClean}" />
+                        </Panel>
+                        <TextBlock Grid.Column="1" Classes="hint" Text="{Binding NumberingCheckText}" />
+                    </Grid>
                 </StackPanel>
             </Border>
         </StackPanel>
@@ -529,11 +535,13 @@
                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding SendReports, Mode=TwoWay}" VerticalAlignment="Center" />
                 </Grid>
             </Border>
-            <StackPanel Spacing="6">
-                <TextBlock Classes="label" Text="{loc:Loc 'Issue e-invoices from'}" />
-                <DatePicker Classes="form-datepicker" SelectedDate="{Binding StartDate, Mode=TwoWay}" HorizontalAlignment="Left" />
-                <TextBlock Classes="hint" Text="{loc:Loc 'Earlier invoices stay as they are.'}" />
-            </StackPanel>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Issue e-invoices from'}" />
+                    <DatePicker Classes="form-datepicker" SelectedDate="{Binding StartDate, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Earlier invoices stay as they are.'}" />
+                </StackPanel>
+            </Grid>
         </StackPanel>
 
         <!-- Slovakia: B2Brouter -->
@@ -574,16 +582,18 @@
                 <TextBlock Classes="hint" Text="{loc:Loc 'Where Argo keeps a copy of each e-invoice it writes.'}" />
             </StackPanel>
 
-            <TextBlock Classes="section" Text="{loc:Loc 'Invoices you receive'}" Margin="0,8,0,0" />
-            <Border Classes="settings-row last">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                    <StackPanel Spacing="2">
-                        <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Watch a mailbox for e-invoices'}" />
-                        <TextBlock Classes="hint" Text="{loc:Loc 'Argo reads XRechnung and ZUGFeRD files that suppliers email you and adds them as expenses for you to check. Premium.'}" />
-                    </StackPanel>
-                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding WatchMailbox, Mode=TwoWay}" VerticalAlignment="Center" />
-                </Grid>
-            </Border>
+            <StackPanel Margin="0,8,0,0">
+                <TextBlock Classes="section" Text="{loc:Loc 'Invoices you receive'}" />
+                <Border Classes="settings-row last">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Watch a mailbox for e-invoices'}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Argo reads XRechnung and ZUGFeRD files that suppliers email you and adds them as expenses for you to check. Premium.'}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding WatchMailbox, Mode=TwoWay}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
             <StackPanel Spacing="12" IsVisible="{Binding WatchMailbox}">
                 <Grid ColumnDefinitions="*,16,*">
                     <StackPanel Grid.Column="0" Spacing="6">
@@ -645,10 +655,10 @@
                 <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Add a password'}" Command="{Binding AddPasswordCommand}" />
             </Grid>
         </Border>
-        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowLock}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding ShowLock}">
             <PathIcon Data="{x:Static icons:Icons.Lock}" Width="14" Height="14" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
-            <TextBlock Classes="hint" Text="{Binding LockText}" MaxWidth="560" />
-        </StackPanel>
+            <TextBlock Grid.Column="1" Classes="hint" Text="{Binding LockText}" />
+        </Grid>
 
         <!-- Invoice numbers -->
         <StackPanel Spacing="12">
@@ -675,10 +685,10 @@
                 <TextBox Classes="form-input" Text="{Binding CorrectivePattern, Mode=TwoWay}" MaxLength="40" />
                 <TextBlock Classes="hint" Text="{Binding CorrectivePreview}" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasNumberingProblem}">
-                <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" />
-                <TextBlock Text="{Binding NumberingProblem}" FontSize="12" TextWrapping="Wrap" MaxWidth="560" Foreground="{DynamicResource TextSecondaryBrush}" />
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasNumberingProblem}">
+                <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                <TextBlock Grid.Column="1" Text="{Binding NumberingProblem}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
         </StackPanel>
     </StackPanel>
 </UserControl>
