@@ -29,10 +29,7 @@ public sealed record EInvoicingStep(int Number, string Text, string? LinkText = 
     public bool HasLink => Url != null;
 }
 
-/// <summary>
-/// The E-invoicing settings tab: an editable copy of the company's e-invoicing setup for its country, saved
-/// only when the settings are saved, with secrets kept in the company file only through its password.
-/// </summary>
+/// <summary>The E-invoicing settings tab: an editable copy of the company's setup for its country, saved with the other settings.</summary>
 public partial class EInvoicingSettingsViewModel : ObservableObject
 {
     private CompanyData? _data;

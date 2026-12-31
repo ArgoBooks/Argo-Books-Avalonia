@@ -17,10 +17,7 @@ public static class EInvoiceSettingsDraft
     public static string Fingerprint(object? value) =>
         value == null ? string.Empty : JsonSerializer.Serialize(value, value.GetType(), FileService.JsonOptions);
 
-    /// <summary>
-    /// Sets on <paramref name="live"/> each property the draft changed from <paramref name="loaded"/>, so a value
-    /// the outbox wrote while the page was open survives. Returns true when anything changed.
-    /// </summary>
+    /// <summary>Sets on <paramref name="live"/> only what the draft changed from <paramref name="loaded"/>, so what the outbox wrote meanwhile stays; true when anything changed.</summary>
     public static bool ApplyChanges(object loaded, object draft, object live)
     {
         var changed = false;

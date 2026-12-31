@@ -3,10 +3,7 @@ using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Core.EInvoicing.Settings;
 
-/// <summary>
-/// Whether a German business was over the turnover that lets it keep sending paper or PDF invoices until
-/// the end of 2027 (§ 27 Abs. 38 Nr. 2 UStG: total turnover of the year before at most EUR 800,000).
-/// </summary>
+/// <summary>Whether a German business may send paper or PDF invoices through 2027: § 27 Abs. 38 Nr. 2 UStG allows it at EUR 800,000 turnover or less the year before.</summary>
 public static class GermanTurnover
 {
     /// <summary>The most a business may have turned over in the year before to keep its paper invoices.</summary>
