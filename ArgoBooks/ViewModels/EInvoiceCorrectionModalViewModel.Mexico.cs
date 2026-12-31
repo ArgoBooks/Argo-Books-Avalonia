@@ -5,6 +5,7 @@ using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -51,9 +52,8 @@ public partial class EInvoiceCorrectionModalViewModel
             DateFormatService.Format(SatCatalogs.CancelBy(_invoice.IssueDate, SatCatalogs.IsCompanyRfc(CompanyRfc))));
 
     /// <summary>Why the SAT won't cancel the CFDI yet, or null: an invoice paid later can't be cancelled while its payment complements stand.</summary>
-    public string? SatBlockText => ShowsSatCancellation && _invoice is { AmountPaid: > 0 } invoice
-                                   && invoice.EInvoiceDetails?.MexicoMetodoPago == SatCatalogs.PaidLater
-        ? "This invoice has payments with payment complements. Cancel those complements first, then cancel the invoice.".Translate()
+    public string? SatBlockText => ShowsSatCancellation && _data != null && _invoice != null && CfdiCancellation.StandingComplements(_data, _invoice).Any()
+        ? CfdiCancellationMessages.ComplementsStanding.Translate()
         : null;
 
     public bool HasSatBlock => SatBlockText != null;
@@ -72,6 +72,8 @@ public partial class EInvoiceCorrectionModalViewModel
         OnPropertyChanged(nameof(SatBlockText));
         OnPropertyChanged(nameof(HasSatBlock));
         SatMotive = SatMotives.FirstOrDefault(m => m.Value == _note?.SatMotive) ?? SatMotives.FirstOrDefault();
+        if (_note != null)
+            _note.SatMotive = ShowsSatCancellation ? SatMotive?.Value : null;
         IssueButtonText = Kind == CorrectionKind.CancelInFull
             ? "Send the cancellation to the SAT".Translate()
             : "Stamp and send".Translate();
@@ -98,6 +100,11 @@ public partial class EInvoiceCorrectionModalViewModel
         OnPropertyChanged(nameof(SatDeadlineText));
         FollowMexicoKind();
     }
+
+    /// <summary>The notice after fixing details, which tells the owner that stamping the replacement is what lets the cancellation go.</summary>
+    private string? MexicoReplacementText(Invoice replacement) => IsMexico
+        ? "Draft {0} has the right details. Check it and stamp it from Drafts, then Argo asks the SAT to cancel {1}.".TranslateFormat(replacement.InvoiceNumber, _invoice!.InvoiceNumber)
+        : null;
 
     private string MexicoInfo(string number, decimal difference, string currency)
     {

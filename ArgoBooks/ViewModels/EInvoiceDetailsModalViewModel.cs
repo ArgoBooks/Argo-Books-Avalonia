@@ -78,6 +78,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     public const string Correct = "Correct";
     public const string DownloadFile = "DownloadFile";
     public const string DownloadUpo = "DownloadUpo";
+    public const string DownloadAcuse = "DownloadAcuse";
     public const string PrintAgain = "PrintAgain";
     public const string RefundCreditNote = "RefundCreditNote";
     public const string Annul = "Annul";
@@ -602,9 +603,11 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
 
             case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico:
-                if (record.File != null)
+                if (record.Receipts.Any(r => r.Kind == CfdiCancellation.AcuseKind))
+                    Add(DownloadAcuse, "Download acuse".Translate());
+                if (record.File != null && !CfdiCancellation.IsRequest(record))
                     Add(DownloadFile, DownloadText(record));
-                if (_note == null)
+                if (_note == null && CfdiCancellation.CancelledOn(record) == null)
                     Add(Correct, "Cancel or correct".Translate(), primary: true);
                 break;
 
@@ -689,6 +692,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
             case DownloadUpo when record.Receipts.LastOrDefault(r => r.Kind == "UPO") is { } upo:
                 await SaveFile(upo.FileName, upo.Content);
+                break;
+            case DownloadAcuse when record.Receipts.LastOrDefault(r => r.Kind == CfdiCancellation.AcuseKind) is { } acuse:
+                await SaveFile(acuse.FileName, acuse.Content);
                 break;
             case OpenNotice when NoticeReceipt(record) is { } notice:
                 await OpenFile(notice.FileName, notice.Content);
