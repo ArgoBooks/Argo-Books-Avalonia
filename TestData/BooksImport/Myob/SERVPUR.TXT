@@ -1,0 +1,9 @@
+{}
+Co./Last Name	First Name	Addr 1 - Line 1	- Line 2	- Line 3	- Line 4	Inclusive	Purchase No.	Date	Supplier Invoice No.	Ship Via	Delivery Status	Description	Account No.	Amount	Job	Comment	Journal Memo	Shipping Date	Tax Code	Tax Amount	Freight Amount	Freight Tax Code	Freight Tax Amount	Purchase Status	Currency Code	Terms - Payment is Due	- Discount Days	- Balance Due Days	- % Discount	Amount Paid	Category	Card ID	Record ID
+Native Nursery Wholesale							00000201	28/10/2026	NNW-5531			Seedling stock for November	5-1000	$400.00					GST	$40.00	$0.00	GST	$0.00	B		2		14		$440.00		SUP0001	
+
+Sydney Signs Co						X	00000202	5/11/2026	SSC-118			Shopfront sign	6-1000	$330.00					GST	$30.00	$0.00	GST	$0.00	B		2		14		$0.00		SUP0002	
+
+Harbour Properties						X	00000203	1/12/2026	HP-DEC			Shop rent December	6-2000	$2,200.00					GST	$200.00	$0.00	GST	$0.00	B		2		14		$2,200.00		SUP0003	
+
+Native Nursery Wholesale							00000204	20/12/2026				January seedling order	5-1000	$600.00					GST	$60.00	$0.00	GST	$0.00	O		2		14		$0.00		SUP0001	

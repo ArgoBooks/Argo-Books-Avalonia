@@ -147,6 +147,10 @@ public partial class AppShellViewModel : ViewModelBase
 
     public QuickBooksImportModalViewModel QuickBooksImportModalViewModel { get; }
 
+    public BooksImportModalViewModel BooksImportModalViewModel { get; }
+
+    public BooksImportSummaryViewModel BooksImportSummaryViewModel { get; }
+
     public ImportFilePromptModalViewModel ImportFilePromptModalViewModel { get; }
 
     public UpdateEmailModalViewModel UpdateEmailModalViewModel { get; }
@@ -1230,6 +1234,8 @@ public partial class AppShellViewModel : ViewModelBase
 
         ImportModalViewModel = new ImportModalViewModel();
         QuickBooksImportModalViewModel = new QuickBooksImportModalViewModel();
+        BooksImportModalViewModel = new BooksImportModalViewModel();
+        BooksImportSummaryViewModel = new BooksImportSummaryViewModel();
         ImportFilePromptModalViewModel = new ImportFilePromptModalViewModel();
         UpdateEmailModalViewModel = new UpdateEmailModalViewModel();
 
