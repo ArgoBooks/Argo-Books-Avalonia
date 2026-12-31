@@ -20,6 +20,7 @@ public static class EInvoiceCredentialStore
         return true;
     }
 
+    /// <summary>True when the company keeps any e-invoicing secret.</summary>
     public static bool HasAny(CompanyData data) => data.Settings.EInvoicing is { Credentials.IsEmpty: false };
 
     /// <summary>Clears every secret from a copy of the company, such as the one an accountant gets.</summary>

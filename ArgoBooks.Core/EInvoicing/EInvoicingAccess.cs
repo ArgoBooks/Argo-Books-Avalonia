@@ -22,6 +22,7 @@ public static class EInvoicingAccess
     /// <summary>The upgrade window's source for a free company that reaches a Premium extra.</summary>
     public const string UpgradeSource = "einvoicing-incoming";
 
+    /// <summary>True when the plan, or a running trial, unlocks the Premium extra.</summary>
     public static bool Allows(PlanTier tier, bool trialActive, EInvoicingPremiumFeature feature) => feature switch
     {
         EInvoicingPremiumFeature.IncomingToExpense or EInvoicingPremiumFeature.KsefNumberOnPayments

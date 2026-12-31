@@ -87,6 +87,7 @@ public static class UnitCodes
     public static bool NeedsPicking(string? unit) =>
         !string.IsNullOrWhiteSpace(unit) && !BuiltIn.ContainsKey(unit.Trim()) && !IsRec20(unit.Trim());
 
+    /// <summary>True for a code in UN/ECE Recommendation 20 that EN 16931 accepts.</summary>
     public static bool IsRec20(string? code) => code != null && Rec20.Contains(code);
 
     // Every code BR-CL-23 accepts in the CEN EN 16931 validation artefacts 1.3.17.

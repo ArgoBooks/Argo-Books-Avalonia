@@ -134,13 +134,13 @@ public static class AccountantPack
             yield return $"  It is password-protected. Ask {companyName} for the password.";
     }
 
-    /// <summary>A copy of the open company through the backup export, so it holds unsaved changes and its password while the open file stays as it is.</summary>
+    /// <summary>A copy of the open company through the backup export, so it holds unsaved changes and its password but no e-invoicing secrets, while the open file stays as it is.</summary>
     public static async Task<CompanyFileCopy> WriteCompanyFileAsync(CompanyManager manager, string folder,
         CancellationToken cancellationToken = default)
     {
         var entryName = CompanyManager.ToCompanyFileNameWithExtension(manager.CurrentCompanyName ?? string.Empty);
         var path = Path.Combine(folder, entryName);
-        await manager.ExportBackupAsync(path, cancellationToken);
+        await manager.ExportBackupAsync(path, cancellationToken, withoutSecrets: true);
         return new CompanyFileCopy(entryName, path, manager.IsEncrypted);
     }
 
