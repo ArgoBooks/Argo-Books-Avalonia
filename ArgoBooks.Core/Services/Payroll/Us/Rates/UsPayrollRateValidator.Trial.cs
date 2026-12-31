@@ -16,7 +16,7 @@ public static partial class UsPayrollRateValidator
     // A state with no income tax and no local tax, standing in for where a nonresident lives.
     private const string ElsewhereState = "TX";
 
-    private static readonly PayFrequency[] Frequencies = Enum.GetValues<PayFrequency>();
+    private static readonly PayFrequency[] Frequencies = [PayFrequency.Weekly, PayFrequency.Biweekly, PayFrequency.SemiMonthly, PayFrequency.Monthly];
 
     /// <summary>Works one sample pay out with every state's withholding and every local area, at each pay frequency, as a pay run would read the edition.</summary>
     private static void TryEveryCalculation(UsPayrollRateTable table, List<string> problems, bool strict)

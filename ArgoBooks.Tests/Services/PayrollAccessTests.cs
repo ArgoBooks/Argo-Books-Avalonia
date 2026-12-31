@@ -90,6 +90,38 @@ public class PayrollAccessTests
     }
 
     [Fact]
+    public void NoCountry_WithOnlyIrishPayroll_IsNotCanadian()
+    {
+        var staff = new CompanyData();
+        staff.Employees.Add(new Employee { Id = "EMP-001", Name = "Aoife", Ie = new ArgoBooks.Core.Models.Payroll.Ie.IeEmployee() });
+        var runs = new CompanyData();
+        runs.PayRuns.Add(new PayRun { Id = "PR-0001", Lines = [new PayRunLine { EmployeeId = "EMP-001", Ie = new ArgoBooks.Core.Models.Payroll.Ie.IePayLine() }] });
+
+        Assert.Null(PayrollAccess.CountryFor(staff));
+        Assert.Null(PayrollAccess.CountryFor(runs));
+    }
+
+    [Fact]
+    public void Ireland_IsCoveredOnlyOnceItsSwitchIsOn()
+    {
+        using (new PayrollReleaseScope(ireland: false))
+        {
+            Assert.False(PayrollAccess.CoversCountry("Ireland"));
+            Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, "Ireland"));
+        }
+
+        using (new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: true))
+        {
+            Assert.True(PayrollAccess.CoversCountry("Ireland"));
+            Assert.True(PayrollAccess.CoversCountry("IRL"));
+            Assert.False(PayrollAccess.CoversCountry("Northern Ireland"));
+            Assert.False(PayrollAccess.CoversCountry("Singapore"));
+            Assert.True(PayrollAccess.Allows(PlanTier.PremiumPayroll, false, "Ireland"));
+            Assert.True(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, "Ireland"));
+        }
+    }
+
+    [Fact]
     public void ASetCountry_IsKept()
     {
         var data = new CompanyData();

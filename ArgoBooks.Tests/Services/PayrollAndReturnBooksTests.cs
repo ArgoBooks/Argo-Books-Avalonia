@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Models.Reports;
@@ -327,6 +328,69 @@ public class PayrollAndReturnBooksTests
 
         data.Expenses.Remove(sars);
         Assert.Equal(1450m, Owing(data, paidOn));
+    }
+
+    /// <summary>One approved Irish run owing $1,388.01: Revenue $1,238.01 of income tax and PRSI, and the PRSA provider $150 from both sides, with a $337.50 company car in the gross.</summary>
+    private static CompanyData IrelandRun()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Ireland";
+        var wages = Expense("EXP-W", PayDate, 3642.12m);
+        data.Expenses.Add(wages);
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001", PayDate = PayDate, Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeName = "Aoife", GrossPay = 5337.5m, NetPay = 3642.12m, ExpenseId = wages.Id,
+                    Ie = new IePayLine
+                    {
+                        CashPay = 5000m,
+                        NotionalPay = 337.5m,
+                        Statutory =
+                        [
+                            Statutory("Income tax", "revenue", "Revenue", 1005.83m),
+                            Statutory("PRSI", "revenue", "Revenue", 232.18m),
+                            Statutory("PRSA", "pension:prsa", "Irish Life", 100m, 50m),
+                        ]
+                    }
+                }
+            ]
+        });
+        return data;
+    }
+
+    [Fact]
+    public void Ireland_OwesEachBodyUntilItsPaymentIsRecorded_AndCostsNoBenefitInKind()
+    {
+        var data = IrelandRun();
+        var paidOn = new DateTime(2024, 7, 23);
+
+        Assert.Equal(1388.01m, Owing(data, paidOn));
+
+        var revenue = Expense("EXP-REV", paidOn, 1238.01m);
+        data.Expenses.Add(revenue);
+        data.PayRuns[0].IeRemittanceExpenseIds = new() { ["revenue"] = revenue.Id };
+
+        Assert.Equal(1388.01m, Owing(data, paidOn.AddDays(-1)));
+        Assert.Equal(150m, Owing(data, paidOn));
+        // The car is in the gross but was never paid out, so the wages are the cash pay and the payment to Revenue isn't a second cost.
+        Assert.Equal(5000m, Amount(Report(data, AccountingReportType.IncomeStatement), "Wages and Salaries"));
+        Assert.Equal(5050m, Amount(Report(data, AccountingReportType.IncomeStatement), "Total Overheads"));
+
+        data.Expenses.Remove(revenue);
+        Assert.Equal(1388.01m, Owing(data, paidOn));
+    }
+
+    [Fact]
+    public void ExpenseIds_HoldTheIrishPayments()
+    {
+        var data = IrelandRun();
+        data.PayRuns[0].IeRemittanceExpenseIds = new() { ["revenue"] = "EXP-REV", ["pension:prsa"] = "EXP-PRSA" };
+
+        Assert.Superset(new HashSet<string> { "EXP-W", "EXP-REV", "EXP-PRSA" }, PayrollBooks.ExpenseIds(data));
     }
 
     [Fact]

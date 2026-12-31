@@ -1,11 +1,12 @@
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Za;
 using Xunit;
 
 namespace ArgoBooks.Tests.Models.Payroll;
 
-/// <summary>A South African or Singapore line's government amounts reach the run totals that the reports, the dashboard and the phone read, and none of it is counted as owed to CRA.</summary>
+/// <summary>A South African, Singapore or Irish line's government amounts reach the run totals that the reports, the dashboard and the phone read, and none of it is counted as owed to CRA.</summary>
 public class CountryPayLineTotalsTests
 {
     private const decimal Gross = 5_000m;
@@ -40,6 +41,45 @@ public class CountryPayLineTotalsTests
     }
 
     [Fact]
+    public void AnIrishLine_AddsWhatIsOwedToTheRunTotals_AndLeavesItsBenefitsOutOfTheCost()
+    {
+        var line = new PayRunLine
+        {
+            EmployeeId = "EMP-001",
+            GrossPay = Gross + 337.50m,
+            NetPay = 3_642.12m,
+            Ie = new IePayLine
+            {
+                CashPay = Gross,
+                NotionalPay = 337.50m,
+                Statutory = [Statutory("income-tax", "revenue", 1_005.83m, 0m), Statutory("prsi", "revenue", 232.18m, 0m), Statutory("pension", "pension:prsa", 100m, 50m)],
+            },
+        };
+        PayRun run = RunOf(line);
+
+        Assert.Equal(1_388.01m, line.IeRemittance);
+        Assert.Equal(1_388.01m, line.TotalRemittance);
+        Assert.Equal(0m, line.CraRemittance);
+        Assert.Equal(0m, line.SgRemittance);
+        Assert.Equal(50m, line.EmployerShare);
+        Assert.Equal(337.50m, line.NotionalPay);
+        Assert.Equal(337.50m, run.TotalNotionalPay);
+        Assert.Equal(1_338.01m, run.TotalWithheld);
+        Assert.Equal(0m, run.CraRemittance);
+        Assert.Equal(Gross + 50m, run.TotalCost);
+    }
+
+    [Fact]
+    public void ALineFromAnotherCountry_HasNoNotionalPay()
+    {
+        var line = new PayRunLine { EmployeeId = "EMP-001", GrossPay = Gross, NetPay = Gross };
+
+        Assert.Equal(0m, line.NotionalPay);
+        Assert.Equal(0m, line.IeRemittance);
+        Assert.Equal(Gross, RunOf(line).TotalCost);
+    }
+
+    [Fact]
     public void ASouthAfricanLine_AddsItsPayeUifAndSdlToTheRunTotals()
     {
         var line = new PayRunLine
@@ -68,8 +108,10 @@ public class CountryPayLineTotalsTests
     {
         var sg = new SgPayLine { Statutory = [Statutory("cpf", "cpf", 600m, 360m), Statutory("cdac", "cpf", 1m, 0m)] };
         var za = new ZaPayLine { Statutory = [Statutory("uif", "sars", 50m, 50m), Statutory("sdl", "sars", 0m, 50m)] };
+        var ie = new IePayLine { Statutory = [Statutory("prsi", "revenue", 28.28m, 74.10m), Statutory("myfuturefund", "naersa", 9.75m, 9.75m)] };
 
         Assert.Equal((961m, 601m, 360m), (sg.TotalStatutory, sg.EmployeeShare, sg.EmployerShare));
+        Assert.Equal((121.88m, 38.03m, 83.85m), (ie.TotalStatutory, ie.EmployeeShare, ie.EmployerShare));
         Assert.Equal((150m, 50m, 100m), (za.TotalStatutory, za.EmployeeShare, za.EmployerShare));
     }
 

@@ -93,6 +93,10 @@ public class CompanyData
     [JsonPropertyName("sgPayrollFilings")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Payroll.Sg.SgPayrollFilingRecords? SgPayrollFilings { get; set; }
+    /// <summary>The Irish company's RPN and AEPN imports, Revenue submissions with their responses, MyFutureFund and Enhanced Reporting files, statements accepted and payments recorded. Null until the first is recorded.</summary>
+    [JsonPropertyName("iePayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.Ie.IePayrollFilingRecords? IePayrollFilings { get; set; }
     /// <summary>The GST credit and debit notes the business has made. Null until the first one is.</summary>
     [JsonPropertyName("gstNotes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

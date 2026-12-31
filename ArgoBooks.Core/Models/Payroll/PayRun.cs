@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
@@ -89,6 +90,11 @@ public class PayRun : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, string>? SgRemittanceExpenseIds { get; set; }
 
+    /// <summary>The expense that paid each Irish body's or pension provider's share of this run, such as Revenue or NAERSA, keyed by agency id.</summary>
+    [JsonPropertyName("ieRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? IeRemittanceExpenseIds { get; set; }
+
     /// <summary>What leaves the bank: the sum of every employee's net pay.</summary>
     public decimal TotalNetPay => Lines.Sum(l => l.NetPay);
 
@@ -105,7 +111,7 @@ public class PayRun : IRecord
     [JsonIgnore]
     public decimal QuebecRemittance => Lines.Sum(l => l.QuebecRemittance);
 
-    /// <summary>The employer's own CPP, EI (and QPIP) contributions, US employer taxes and HSA contributions, or the employer's Indian, South African or Singapore shares, paid on top of wages.</summary>
+    /// <summary>The employer's own CPP, EI (and QPIP) contributions, US employer taxes and HSA contributions, or the employer's Indian, South African, Singapore or Irish shares, paid on top of wages.</summary>
     [JsonIgnore]
     public decimal TotalEmployerShare => Lines.Sum(l => l.EmployerShare);
 
@@ -115,7 +121,7 @@ public class PayRun : IRecord
         // The employer's HSA contribution is in the employer share but goes to the HSA provider rather than in the remittance.
         TotalRemittance - TotalEmployerShare + Lines.Sum(l => l.Us?.EmployerHsa ?? 0m);
 
-    /// <summary>What the payroll actually costs: gross less cash tips, plus employer contributions.</summary>
+    /// <summary>What the payroll actually costs: gross less cash tips and benefits in kind, plus employer contributions.</summary>
     public decimal TotalCost => Lines.Sum(l => l.TotalCost);
 
     public decimal TotalGross => Lines.Sum(l => l.GrossPay);
@@ -128,6 +134,10 @@ public class PayRun : IRecord
 
     [JsonIgnore]
     public decimal TotalCashTips => Lines.Sum(l => l.CashTips);
+
+    /// <summary>The benefits in kind inside the run's gross pay, which are taxed with the pay but never paid out.</summary>
+    [JsonIgnore]
+    public decimal TotalNotionalPay => Lines.Sum(l => l.NotionalPay);
 }
 
 public enum PayRunStatus
@@ -204,6 +214,10 @@ public class PayRunLine
     [JsonIgnore]
     public decimal CashTips => Us?.CashTips ?? 0m;
 
+    /// <summary>The benefits in kind inside <see cref="GrossPay"/>, such as an Irish company car, which are taxed but never paid out.</summary>
+    [JsonIgnore]
+    public decimal NotionalPay => Ie?.NotionalPay ?? 0m;
+
     #endregion
 
     #region Stored results
@@ -270,6 +284,11 @@ public class PayRunLine
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SgPayLine? Sg { get; set; }
 
+    /// <summary>The Irish figures for this line. Null for every other country's line.</summary>
+    [JsonPropertyName("ie")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IePayLine? Ie { get; set; }
+
     #endregion
 
     /// <summary>Tax-free mileage paid back with the wages, kept out of gross pay so no deduction, remittance or slip sees it.</summary>
@@ -290,7 +309,7 @@ public class PayRunLine
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
         + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + HsfEmployer + FederalTax + ProvincialTax
-        + UsRemittance + IndiaRemittance + ZaRemittance + SgRemittance;
+        + UsRemittance + IndiaRemittance + ZaRemittance + SgRemittance + IeRemittance;
 
     /// <summary>The part of <see cref="TotalRemittance"/> paid to US agencies: the line's US taxes, split by agency when they are paid.</summary>
     [JsonIgnore]
@@ -308,6 +327,10 @@ public class PayRunLine
     [JsonIgnore]
     public decimal SgRemittance => Sg?.TotalStatutory ?? 0m;
 
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to Irish bodies and pension providers: the line's income tax, USC, PRSI and LPT to Revenue, MyFutureFund to NAERSA, and its pension contributions.</summary>
+    [JsonIgnore]
+    public decimal IeRemittance => Ie?.TotalStatutory ?? 0m;
+
     /// <summary>
     /// The part of <see cref="TotalRemittance"/> paid to Revenu Quebec rather than CRA: Quebec
     /// income tax and QPP from a Quebec line, and QPIP from any line. The same split the Payroll
@@ -322,14 +345,14 @@ public class PayRunLine
 
     /// <summary>Everything else: federal tax and EI, and provincial tax and CPP outside Quebec.</summary>
     [JsonIgnore]
-    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance - IndiaRemittance - ZaRemittance - SgRemittance;
+    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance - IndiaRemittance - ZaRemittance - SgRemittance - IeRemittance;
 
-    /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, the US employer taxes and the employer's HSA contribution, or the employer's Indian, South African or Singapore shares.</summary>
+    /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, the US employer taxes and the employer's HSA contribution, or the employer's Indian, South African, Singapore or Irish shares.</summary>
     [JsonIgnore]
     public decimal EmployerShare =>
         CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + HsfEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m)
-        + (India?.EmployerShare ?? 0m) + (Za?.EmployerShare ?? 0m) + (Sg?.EmployerShare ?? 0m);
+        + (India?.EmployerShare ?? 0m) + (Za?.EmployerShare ?? 0m) + (Sg?.EmployerShare ?? 0m) + (Ie?.EmployerShare ?? 0m);
 
-    /// <summary>What the line costs the business: gross pay less the cash tips the employee already held, plus the employer's contributions.</summary>
-    public decimal TotalCost => GrossPay - CashTips + EmployerShare;
+    /// <summary>What the line costs the business: gross pay less the cash tips the employee already held and the benefits in kind never paid out, plus the employer's contributions.</summary>
+    public decimal TotalCost => GrossPay - CashTips - NotionalPay + EmployerShare;
 }
