@@ -168,9 +168,11 @@ public sealed class ZaPayrollPagesTests : IDisposable
     public void WithoutThePayrollPlan_PayslipsAndVoidStillWork()
     {
         CompanyData data = ZaSampleYear.Build(Today);
+        Use(data);
         PayRun run = data.PayRuns.Single(r => r.PayDate == new DateTime(2026, 12, 31) && r.Status == PayRunStatus.Approved);
         int runs = data.PayRuns.Count;
 
+        Assert.False(App.HasPayrollFeatures);
         Assert.NotEmpty(ZaPayrollWindows.PayslipPdf(data, run, run.Lines[0]));
         Assert.NotNull(ZaPayrollWindows.VoidRun(data, run));
         Assert.Equal(runs + 1, data.PayRuns.Count);

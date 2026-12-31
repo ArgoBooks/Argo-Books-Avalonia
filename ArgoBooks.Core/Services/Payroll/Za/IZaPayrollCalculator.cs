@@ -6,8 +6,8 @@ namespace ArgoBooks.Core.Services.Payroll.Za;
 
 /// <summary>Everything the engine needs to work out one South African employee's pay for one period.</summary>
 /// <param name="Entries">What was typed for the employee on step 2 of the pay run.</param>
-/// <param name="EarlierThisTaxYear">The employee's recorded lines from earlier pay dates in the pay date's tax year, a voided run's and its reversal's included so they cancel out.</param>
-/// <param name="EarlierThisMonth">The employee's recorded lines from earlier pay dates in the pay date's calendar month, which share UIF's monthly ceiling.</param>
+/// <param name="EarlierThisTaxYear">The employee's lines from runs that still stand with earlier pay dates in the pay date's tax year, each one a pay; a voided run and its reversal are both left out.</param>
+/// <param name="EarlierThisMonth">The employee's lines from runs that still stand with earlier pay dates in the pay date's calendar month, which share UIF's monthly ceiling.</param>
 /// <param name="KilometresDriven">The kilometres of the mileage trips paid back with this pay.</param>
 /// <param name="KilometrePay">What those trips are paid.</param>
 /// <param name="FinalPeriod">The employee's final pay on leaving, which takes the whole tax period's tax.</param>

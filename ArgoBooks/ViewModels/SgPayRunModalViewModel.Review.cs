@@ -403,9 +403,9 @@ public partial class SgPayRunModalViewModel
 
     private static string MonthName(DateTime month) => month.ToString("MMMM", CultureInfo.InvariantCulture).Translate();
 
-    private static string MonthYear(DateTime month) => $"{MonthName(month)} {month.Year}";
+    private static string MonthYear(DateTime month) => PayrollDateText.MonthYear(month);
 
-    private static string DayMonthYear(DateTime date) => $"{date.Day} {MonthName(date)} {date.Year}";
+    private static string DayMonthYear(DateTime date) => PayrollDateText.LongDate(date);
 
     private static string FirstName(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;
 

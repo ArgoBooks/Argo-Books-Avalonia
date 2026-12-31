@@ -124,7 +124,7 @@ public partial class SgPayrollFilingsModalViewModel
         if (employee.Sg is not { Leaving: { } leaving } sg || !SgLeaving.NeedsIr21(sg) || leaving.LastDay.Year <= year)
             return string.Empty;
 
-        string last = $"{SgEmployeeText.DayMonth(leaving.LastDay)} {leaving.LastDay.Year}";
+        string last = PayrollDateText.ShortDate(leaving.LastDay);
         return sg.Sex == SgSex.Male
             ? "Leaving {0}. If his IR21 is filed before you submit this, put {1} on the IR21 and Argo Books leaves him out here.".TranslateFormat(last, year)
             : "Leaving {0}. If her IR21 is filed before you submit this, put {1} on the IR21 and Argo Books leaves her out here.".TranslateFormat(last, year);

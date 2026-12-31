@@ -184,7 +184,7 @@ public static class ZaEti
         return new ZaEtiEmployeeMonth(
             month,
             AgeOn(za.DateOfBirth ?? ZaIdNumbers.BirthDate(za.IdNumber, end), end),
-            za.Identity is ZaIdentityKind.SaId or ZaIdentityKind.Refugee or ZaIdentityKind.AsylumSeeker,
+            HoldsIdOrPermit(za),
             za.Eti.Connected || za.Eti.DomesticWorker,
             (za.Eti.EmployedFrom ?? employee.StartDate ?? month).Date,
             remuneration > 0m,
@@ -194,6 +194,11 @@ public static class ZaEti
             before,
             za.Eti.DomesticWorker);
     }
+
+    // A South African recorded by their passport still holds the ID number stored beside it.
+    private static bool HoldsIdOrPermit(ZaEmployee za) =>
+        za.Identity is ZaIdentityKind.SaId or ZaIdentityKind.Refugee or ZaIdentityKind.AsylumSeeker
+        || za.Identity == ZaIdentityKind.Passport && ZaCertificates.IsSouthAfricanPassport(za.PassportCountry) && ZaIdNumbers.IsValidIdNumber(za.IdNumber);
 
     // With no minimum wage set for the employee, the ETI Act's own floor applies, scaled down for a month of fewer hours.
     private static bool BelowFloor(ZaWageMeasure measure, decimal pay, decimal hours, DateTime end, ZaEtiRates rates)

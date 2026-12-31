@@ -103,7 +103,7 @@ public partial class ZaPayRunModalViewModel
         if (SelectedFrequency?.Frequency != PayFrequency.Monthly)
             return "This period has {0} working days.".TranslateFormat(working);
 
-        string month = $"{MonthName(_draft.PeriodEnd)} {_draft.PeriodEnd.Year.ToString(CultureInfo.InvariantCulture)}";
+        string month = PayrollDateText.MonthYear(_draft.PeriodEnd);
         List<decimal> days = [.. data.Employees
             .Where(e => e.PayType != PayType.Hourly && Rows.Any(r => r.EmployeeId == e.Id))
             .Select(e => e.Za?.DaysPerWeek is > 0m and var d ? d : ZaBcea.UsualDaysPerWeek)

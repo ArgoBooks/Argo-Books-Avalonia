@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Za;
@@ -203,11 +204,11 @@ public partial class ZaEmployeeModalViewModel
     {
         void Line(string name, decimal amount, bool total = false) => TaxCardLines.Add(new ZaTaxLine(name, ZaPayText.Amount(amount), total));
 
-        (string forPeriod, string payeForPeriod) = draft.PayFrequency switch
+        (string forPeriod, string payeForPeriod, string shareOfPeriod) = draft.PayFrequency switch
         {
-            PayFrequency.Weekly => ("Tax for the week".Translate(), "PAYE for the week".Translate()),
-            PayFrequency.Biweekly => ("Tax for the fortnight".Translate(), "PAYE for the fortnight".Translate()),
-            _ => ("Tax for the month".Translate(), "PAYE for the month".Translate()),
+            PayFrequency.Weekly => ("Tax for the week".Translate(), "PAYE for the week".Translate(), "Share of the week worked".Translate()),
+            PayFrequency.Biweekly => ("Tax for the fortnight".Translate(), "PAYE for the fortnight".Translate(), "Share of the fortnight worked".Translate()),
+            _ => ("Tax for the month".Translate(), "PAYE for the month".Translate(), "Share of the month worked".Translate()),
         };
         ZaEmployee za = draft.Za!;
         decimal extra = za.Tax.ExtraPerPay;
@@ -233,8 +234,15 @@ public partial class ZaEmployeeModalViewModel
         if (w.RetirementDeduction != 0m)
             Line("Retirement funds".Translate(), -w.RetirementDeduction);
         Line("Taxable".Translate(), w.Balance, true);
-        decimal multiple = w.PeriodPortion is decimal portion && portion is > 0m and < 1m ? w.PeriodsInYear / portion : w.PeriodsInYear;
-        Line("For the year (x {0})".TranslateFormat(ZaPayText.Number(multiple)), w.AnnualEquivalent);
+        string multiple = w.PeriodsInYear.ToString(CultureInfo.InvariantCulture);
+        if (w.PeriodPortion is decimal portion && portion is > 0m and < 1m)
+        {
+            string share = portion.ToString("0.0000", CultureInfo.InvariantCulture);
+            TaxCardLines.Add(new ZaTaxLine(shareOfPeriod, share));
+            multiple += " / " + share;
+        }
+
+        Line("For the year (x {0})".TranslateFormat(multiple), w.AnnualEquivalent);
         Line("Tax on that".Translate(), ZaIncomeTax.BracketTax(w.AnnualEquivalent, edition.IncomeTax));
         int age = ZaTaxYear.AgeAtYearEnd(za.DateOfBirth ?? ZaIdNumbers.BirthDate(za.IdNumber, Today), taxYear);
         Line("Less the primary rebate".Translate(), -edition.IncomeTax.Rebates.Primary);

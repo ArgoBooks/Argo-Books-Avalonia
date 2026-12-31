@@ -213,14 +213,14 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
     /// <summary>Marks a draft as the employee's final pay ending on the day, so working it out again keeps the whole tax period's calculation.</summary>
     internal static void MarkFinalPay(PayRun run, string employeeId, DateTime lastDay) => FinalPays.AddOrUpdate(run, new FinalPayMark(employeeId, lastDay.Date));
 
-    /// <summary>The employee's lines from the other recorded runs paid in the same tax year on or before this run's pay date, voided runs and their reversals included so they cancel.</summary>
+    /// <summary>The employee's lines from the other runs that still stand, paid in the same tax year on or before this run's pay date.</summary>
     public static List<PayRunLine> EarlierThisTaxYear(CompanyData data, string employeeId, PayRun run)
     {
         int taxYear = ZaTaxYear.For(run.PayDate);
         return RecordedBefore(data, employeeId, run, r => ZaTaxYear.For(r.PayDate) == taxYear);
     }
 
-    /// <summary>The employee's lines from the other recorded runs paid in the same calendar month on or before this run's pay date, which share UIF's monthly ceiling.</summary>
+    /// <summary>The employee's lines from the other runs that still stand, paid in the same calendar month on or before this run's pay date, which share UIF's monthly ceiling.</summary>
     public static List<PayRunLine> EarlierThisMonth(CompanyData data, string employeeId, PayRun run) =>
         RecordedBefore(data, employeeId, run, r => r.PayDate.Year == run.PayDate.Year && r.PayDate.Month == run.PayDate.Month);
 
@@ -230,9 +230,10 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
             .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employeeId && l.Za != null))
             .ToList();
 
+    // A voided run and its reversal share a pay date and cancel each other, so leaving both out keeps the count of pays right.
     private static IEnumerable<PayRun> RecordedRunsBefore(CompanyData data, PayRun run) =>
         data.PayRuns
-            .Where(r => r != run && r.Status != PayRunStatus.Draft && r.PayDate.Date <= run.PayDate.Date)
+            .Where(r => r != run && Stands(r) && r.PayDate.Date <= run.PayDate.Date)
             .OrderBy(r => r.PayDate);
 
     /// <summary>Each of the employee's staff loans owing at the start of the run's period: what was lent less every repayment recorded before it, in any tax year.</summary>

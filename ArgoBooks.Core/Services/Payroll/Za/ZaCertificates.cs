@@ -41,6 +41,7 @@ public static partial class ZaCertificates
     public const string MissingWorkAddress = "Add the business's street address and postal code.";
     public const string MissingIndustryCode = "Add the business's industry code in payroll setup.";
     public const string MissingDirectiveIssueDate = "Add the issue date of {0}'s severance directive.";
+    public const string MissingPayeReference = "Add your PAYE reference.";
 
     #endregion
 
@@ -59,10 +60,10 @@ public static partial class ZaCertificates
         var certificates = new List<ZaCertificate>();
         foreach (Employee employee in data.Employees.Where(e => e.Za != null))
         {
-            // SARS refuses a certificate without income, such as for an employee whose only pay run was voided.
+            // SARS refuses a certificate without income, such as for a year of unpaid leave, and pay from before Argo Books is income too.
             List<(PayRun Run, PayRunLine Line)> found = Lines(data, employee.Id, start, end);
             ZaBeforeArgo? before = employee.Za!.BeforeArgo?.TaxYear == taxYear ? employee.Za.BeforeArgo : null;
-            if (found.Count == 0 || Income(found.Select(l => l.Line.Za!).ToList(), before).Count == 0)
+            if (Income(found.Select(l => l.Line.Za!).ToList(), before).Count == 0)
             {
                 continue;
             }
@@ -217,6 +218,12 @@ public static partial class ZaCertificates
             || !PostalCodeFits(certificate.WorkAddress))
         {
             missing.Add(MissingWorkAddress);
+        }
+
+        // The certificate number starts with the PAYE reference's digits, ahead of the 20 digits of the year, period and counter.
+        if (certificate.Number.Length <= 20)
+        {
+            missing.Add(MissingPayeReference);
         }
 
         if (!ZaSicCodes.IsKnown(certificate.Sic7Code))

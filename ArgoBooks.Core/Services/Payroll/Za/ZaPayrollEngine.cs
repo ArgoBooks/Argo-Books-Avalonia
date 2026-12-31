@@ -701,18 +701,13 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             Note(format, Name, Money(hourly), Money(minimum));
         }
 
-        /// <summary>The employee's pays this tax year before this one, a reversal taking away the pay it voids.</summary>
-        private int NetPays() => _earlier.Sum(l => IsReversal(l) ? -1 : 1);
-
-        /// <summary>The pay periods worked on the employee's earlier pays this tax year, a part period as its share and a reversal taking away the pay it voids.</summary>
-        private decimal PeriodsWorkedBefore() => _earlier.Sum(l => (IsReversal(l) ? -1m : 1m) * (l.Za!.Tax.PeriodPortion ?? 1m));
-
-        private static bool IsReversal(PayRunLine line) => line.GrossPay < 0m || line.Za!.Tax.Remuneration < 0m;
+        /// <summary>The pay periods worked on the employee's earlier pays this tax year, a part period as its share.</summary>
+        private decimal PeriodsWorkedBefore() => _earlier.Sum(l => l.Za!.Tax.PeriodPortion ?? 1m);
 
         private int PeriodNumber()
         {
             int before = _za.BeforeArgo is { } figures && figures.TaxYear == _taxYear ? figures.PeriodsPaid : 0;
-            return before + NetPays() + (AfterLastDay ? 0 : 1);
+            return before + _earlier.Count + (AfterLastDay ? 0 : 1);
         }
 
         #endregion

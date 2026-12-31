@@ -271,6 +271,21 @@ public class ZaEtiTests
         Assert.Equal(new DateTime(2026, 6, 29), month.EmployedFrom);
     }
 
+    [Theory]
+    [InlineData("ZAF", true)]
+    [InlineData("ZWE", false)]
+    public void ASouthAfricanOnHisPassportWithHisIdStoredHoldsAnId(string country, bool holdsId)
+    {
+        CompanyData data = SampleYear();
+        Employee sipho = Find(data, "Sipho");
+        Assert.True(ZaIdNumbers.IsValidIdNumber(sipho.Za!.IdNumber));
+        sipho.Za.Identity = ZaIdentityKind.Passport;
+        sipho.Za.PassportNumber = "M00123456";
+        sipho.Za.PassportCountry = country;
+
+        Assert.Equal(holdsId, ZaEti.MonthFor(data, sipho, new DateTime(2026, 12, 1), EditionFor).IdOrPermit);
+    }
+
     [Fact]
     public void ThabosMonthsBeforeArgoBooksCountWithTheMonthsInIt()
     {

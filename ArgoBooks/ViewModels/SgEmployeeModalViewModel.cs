@@ -374,15 +374,14 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
 
     private SgSex Sex => SexIndex == 1 ? SgSex.Male : SgSex.Female;
 
-    private bool IsMale => Sex == SgSex.Male;
-
     private SgWorkWeek WorkWeek => WorkWeekIndex is >= 0 and <= 2 ? (SgWorkWeek)WorkWeekIndex : SgWorkWeek.FiveDays;
 
     private DayOfWeek RestDay => (DayOfWeek)((Math.Clamp(RestDayIndex, 0, 6) + 1) % 7);
 
     private static int DayIndex(DayOfWeek day) => ((int)day + 6) % 7;
 
-    private string Pick(string he, string she) => IsMale ? he : she;
+    // Before the sex is chosen, the previews say "they" rather than guess.
+    private string Pick(string he, string she, string they) => SexIndex switch { 1 => he, 0 => she, _ => they };
 
     // A new employee's first salary starts the day they start.
     partial void OnStartDateChanged(DateTimeOffset? value)
@@ -801,13 +800,17 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
         // Part-time staff paid by the hour are covered by Part 4 unless they manage, as in the pay run.
         Part4Line = (IsHourly ? !ManagerOrExecutive : SgEmploymentAct.CoveredByPart4(ea, Workman, ManagerOrExecutive, pay.Basic))
             ? Pick("Part 4 of the Employment Act covers him: overtime, rest day and public holiday pay rules apply.".Translate(),
-                "Part 4 of the Employment Act covers her: overtime, rest day and public holiday pay rules apply.".Translate())
+                "Part 4 of the Employment Act covers her: overtime, rest day and public holiday pay rules apply.".Translate(),
+                "Part 4 of the Employment Act covers them: overtime, rest day and public holiday pay rules apply.".Translate())
             : ManagerOrExecutive
-                ? Pick("Part 4 doesn't cover him: he's a manager or executive.".Translate(), "Part 4 doesn't cover her: she's a manager or executive.".Translate())
+                ? Pick("Part 4 doesn't cover him: he's a manager or executive.".Translate(), "Part 4 doesn't cover her: she's a manager or executive.".Translate(),
+                    "Part 4 doesn't cover them: they're a manager or executive.".Translate())
                 : Workman
-                    ? Pick("Part 4 doesn't cover him: a workman earning over {0}.", "Part 4 doesn't cover her: a workman earning over {0}.")
+                    ? Pick("Part 4 doesn't cover him: a workman earning over {0}.", "Part 4 doesn't cover her: a workman earning over {0}.",
+                            "Part 4 doesn't cover them: a workman earning over {0}.")
                         .TranslateFormat(SgEmployeeText.WholeDollars(ea.WorkmanBasicLimit))
-                    : Pick("Part 4 doesn't cover him: a non-workman earning over {0}.", "Part 4 doesn't cover her: a non-workman earning over {0}.")
+                    : Pick("Part 4 doesn't cover him: a non-workman earning over {0}.", "Part 4 doesn't cover her: a non-workman earning over {0}.",
+                            "Part 4 doesn't cover them: a non-workman earning over {0}.")
                         .TranslateFormat(SgEmployeeText.WholeDollars(ea.NonWorkmanBasicLimit));
 
         LeaveHelp = draft.StartDate is { } started && started <= Today && ea.AnnualLeaveDays.Count > 0
@@ -852,8 +855,10 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
         int serviceYear = completed + 1;
         string ordinal = SgEmployeeText.Ordinal(Math.Min(serviceYear, ea.AnnualLeaveDays.Count));
         return serviceYear < ea.AnnualLeaveDays.Count
-            ? Pick("{0} days a year in his {1} year of service", "{0} days a year in her {1} year of service").TranslateFormat(days, ordinal)
-            : Pick("{0} days a year from his {1} year of service", "{0} days a year from her {1} year of service").TranslateFormat(days, ordinal);
+            ? Pick("{0} days a year in his {1} year of service", "{0} days a year in her {1} year of service", "{0} days a year in their {1} year of service")
+                .TranslateFormat(days, ordinal)
+            : Pick("{0} days a year from his {1} year of service", "{0} days a year from her {1} year of service", "{0} days a year from their {1} year of service")
+                .TranslateFormat(days, ordinal);
     }
 
     private void RefreshPay(SgEmployee sg, SgPayrollRateTable rates, MonthlyPay pay)
@@ -915,13 +920,16 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
         {
             DateTime birthday = sg.DateOfBirth.Value.AddYears(age);
             DateTime from = new DateTime(birthday.Year, birthday.Month, 1).AddMonths(1);
-            CpfLine = Pick("{0}, {1} from {2}: {3} from you, {4} from him.", "{0}, {1} from {2}: {3} from you, {4} from her.")
+            CpfLine = Pick("{0}, {1} from {2}: {3} from you, {4} from him.", "{0}, {1} from {2}: {3} from you, {4} from her.",
+                              "{0}, {1} from {2}: {3} from you, {4} from them.")
                           .TranslateFormat(table, band, SgEmployeeText.LongDate(from), you, them)
-                      + " " + Pick("His {0}th birthday was {1}.", "Her {0}th birthday was {1}.").TranslateFormat(age, SgEmployeeText.LongDate(birthday));
+                      + " " + Pick("His {0}th birthday was {1}.", "Her {0}th birthday was {1}.", "Their {0}th birthday was {1}.")
+                          .TranslateFormat(age, SgEmployeeText.LongDate(birthday));
         }
         else
         {
-            CpfLine = Pick("{0}, {1}: {2} from you, {3} from him.", "{0}, {1}: {2} from you, {3} from her.").TranslateFormat(table, band, you, them);
+            CpfLine = Pick("{0}, {1}: {2} from you, {3} from him.", "{0}, {1}: {2} from you, {3} from her.", "{0}, {1}: {2} from you, {3} from them.")
+                .TranslateFormat(table, band, you, them);
         }
 
         var january = new DateTime(Today.Year + 1, 1, 1);
@@ -930,8 +938,10 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
             && (later.Employer != rate.Employer || later.Employee != rate.Employee))
         {
             string text = later.Employer + later.Employee >= rate.Employer + rate.Employee
-                ? Pick("From January {0} the rates for his age go up to {1} and {2}.", "From January {0} the rates for her age go up to {1} and {2}.")
-                : Pick("From January {0} the rates for his age go down to {1} and {2}.", "From January {0} the rates for her age go down to {1} and {2}.");
+                ? Pick("From January {0} the rates for his age go up to {1} and {2}.", "From January {0} the rates for her age go up to {1} and {2}.",
+                    "From January {0} the rates for their age go up to {1} and {2}.")
+                : Pick("From January {0} the rates for his age go down to {1} and {2}.", "From January {0} the rates for her age go down to {1} and {2}.",
+                    "From January {0} the rates for their age go down to {1} and {2}.");
             CpfNextYearLine = text.TranslateFormat(january.Year, SgEmployeeText.Percent(later.Employer), SgEmployeeText.Percent(later.Employee));
         }
 
@@ -1054,7 +1064,7 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
 
     private void RefreshEarlierTotals(SgEmployee sg)
     {
-        CpfEmployeeHeader = Pick("CPF, his".Translate(), "CPF, hers".Translate());
+        CpfEmployeeHeader = Pick("CPF, his".Translate(), "CPF, hers".Translate(), "CPF, theirs".Translate());
         List<SgFund> funds = SgFunds.Applies(sg).Where(f => f != SgFund.CommunityChest).ToList();
         FundHeader = funds.Count == 1
             ? funds[0] switch

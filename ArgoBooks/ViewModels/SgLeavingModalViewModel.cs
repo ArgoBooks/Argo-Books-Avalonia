@@ -806,7 +806,7 @@ public partial class SgLeavingModalViewModel : ViewModelBase, ICompanyWindow
 
     private static string MonthName(DateTime month) => month.ToString("MMMM", CultureInfo.InvariantCulture).Translate();
 
-    private static string MonthYear(DateTime month) => $"{MonthName(month)} {month.Year}";
+    private static string MonthYear(DateTime month) => PayrollDateText.MonthYear(month);
 
     private static string Count(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
