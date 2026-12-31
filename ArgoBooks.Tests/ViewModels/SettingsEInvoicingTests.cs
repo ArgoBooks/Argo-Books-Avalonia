@@ -442,10 +442,23 @@ public class SettingsEInvoicingTests
         Assert.False(vm.HasChanges);
     }
 
+    [Fact]
+    public async Task Croatia_AsksForTheFiscalCertificateBeforeConnecting()
+    {
+        using var scope = new EInvoicingScope();
+        EInvoicingRelease.Set(EInvoiceCountry.Croatia, true);
+        var vm = Loaded(CompanyIn("Croatia"));
+        vm.IsLiveRoute = true;
+
+        await vm.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.False(vm.ConnectionOk);
+        Assert.Equal(Core.EInvoicing.Croatian.CroatiaModule.FiscalCertificateMissing, vm.ConnectionMessage);
+    }
+
     [Theory]
     [InlineData(EInvoiceCountry.Greece, "Greece", "Invopop")]
     [InlineData(EInvoiceCountry.Romania, "Romania", "RO e-Factura")]
-    [InlineData(EInvoiceCountry.Croatia, "Croatia", "FINA")]
     [InlineData(EInvoiceCountry.Slovakia, "Slovakia", "B2Brouter")]
     public async Task ACountryWithNoModuleYetSaysThereIsNoRoute(EInvoiceCountry country, string name, string service)
     {
