@@ -246,6 +246,7 @@ public partial class ZaPayRunModalViewModel : ViewModelBase, ICompanyWindow
             {
                 PayFrequency.Weekly => "Weekly staff ({0})".TranslateFormat(staff),
                 PayFrequency.Biweekly => "Fortnightly staff ({0})".TranslateFormat(staff),
+                PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
                 _ => "Monthly staff ({0})".TranslateFormat(staff),
             };
             Frequencies.Add(new ZaPayRunFrequency(frequency, label));

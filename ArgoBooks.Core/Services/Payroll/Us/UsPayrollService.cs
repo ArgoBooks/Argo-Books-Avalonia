@@ -251,6 +251,7 @@ public class UsPayrollService(IUsPayrollCalculator? calculator = null, UsPayroll
         PayFrequency.Weekly => periodStart.AddDays(-7),
         PayFrequency.SemiMonthly => periodStart.AddDays(-15),
         PayFrequency.Monthly => periodStart.AddMonths(-1),
+        PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
         _ => periodStart.AddDays(-14),
     };
 

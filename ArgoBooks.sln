@@ -38,6 +38,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArgoBooks.ZaPayrollRates", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArgoBooks.SgPayrollRates", "tools\ArgoBooks.SgPayrollRates\ArgoBooks.SgPayrollRates.csproj", "{6D5E08C1-ECE6-40F9-9802-A12AA4B1A7F5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArgoBooks.IePayrollRates", "tools\ArgoBooks.IePayrollRates\ArgoBooks.IePayrollRates.csproj", "{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -216,6 +218,18 @@ Global
 		{6D5E08C1-ECE6-40F9-9802-A12AA4B1A7F5}.Release|x64.Build.0 = Release|Any CPU
 		{6D5E08C1-ECE6-40F9-9802-A12AA4B1A7F5}.Release|x86.ActiveCfg = Release|Any CPU
 		{6D5E08C1-ECE6-40F9-9802-A12AA4B1A7F5}.Release|x86.Build.0 = Release|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Debug|x64.Build.0 = Debug|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Debug|x86.Build.0 = Debug|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Release|x64.ActiveCfg = Release|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Release|x64.Build.0 = Release|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Release|x86.ActiveCfg = Release|Any CPU
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -227,6 +241,7 @@ Global
 		{81492B35-0E32-4B53-B220-01F79347AE3F} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{0362997B-125F-416F-B97D-BE6903CE0F7B} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{6D5E08C1-ECE6-40F9-9802-A12AA4B1A7F5} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
+		{4B7E2D9A-3C61-4F58-9E0B-8A2D5C7F1E63} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {83CB65B8-011F-4ED7-BCD3-A6CFA935EF7E}

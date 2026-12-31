@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.IeLeavingModal"
+             x:DataType="vm:IeLeavingModalViewModel">
+
+    <Design.DataContext>
+        <vm:IeLeavingModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line.deduction">
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBox.amount">
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="14">
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Last day'}" Classes="label" />
+                                        <DatePicker SelectedDate="{Binding LastDay, Mode=TwoWay}" IsEnabled="{Binding CanEditLeaving}"
+                                                    Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="{loc:Loc Reason}" Classes="label" />
+                                        <ComboBox ItemsSource="{Binding Reasons}" SelectedIndex="{Binding ReasonIndex, Mode=TwoWay}"
+                                                  IsEnabled="{Binding CanEditLeaving}" Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsDied}">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Date of death'}" Classes="label" />
+                                        <DatePicker SelectedDate="{Binding DateOfDeath, Mode=TwoWay}" IsEnabled="{Binding CanEditLeaving}"
+                                                    Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding AsksLeave}">
+                                    <TextBlock Text="{loc:Loc 'Days of annual leave not taken'}" Classes="label" />
+                                    <TextBox Text="{Binding UntakenLeave, Mode=TwoWay}" IsEnabled="{Binding CanEditLeaving}"
+                                             Classes="form-input amount" Width="110" HorizontalAlignment="Left" MaxLength="6" />
+                                    <TextBlock Text="{Binding LeaveHelp}" Classes="help"
+                                               IsVisible="{Binding LeaveHelp, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding DueLine}" FontSize="14" TextWrapping="Wrap"
+                                           IsVisible="{Binding DueLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                                <TextBlock Text="{Binding Error}" Classes="error"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                <StackPanel Spacing="6" IsVisible="{Binding HasPay}">
+                                    <TextBlock Text="{loc:Loc 'Final pay'}" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,2"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding Earnings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IeLeavingLine">
+                                                <StackPanel>
+                                                    <Border Height="1" Margin="0,4,0,6" Background="{DynamicResource BorderBrush}" IsVisible="{Binding IsTotal}" />
+                                                    <Grid ColumnDefinitions="*,24,Auto" Margin="0,2">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" TextWrapping="Wrap" Classes="line" Classes.total="{Binding IsTotal}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="line" Classes.total="{Binding IsTotal}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <ItemsControl ItemsSource="{Binding Deductions}" Margin="12,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IeLeavingLine">
+                                                <Grid ColumnDefinitions="*,24,Auto" Margin="0,2">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" TextWrapping="Wrap" Classes="line deduction" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="line deduction" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Height="1" Margin="0,6,0,4" Background="{DynamicResource BorderBrush}" />
+                                    <Grid ColumnDefinitions="*,24,Auto">
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Net pay'}" FontSize="16" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding NetPay}" FontSize="16" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding PrsiLine}" Classes="note" Margin="0,4,0,0"
+                                               IsVisible="{Binding PrsiLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding HasPay}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{loc:Loc 'What Argo Books sends'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Sends}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="6" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" Classes="note" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{Binding SummaryLine}" Classes="note" IsVisible="{Binding HasPay}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                                <Button Classes="primary-button" Content="{Binding FinalRunText}" Command="{Binding AddToRunCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

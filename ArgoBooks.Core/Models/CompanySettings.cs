@@ -324,6 +324,11 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Payroll.Sg.SgPayrollSetup? SgPayroll { get; set; }
 
+    /// <summary>The employer's Irish payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("iePayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.Ie.IePayrollSetup? IePayroll { get; set; }
+
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then
     /// does the dashboard remind the business of a return coming due.

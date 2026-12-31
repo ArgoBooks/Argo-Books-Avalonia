@@ -25,6 +25,7 @@ public class DueDatesByCountryTests : ModalViewModelTestBase
     [InlineData("South Africa", "2028-02-29", "2028-02-29", "Rest of the 2028 tax year")]
     [InlineData("Singapore", "2026-12-30", "2026-12-31", "Rest of 2026")]
     [InlineData("Singapore", "2027-01-15", "2027-12-31", "Rest of 2027")]
+    [InlineData("Ireland", "2027-04-01", "2027-12-31", "Rest of 2027")]
     [InlineData("India", "2027-01-15", "2027-03-31", "Rest of 2026-27")]
     [InlineData("India", "2027-04-01", "2028-03-31", "Rest of 2027-28")]
     public void TheRestOfTheYear_EndsAndIsNamedByTheCountrysTaxYear(string country, string today, string end, string name)
@@ -53,9 +54,10 @@ public class DueDatesByCountryTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void ACountrysCompany_IsOfferedOnlyPayroll(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: country == "South Africa", singapore: country == "Singapore");
+        using var release = new PayrollReleaseScope(southAfrica: country == "South Africa", singapore: country == "Singapore", ireland: country == "Ireland");
 
         var window = OpenFor(country, new DateTime(2027, 1, 15), DueDatesService.Shared, DueDateKind.Payroll);
 
@@ -66,9 +68,10 @@ public class DueDatesByCountryTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void ACountrysCompany_OpenedForAKindItHasNot_ShowsAll(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: country == "South Africa", singapore: country == "Singapore");
+        using var release = new PayrollReleaseScope(southAfrica: country == "South Africa", singapore: country == "Singapore", ireland: country == "Ireland");
 
         var window = OpenFor(country, new DateTime(2027, 1, 15), DueDatesService.Shared, DueDateKind.Gst);
 
@@ -78,9 +81,10 @@ public class DueDatesByCountryTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void ACountrysCompany_WithItsPayrollSwitchedOff_IsOfferedNoKind(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false);
+        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: false);
 
         var window = OpenFor(country, new DateTime(2027, 1, 15), DueDatesService.Shared);
 

@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
@@ -129,6 +130,125 @@ public class SnapshotBuilderV2PrivacyTests
                 new PayRunLine { EmployeeId = "EMP-3", Sg = new SgPayLine { Statutory = [PlantedStatutoryLine()] } },
             ]
         });
+        return data;
+    }
+
+    private const string Ppsn = "7654321QW";
+    private const string PreviousPpsn = "8765432PA";
+    private const string Iban = "IE64IRCE92050112345678";
+    private const string Bic = "IRCEIE2DPLT";
+    private const string EmployerNumber = "7766554RH";
+    private const string AgentTain = "TAIN-PLANTED-55";
+    private const string RpnNumber = "RPN-PLANTED-9";
+    private const string AepnNumber = "AEPN-PLANTED-44";
+    private const string Eircode = "H91 PL4N";
+    private const string IrishEmail = "planted.irish@example.ie";
+    private const string IrishMobile = "+353 87 000 9999";
+    private const string LineItemId = "LINEITEM-PLANTED-17";
+    private const string PreviousRpnNumber = "RPN-PLANTED-OLD-2";
+    private const string EmployerReference = "EMPREF-PLANTED-8";
+    private const string TracingNumber = "TRACE-PLANTED-61";
+    private const string PensionProvider = "Planted Pensions Ltd";
+    private const string RunReference = "RUNREF-PLANTED-5";
+    private const string SubmissionId = "SUB-PLANTED-71";
+    private const string MffSubmissionId = "MFF-PLANTED-3";
+    private const string ErrSubmissionId = "ERR-PLANTED-12";
+    private const string RevenueMessage = "Planted Revenue message";
+
+    private static CompanyData PlantedIreland()
+    {
+        var data = PlantedCompany();
+        data.Settings.Company.IePayroll = new IePayrollSetup
+        {
+            EmployerRegistrationNumber = EmployerNumber, AgentTain = AgentTain, RosCertificatePath = "C:/planted/ros-cert.p12",
+            HasOccupationalScheme = true, NextEmploymentId = 4,
+        };
+        var rpn = new IeRpn
+        {
+            RpnNumber = RpnNumber, Ppsn = Ppsn, PreviousPpsn = PreviousPpsn, YearlyTaxCredits = 4251.37m, LptToDeduct = 541.23m,
+            TaxRates = [new IeRateBand { Rate = 20m, YearlyCutOff = 46512.34m }], PayForIncomeTaxToDate = 13579.24m, IncomeTaxDeductedToDate = 2468.13m,
+            EmploymentId = "EMPID-PLANTED-3", EmployerReference = EmployerReference, FirstName = "Aoife", FamilyName = "Planted",
+        };
+        var previousRpn = new IeRpn { RpnNumber = PreviousRpnNumber, Ppsn = Ppsn, YearlyTaxCredits = 3917.29m, LptToDeduct = 432.18m };
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-4", Name = "Aoife Planted", PayRate = 61234.56m,
+            Ie = new IeEmployee
+            {
+                FirstName = "Aoife", FamilyName = "Planted", Ppsn = Ppsn, EmploymentId = "EMPID-PLANTED-3", Iban = Iban, Bic = Bic,
+                Eircode = Eircode, Email = IrishEmail, Mobile = IrishMobile, AddressLines = ["9 Planted Quay"], County = "Plantedshire",
+                EmployerReference = EmployerReference, DateOfBirth = new DateTime(1991, 7, 23), JobTitle = "Planted Baker",
+                PaymentMethod = IePaymentMethod.BankTransfer, ContractedHoursPerWeek = 37.5m, OvertimeRate = 23.47m, AnnualLeaveDays = 21m,
+                Salaries = [new IeSalary { From = new DateTime(2027, 1, 1), Amount = 61234.56m }],
+                Rpn = rpn, PreviousRpn = previousRpn,
+                Pensions = [new IePension { Id = "PEN-PLANTED", Type = IePensionType.Prsa, Provider = PensionProvider, TracingNumber = TracingNumber, EmployeeKind = IeAmountKind.Fixed, EmployeeAmount = 234.56m, EmployerKind = IeAmountKind.Fixed, EmployerAmount = 345.67m }],
+                Aepn = new IeAepnEntry { AepnNumber = AepnNumber, Ppsn = Ppsn, EmploymentId = "EMPID-PLANTED-3", EmployeeRate = 1.5m, EmployerRate = 1.5m },
+                CompanyCar = new IeCompanyCar { OriginalMarketValue = 42987.65m, Co2GramsPerKm = 117, EmployeePaysYearly = 1357.91m },
+                MedicalInsurance = new IeMedicalInsurance { YearlyPremium = 1876.54m },
+                OtherBenefits = [new IeOtherBenefit { Kind = IeOtherBenefitKind.PreferentialLoan, Description = "Planted loan", YearlyValue = 2109.87m, LoanKind = IeLoanKind.Other, LoanBalance = 15432.10m, InterestPaid = 321.09m }],
+                SmallBenefits = [new IeSmallBenefit { Date = new DateTime(2027, 1, 8), Description = "Planted voucher", Amount = 987.65m }],
+                EarlierThisYear = [new IeEarlierThisYear { TaxYear = 2027, PayForIncomeTax = 24680.12m, IncomeTax = 3691.57m, PayForUsc = 24613.08m, Usc = 777.31m, Lpt = 88.17m, MyFutureFundGross = 1928.37m }],
+                Leaving = new IeLeaving { LastDay = DateTime.Today.AddDays(60), Reason = IeLeavingReason.Resigned, UntakenLeaveDays = 3.5m, DailyRate = 271.93m },
+            }
+        });
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-PLANTED-IE", PayDate = DateTime.Today, PeriodStart = DateTime.Today.AddDays(-27), PeriodEnd = DateTime.Today,
+            Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeId = "EMP-4",
+                    Ie = new IePayLine
+                    {
+                        Statutory = [PlantedStatutoryLine()], CashPay = 5432.19m, PayForIncomeTax = 5769.77m, NetPay = 3642.91m,
+                        Rpn = rpn, LineItemId = LineItemId, PayrollRunReference = RunReference,
+                        NotionalPay = 337.58m, GrossPay = 5876.43m, PayForUsc = 5701.29m, PayForPrsi = 5650.13m, Lpt = 45.11m, UntakenLeavePay = 543.97m,
+                        Items = [new IePayItemLine { Kind = IePayItemKind.Salary, Name = "Planted salary", Amount = 5103.88m }],
+                        OtherPay = [new IeOtherPayItem { Kind = IeOtherPayKind.Bonus, Description = "Planted bonus", Amount = 312.48m }],
+                        Tax = new IeTaxWorking { CumulativeCredits = 354.19m, PayToDate = 5769.77m, Tax = 1005.87m, TaxAtStandardRate = 1153.95m },
+                        Usc = new IeUscWorking { PayToDate = 5701.29m, UscToDate = 143.27m, Usc = 143.27m, Bands = [new IeUscBandLine { Rate = 2m, Pay = 1013.67m, Amount = 20.27m }] },
+                        Prsi = new IePrsiWorking { Employee = 226.01m, Employer = 624.35m, Weeks = [new IePrsiWeekLine { Subclass = "A1", Weeks = 4, Pay = 5650.13m, Employee = 226.01m, Employer = 624.35m }] },
+                        Pensions = [new IePensionLine { PensionId = "PEN-PLANTED", Type = IePensionType.Prsa, Provider = PensionProvider, TracingNumber = TracingNumber, Employee = 234.56m, Employer = 345.67m, ReliefAllowed = 234.56m }],
+                        MyFutureFund = new IeMffLine { AepnNumber = AepnNumber, Gross = 5432.19m, Employee = 81.48m, Employer = 81.49m },
+                        Benefits = [new IeBenefitLine { Kind = IeBenefitKind.MedicalInsurance, Name = "Planted cover", Amount = 164.21m }],
+                        Deductions = [new IeDeductionLine { Kind = IeOtherPayKind.Bonus, Name = "Planted deduction", Amount = 58.42m }],
+                        Reported = new IeReportedDetails { Ppsn = Ppsn, EmploymentId = "EMPID-PLANTED-3", EmployerReference = EmployerReference, FirstName = "Aoife", FamilyName = "Planted" },
+                    }
+                },
+            ]
+        });
+        data.IePayrollFilings = new IePayrollFilingRecords
+        {
+            Payments = [new PayrollPayment { Id = "PAY-PLANTED-IE", AgencyId = "ie-revenue", Amount = 2718.28m, Reference = "PAYREF-PLANTED-6" }],
+            Returns = [new PayrollFiledReturn { Kind = "ie-statement", Key = "2027-01", Reference = "RETREF-PLANTED-4" }],
+            RpnImports = [new IeRpnImport { FileName = "planted-rpns.xml", TaxYear = 2027, Rpns = 1, Matched = 1 }],
+            AepnImports = [new IeAepnImport { FileName = "planted-aepns.csv", Entries = 1, Matched = 1 }],
+            Submissions =
+            [
+                new IeSubmission
+                {
+                    RunId = "PR-PLANTED-IE", RunReference = RunReference, SubmissionId = SubmissionId, FileName = "planted-submission.json",
+                    Status = IeSubmissionStatus.CompletedWithErrors, LineItemIds = [LineItemId],
+                    Response = new IeSubmissionResponse
+                    {
+                        Tax = 2345.61m, Prsi = 850.36m, Usc = 143.27m, Lpt = 45.11m, Payslips = 1,
+                        Errors = [new IeSubmissionMessage { LineItemId = LineItemId, Code = "PLANTED-CODE", Description = RevenueMessage }],
+                    },
+                },
+            ],
+            MffFiles = [new IeMffFile { RunId = "PR-PLANTED-IE", SubmissionId = MffSubmissionId, FileName = "planted-mff.csv" }],
+            ErrFiles =
+            [
+                new IeErrFile
+                {
+                    SubmissionId = ErrSubmissionId, FileName = "planted-err.json",
+                    Items = [new IeErrItem { LineItemId = LineItemId, EmployeeId = "EMP-4", Ppsn = Ppsn, EmploymentId = "EMPID-PLANTED-3", Category = "Planted category", Days = 3, Amount = 1212.34m }],
+                },
+            ],
+            StatementsAccepted = [new IeStatementAccepted { Month = new DateTime(2027, 1, 1), AcceptedOn = new DateTime(2027, 2, 9) }],
+        };
         return data;
     }
 
@@ -260,6 +380,110 @@ public class SnapshotBuilderV2PrivacyTests
         Assert.Contains("\"Thandi Planted\"", json);
         Assert.Contains("\"Wei Planted\"", json);
         Assert.Contains("\"PR-PLANTED\"", json);
+        Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(Ppsn)]
+    [InlineData(PreviousPpsn)]
+    [InlineData(Iban)]
+    [InlineData(Bic)]
+    [InlineData(EmployerNumber)]
+    [InlineData(AgentTain)]
+    [InlineData(RpnNumber)]
+    [InlineData(AepnNumber)]
+    [InlineData(Eircode)]
+    [InlineData(IrishEmail)]
+    [InlineData(IrishMobile)]
+    [InlineData(LineItemId)]
+    [InlineData(PreviousRpnNumber)]
+    [InlineData(EmployerReference)]
+    [InlineData(TracingNumber)]
+    [InlineData(PensionProvider)]
+    [InlineData(RunReference)]
+    [InlineData(SubmissionId)]
+    [InlineData(MffSubmissionId)]
+    [InlineData(ErrSubmissionId)]
+    [InlineData(RevenueMessage)]
+    [InlineData("PAYREF-PLANTED-6")]
+    [InlineData("RETREF-PLANTED-4")]
+    [InlineData("planted-rpns")]
+    [InlineData("planted-aepns")]
+    [InlineData("planted-submission")]
+    [InlineData("planted-mff")]
+    [InlineData("planted-err")]
+    [InlineData("Plantedshire")]
+    [InlineData("Planted Baker")]
+    [InlineData("Planted loan")]
+    [InlineData("Planted voucher")]
+    [InlineData("Planted bonus")]
+    [InlineData("Planted salary")]
+    [InlineData("Planted cover")]
+    [InlineData("Planted deduction")]
+    [InlineData("Planted category")]
+    [InlineData("1991-07-23")]
+    [InlineData("EMPID-PLANTED-3")]
+    [InlineData("9 Planted Quay")]
+    [InlineData("ros-cert")]
+    [InlineData("61234.56")]
+    [InlineData("4251.37")]
+    [InlineData("541.23")]
+    [InlineData("46512.34")]
+    [InlineData("13579.24")]
+    [InlineData("2468.13")]
+    [InlineData("42987.65")]
+    [InlineData("5432.19")]
+    [InlineData("5769.77")]
+    [InlineData("3642.91")]
+    [InlineData("354.19")]
+    [InlineData("1005.87")]
+    [InlineData("81.48")]
+    [InlineData("81.49")]
+    [InlineData("3917.29")]
+    [InlineData("432.18")]
+    [InlineData("23.47")]
+    [InlineData("234.56")]
+    [InlineData("345.67")]
+    [InlineData("1357.91")]
+    [InlineData("1876.54")]
+    [InlineData("2109.87")]
+    [InlineData("15432.1")]
+    [InlineData("321.09")]
+    [InlineData("987.65")]
+    [InlineData("24680.12")]
+    [InlineData("3691.57")]
+    [InlineData("24613.08")]
+    [InlineData("777.31")]
+    [InlineData("88.17")]
+    [InlineData("1928.37")]
+    [InlineData("271.93")]
+    [InlineData("5876.43")]
+    [InlineData("5701.29")]
+    [InlineData("5650.13")]
+    [InlineData("45.11")]
+    [InlineData("543.97")]
+    [InlineData("5103.88")]
+    [InlineData("312.48")]
+    [InlineData("1153.95")]
+    [InlineData("143.27")]
+    [InlineData("1013.67")]
+    [InlineData("226.01")]
+    [InlineData("624.35")]
+    [InlineData("164.21")]
+    [InlineData("58.42")]
+    [InlineData("2718.28")]
+    [InlineData("2345.61")]
+    [InlineData("850.36")]
+    [InlineData("1212.34")]
+    [InlineData(StatutoryCode)]
+    [InlineData(StatutoryAgencyName)]
+    [InlineData("123456.78")]
+    public void Snapshot_NeverCarriesAnIrishIdentifierOrPayFigure(string value)
+    {
+        var json = Json(PlantedIreland());
+
+        Assert.Contains("\"Aoife Planted\"", json);
+        Assert.Contains("\"PR-PLANTED-IE\"", json);
         Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
     }
 

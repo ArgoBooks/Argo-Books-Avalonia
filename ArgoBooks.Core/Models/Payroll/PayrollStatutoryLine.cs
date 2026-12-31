@@ -1,6 +1,6 @@
 namespace ArgoBooks.Core.Models.Payroll;
 
-/// <summary>One amount a South African or Singapore pay run line owes a government body or a South African fund, such as PAYE to SARS, CPF to the CPF Board or a pension fund contribution.</summary>
+/// <summary>One amount a South African, Singapore or Irish pay run line owes a government body, a fund or a pension provider, such as PAYE to SARS, CPF to the CPF Board, PRSI to Revenue or a pension contribution.</summary>
 public class PayrollStatutoryLine
 {
     [JsonPropertyName("code")] public string Code { get; set; } = string.Empty;

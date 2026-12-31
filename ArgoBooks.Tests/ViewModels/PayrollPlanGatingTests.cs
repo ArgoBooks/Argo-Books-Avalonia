@@ -114,7 +114,7 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
     [InlineData("Singapore")]
     public void WithoutPayroll_YearEndOpensWithoutAsking(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true);
+        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true, ireland: true);
         Company.Settings.Company.Country = country;
 
         WithShell(shell =>
@@ -134,15 +134,38 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
         });
     }
 
+    [Fact]
+    public void WithoutPayroll_TheIrishFilingsAskToUpgrade_AsEveryIrishButtonDoes()
+    {
+        using var release = new PayrollReleaseScope(ireland: true);
+        Company.Settings.Company.Country = "Ireland";
+
+        WithShell(shell =>
+        {
+            var page = new PayRunsPageViewModel();
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+
+            page.OpenYearEndCommand.Execute(null);
+
+            Assert.Equal(1, asked);
+            Assert.False(shell.IePayrollHub.Submissions.IsOpen);
+            Assert.False(shell.YearEndModalViewModel.IsOpen);
+            page.Cleanup();
+            return 0;
+        });
+    }
+
     [Theory]
     [InlineData("Canada")]
     [InlineData("United States")]
     [InlineData("India")]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void WithoutPayroll_OnlyNewPayrollAsksToUpgrade(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true);
+        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true, ireland: true);
         Company.Settings.Company.Country = country;
         AddEmployee();
 
@@ -335,9 +358,10 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
     [InlineData("India", "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.")]
     [InlineData("South Africa", "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.")]
     [InlineData("Singapore", "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.")]
+    [InlineData("Ireland", "Your plan covers Canadian payroll. Irish payroll needs Premium with payroll.")]
     public void CanadianPayrollElsewhere_BothPagesNameTheCountryThePlanDoesNotCover(string country, string message)
     {
-        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true);
+        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true, ireland: true);
         Company.Settings.Company.Country = country;
         var employees = new EmployeesPageViewModel();
         var runs = new PayRunsPageViewModel();

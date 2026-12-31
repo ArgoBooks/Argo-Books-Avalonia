@@ -1,6 +1,6 @@
 namespace ArgoBooks.Core.Models.Payroll;
 
-/// <summary>What the shared edition loader needs from a South African or Singapore rate edition.</summary>
+/// <summary>What the shared edition loader needs from a South African, Singapore or Irish rate edition.</summary>
 public interface IPayrollEdition
 {
     string EditionId { get; }

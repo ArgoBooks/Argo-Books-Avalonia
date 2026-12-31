@@ -1,0 +1,242 @@
+{
+    "$schema":"http://json-schema.org/draft-07/schema#",
+    "title": "Created by TCS NoN_BaNCS",
+    "type": "object",
+    "properties": {
+        "inputFields": {
+            "type":"object",
+            "properties":{
+                "employerReg": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 10,
+                    "pattern":"[0-9]{7,8}[A-Wa-w][A-ITWXZa-itwxz ]?"
+                },
+				"softwareUsed": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "pattern": "[A-Za-z0-9áéíóúÁÉÍÓÚ =’_^,~!\/'@:;£€$#%&'<>\\\\.\\*\\(\\)\\[\\]\\{\\}\\+\\-\\?\\|]*"
+                },
+				"softwareVersion": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100,
+                            "pattern": "[A-Za-z0-9áéíóúÁÉÍÓÚ =’_^,~!\/'@:;£€$#%&'<>\\\\.\\*\\(\\)\\[\\]\\{\\}\\+\\-\\?\\|]*"
+                },
+				"agentTAIN": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 6,
+                            "pattern":"[0-9]{5}[A-Wa-w]"
+                }
+            },
+            "required":[
+                "employerReg",
+                "softwareUsed",
+                "softwareVersion"
+            ]
+        },
+        "data": {
+            "type": "object",
+            "properties": {
+                "requestType": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 12
+                },
+                "totalCount": {
+                    "type": "integer",
+                    "format" : "int32",
+                    "minimum": 1,
+                    "maximum": 999999999
+                },
+                "batchNumber": {
+                    "type": "integer",
+                    "format" : "int32",
+                    "minimum": 1,
+                    "maximum": 999,
+                    "multipleOf": 1
+                },
+                "maxBatchNumber": {
+                    "type": "integer",
+                    "format" : "int32",
+                    "minimum": 1,
+                    "maximum": 999,
+                    "multipleOf": 1
+                },
+                "aepnResponseBody": {
+                    "type": "object",
+                    "properties": {
+                        "aepnDataset": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "employeePPSN": {
+                                        "type": "string",
+                                        "minLength": 8,
+                                        "maxLength": 10,
+                                        "pattern":"[0-9]{7,8}[A-Wa-w][A-ITWXZa-itwxz ]?"
+                                    },
+                                    "employmentID": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 20,
+                                        "pattern":"[A-Za-z0-9_\\-]*"
+                                    },
+                                    "employeeFirstName": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50
+                                    },
+                                    "employeeFamilyName": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50
+                                    },
+                                    "enrolmentStatus": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50,
+                                        "enum": [
+                                            "Active",
+                                            "Opted Out",
+                                            "Suspended",
+                                            "Left Employment - Extended",
+                                            "Exempt",
+                                            "Death",
+                                            "De-enrolled",
+                                            "Retired"
+                                        ]
+                                    },	
+									 "aepnEnrolmentDate": {
+                                        "type": "string",
+                                        "format": "date",
+										"minLength": 10,
+                                        "maxLength": 10,
+                                        "pattern":"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+                                    },
+									 "aepnDownloadDateTime": {
+                                        "type": "string",
+                                        "pattern":"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}"
+                                    },									
+                                    "aepnIssueDate": {
+                                        "type": "string",
+                                        "format": "date",
+										"minLength": 10,
+                                        "maxLength": 10,
+                                        "pattern":"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+                                    },
+                                    "aepnNumber": { 
+                                        "type": "integer",
+                                        "format" : "int32",
+                                        "minimum": 1,
+                                        "maximum": 9999,
+                                        "multipleOf": 1
+                                    },
+                                    "aepnChangeEvent": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "enum": [
+											"Auto Enrolment",
+											"Opt Out",
+											"Suspension",
+											"Enrolment",
+											"AEL Breach",
+											"Next Financial Year post AEL Breach",
+											"Contribution Rate Change 1",
+											"Contribution Rate Change 2",
+											"Contribution Rate Change 3",
+											"Left Employment Initiation",
+                                                                                        "Exempt",
+											"Death",
+											"De-Enrolment",
+											"Retirement"
+                                        ]
+                                    },
+                                    "erContributionRate": {
+                                        "type": "number",
+                                        "minimum": 0.00,
+                                        "maximum": 99.99,
+                                        "multipleOf": 0.01
+
+                                    },
+                                    "eeContributionRate": {
+                                        "type": "number",
+                                        "minimum": 0.00,
+                                        "maximum": 99.99,
+                                        "multipleOf": 0.01
+                                    }
+                                },
+                                "required": [
+                                    "employeePPSN",
+                                    "employmentID",
+                                    "employeeFirstName", 
+                                    "employeeFamilyName",                                  
+                                    "enrolmentStatus",
+				                    "aepnEnrolmentDate",
+                                    "aepnDownloadDateTime",
+                                    "aepnIssueDate",
+                                    "aepnNumber",
+                                    "aepnChangeEvent",
+                                    "erContributionRate",
+                                    "eeContributionRate"
+                                ]
+                            }
+                        }
+                    },
+                    "required": [
+                        "aepnDataset"
+                    ]
+                }
+            },
+            "required": [
+                "requestType",
+                "totalCount",
+                "batchNumber",
+                "maxBatchNumber",              
+                "aepnResponseBody"
+            ]
+        },
+        "errors": {
+            "type": "object",
+            "properties": {
+                "empty": {
+                    "type": "boolean"
+                },
+                "errorDetails": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "errorCode": {
+                                "type": "string",
+                                "minLength": 0,
+                                "maxLength": 20
+                            },                                                      
+                            "message": {
+                                "type": "string",
+                                "minLength": 0,
+                                "maxLength": 3000
+                            }
+                          
+                        },
+                        "required": [
+                            "errorCode",
+                            "message"
+                        ]
+                    }
+                }
+            },
+            "required": [
+                "empty",
+                "errorDetails"
+            ]
+        }
+    },
+    "required": [
+        "inputFields"
+    ]
+}

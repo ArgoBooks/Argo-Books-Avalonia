@@ -155,13 +155,14 @@ public class DueDatesServiceTests
     }
 
     [Fact]
-    public void Shared_HasIndianSouthAfricanAndSingaporePayroll_EachUnderItsOwnId()
+    public void Shared_HasIndianSouthAfricanSingaporeAndIrishPayroll_EachUnderItsOwnId()
     {
         var ids = DueDatesService.Shared.Providers.Select(p => p.Id).ToList();
 
         Assert.Contains("payroll", ids);
         Assert.Contains("payroll-za", ids);
         Assert.Contains("payroll-sg", ids);
+        Assert.Contains("payroll-ie", ids);
         Assert.Equal(ids.Count, ids.Distinct().Count());
     }
 

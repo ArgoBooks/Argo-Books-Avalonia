@@ -23,6 +23,7 @@ public class TaxSystemsTests
     [InlineData("Japan", TaxSystem.JCT)]
     [InlineData("Malaysia", TaxSystem.Tax)]
     [InlineData("Singapore", TaxSystem.GST)]
+    [InlineData("Ireland", TaxSystem.VAT)]
     [InlineData("Atlantis", TaxSystem.Tax)]
     [InlineData("", TaxSystem.Tax)]
     [InlineData(null, TaxSystem.Tax)]
@@ -57,6 +58,7 @@ public class TaxSystemsTests
     [InlineData("United Kingdom")]
     [InlineData("Australia")]
     [InlineData("Japan")]
+    [InlineData("Ireland")]
     public void TaxSummary_NamesTheTaxAsTheInvoicesDo(string country)
     {
         var data = new CompanyData();

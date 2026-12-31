@@ -150,6 +150,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         {
             sg.Changed += OnEmployeeSaved;
         }
+
+        if (App.IePayrollHub is { } ie)
+        {
+            ie.Changed += OnEmployeeSaved;
+        }
     }
 
     public override void Cleanup()
@@ -186,6 +191,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         if (App.SgPayrollHub is { } sg)
         {
             sg.Changed -= OnEmployeeSaved;
+        }
+
+        if (App.IePayrollHub is { } ie)
+        {
+            ie.Changed -= OnEmployeeSaved;
         }
     }
 
@@ -265,6 +275,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [NotifyPropertyChangedFor(nameof(IsCanada))]
     [NotifyPropertyChangedFor(nameof(IsSouthAfrica))]
     [NotifyPropertyChangedFor(nameof(IsSingapore))]
+    [NotifyPropertyChangedFor(nameof(IsIreland))]
     private PayrollRegion _region;
 
     public bool IsUnitedStates => Region == PayrollRegion.UnitedStates;
@@ -311,6 +322,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Singapore:
                 ApplySgText();
                 break;
+            case PayrollRegion.Ireland:
+                ApplyIeText();
+                break;
         }
     }
 
@@ -348,6 +362,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Singapore:
                 SgPayrollWindows.OpenAddEmployee();
                 return;
+            case PayrollRegion.Ireland:
+                IePayrollWindows.OpenAddEmployee();
+                return;
             default:
                 App.PayrollModalsViewModel?.OpenAddEmployeeModal();
                 return;
@@ -381,6 +398,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.Singapore:
                 SgPayrollWindows.OpenEditEmployee(employee);
+                return;
+            case PayrollRegion.Ireland:
+                IeOpen(() => IePayrollWindows.OpenEditEmployee(employee));
                 return;
             default:
                 App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
@@ -431,7 +451,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         }
     }
 
-    /// <summary>Opens the leaving window for a South African or Singapore employee: their last pay, which needs the payroll plan, and the papers they are owed, which don't.</summary>
+    /// <summary>Opens the leaving window for a South African, Singapore or Irish employee: their last pay and the papers they are owed.</summary>
     [RelayCommand]
     private void Leaving(EmployeeDisplayItem? item)
     {
@@ -447,6 +467,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.Singapore:
                 SgPayrollWindows.OpenLeaving(employee);
+                return;
+            case PayrollRegion.Ireland:
+                IeOpen(() => IePayrollWindows.OpenLeaving(employee));
                 return;
         }
     }
@@ -521,6 +544,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         {
             SgPayrollWindows.CheckForRateUpdate();
         }
+        else if (IsIreland)
+        {
+            IePayrollWindows.CheckForRateUpdate();
+        }
 
         List<Employee>? employees = App.CompanyManager?.CompanyData?.Employees;
         if (employees != null)
@@ -550,6 +577,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         {
             PayrollRegion.SouthAfrica => ZaMonthlyPayroll(App.CompanyManager?.CompanyData),
             PayrollRegion.Singapore => SgMonthlyPayroll(App.CompanyManager?.CompanyData),
+            PayrollRegion.Ireland => IeMonthlyPayroll(),
             _ => Core.Services.MoneyFormat.Format(active.Sum(e => EmployeeDisplayItem.IndiaMonthlyPay(e, DateTime.Today)), "INR", "₹", 0),
         };
     }
@@ -559,6 +587,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         PayrollRegion.India => Core.Data.RegionCodes.NameOf("India", code).Translate(),
         PayrollRegion.SouthAfrica => ZaRegionName(code),
         PayrollRegion.Singapore => SgRegionName(code),
+        PayrollRegion.Ireland => code,
         _ => (Regions.NameFor(Region == PayrollRegion.UnitedStates ? "United States" : "Canada", code) ?? code).Translate(),
     };
 
@@ -622,6 +651,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
                 PayrollRegion.India => EmployeeDisplayItem.ForIndia(e, RegionName(e.Province), DateTime.Today),
                 PayrollRegion.SouthAfrica => EmployeeDisplayItem.ForZa(e, RegionName(e.Province), DateTime.Today),
                 PayrollRegion.Singapore => EmployeeDisplayItem.ForSg(e, RegionName(e.Province), DateTime.Today),
+                PayrollRegion.Ireland => EmployeeDisplayItem.ForIe(e, RegionName(e.Province), DateTime.Today),
                 _ => EmployeeDisplayItem.From(e, RegionName(e.Province)),
             });
         }

@@ -1,0 +1,236 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.IePayrollSetupModal"
+             x:DataType="vm:IePayrollSetupModalViewModel">
+
+    <Design.DataContext>
+        <vm:IePayrollSetupModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-name">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Payroll setup'}"
+                                              CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12" IsVisible="{Binding HasMissing}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Fill these in before your first pay run:'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Missing}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="13"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc Employer}" />
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Employer registration number'}" />
+                                        <TextBox Text="{Binding EmployerNumber, Mode=TwoWay}" Classes="form-input" MaxLength="9" PlaceholderText="1234567FA" />
+                                        <TextBlock Classes="field-error" Text="{Binding EmployerNumberError}"
+                                                   IsVisible="{Binding EmployerNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'On your PAYE registration letter: 7 digits and 1 or 2 letters.'}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Agent TAIN'}" />
+                                        <TextBox Text="{Binding AgentTain, Mode=TwoWay}" Classes="form-input" MaxLength="7" />
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'Only if an accountant sends your payroll with their own ROS certificate.'}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="0">
+                                    <TextBlock Classes="section-title" Text="{loc:Loc 'Pay days'}" Margin="0,6,0,0" />
+
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="16">
+                                                <TextBlock Grid.Column="0" Classes="row-name" Text="{loc:Loc Weekly}" />
+                                                <ComboBox Grid.Column="1" Classes="form-combobox" Width="260" HorizontalAlignment="Left"
+                                                          ItemsSource="{Binding WeekdayChoices}" SelectedIndex="{Binding WeeklyDayIndex, Mode=TwoWay}"
+                                                          IsVisible="{Binding WeeklyOn}" />
+                                                <ToggleSwitch Grid.Column="2" Classes="settings-switch" VerticalAlignment="Center"
+                                                              IsChecked="{Binding WeeklyOn, Mode=TwoWay}" />
+                                            </Grid>
+                                            <TextBlock Classes="field-help" Text="{Binding Week53Line}" Margin="146,0,0,0"
+                                                       IsVisible="{Binding Week53Line, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="16">
+                                                <TextBlock Grid.Column="0" Classes="row-name" Text="{loc:Loc Fortnightly}" />
+                                                <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding FortnightlyOn}">
+                                                    <TextBlock Classes="field-label" Text="{loc:Loc 'First pay date'}" />
+                                                    <DatePicker SelectedDate="{Binding FortnightlyFirstPayDate, Mode=TwoWay}"
+                                                                Classes="form-datepicker" MinWidth="0" Width="260" HorizontalAlignment="Left" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="2" Classes="settings-switch" VerticalAlignment="Center"
+                                                              IsChecked="{Binding FortnightlyOn, Mode=TwoWay}" />
+                                            </Grid>
+                                            <TextBlock Classes="field-error" Text="{Binding FortnightlyError}" Margin="146,0,0,0"
+                                                       IsVisible="{Binding FortnightlyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="field-help" Text="{Binding FortnightlyWeek53Line}" Margin="146,0,0,0"
+                                                       IsVisible="{Binding FortnightlyWeek53Line, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="16">
+                                                <TextBlock Grid.Column="0" Classes="row-name" Text="{loc:Loc Four-weekly}" />
+                                                <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding FourWeeklyOn}">
+                                                    <TextBlock Classes="field-label" Text="{loc:Loc 'First pay date'}" />
+                                                    <DatePicker SelectedDate="{Binding FourWeeklyFirstPayDate, Mode=TwoWay}"
+                                                                Classes="form-datepicker" MinWidth="0" Width="260" HorizontalAlignment="Left" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="2" Classes="settings-switch" VerticalAlignment="Center"
+                                                              IsChecked="{Binding FourWeeklyOn, Mode=TwoWay}" />
+                                            </Grid>
+                                            <TextBlock Classes="field-error" Text="{Binding FourWeeklyError}" Margin="146,0,0,0"
+                                                       IsVisible="{Binding FourWeeklyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="field-help" Text="{Binding FourWeeklyWeek53Line}" Margin="146,0,0,0"
+                                                       IsVisible="{Binding FourWeeklyWeek53Line, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="16">
+                                            <TextBlock Grid.Column="0" Classes="row-name" Text="{loc:Loc Monthly}" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" IsVisible="{Binding MonthlyOn}">
+                                                <ComboBox Classes="form-combobox" Width="260"
+                                                          ItemsSource="{Binding MonthlyRuleChoices}" SelectedIndex="{Binding MonthlyRuleIndex, Mode=TwoWay}" />
+                                                <ComboBox Classes="form-combobox" Width="80" IsVisible="{Binding IsDayOfMonth}"
+                                                          ItemsSource="{Binding DayOfMonthChoices}" SelectedIndex="{Binding DayOfMonthIndex, Mode=TwoWay}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="2" Classes="settings-switch" VerticalAlignment="Center"
+                                                          IsChecked="{Binding MonthlyOn, Mode=TwoWay}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc Revenue}" Margin="0,6,0,0" />
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Send payroll'}" />
+                                    <ComboBox Classes="form-combobox" Width="400" HorizontalAlignment="Left"
+                                              SelectedIndex="{Binding SendPayrollIndex, Mode=TwoWay}">
+                                        <ComboBoxItem Content="{loc:Loc 'Upload files in ROS'}" />
+                                        <ComboBoxItem Content="{Binding ConnectToRosText}" IsEnabled="{Binding CanConnectToRos}" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Pay Revenue'}" />
+                                    <ComboBox Classes="form-combobox" Width="400" HorizontalAlignment="Left"
+                                              SelectedIndex="{Binding PayRevenueIndex, Mode=TwoWay}">
+                                        <ComboBoxItem Content="{loc:Loc 'ROS Debit Instruction or card, by the 23rd'}" />
+                                        <ComboBoxItem Content="{loc:Loc 'Variable Direct Debit'}" />
+                                        <ComboBoxItem Content="{loc:Loc 'Quarterly, approved by the Collector-General'}" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <TextBlock Classes="section-title" Text="MyFutureFund" Margin="0,6,0,0" />
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Contributions}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  SelectedIndex="{Binding ContributionsIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="{loc:Loc 'Upload a file in the employer portal'}" />
+                                            <ComboBoxItem Content="{loc:Loc 'Type them into the portal'}" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Pay NAERSA'}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  SelectedIndex="{Binding PayNaersaIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="{loc:Loc 'Direct Debit'}" />
+                                            <ComboBoxItem Content="{loc:Loc Card}" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Classes="field-help" Text="{loc:Loc 'Both by 18:30 on each pay date.'}" Margin="0,-8,0,0" />
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc 'Enhanced reporting'}" Margin="0,6,0,0" />
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Small benefits, remote working and travel'}" />
+                                    <ComboBox Classes="form-combobox" Width="400" HorizontalAlignment="Left"
+                                              SelectedIndex="{Binding ErrTimingIndex, Mode=TwoWay}">
+                                        <ComboBoxItem Content="{loc:Loc 'Monthly, by the 14th'}" />
+                                        <ComboBoxItem Content="{loc:Loc 'With each pay run'}" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc Pensions}" Margin="0,6,0,0" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Classes="row-name" Text="{loc:Loc 'Occupational pension scheme'}" />
+                                        <TextBlock Classes="field-help"
+                                                   Text="{loc:Loc 'Turn on if the company runs one. Without one, retirement annuity contributions come off pay before tax.'}" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" Classes="settings-switch" VerticalAlignment="Center"
+                                                  IsChecked="{Binding HasOccupationalScheme, Mode=TwoWay}" />
+                                </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

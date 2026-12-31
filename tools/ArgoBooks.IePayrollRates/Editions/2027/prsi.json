@@ -1,0 +1,140 @@
+{
+  "sources": [
+    {
+      "covers": "Class A from 1 October 2026: employee 4.35%, employer 9.15% up to the threshold and 11.40% above it; Class J employer 0.85%",
+      "url": "https://www.gov.ie/en/department-of-social-protection/publications/prsi-class-a-rates/",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "The employer threshold rises from 552 to 600 a week from 1 January 2027 (section 3, Social Welfare Consolidation Act 2005 section 13(2)(d)); AL's top and A1's start move with it",
+      "url": "https://data.oireachtas.ie/ie/oireachtas/bill/2026/105/eng/initiated/b10526d.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "From 1 October 2027 Class A rises to 4.50% for the employee and 9.30% and 11.55% for the employer, the step at 600 a week; nil employee PRSI at 352 or less a week (section 9)",
+      "url": "https://www.revenue.ie/en/employing-people/employers-notices/2026/employer-notice.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "The PRSI credit of 12 a week less one sixth of earnings above 352.01 (page 1 to 3); Class J (page 11); Class M (page 13); Class S at the Class A employee rate with no employer share (page 15); weekly, fortnightly and monthly bands for A, J and S, A0 from 38, 76 and 165 (pages 16 and 17)",
+      "url": "https://assets.gov.ie/static/documents/cb168977/PRSI_C20260116_Contribution_Rates_and_User_Guide_-_SW_14_-_English_Version_-_January_2026_.pdf-web.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Not printed, worked from SW14's figures as the design sets out (13.2, 13.3): every four-weekly figure is four times the weekly one; the fortnightly, four-weekly and monthly credits of 24, 48 and 52 taper from AX's start and run out at its top; AL ends at the employer step of 1,200 and 2,600; Class S rises to 4.50% with Class A on 1 October 2027 and Class J stays at 0.85%",
+      "url": "https://assets.gov.ie/static/documents/cb168977/PRSI_C20260116_Contribution_Rates_and_User_Guide_-_SW_14_-_English_Version_-_January_2026_.pdf-web.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "PRSI worked per insurable week at the rate in force on the pay date, weeks counted from 1 January; Class M for employees under 16 (pages 9, 13 to 17)",
+      "url": "https://assets.gov.ie/static/documents/338359b5/20260122_PRSI_Employer_Guide_-_January_2026_-_English_Version_copy.pdf.final.pdf",
+      "checked": "2026-12-31"
+    }
+  ],
+  "ratePeriods": [
+    {
+      "id": "2027-01",
+      "from": "2027-01-01",
+      "to": "2027-09-30",
+      "classAEmployeePercent": 4.35,
+      "classAEmployerLowPercent": 9.15,
+      "classAEmployerHighPercent": 11.40,
+      "classSEmployeePercent": 4.35,
+      "classJEmployerPercent": 0.85
+    },
+    {
+      "id": "2027-10",
+      "from": "2027-10-01",
+      "to": "2027-12-31",
+      "classAEmployeePercent": 4.50,
+      "classAEmployerLowPercent": 9.30,
+      "classAEmployerHighPercent": 11.55,
+      "classSEmployeePercent": 4.50,
+      "classJEmployerPercent": 0.85
+    }
+  ],
+  "frequencies": [
+    {
+      "frequency": "Weekly",
+      "insurableWeeks": 1,
+      "classA": [
+        { "subclass": "A0", "from": 38, "upTo": 352, "employeePays": false, "creditApplies": false },
+        { "subclass": "AX", "from": 352.01, "upTo": 424, "employeePays": true, "creditApplies": true },
+        { "subclass": "AL", "from": 424.01, "upTo": 600, "employeePays": true, "creditApplies": false },
+        { "subclass": "A1", "from": 600.01, "employeePays": true, "creditApplies": false }
+      ],
+      "credit": { "maximum": 12, "taperFrom": 352.01 },
+      "employerStep": 600,
+      "classJ": [
+        { "subclass": "J0", "from": 0, "upTo": 500, "employeePays": false, "creditApplies": false },
+        { "subclass": "J1", "from": 500.01, "employeePays": false, "creditApplies": false }
+      ],
+      "classS": [
+        { "subclass": "S0", "from": 0, "upTo": 500, "employeePays": true, "creditApplies": false },
+        { "subclass": "S1", "from": 500.01, "employeePays": true, "creditApplies": false }
+      ]
+    },
+    {
+      "frequency": "Fortnightly",
+      "insurableWeeks": 2,
+      "classA": [
+        { "subclass": "A0", "from": 76, "upTo": 704, "employeePays": false, "creditApplies": false },
+        { "subclass": "AX", "from": 704.01, "upTo": 848, "employeePays": true, "creditApplies": true },
+        { "subclass": "AL", "from": 848.01, "upTo": 1200, "employeePays": true, "creditApplies": false },
+        { "subclass": "A1", "from": 1200.01, "employeePays": true, "creditApplies": false }
+      ],
+      "credit": { "maximum": 24, "taperFrom": 704.01 },
+      "employerStep": 1200,
+      "classJ": [
+        { "subclass": "J0", "from": 0, "upTo": 1000, "employeePays": false, "creditApplies": false },
+        { "subclass": "J1", "from": 1000.01, "employeePays": false, "creditApplies": false }
+      ],
+      "classS": [
+        { "subclass": "S0", "from": 0, "upTo": 1000, "employeePays": true, "creditApplies": false },
+        { "subclass": "S1", "from": 1000.01, "employeePays": true, "creditApplies": false }
+      ]
+    },
+    {
+      "frequency": "FourWeekly",
+      "insurableWeeks": 4,
+      "classA": [
+        { "subclass": "A0", "from": 152, "upTo": 1408, "employeePays": false, "creditApplies": false },
+        { "subclass": "AX", "from": 1408.01, "upTo": 1696, "employeePays": true, "creditApplies": true },
+        { "subclass": "AL", "from": 1696.01, "upTo": 2400, "employeePays": true, "creditApplies": false },
+        { "subclass": "A1", "from": 2400.01, "employeePays": true, "creditApplies": false }
+      ],
+      "credit": { "maximum": 48, "taperFrom": 1408.01 },
+      "employerStep": 2400,
+      "classJ": [
+        { "subclass": "J0", "from": 0, "upTo": 2000, "employeePays": false, "creditApplies": false },
+        { "subclass": "J1", "from": 2000.01, "employeePays": false, "creditApplies": false }
+      ],
+      "classS": [
+        { "subclass": "S0", "from": 0, "upTo": 2000, "employeePays": true, "creditApplies": false },
+        { "subclass": "S1", "from": 2000.01, "employeePays": true, "creditApplies": false }
+      ]
+    },
+    {
+      "frequency": "Monthly",
+      "classA": [
+        { "subclass": "A0", "from": 165, "upTo": 1525, "employeePays": false, "creditApplies": false },
+        { "subclass": "AX", "from": 1525.01, "upTo": 1837, "employeePays": true, "creditApplies": true },
+        { "subclass": "AL", "from": 1837.01, "upTo": 2600, "employeePays": true, "creditApplies": false },
+        { "subclass": "A1", "from": 2600.01, "employeePays": true, "creditApplies": false }
+      ],
+      "credit": { "maximum": 52, "taperFrom": 1525.01 },
+      "employerStep": 2600,
+      "classJ": [
+        { "subclass": "J0", "from": 0, "upTo": 2167, "employeePays": false, "creditApplies": false },
+        { "subclass": "J1", "from": 2167.01, "employeePays": false, "creditApplies": false }
+      ],
+      "classS": [
+        { "subclass": "S0", "from": 0, "upTo": 2167, "employeePays": true, "creditApplies": false },
+        { "subclass": "S1", "from": 2167.01, "employeePays": true, "creditApplies": false }
+      ]
+    }
+  ],
+  "yearStart": "2027-01-01",
+  "creditTaperDivisor": 6,
+  "classMUnderAge": 16
+}

@@ -43,6 +43,7 @@ public partial class ZaEmployeeModalViewModel
     {
         PayFrequency.Weekly => "a week".Translate(),
         PayFrequency.Biweekly => "a fortnight".Translate(),
+        PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
         _ => "a month".Translate(),
     };
 
@@ -140,7 +141,7 @@ public partial class ZaEmployeeModalViewModel
 
     private ZaWageMeasureKind MinimumKind => Pick(MinimumChoices, MinimumIndex, ZaWageMeasureKind.National);
 
-    private int Periods => Frequency switch { PayFrequency.Weekly => 52, PayFrequency.Biweekly => 26, _ => 12 };
+    private int Periods => Frequency switch { PayFrequency.Weekly => 52, PayFrequency.Biweekly => 26, PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly), _ => 12 };
 
     private decimal Hours => ZaPayText.TryAmount(HoursPerWeek, out decimal hours) ? hours : 0m;
 
@@ -317,6 +318,7 @@ public partial class ZaEmployeeModalViewModel
         {
             PayFrequency.Weekly => "{0} days unused. Builds {1} days a week.",
             PayFrequency.Biweekly => "{0} days unused. Builds {1} days a fortnight.",
+            PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
             _ => "{0} days unused. Builds {1} days a month.",
         }).TranslateFormat(ZaPayText.Days(balance), ZaPayText.Days(built));
     }
@@ -331,6 +333,7 @@ public partial class ZaEmployeeModalViewModel
         {
             PayFrequency.Weekly => "{0} {1} a week",
             PayFrequency.Biweekly => "{0} {1} a fortnight",
+            PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
             _ => "{0} {1} a month",
         }).TranslateFormat(date, amount);
     }

@@ -125,6 +125,7 @@ public static class RoeCodes
         PayFrequency.Biweekly => "B",
         PayFrequency.SemiMonthly => "S",
         PayFrequency.Monthly => "M",
+        PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
         _ => "B",
     };
 }

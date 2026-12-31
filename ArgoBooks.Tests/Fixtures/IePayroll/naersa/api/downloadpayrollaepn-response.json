@@ -1,0 +1,41 @@
+{
+"inputFields": {
+  "employerReg": "1234567T",
+  "softwareUsed": "Payroll Software",
+  "softwareVersion": "1.2.2",
+  "agentTAIN": "99999A"
+ },
+"data": {
+            "requestType": "aepnResponse",
+            "totalCount": 24000,
+            "batchNumber": 1,
+            "maxBatchNumber": 2,
+            "aepnResponseBody": {
+                        "aepnDataset": [
+                        {
+                                     "employeePPSN": "7001790JA",
+                                     "employmentID": "923456E",
+                                     "employeeFirstName": "Róisín",
+                                     "employeeFamilyName": "O'Donnell",
+                                     "enrolmentStatus": "Active",
+                                     "aepnEnrolmentDate": "2025-12-12",
+                                     "aepnDownloadDateTime": "2025-11-12 08:08:08",
+                                     "aepnIssueDate": "2025-12-12",
+                                     "aepnNumber": 4,
+                                     "aepnChangeEvent": "Enrolment",
+                                     "erContributionRate": 1.5,
+                                     "eeContributionRate": 1.5
+                        }
+                        ]
+                        }
+            },
+"errors": {
+"empty": true,
+"errorDetails": [
+            {
+            "errorCode": "",
+            "message": ""
+            }
+            ]
+}
+}

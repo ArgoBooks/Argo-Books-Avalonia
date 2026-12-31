@@ -1,0 +1,208 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.IeRpnModal"
+             x:DataType="vm:IeRpnModalViewModel">
+
+    <Design.DataContext>
+        <vm:IeRpnModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.step-number">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.step-title">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.form-card">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="24,0" />
+        </Style>
+        <Style Selector="Border.table-head">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1" />
+            <Setter Property="Padding" Value="24,0,0,0" />
+        </Style>
+        <Style Selector="Border.table-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="24,0,0,0" />
+            <Setter Property="MinHeight" Value="42" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="900" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Revenue Payroll Notifications'}" CloseCommand="{Binding CloseCommand}">
+                            <TextBlock Text="{loc:Loc 'Get the latest RPNs before every pay run. Argo Books works out tax and USC from them.'}"
+                                       FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </controls:ModalHeader>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,16,0,20" Spacing="16">
+
+                                <StackPanel Margin="24,0" Spacing="14">
+                                    <Grid ColumnDefinitions="28,*">
+                                        <TextBlock Grid.Column="0" Classes="step-number" Text="1" />
+                                        <StackPanel Grid.Column="1" Spacing="8">
+                                            <TextBlock Classes="step-title" Text="{loc:Loc 'Make the request files'}" />
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Classes="note" Text="{Binding ExistingLine}" VerticalAlignment="Center" />
+                                                <Button Grid.Column="1" Classes="secondary-button medium" MinWidth="230" Command="{Binding DownloadLookupCommand}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <PathIcon Data="{x:Static icons:Icons.Download}" />
+                                                        <TextBlock Text="{loc:Loc 'Download request file'}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Classes="note" Text="{Binding NewLine}" VerticalAlignment="Center" />
+                                                <Button Grid.Column="1" Classes="secondary-button medium" MinWidth="230" Command="{Binding DownloadNewCommand}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <PathIcon Data="{x:Static icons:Icons.Download}" />
+                                                        <TextBlock Text="{loc:Loc 'Download new employee file'}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                            <ItemsControl ItemsSource="{Binding LeftOut}" IsVisible="{Binding HasLeftOut}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Classes="note" Text="{Binding}" Margin="0,2" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <ItemsControl ItemsSource="{Binding Problems}" IsVisible="{Binding HasProblems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Classes="error" Text="{Binding}" Margin="0,2" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="28,*">
+                                        <TextBlock Grid.Column="0" Classes="step-number" Text="2" />
+                                        <StackPanel Grid.Column="1" Spacing="6">
+                                            <TextBlock Classes="step-title" Text="{loc:Loc 'Upload them in ROS'}" />
+                                            <TextBlock Classes="note"
+                                                       Text="{loc:Loc 'Employer Services › Request RPNs › Upload request file. Upload each file, choose JSON for the response, then Sign and Submit. ROS downloads an RPN file for each.'}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="28,*,Auto,8,Auto">
+                                        <TextBlock Grid.Column="0" Classes="step-number" Text="3" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="step-title" Text="{loc:Loc 'Import what ROS sent back'}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Get RPNs from ROS'}" IsVisible="{Binding ShowsLiveButton}" />
+                                        <Button Grid.Column="4" Classes="primary-button" Content="{loc:Loc 'Import RPN file...'}" MinWidth="230"
+                                                Command="{Binding ImportCommand}" />
+                                    </Grid>
+                                    <TextBlock Classes="note" Text="{Binding StatusMessage}" IsVisible="{Binding HasStatusMessage}" />
+                                    <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                                    <ItemsControl ItemsSource="{Binding ImportNotes}" IsVisible="{Binding HasImportNotes}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <TextBlock Classes="note" Text="{Binding}" Margin="0,2" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <StackPanel>
+                                    <TextBlock Margin="24,4,24,10" Text="{Binding ImportedLine}" FontSize="14" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <Border Classes="table-head">
+                                        <StackPanel Orientation="Horizontal">
+                                            <table:ArgoTableHeader Header="{loc:Loc Employee}" ColumnName="Employee" ColumnWidth="165" IsSortable="False" IsResizable="False" />
+                                            <table:ArgoTableHeader Header="{loc:Loc PPSN}" ColumnName="Ppsn" ColumnWidth="95" IsSortable="False" IsResizable="False" />
+                                            <table:ArgoTableHeader Header="{loc:Loc RPN}" ColumnName="Rpn" ColumnWidth="58" IsSortable="False" IsResizable="False" />
+                                            <table:ArgoTableHeader Header="{loc:Loc Basis}" ColumnName="Basis" ColumnWidth="106" IsSortable="False" IsResizable="False" />
+                                            <table:ArgoTableHeader Header="{loc:Loc Credits}" ColumnName="Credits" ColumnWidth="88" IsSortable="False" IsResizable="False" />
+                                            <table:ArgoTableHeader Header="{loc:Loc 'Cut-off'}" ColumnName="CutOff" ColumnWidth="98" IsSortable="False" IsResizable="False" />
+                                            <table:ArgoTableHeader Header="{loc:Loc USC}" ColumnName="Usc" ColumnWidth="88" IsSortable="False" IsResizable="False" />
+                                            <table:ArgoTableHeader Header="{loc:Loc LPT}" ColumnName="Lpt" ColumnWidth="72" IsSortable="False" IsResizable="False" />
+                                            <table:ArgoTableHeader Header="{loc:Loc Change}" ColumnName="Change" ColumnWidth="100" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IeRpnTableRow">
+                                                <Border Classes="table-row">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <table:ArgoTableCell Text="{Binding Employee}" ColumnWidth="165" />
+                                                        <table:ArgoTableCell Text="{Binding Ppsn}" ColumnWidth="95" />
+                                                        <table:ArgoTableCell Text="{Binding Rpn}" ColumnWidth="58" />
+                                                        <table:ArgoTableCell Text="{Binding Basis}" ColumnWidth="106" />
+                                                        <table:ArgoTableCell Text="{Binding Credits}" NullValue="" ColumnWidth="88" />
+                                                        <table:ArgoTableCell Text="{Binding CutOff}" NullValue="" ColumnWidth="98" />
+                                                        <table:ArgoTableCell Text="{Binding Usc}" NullValue="" ColumnWidth="88" />
+                                                        <table:ArgoTableCell Text="{Binding Lpt}" NullValue="" ColumnWidth="72" />
+                                                        <table:ArgoTableCell Text="{Binding Change}" ColumnWidth="100" ShowSeparator="False" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <ItemsControl ItemsSource="{Binding Warnings}" IsVisible="{Binding HasWarnings}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="10" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:IeRpnWarning">
+                                            <Border Classes="form-card">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource WarningBrush}" />
+                                                    <TextBlock Classes="note" Text="{Binding Text}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

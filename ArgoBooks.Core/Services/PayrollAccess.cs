@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Ie;
 using ArgoBooks.Core.Services.Payroll.Sg;
 using ArgoBooks.Core.Services.Payroll.Za;
 
@@ -28,7 +29,8 @@ public static class PayrollAccess
     public static bool CoversCountry(string? companyCountry) =>
         CraFormat.IsCanada(companyCountry) || CraFormat.IsUnitedStates(companyCountry) || CraFormat.IsIndia(companyCountry)
         || (ZaPayrollRelease.Ready && CraFormat.IsSouthAfrica(companyCountry))
-        || (SgPayrollRelease.Ready && CraFormat.IsSingapore(companyCountry));
+        || (SgPayrollRelease.Ready && CraFormat.IsSingapore(companyCountry))
+        || (IePayrollRelease.Ready && CraFormat.IsIreland(companyCountry));
 
     /// <summary>The country payroll access goes by: a company with no country that already runs Canadian payroll counts as Canadian, as payroll itself treats it.</summary>
     public static string? CountryFor(CompanyData? data) => CountryFor(data?.Settings.Company.Country, data);
@@ -39,8 +41,8 @@ public static class PayrollAccess
         if (!string.IsNullOrWhiteSpace(country) || data == null)
             return country;
 
-        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null && e.India == null && e.Za == null && e.Sg == null)
-                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null && l.India == null && l.Za == null && l.Sg == null));
+        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null && e.India == null && e.Za == null && e.Sg == null && e.Ie == null)
+                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null && l.India == null && l.Za == null && l.Sg == null && l.Ie == null));
         return runsCanadianPayroll ? "Canada" : country;
     }
 

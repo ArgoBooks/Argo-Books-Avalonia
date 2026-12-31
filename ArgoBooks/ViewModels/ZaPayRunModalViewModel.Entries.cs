@@ -245,6 +245,7 @@ public partial class ZaPayRunModalViewModel
             {
                 PayFrequency.Monthly => Math.Round(weekly * 13m / 3m, 2, MidpointRounding.AwayFromZero),
                 PayFrequency.Biweekly => weekly * 2m,
+                PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
                 _ => weekly,
             };
             decimal hourly = za.Frequency == PayFrequency.Monthly ? ZaBcea.HourlyRate(salary, weekly) : salary / periodHours;
