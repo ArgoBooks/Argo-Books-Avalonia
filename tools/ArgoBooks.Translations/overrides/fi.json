@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Palautus tulossa, {0} kautta ilmoitettavana",
   "Refund history": "Hyvityshistoria",
   "Refund issued": "Hyvitys myönnetty",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Hyvitys on aloitettu. Argo Books kirjaa sen heti, kun maksupalvelu vahvistaa sen.",
   "Refund pending": "Hyvitys odottaa",
   "Refund pending review": "Hyvitys odottaa tarkastelua",
   "Refund Rate": "Hyvitysprosentti",

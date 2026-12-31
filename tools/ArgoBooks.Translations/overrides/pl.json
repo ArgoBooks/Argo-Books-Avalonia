@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Należny zwrot, okresy do złożenia: {0}",
   "Refund history": "Historia zwrotów",
   "Refund issued": "Zwrot wystawiony",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Zwrot został rozpoczęty. Argo Books zapisze go, gdy tylko dostawca płatności go potwierdzi.",
   "Refund pending": "Zwrot w toku",
   "Refund pending review": "Zwrot w trakcie weryfikacji",
   "Refund Rate": "Wskaźnik zwrotów",

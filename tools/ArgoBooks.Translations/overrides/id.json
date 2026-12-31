@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Pengembalian dana jatuh tempo, {0} periode untuk dilaporkan",
   "Refund history": "Riwayat pengembalian dana",
   "Refund issued": "Dana dikembalikan",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Pengembalian dana telah dimulai. Argo Books mencatatnya segera setelah penyedia pembayaran mengonfirmasinya.",
   "Refund pending": "Pengembalian dana tertunda",
   "Refund pending review": "Pengembalian dana menunggu peninjauan",
   "Refund Rate": "Tingkat Pengembalian Dana",

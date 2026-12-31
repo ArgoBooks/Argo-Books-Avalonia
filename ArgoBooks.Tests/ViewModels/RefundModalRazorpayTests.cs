@@ -51,4 +51,38 @@ public class RefundModalRazorpayTests
         Assert.Contains("\"provider_payment_id\":\"pay_29QQoUBi66xm2f\"", handler.Body);
         Assert.Contains("\"currency\":\"INR\"", handler.Body);
     }
+
+    private sealed class ProcessingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{ "success": true, "state": "processing", "velocityTier": "normal" }""", Encoding.UTF8, "application/json")
+            });
+    }
+
+    [Fact]
+    public async Task A_refund_the_provider_finishes_later_ends_on_the_started_message()
+    {
+        var invoice = new Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "INV-2026-001", OriginalCurrency = "INR",
+            Subtotal = 1000m, TaxAmount = 180m, Total = 1180m,
+            LineItems = { new LineItem { Description = "Saree", Quantity = 1, UnitPrice = 1000m } }
+        };
+        var payment = new Payment
+        {
+            Id = "PAY-1", InvoiceId = "INV-1", Amount = 1180m, OriginalCurrency = "INR",
+            Source = PaymentSource.Online, PaymentMethod = PaymentMethod.Razorpay, ProviderPaymentId = "pay_29QQoUBi66xm2f"
+        };
+        var vm = new RefundModalViewModel(new RefundService(new HttpClient(new ProcessingHandler())), invoice, [payment], "Asha Verma");
+        typeof(RefundModalViewModel).GetField("_requestId", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(vm, 7L);
+        vm.Code = "123456";
+
+        await vm.SubmitCodeCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsSuccessStep);
+        Assert.Equal("The refund has started. Argo Books records it once the payment provider confirms it.", vm.TerminalMessage);
+    }
 }

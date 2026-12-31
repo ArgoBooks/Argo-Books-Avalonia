@@ -2800,6 +2800,7 @@
   "Refund due, {0} periods to file": "Přeplatek k vrácení, období k podání: {0}",
   "Refund history": "Historie vrácení peněz",
   "Refund issued": "Vrácení peněz provedeno",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Vrácení peněz bylo zahájeno. Argo Books ho zaznamená, jakmile ho poskytovatel plateb potvrdí.",
   "Refund pending": "Čeká na vrácení",
   "Refund pending review": "Vrácení peněz čeká na kontrolu",
   "Refund Rate": "Míra vrácení peněz",

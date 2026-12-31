@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Tagastatav summa, esitada perioode: {0}",
   "Refund history": "Tagasimaksete ajalugu",
   "Refund issued": "Tagasimakse tehtud",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Tagasimakse on alustatud. Argo Books salvestab selle kohe, kui makseteenuse pakkuja selle kinnitab.",
   "Refund pending": "Tagasimakse ootel",
   "Refund pending review": "Tagasimakse ootab ülevaatust",
   "Refund Rate": "Tagasimaksete määr",

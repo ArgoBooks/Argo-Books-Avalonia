@@ -3165,6 +3165,7 @@
   "Refund due, {0} periods to file": "Належне повернення, періодів до подання: {0}",
   "Refund history": "Історія повернень",
   "Refund issued": "Кошти повернено",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Повернення коштів розпочато. Argo Books запише його, щойно платіжний провайдер його підтвердить.",
   "Refund pending": "Повернення очікується",
   "Refund pending review": "Повернення на розгляді",
   "Refund Rate": "Частка повернень",

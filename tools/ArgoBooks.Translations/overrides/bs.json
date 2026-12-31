@@ -2799,6 +2799,7 @@
   "Refund due, {0} periods to file": "Povrat na čekanju, broj perioda za predaju: {0}",
   "Refund history": "Historija povrata novca",
   "Refund issued": "Refundacija izvršena",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Refundacija je pokrenuta. Argo Books je bilježi čim je pružalac usluga plaćanja potvrdi.",
   "Refund pending": "Povrat na čekanju",
   "Refund pending review": "Povrat čeka pregled",
   "Refund Rate": "Stopa povrata novca",

@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Remboursement dû, {0} périodes à déclarer",
   "Refund history": "Historique des remboursements",
   "Refund issued": "Remboursement émis",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Le remboursement a commencé. Argo Books l'enregistre dès que le prestataire de paiement le confirme.",
   "Refund pending": "Remboursement en attente",
   "Refund pending review": "Remboursement à vérifier",
   "Refund Rate": "Taux de remboursement",

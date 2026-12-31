@@ -2800,6 +2800,7 @@
   "Refund due, {0} periods to file": "অর্থ ফেরত প্রাপ্য, {0}টি সময়কাল জমা দিতে হবে",
   "Refund history": "অর্থ ফেরতের ইতিহাস",
   "Refund issued": "রিফান্ড দেওয়া হয়েছে",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "রিফান্ড শুরু হয়েছে। পেমেন্ট প্রদানকারী নিশ্চিত করলেই Argo Books এটি রেকর্ড করবে।",
   "Refund pending": "রিফান্ড মুলতুবি",
   "Refund pending review": "রিফান্ড পর্যালোচনার অপেক্ষায়",
   "Refund Rate": "অর্থ ফেরতের হার",

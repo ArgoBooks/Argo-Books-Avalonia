@@ -2799,6 +2799,7 @@
   "Refund due, {0} periods to file": "還付予定、申告する期間{0}件",
   "Refund history": "返金履歴",
   "Refund issued": "返金済み",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "返金を開始しました。決済サービスが確認すると、Argo Books に記録されます。",
   "Refund pending": "返金保留中",
   "Refund pending review": "返金審査待ち",
   "Refund Rate": "返金率",

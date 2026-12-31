@@ -2799,6 +2799,7 @@
   "Refund due, {0} periods to file": "Pienākas atmaksa, jāiesniedz {0} periodi",
   "Refund history": "Atmaksu vēsture",
   "Refund issued": "Atmaksa veikta",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Atmaksa ir sākta. Argo Books to reģistrēs, tiklīdz maksājumu pakalpojumu sniedzējs to apstiprinās.",
   "Refund pending": "Gaida atmaksu",
   "Refund pending review": "Atmaksa gaida pārskatīšanu",
   "Refund Rate": "Atmaksu īpatsvars",

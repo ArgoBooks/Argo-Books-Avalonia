@@ -2799,6 +2799,7 @@
   "Refund due, {0} periods to file": "Visszajáró összeg, {0} benyújtandó időszak",
   "Refund history": "Visszatérítési előzmények",
   "Refund issued": "Visszatérítés kiadva",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "A visszatérítés elindult. Az Argo Books rögzíti, amint a fizetési szolgáltató megerősíti.",
   "Refund pending": "Visszatérítés folyamatban",
   "Refund pending review": "Visszatérítés ellenőrzésre vár",
   "Refund Rate": "Visszatérítési arány",

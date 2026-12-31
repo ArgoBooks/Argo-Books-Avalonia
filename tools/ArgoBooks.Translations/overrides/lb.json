@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Remboursement fälleg, {0} Perioden anzereechen",
   "Refund history": "Historique vun de Remboursementer",
   "Refund issued": "Remboursement gemaach",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "De Remboursement huet ugefaangen. Argo Books registréiert en, soubal de Bezuelungsubidder en confirméiert.",
   "Refund pending": "Remboursement aussteesend",
   "Refund pending review": "Remboursement waart op Iwwerpréiwung",
   "Refund Rate": "Remboursementsquot",

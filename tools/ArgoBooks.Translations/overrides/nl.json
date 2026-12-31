@@ -2798,6 +2798,7 @@
   "Refund due, {0} periods to file": "Terug te krijgen, {0} periodes in te dienen",
   "Refund history": "Terugbetalingsgeschiedenis",
   "Refund issued": "Terugbetaling gedaan",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "De terugbetaling is gestart. Argo Books legt haar vast zodra de betaalprovider haar bevestigt.",
   "Refund pending": "Terugbetaling in behandeling",
   "Refund pending review": "Terugbetaling wacht op controle",
   "Refund Rate": "Terugbetalingspercentage",

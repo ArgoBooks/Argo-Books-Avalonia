@@ -2796,6 +2796,7 @@
   "Refund due, {0} periods to file": "Priklauso grąžinimas, pateiktinų laikotarpių: {0}",
   "Refund history": "Grąžinimo istorija",
   "Refund issued": "Grąžinimas atliktas",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Grąžinimas pradėtas. Argo Books jį užregistruos, kai tik mokėjimų paslaugų teikėjas jį patvirtins.",
   "Refund pending": "Grąžinimas laukiamas",
   "Refund pending review": "Grąžinimas laukia peržiūros",
   "Refund Rate": "Grąžinimo norma",

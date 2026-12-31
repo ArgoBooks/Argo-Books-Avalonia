@@ -2798,6 +2798,7 @@
   "Refund due, {0} periods to file": "Сума за възстановяване, {0} периода за подаване",
   "Refund history": "История на възстановяването",
   "Refund issued": "Възстановяването е направено",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Възстановяването е започнало. Argo Books ще го запише, щом доставчикът на плащания го потвърди.",
   "Refund pending": "Чакащо възстановяване",
   "Refund pending review": "Възстановяване, чакащо преглед",
   "Refund Rate": "Процент на възстановяване",

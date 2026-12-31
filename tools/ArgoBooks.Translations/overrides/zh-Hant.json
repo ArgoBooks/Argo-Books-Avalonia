@@ -2798,6 +2798,7 @@
   "Refund due, {0} periods to file": "應退款項，{0} 個期間待申報",
   "Refund history": "退款紀錄",
   "Refund issued": "已退款",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "退款已開始。支付服務商確認後，Argo Books 會立即記錄。",
   "Refund pending": "退款待處理",
   "Refund pending review": "退款待審核",
   "Refund Rate": "退款率",

@@ -2797,6 +2797,7 @@
   "Refund due, {0} periods to file": "Refusion til gode, {0} perioder skal indsendes",
   "Refund history": "Refusionshistorik",
   "Refund issued": "Refusion udstedt",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Refusionen er startet. Argo Books registrerer den, så snart betalingsudbyderen bekræfter den.",
   "Refund pending": "Refusion afventer",
   "Refund pending review": "Refusion afventer gennemgang",
   "Refund Rate": "Refusionsgrad",

@@ -2795,6 +2795,7 @@
   "Refund due, {0} periods to file": "Itzuli beharrekoa, aurkezteko {0} aldi",
   "Refund history": "Itzulketen historia",
   "Refund issued": "Itzulketa eginda",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Itzulketa hasi da. Argo Books-ek erregistratuko du ordainketa-hornitzaileak berresten duenean.",
   "Refund pending": "Itzulketa egiteke",
   "Refund pending review": "Itzulketa berrikuspenaren zain",
   "Refund Rate": "Itzulketa-tasa",

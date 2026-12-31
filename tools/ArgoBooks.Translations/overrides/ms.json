@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Bayaran balik perlu dibayar, {0} tempoh untuk difailkan",
   "Refund history": "Sejarah pemulangan wang",
   "Refund issued": "Bayaran balik dikeluarkan",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Bayaran balik telah dimulakan. Argo Books merekodkannya sebaik sahaja penyedia pembayaran mengesahkannya.",
   "Refund pending": "Bayaran balik belum selesai",
   "Refund pending review": "Bayaran balik menunggu semakan",
   "Refund Rate": "Kadar Bayaran Balik",

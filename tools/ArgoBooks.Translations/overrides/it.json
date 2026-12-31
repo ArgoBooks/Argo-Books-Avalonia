@@ -2798,6 +2798,7 @@
   "Refund due, {0} periods to file": "Rimborso spettante, {0} periodi da presentare",
   "Refund history": "Cronologia rimborsi",
   "Refund issued": "Rimborso emesso",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Il rimborso è stato avviato. Argo Books lo registra non appena il fornitore di pagamenti lo conferma.",
   "Refund pending": "Rimborso in attesa",
   "Refund pending review": "Rimborso in attesa di revisione",
   "Refund Rate": "Tasso di rimborso",

@@ -3167,6 +3167,7 @@
   "Refund due, {0} periods to file": "İade alacağınız var, beyan edilecek {0} dönem",
   "Refund history": "İade geçmişi",
   "Refund issued": "İade yapıldı",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Geri ödeme başlatıldı. Ödeme sağlayıcısı onaylar onaylamaz Argo Books bunu kaydeder.",
   "Refund pending": "İade beklemede",
   "Refund pending review": "İade inceleme bekliyor",
   "Refund Rate": "İade Oranı",

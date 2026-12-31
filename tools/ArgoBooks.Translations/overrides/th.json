@@ -3161,6 +3161,7 @@
   "Refund due, {0} periods to file": "มียอดขอคืน ต้องยื่น {0} งวด",
   "Refund history": "ประวัติการคืนเงิน",
   "Refund issued": "คืนเงินแล้ว",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "เริ่มการคืนเงินแล้ว Argo Books จะบันทึกทันทีที่ผู้ให้บริการชำระเงินยืนยัน",
   "Refund pending": "รอคืนเงิน",
   "Refund pending review": "การคืนเงินรอตรวจสอบ",
   "Refund Rate": "อัตราการคืนเงิน",

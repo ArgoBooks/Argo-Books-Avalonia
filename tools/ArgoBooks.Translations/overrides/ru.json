@@ -2802,6 +2802,7 @@
   "Refund due, {0} periods to file": "Ожидается возврат, периодов к подаче: {0}",
   "Refund history": "История возвратов",
   "Refund issued": "Возврат оформлен",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Возврат запущен. Argo Books запишет его, как только платёжный провайдер его подтвердит.",
   "Refund pending": "Ожидается возврат",
   "Refund pending review": "Возврат ожидает проверки",
   "Refund Rate": "Доля возвратов",

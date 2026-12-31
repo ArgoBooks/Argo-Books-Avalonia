@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "May refund, {0} period na ifa-file",
   "Refund history": "Kasaysayan ng refund",
   "Refund issued": "Naibigay ang refund",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Nagsimula na ang refund. Itatala ito ng Argo Books sa sandaling makumpirma ito ng payment provider.",
   "Refund pending": "Nakabinbin ang refund",
   "Refund pending review": "Refund na naghihintay ng pagsusuri",
   "Refund Rate": "Rate ng Refund",

@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Endurgreiðsla væntanleg, {0} tímabil til að skila",
   "Refund history": "Saga endurgreiðslna",
   "Refund issued": "Endurgreiðsla gefin út",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Endurgreiðslan er hafin. Argo Books skráir hana um leið og greiðsluþjónustan staðfestir hana.",
   "Refund pending": "Endurgreiðsla í bið",
   "Refund pending review": "Endurgreiðsla bíður yfirferðar",
   "Refund Rate": "Endurgreiðsluhlutfall",

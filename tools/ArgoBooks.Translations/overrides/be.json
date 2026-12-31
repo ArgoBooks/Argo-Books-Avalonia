@@ -2802,6 +2802,7 @@
   "Refund due, {0} periods to file": "Да вяртання, перыядаў да падачы: {0}",
   "Refund history": "Гісторыя вяртання сродкаў",
   "Refund issued": "Вяртанне выканана",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Вяртанне запушчана. Argo Books запіша яго, як толькі плацежны правайдар яго пацвердзіць.",
   "Refund pending": "Вяртанне ў чаканні",
   "Refund pending review": "Вяртанне сродкаў да разгляду",
   "Refund Rate": "Стаўка вяртання сродкаў",

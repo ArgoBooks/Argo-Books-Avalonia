@@ -2798,6 +2798,7 @@
   "Refund due, {0} periods to file": "بازپرداخت قابل دریافت، {0} دوره برای ثبت",
   "Refund history": "تاریخچه بازپرداخت",
   "Refund issued": "بازپرداخت انجام شد",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "بازپرداخت آغاز شد. Argo Books آن را به محض تأیید ارائه‌دهندهٔ پرداخت ثبت می‌کند.",
   "Refund pending": "بازپرداخت در انتظار است",
   "Refund pending review": "بازپرداخت در انتظار بررسی است",
   "Refund Rate": "نرخ بازپرداخت",

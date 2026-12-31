@@ -3161,6 +3161,7 @@
   "Refund due, {0} periods to file": "Có khoản hoàn lại, {0} kỳ cần nộp",
   "Refund history": "Lịch sử hoàn tiền",
   "Refund issued": "Đã hoàn tiền",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Đã bắt đầu hoàn tiền. Argo Books sẽ ghi nhận ngay khi nhà cung cấp thanh toán xác nhận.",
   "Refund pending": "Đang chờ hoàn tiền",
   "Refund pending review": "Hoàn tiền chờ xem xét",
   "Refund Rate": "Tỷ lệ hoàn tiền",

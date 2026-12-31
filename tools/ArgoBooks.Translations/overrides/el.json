@@ -2798,6 +2798,7 @@
   "Refund due, {0} periods to file": "Οφειλόμενη επιστροφή, {0} περίοδοι προς υποβολή",
   "Refund history": "Ιστορικό επιστροφής χρημάτων",
   "Refund issued": "Έγινε επιστροφή χρημάτων",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Η επιστροφή χρημάτων ξεκίνησε. Το Argo Books την καταγράφει μόλις την επιβεβαιώσει ο πάροχος πληρωμών.",
   "Refund pending": "Εκκρεμεί επιστροφή χρημάτων",
   "Refund pending review": "Επιστροφή χρημάτων εν αναμονή ελέγχου",
   "Refund Rate": "Ποσοστό επιστροφής χρημάτων",

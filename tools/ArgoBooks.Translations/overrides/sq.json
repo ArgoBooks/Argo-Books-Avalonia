@@ -2800,6 +2800,7 @@
   "Refund due, {0} periods to file": "Rimbursim për t'u marrë, {0} periudha për t'u dorëzuar",
   "Refund history": "Historiku i rimbursimeve",
   "Refund issued": "Rimbursimi u krye",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Rimbursimi ka filluar. Argo Books e regjistron sapo ofruesi i pagesave ta konfirmojë.",
   "Refund pending": "Rimbursim në pritje",
   "Refund pending review": "Rimbursim në pritje të shqyrtimit",
   "Refund Rate": "Shkalla e rimbursimit",

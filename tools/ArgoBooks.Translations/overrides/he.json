@@ -2798,6 +2798,7 @@
   "Refund due, {0} periods to file": "החזר מגיע, {0} תקופות להגשה",
   "Refund history": "היסטוריית החזרים",
   "Refund issued": "בוצע החזר",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "ההחזר התחיל. Argo Books ירשום אותו ברגע שספק התשלומים יאשר אותו.",
   "Refund pending": "החזר ממתין",
   "Refund pending review": "החזר ממתין לבדיקה",
   "Refund Rate": "שיעור החזרים כספיים",

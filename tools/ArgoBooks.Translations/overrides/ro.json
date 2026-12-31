@@ -2802,6 +2802,7 @@
   "Refund due, {0} periods to file": "Rambursare cuvenită, {0} perioade de depus",
   "Refund history": "Istoricul rambursărilor",
   "Refund issued": "Rambursare emisă",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Rambursarea a început. Argo Books o înregistrează imediat ce furnizorul de plăți o confirmă.",
   "Refund pending": "Rambursarea în așteptare",
   "Refund pending review": "Rambursarea în așteptarea revizuirii",
   "Refund Rate": "Rata rambursării",

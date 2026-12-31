@@ -2782,6 +2782,7 @@
   "Refund due, {0} periods to file": "देय रिफंड, दाखिल करने के लिए {0} अवधियाँ",
   "Refund history": "रिफंड इतिहास",
   "Refund issued": "रिफंड जारी किया गया",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "रिफ़ंड शुरू हो गया है। भुगतान प्रदाता के पुष्टि करते ही Argo Books इसे दर्ज कर लेगा।",
   "Refund pending": "रिफंड लंबित",
   "Refund pending review": "रिफंड समीक्षा लंबित",
   "Refund Rate": "रिफंड दर",

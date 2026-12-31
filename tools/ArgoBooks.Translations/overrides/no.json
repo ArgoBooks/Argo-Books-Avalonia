@@ -2797,6 +2797,7 @@
   "Refund due, {0} periods to file": "Refusjon til gode, {0} perioder å levere",
   "Refund history": "Refusjonshistorikk",
   "Refund issued": "Refusjon utstedt",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Refusjonen er startet. Argo Books registrerer den så snart betalingsleverandøren bekrefter den.",
   "Refund pending": "Refusjon venter",
   "Refund pending review": "Refusjon venter på gjennomgang",
   "Refund Rate": "Refusjonsandel",

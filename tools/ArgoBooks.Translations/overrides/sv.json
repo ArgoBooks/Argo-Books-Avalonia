@@ -3163,6 +3163,7 @@
   "Refund due, {0} periods to file": "Återbetalning, {0} perioder att deklarera",
   "Refund history": "Återbetalningshistorik",
   "Refund issued": "Återbetalning gjord",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Återbetalningen har startat. Argo Books registrerar den så snart betalningsleverantören bekräftar den.",
   "Refund pending": "Återbetalning väntar",
   "Refund pending review": "Återbetalning väntar på granskning",
   "Refund Rate": "Återbetalningsgrad",

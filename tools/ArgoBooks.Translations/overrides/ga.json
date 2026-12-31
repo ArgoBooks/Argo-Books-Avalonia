@@ -2802,6 +2802,7 @@
   "Refund due, {0} periods to file": "Aisíocaíocht dlite, {0} tréimhse le comhdú",
   "Refund history": "Stair aisíocaíochta",
   "Refund issued": "Aisíocaíocht eisithe",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Tá an aisíoc tosaithe. Taifeadann Argo Books é a luaithe a dhearbhaíonn an soláthraí íocaíochta é.",
   "Refund pending": "Aisíocaíocht ar feitheamh",
   "Refund pending review": "Aisíocaíocht ar feitheamh athbhreithnithe",
   "Refund Rate": "Ráta Aisíocaíochta",

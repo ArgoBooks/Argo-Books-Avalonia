@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "استرداد مستحق، {0} فترات للتقديم",
   "Refund history": "سجل الاسترداد",
   "Refund issued": "تم الاسترداد",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "بدأ الاسترداد. يسجّله Argo Books بمجرد أن يؤكده مزوّد الدفع.",
   "Refund pending": "الاسترداد قيد الانتظار",
   "Refund pending review": "الاسترداد قيد المراجعة",
   "Refund Rate": "معدل الاسترداد",

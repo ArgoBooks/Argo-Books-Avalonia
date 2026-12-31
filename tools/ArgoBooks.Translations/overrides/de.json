@@ -2801,6 +2801,7 @@
   "Refund due, {0} periods to file": "Erstattung fällig, {0} Zeiträume einzureichen",
   "Refund history": "Erstattungsverlauf",
   "Refund issued": "Erstattung ausgestellt",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Die Rückerstattung wurde gestartet. Argo Books erfasst sie, sobald der Zahlungsanbieter sie bestätigt.",
   "Refund pending": "Rückerstattung ausstehend",
   "Refund pending review": "Erstattung wird geprüft",
   "Refund Rate": "Rückerstattungsrate",

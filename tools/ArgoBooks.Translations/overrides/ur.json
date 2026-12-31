@@ -3165,6 +3165,7 @@
   "Refund due, {0} periods to file": "ریفنڈ واجب، فائل کرنے کے لیے {0} مدتیں",
   "Refund history": "ریفنڈ کی سرگزشت",
   "Refund issued": "ریفنڈ جاری کیا گیا",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "رقم کی واپسی شروع ہو گئی ہے۔ ادائیگی فراہم کنندہ کی تصدیق ہوتے ہی Argo Books اسے درج کر لے گا۔",
   "Refund pending": "ریفنڈ زیر التوا ہے",
   "Refund pending review": "ریفنڈ کا جائزہ زیر التوا ہے",
   "Refund Rate": "ریفنڈ کی شرح",

@@ -2798,6 +2798,7 @@
   "Refund due, {0} periods to file": "환급 예정, 제출할 기간 {0}개",
   "Refund history": "환불 이력",
   "Refund issued": "환불 완료",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "환불이 시작되었습니다. 결제 대행사가 확인하면 바로 Argo Books에 기록됩니다.",
   "Refund pending": "환불 대기 중",
   "Refund pending review": "환불 검토 대기 중",
   "Refund Rate": "환불률",

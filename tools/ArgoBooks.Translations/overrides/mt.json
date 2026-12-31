@@ -2797,6 +2797,7 @@
   "Refund due, {0} periods to file": "Rifużjoni dovuta, {0} perjodi biex jiġu ppreżentati",
   "Refund history": "Storja tar-rifużjonijiet",
   "Refund issued": "Rifużjoni maħruġa",
+  "The refund has started. Argo Books records it once the payment provider confirms it.": "Ir-rifużjoni bdiet. Argo Books jirreġistraha hekk kif il-fornitur tal-ħlas jikkonfermaha.",
   "Refund pending": "Rifużjoni pendenti",
   "Refund pending review": "Rifużjoni pendenti għar-reviżjoni",
   "Refund Rate": "Rata ta' rifużjoni",
