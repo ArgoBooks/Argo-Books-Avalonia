@@ -7,6 +7,7 @@
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:table="using:ArgoBooks.Controls.ArgoTable"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:app="using:ArgoBooks"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
              x:Class="ArgoBooks.Views.IeEmployeesPage"
              x:DataType="vm:EmployeesPageViewModel">
@@ -52,6 +53,32 @@
                          EmptyIcon="{x:Static icons:Icons.Customers}"
                          EmptyTitle="{loc:Loc 'No employees yet'}"
                          EmptyMessage="{Binding EmptyMessage}">
+
+            <table:ArgoTable.ExtraButtonsContent>
+                <!-- The hub holds the register because Reports offers no payroll documents to sit beside. -->
+                <Button Classes="secondary-button" Content="{loc:Loc 'Register of Employees'}"
+                        DataContext="{x:Static app:App.IePayrollHub}" x:DataType="vm:IePayrollHubViewModel"
+                        ToolTip.Tip="{loc:Loc 'Everyone employed in a year, with their address, PPSN and dates'}"
+                        Command="{Binding PrepareRegisterCommand}">
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <StackPanel Spacing="8" Width="260">
+                                <TextBlock Text="{loc:Loc Year}" FontSize="14" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding RegisterYears}" SelectedItem="{Binding RegisterYear, Mode=TwoWay}" />
+                                <Button Classes="secondary-button" HorizontalAlignment="Stretch"
+                                        Content="{loc:Loc 'Save as PDF'}" Command="{Binding SaveRegisterPdfCommand}" />
+                                <Button Classes="secondary-button" HorizontalAlignment="Stretch"
+                                        Content="{loc:Loc 'Save as spreadsheet'}" Command="{Binding SaveRegisterSpreadsheetCommand}" />
+                                <TextBlock Text="{Binding RegisterMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding RegisterMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </table:ArgoTable.ExtraButtonsContent>
 
             <table:ArgoTable.InfoBannerContent>
                 <Border Background="{DynamicResource SurfaceAltBrush}"

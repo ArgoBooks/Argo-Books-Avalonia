@@ -62,7 +62,7 @@ public static class IePayrollWindows
 
     /// <summary>One employee's payslip for an Irish run, as a PDF.</summary>
     public static byte[] PayslipPdf(CompanyData data, PayRun run, PayRunLine line) =>
-        throw new IePayrollNotSupportedException("Irish payslips are not ready yet.");
+        IePayslipPdfRenderer.Render(IePayslips.For(data, run, line), LanguageServiceTranslationProvider.Instance);
 
     private static void WithPayroll(Action<IePayrollHubViewModel> open)
     {
