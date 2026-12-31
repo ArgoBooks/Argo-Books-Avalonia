@@ -320,7 +320,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 locale = MoneyFormat.IsRupees(SelectedCurrencyCode) ? "en-IN" : "en-US",
                 deposit = SecurityDeposit,
                 portal,
-                passFee = OptPassProcessingFee,
+                passFee = OptPassProcessingFee && ShowPassProcessingFee,
                 paid
             });
         }
@@ -616,9 +616,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private DateTime? SavedSupplyDate =>
         ModalSupplyDate is { } supplied && supplied.Date != (ModalIssueDate ?? DateTimeOffset.Now).Date ? supplied.DateTime : null;
 
+    /// <summary>Whether the fee option is offered, which it never is on a rupee invoice.</summary>
+    public bool ShowPassProcessingFee => Core.Services.InvoiceTemplates.ProcessingFee.AppliesTo(SelectedCurrencyCode);
+
     partial void OnSelectedCurrencyChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedCurrencyCode));
+        OnPropertyChanged(nameof(ShowPassProcessingFee));
         OnPropertyChanged(nameof(InvoiceCurrencySymbol));
         OnPropertyChanged(nameof(TotalsConfigJson));
         var code = SelectedCurrencyCode;

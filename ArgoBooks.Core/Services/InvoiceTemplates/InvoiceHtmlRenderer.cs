@@ -663,7 +663,7 @@ public partial class InvoiceHtmlRenderer(
         var portalConfigured = IsPortalConfigured(companySettings);
         // Passing the fee to the customer is a per-invoice setting, defaulting to on.
         var passProcessingFee = invoice.PassProcessingFee ?? true;
-        var feesActive = portalConfigured && passProcessingFee;
+        var feesActive = portalConfigured && passProcessingFee && ProcessingFee.AppliesTo(invoiceCurrency);
         // IsPaidInFull, not Balance alone: a paid invoice can keep a fraction of a cent of balance,
         // and the fee's fixed part would turn that into a charge.
         var hasUnpaidBalance = invoice.Balance > 0 && !invoice.IsPaidInFull;
