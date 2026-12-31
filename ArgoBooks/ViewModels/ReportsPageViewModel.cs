@@ -4,6 +4,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.TaxReturn;
+using ArgoBooks.Core.Services.AccountantExports;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -123,13 +124,19 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             Report(ReportTemplateFactory.TemplateNames.GeneralLedger, "General Ledger".Translate(), "Full list of every transaction".Translate()),
             Report(ReportTemplateFactory.TemplateNames.TrialBalance, "Trial Balance".Translate(), "Every account's balance for your accountant".Translate()),
             new ReportListItem(ReportListItemKind.SendToAccountant, SendToAccountantKey,
-                "Send to Accountant".Translate(), "Send your statements, transactions and receipts to your accountant".Translate())
+                "Send to Accountant".Translate(), "Send your statements, transactions and receipts to your accountant".Translate()),
+            new ReportListItem(ReportListItemKind.GifiFile, GifiFileKey,
+                "GIFI File".Translate(), "Your balance sheet and income statement for T2 tax software".Translate()),
+            new ReportListItem(ReportListItemKind.DatevExport, DatevExportKey,
+                "DATEV Export".Translate(), "Your bookings, customers and suppliers for your tax adviser".Translate())
         ]));
         ReportSections.Add(_customSection);
     }
 
     private const string TaxReturnSummaryKey = "action:tax-return-summary";
     private const string SendToAccountantKey = "action:send-to-accountant";
+    private const string GifiFileKey = "action:gifi-file";
+    private const string DatevExportKey = "action:datev-export";
 
     private static ReportListItem Report(string templateName, string name, string description) =>
         new(ReportListItemKind.Template, templateName, name, description, templateName);
@@ -153,11 +160,20 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
 
         var search = ReportSearchText.Trim();
         var showTaxSummary = ShowTaxSummary;
+        var country = App.CompanyManager?.CompanyData?.Settings.Company.Country;
         foreach (var section in ReportSections)
-            section.Show(section.Items.Where(r => (r.Kind != ReportListItemKind.TaxReturnSummary || showTaxSummary) && r.Matches(search)));
+            section.Show(section.Items.Where(r => IsOffered(r, showTaxSummary, country) && r.Matches(search)));
 
         HasNoReportMatches = ReportSections.All(s => !s.HasVisibleItems);
     }
+
+    private static bool IsOffered(ReportListItem row, bool showTaxSummary, string? country) => row.Kind switch
+    {
+        ReportListItemKind.TaxReturnSummary => showTaxSummary,
+        ReportListItemKind.GifiFile => AccountantExportAvailability.OffersGifi(country),
+        ReportListItemKind.DatevExport => AccountantExportAvailability.OffersDatev(country),
+        _ => true
+    };
 
     private void LoadFavorites() =>
         _favoriteKeys = [.. App.CompanyManager?.CompanyData?.Settings.FavoriteReports ?? []];
@@ -199,6 +215,12 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
                 break;
             case ReportListItemKind.SendToAccountant:
                 OpenSendToAccountant();
+                break;
+            case ReportListItemKind.GifiFile:
+                App.GifiExportModalViewModel?.Open();
+                break;
+            case ReportListItemKind.DatevExport:
+                App.DatevExportModalViewModel?.Open();
                 break;
             case ReportListItemKind.ChartPicker:
                 IsChartPickerOpen = true;
@@ -3234,6 +3256,8 @@ public enum ReportListItemKind
     SavedTemplate,
     TaxReturnSummary,
     SendToAccountant,
+    GifiFile,
+    DatevExport,
     ChartPicker
 }
 

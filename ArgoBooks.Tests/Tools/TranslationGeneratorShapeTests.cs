@@ -254,12 +254,12 @@ public class TranslationGeneratorShapeTests
     }
 
     [Fact]
-    public void TheSouthAfricanDatesHandTheirShortMonthAndDayNamesToTheTranslator()
+    public void ThePayrollDatesHandTheirShortMonthAndDayNamesToTheTranslator()
     {
-        List<string> text = CollectFile("ArgoBooks", "ViewModels", "ZaEmployeeModalRows.cs");
+        List<string> text = CollectFile("ArgoBooks", "ViewModels", "PayrollDateText.cs");
 
         Assert.Contains("Jan", text);
-        Assert.Contains("May", text);
+        Assert.Contains("May (short month)", text);
         Assert.Contains("Sep", text);
         Assert.Contains("Dec", text);
         Assert.Contains("Sun", text);

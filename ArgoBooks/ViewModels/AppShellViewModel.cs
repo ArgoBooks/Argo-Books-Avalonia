@@ -79,6 +79,8 @@ public partial class AppShellViewModel : ViewModelBase
     private Gstr9ModalViewModel? _gstr9ModalViewModel;
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
+    private GifiExportModalViewModel? _gifiExportModalViewModel;
+    private DatevExportModalViewModel? _datevExportModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
     private BankStatementImportModalViewModel? _bankStatementImportModalViewModel;
@@ -998,6 +1000,32 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _sendToAccountantModalViewModel;
+        }
+    }
+
+    public GifiExportModalViewModel GifiExportModalViewModel
+    {
+        get
+        {
+            if (_gifiExportModalViewModel == null)
+            {
+                _gifiExportModalViewModel = new GifiExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gifiExportModalViewModel;
+        }
+    }
+
+    public DatevExportModalViewModel DatevExportModalViewModel
+    {
+        get
+        {
+            if (_datevExportModalViewModel == null)
+            {
+                _datevExportModalViewModel = new DatevExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _datevExportModalViewModel;
         }
     }
 

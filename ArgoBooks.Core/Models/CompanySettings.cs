@@ -181,6 +181,11 @@ public class CompanySettings
     [JsonPropertyName("whatsAppMessage")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? WhatsAppMessage { get; set; }
+
+    /// <summary>The GIFI codes and DATEV accounts the owner picked for their accountant's files. Null until they change one.</summary>
+    [JsonPropertyName("accountantExports")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AccountantExportSettings? AccountantExports { get; set; }
 }
 
 /// <summary>

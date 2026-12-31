@@ -26,7 +26,8 @@ public enum SalesTaxFormSourceKind
     QuickMethodAmount,
     QuickMethodCredit,
     QuickMethodRateCredit,
-    Rounding
+    Rounding,
+    EarlierRefunds
 }
 
 /// <summary>One amount behind a form line; Name is the tax code it was recorded with, empty when it has none or the kind needs no name.</summary>
@@ -59,20 +60,23 @@ public sealed record SalesTaxForm(SalesTaxFormKind Kind, string Currency, IReadO
 
     /// <summary>True on a Revenu Québec return for a business based outside Quebec, which files only its QST there.</summary>
     public bool QstOnly { get; init; }
+
+    /// <summary>True on a BAS laid out for the ATO's full reporting method with its GST calculation worksheet, rather than Simpler BAS.</summary>
+    public bool FullReporting { get; init; }
 }
 
 /// <summary>Lays a registration's period out on the government's sales tax return, for the countries whose return the app knows.</summary>
 public static class SalesTaxForms
 {
-    /// <summary>The return a registration files, or null when the app has no layout for it.</summary>
+    /// <summary>The return a registration files, or null when the app has no layout for it; the BAS and GST101A show only for a business based in that country.</summary>
     public static SalesTaxFormKind? KindFor(TaxRegistration reg) => reg.IsOss
         ? null
         : reg.AgencyId switch
         {
             "ca-cra" => SalesTaxFormKind.CanadaGstHst,
             "ca-rq" => SalesTaxFormKind.QuebecGstHstQst,
-            "au-ato" => SalesTaxFormKind.AustraliaBas,
-            "nz-ird" => SalesTaxFormKind.NewZealandGst,
+            "au-ato" when reg.IsHome => SalesTaxFormKind.AustraliaBas,
+            "nz-ird" when reg.IsHome => SalesTaxFormKind.NewZealandGst,
             _ => null
         };
 
@@ -89,7 +93,7 @@ public static class SalesTaxForms
         {
             SalesTaxFormKind.CanadaGstHst => Canada(data, reg, period, rules, books, quebec: false),
             SalesTaxFormKind.QuebecGstHstQst => Canada(data, reg, period, rules, books, quebec: true),
-            SalesTaxFormKind.AustraliaBas => Australia(books),
+            SalesTaxFormKind.AustraliaBas => reg.FullReporting ? AustraliaFull(books) : Australia(books),
             _ => NewZealand(books)
         };
     }
@@ -287,18 +291,22 @@ public static class SalesTaxForms
         RegistrationAmounts returns = books.Returns;
         WithoutPartsAmounts loose = books.Loose;
         decimal badDebt = books.Taxes.Where(t => t.Kind == FormRecordKind.BadDebt).Sum(t => t.Tax);
-        decimal onSales = returns.Parts.Sum(p => p.Collected - p.Refunded + p.ReverseCharge) + badDebt + loose.Collected - loose.Refunded;
-        decimal onPurchases = returns.Parts.Sum(p => p.ClaimedBack) + badDebt + loose.ClaimedBack;
+        // The ATO has a refund on a sale from an earlier period reported as an adjustment at 1B, like a bad debt, rather than taken off 1A.
+        List<FormTax> earlier = books.Taxes.Where(t => t.Kind == FormRecordKind.Refund && t.Earlier).ToList();
+        decimal earlierTax = earlier.Sum(t => t.Tax);
+        decimal onSales = returns.Parts.Sum(p => p.Collected - p.Refunded + p.ReverseCharge) + badDebt + earlierTax + loose.Collected - loose.Refunded;
+        decimal onPurchases = returns.Parts.Sum(p => p.ClaimedBack) + badDebt + earlierTax + loose.ClaimedBack;
         List<SalesTaxFormSource> salesSources =
         [
             ..ByCode(books.Taxes.Where(t => t.Kind == FormRecordKind.Sale), t => t.Tax, SalesTaxFormSourceKind.Sales),
-            ..ByCode(books.Taxes.Where(t => t.Kind == FormRecordKind.Refund), t => -t.Tax, SalesTaxFormSourceKind.Refunds),
+            ..ByCode(books.Taxes.Where(t => t.Kind == FormRecordKind.Refund && !t.Earlier), t => -t.Tax, SalesTaxFormSourceKind.Refunds),
             ..ByCode(books.Taxes.Where(t => t.ReverseCharge != 0), t => t.ReverseCharge, SalesTaxFormSourceKind.ReverseCharge),
             ..Loose(loose.Collected - loose.Refunded)
         ];
         List<SalesTaxFormSource> purchaseSources =
         [
             ..ByCode(books.Taxes, t => t.Claimed + t.ReverseClaimed, SalesTaxFormSourceKind.Purchases),
+            ..ByCode(earlier, t => t.Tax, SalesTaxFormSourceKind.EarlierRefunds),
             ..(badDebt != 0 ? [new SalesTaxFormSource(SalesTaxFormSourceKind.BadDebts, string.Empty, Cents(badDebt))] : Array.Empty<SalesTaxFormSource>()),
             ..Loose(loose.ClaimedBack)
         ];
@@ -319,11 +327,16 @@ public static class SalesTaxForms
             purchaseSources = [];
         }
 
-        bool Sold(FormAmount a) => a.Treatment != TaxTreatment.OutOfScope;
+        bool Sold(FormAmount a) => a.Treatment != TaxTreatment.OutOfScope && !a.Earlier;
+        List<FormTax> reverse = books.Taxes.Where(t => t.ReverseCharge != 0).ToList();
         decimal total = books.Amounts.Where(a => a.Kind == FormRecordKind.Sale && Sold(a)).Sum(a => a.BeforeTax + a.Tax)
-                        - books.Amounts.Where(a => a.Kind == FormRecordKind.Refund && Sold(a)).Sum(a => a.BeforeTax + a.Tax);
+                        - books.Amounts.Where(a => a.Kind == FormRecordKind.Refund && Sold(a)).Sum(a => a.BeforeTax + a.Tax)
+                        + reverse.Sum(t => t.ReverseCharge * WithGst);
         var g1 = new SalesTaxFormLine("G1", "Total sales", WholeDown(Math.Max(0m, total)))
-            { WholeDollars = true, Sources = BySales(books.Amounts, a => a.BeforeTax + a.Tax, Sold) };
+        {
+            WholeDollars = true,
+            Sources = [..BySales(books.Amounts, a => a.BeforeTax + a.Tax, Sold), ..ByCode(reverse, t => t.ReverseCharge * WithGst, SalesTaxFormSourceKind.Purchases)]
+        };
         var question = new SalesTaxFormLine(string.Empty, "Does the amount shown at G1 include GST?", 0m) { Answer = "Yes" };
         var gstOnSales = new SalesTaxFormLine("1A", "GST on sales", WholeDown(onSales)) { WholeDollars = true, Sources = salesSources };
         var gstOnPurchases = new SalesTaxFormLine("1B", "GST on purchases", WholeDown(onPurchases)) { WholeDollars = true, Sources = purchaseSources };
@@ -332,6 +345,138 @@ public static class SalesTaxForms
             new SalesTaxFormSection("Goods and services tax (GST)", [g1, question]),
             new SalesTaxFormSection("Summary", [gstOnSales, gstOnPurchases])
         ], gstOnSales.Amount - gstOnPurchases.Amount, books.Pending);
+    }
+
+    // Australian GST is a tenth of the price, so a price with its GST is eleven times the GST, which is why the ATO's worksheet divides by 11.
+    private const decimal WithGst = 11m;
+
+    /// <summary>The BAS under the ATO's full reporting method, worked out on its GST calculation worksheet: G1 to G20, then 1A from G9 and 1B from G20.</summary>
+    private static SalesTaxForm AustraliaFull(SalesTaxFormBooks books)
+    {
+        bool Sold(FormAmount a) => a.Treatment != TaxTreatment.OutOfScope && (a.Kind == FormRecordKind.Sale || a.Kind == FormRecordKind.Refund && !a.Earlier);
+        bool Export(FormAmount a) => a.Treatment == TaxTreatment.ZeroRated && string.Equals(a.CodeId, "AU:export", StringComparison.OrdinalIgnoreCase);
+        bool InputTaxed(FormAmount a) => a.Treatment == TaxTreatment.Exempt;
+        bool Taxable(FormAmount a) => !Export(a) && !InputTaxed(a) && (a.Tax != 0 || a.Own && a.Treatment == TaxTreatment.Standard);
+        bool OtherFree(FormAmount a) => !Export(a) && !InputTaxed(a) && !Taxable(a);
+        decimal Gross(FormAmount a) => a.BeforeTax + a.Tax;
+        List<FormAmount> sales = books.Amounts.Where(Sold).ToList();
+        decimal Total(Func<FormAmount, bool> counts) =>
+            sales.Where(a => a.Kind == FormRecordKind.Sale && counts(a)).Sum(Gross) - sales.Where(a => a.Kind == FormRecordKind.Refund && counts(a)).Sum(Gross);
+
+        // A purchase under the reverse charge counts at G1 at its price with GST, as the ATO asks, so its GST reaches G9.
+        List<FormTax> reverse = books.Taxes.Where(t => t.ReverseCharge != 0).ToList();
+        decimal taxable = Total(Taxable) + reverse.Sum(t => t.ReverseCharge * WithGst);
+        decimal exports = Math.Max(0m, Total(Export));
+        decimal otherFree = Math.Max(0m, Total(OtherFree));
+        decimal inputTaxed = Math.Max(0m, Total(InputTaxed));
+        List<SalesTaxFormSource> taxableSources =
+            [..BySales(sales, Gross, Taxable), ..ByCode(reverse, t => t.ReverseCharge * WithGst, SalesTaxFormSourceKind.Purchases)];
+
+        // No label takes a negative figure, so taxable sales below zero show as 0 and count as a decreasing adjustment at G18.
+        decimal salesBelowZero = taxable < 0 ? -taxable : 0m;
+        taxable = Math.Max(0m, taxable);
+
+        List<FormAmount> bought = books.Amounts.Where(a => a.Kind == FormRecordKind.Purchase && a.Own
+            && (a.Treatment != TaxTreatment.OutOfScope || string.Equals(a.CodeId, "AU:imported-services", StringComparison.OrdinalIgnoreCase))).ToList();
+        decimal Price(FormAmount a) => a.BeforeTax + a.Tax + a.ReverseCharge;
+        decimal WithTax(FormAmount a)
+        {
+            decimal price = Price(a);
+            decimal charged = (a.Taxed ?? a.Tax * WithGst) + a.ReverseCharge * WithGst;
+            return price >= 0 ? Math.Clamp(charged, 0m, price) : Math.Clamp(charged, price, 0m);
+        }
+
+        decimal NoGst(FormAmount a) => Price(a) - WithTax(a);
+        decimal Private(FormAmount a)
+        {
+            decimal withTax = WithTax(a);
+            decimal unclaimed = (a.Tax - a.Claimed + a.ReverseCharge - a.ReverseClaimed) * WithGst;
+            return withTax >= 0 ? Math.Clamp(unclaimed, 0m, withTax) : Math.Clamp(unclaimed, withTax, 0m);
+        }
+
+        decimal capital = bought.Where(a => a.Capital).Sum(Price);
+        decimal running = bought.Where(a => !a.Capital).Sum(Price);
+        decimal noGst = bought.Sum(NoGst);
+        decimal unclaimable = bought.Sum(Private);
+        decimal claimable = capital + running - noGst - unclaimable;
+        // Purchases below zero show as 0, and what that changes in the GST credit goes on the adjustment for its side.
+        decimal shown = Math.Max(0m, capital) + Math.Max(0m, running) - Math.Max(0m, noGst) - Math.Max(0m, unclaimable);
+        decimal purchasesAbove = claimable < shown ? shown - claimable : 0m;
+        decimal purchasesBelow = claimable > shown ? claimable - shown : 0m;
+
+        List<FormAmount> earlier = books.Amounts.Where(a => a.Kind == FormRecordKind.Refund && a.Earlier && a.Treatment != TaxTreatment.OutOfScope).ToList();
+        List<FormAmount> badDebts = books.Amounts.Where(a => a.Kind == FormRecordKind.BadDebt).ToList();
+        decimal badDebtGross = Cents(badDebts.Sum(a => a.Tax) * WithGst);
+        // The ATO has the increasing and decreasing adjustments netted, with only the overall amount at G7 or at G18.
+        decimal overall = earlier.Sum(a => a.Tax) * WithGst + badDebts.Sum(a => a.Tax) * WithGst + salesBelowZero + purchasesBelow - purchasesAbove;
+        List<SalesTaxFormSource> increasingSources = purchasesAbove != 0
+            ? Negated(ByCode(bought, a => a.Code, a => Price(a) - NoGst(a) - Private(a), SalesTaxFormSourceKind.Purchases)).ToList()
+            : [];
+        List<SalesTaxFormSource> decreasingSources =
+        [
+            ..ByCode(earlier, a => a.Code, a => a.Tax * WithGst, SalesTaxFormSourceKind.EarlierRefunds),
+            ..(badDebtGross != 0 ? [new SalesTaxFormSource(SalesTaxFormSourceKind.BadDebts, string.Empty, badDebtGross)] : Array.Empty<SalesTaxFormSource>()),
+            ..(salesBelowZero != 0 ? Negated(taxableSources) : []),
+            ..(purchasesBelow != 0 ? ByCode(bought, a => a.Code, a => Price(a) - NoGst(a) - Private(a), SalesTaxFormSourceKind.Purchases) : [])
+        ];
+
+        decimal g2 = WholeDown(exports), g3 = WholeDown(otherFree), g4 = WholeDown(inputTaxed);
+        decimal g1 = WholeDown(taxable + exports + otherFree + inputTaxed);
+        decimal g5 = g2 + g3 + g4;
+        decimal g6 = g1 - g5;
+        decimal g7 = WholeDown(Math.Max(0m, -overall));
+        decimal g8 = g6 + g7;
+        decimal g9 = WholeDown(g8 / WithGst);
+        decimal g10 = WholeDown(Math.Max(0m, capital)), g11 = WholeDown(Math.Max(0m, running));
+        decimal g12 = g10 + g11;
+        decimal g14 = WholeDown(Math.Max(0m, noGst)), g15 = WholeDown(Math.Max(0m, unclaimable));
+        decimal g16 = g14 + g15;
+        decimal g17 = Math.Max(0m, g12 - g16);
+        decimal g18 = WholeDown(Math.Max(0m, overall));
+        decimal g19 = g17 + g18;
+        decimal g20 = WholeDown(g19 / WithGst);
+
+        List<SalesTaxFormSource> PurchaseSources(Func<FormAmount, bool> counts, Func<FormAmount, decimal> value, SalesTaxFormSourceKind kind) =>
+            ByCode(bought.Where(counts), a => a.Code, value, kind);
+
+        SalesTaxFormLine Line(string number, string label, decimal amount) => new(number, label, amount) { WholeDollars = true };
+        List<SalesTaxFormSection> sections =
+        [
+            new("Sales",
+            [
+                Line("G1", "Total sales", g1) with { Sources = [..taxableSources, ..BySales(sales, Gross, a => !Taxable(a))] },
+                new SalesTaxFormLine(string.Empty, "Does the amount shown at G1 include GST?", 0m) { Answer = "Yes" },
+                Line("G2", "Export sales", g2) with { Sources = BySales(sales, Gross, Export) },
+                Line("G3", "Other GST-free sales", g3) with { Sources = BySales(sales, Gross, OtherFree) },
+                Line("G4", "Input taxed sales", g4) with { Sources = BySales(sales, Gross, InputTaxed) },
+                Line("G5", "Subtotal", g5) with { Formula = "G2 + G3 + G4" },
+                Line("G6", "Total sales subject to GST", g6) with { Formula = "G1 - G5" },
+                Line("G7", "Adjustments", g7) with { Sources = overall < 0 ? [..increasingSources, ..Negated(decreasingSources)] : [] },
+                Line("G8", "Total sales subject to GST after adjustments", g8) with { Formula = "G6 + G7" },
+                Line("G9", "GST on sales", g9) with { Formula = "G8 ÷ 11" }
+            ]),
+            new("Purchases",
+            [
+                Line("G10", "Capital purchases", g10) with { Sources = PurchaseSources(a => a.Capital, Price, SalesTaxFormSourceKind.Purchases) },
+                Line("G11", "Non-capital purchases", g11) with { Sources = PurchaseSources(a => !a.Capital, Price, SalesTaxFormSourceKind.Purchases) },
+                Line("G12", "Subtotal", g12) with { Formula = "G10 + G11" },
+                Line("G13", "Purchases for making input taxed sales", 0m),
+                Line("G14", "Purchases without GST in the price", g14) with { Sources = PurchaseSources(_ => true, NoGst, SalesTaxFormSourceKind.Purchases) },
+                Line("G15", "Estimated purchases for private use or not income tax deductible", g15)
+                    with { Sources = PurchaseSources(_ => true, Private, SalesTaxFormSourceKind.NotClaimable) },
+                Line("G16", "Subtotal", g16) with { Formula = "G13 + G14 + G15" },
+                Line("G17", "Total purchases subject to GST", g17) with { Formula = "G12 - G16" },
+                Line("G18", "Adjustments", g18) with { Sources = overall > 0 ? [..decreasingSources, ..Negated(increasingSources)] : [] },
+                Line("G19", "Total purchases subject to GST after adjustments", g19) with { Formula = "G17 + G18" },
+                Line("G20", "GST on purchases", g20) with { Formula = "G19 ÷ 11" }
+            ]),
+            new("Summary",
+            [
+                Line("1A", "GST on sales", g9) with { Formula = "G9" },
+                Line("1B", "GST on purchases", g20) with { Formula = "G20" }
+            ])
+        ];
+        return new SalesTaxForm(SalesTaxFormKind.AustraliaBas, books.Currency, sections, g9 - g20, books.Pending) { FullReporting = true };
     }
 
     private static SalesTaxForm NewZealand(SalesTaxFormBooks books)
@@ -344,7 +489,9 @@ public static class SalesTaxForms
         decimal Gross(FormAmount a) => a.BeforeTax + a.Tax;
         decimal Total(Func<FormAmount, bool> counts) =>
             books.Amounts.Where(a => a.Kind == FormRecordKind.Sale && counts(a)).Sum(Gross)
-            - books.Amounts.Where(a => a.Kind == FormRecordKind.Refund && counts(a)).Sum(Gross);
+            - books.Amounts.Where(a => a.Kind == FormRecordKind.Refund && !a.Earlier && counts(a)).Sum(Gross);
+        // Inland Revenue has a price cut on a sale from an earlier period claimed with the purchases and expenses rather than taken off this period's sales.
+        List<FormAmount> earlier = books.Amounts.Where(a => a.Kind == FormRecordKind.Refund && a.Earlier && Standard(a)).ToList();
 
         // No box takes a negative figure, so sales or purchases below zero show as 0 and their GST moves to an adjustment on the other side.
         decimal standard = Total(Standard);
@@ -360,7 +507,7 @@ public static class SalesTaxForms
         List<FormAmount> claimedPurchases = books.Amounts.Where(a => a.Kind == FormRecordKind.Purchase && a.Own && a.Claimed != 0).ToList();
         // Box 11 holds only what GST was charged on, which for a purchase whose parts don't show it, such as a receipt partly free of GST, is worked back from its GST.
         decimal Charged(FormAmount a) => a.Taxed ?? a.Tax * 23m / 3m;
-        decimal bought = claimedPurchases.Sum(Charged);
+        decimal bought = claimedPurchases.Sum(Charged) + earlier.Sum(Gross);
         decimal box11 = Cents(Math.Max(0m, bought));
         decimal box12 = Cents(box11 * 3m / 23m);
         decimal purchasesDebit = bought < 0 ? Cents(-bought * 3m / 23m) : 0m;
@@ -393,8 +540,8 @@ public static class SalesTaxForms
             new("Goods and services tax on your sales and income",
             [
                 new("5", "Total sales and income for the period (including GST and any zero-rated supplies)", box5)
-                    { Sources = BySales(books.Amounts, Gross, a => ShownStandard(a) || ShownZeroRated(a)) },
-                new("6", "Zero-rated supplies included in Box 5", box6) { Sources = BySales(books.Amounts, Gross, ShownZeroRated) },
+                    { Sources = BySales(books.Amounts, Gross, a => !a.Earlier && (ShownStandard(a) || ShownZeroRated(a))) },
+                new("6", "Zero-rated supplies included in Box 5", box6) { Sources = BySales(books.Amounts, Gross, a => !a.Earlier && ShownZeroRated(a)) },
                 new("7", "Subtract Box 6 from Box 5 and enter the difference here", box7) { Formula = "5 - 6" },
                 new("8", "Multiply the amount in Box 7 by three (3) and then divide by twenty-three (23)", box8) { Formula = "7 × 3 ÷ 23" },
                 new("9", "Adjustments from your calculation sheet", box9)
@@ -404,6 +551,7 @@ public static class SalesTaxForms
                         ..ByCode(books.Taxes.Where(t => t.ReverseCharge != 0), t => t.ReverseCharge, SalesTaxFormSourceKind.ReverseCharge),
                         ..ByCode(claimedPurchases, a => a.Code, a => a.Tax - a.Claimed, SalesTaxFormSourceKind.NotClaimable),
                         ..(bought < 0 ? ByCode(claimedPurchases, a => a.Code, a => -Charged(a) * 3m / 23m, SalesTaxFormSourceKind.Purchases) : []),
+                        ..(bought < 0 ? ByCode(earlier, a => a.Code, a => -Gross(a) * 3m / 23m, SalesTaxFormSourceKind.EarlierRefunds) : []),
                         ..(rest > 0 ? rounding : [])
                     ]
                 },
@@ -412,7 +560,11 @@ public static class SalesTaxForms
             new("Goods and services tax on your purchases and expenses",
             [
                 new("11", "Total purchases and expenses (including GST) – excluding any imported goods. Keep the records required to support your claims.", box11)
-                    { Sources = bought >= 0 ? ByCode(claimedPurchases, a => a.Code, Charged, SalesTaxFormSourceKind.Purchases) : [] },
+                {
+                    Sources = bought >= 0
+                        ? [..ByCode(claimedPurchases, a => a.Code, Charged, SalesTaxFormSourceKind.Purchases), ..ByCode(earlier, a => a.Code, Gross, SalesTaxFormSourceKind.EarlierRefunds)]
+                        : []
+                },
                 new("12", "Multiply the amount in Box 11 by three (3) and then divide by twenty-three (23)", box12) { Formula = "11 × 3 ÷ 23" },
                 new("13", "Credit adjustments from your calculation sheet", box13)
                 {
@@ -420,7 +572,7 @@ public static class SalesTaxForms
                     [
                         ..ByCode(books.Taxes.Where(t => t.ReverseClaimed != 0), t => t.ReverseClaimed, SalesTaxFormSourceKind.ReverseChargeClaimed),
                         ..(badDebt != 0 ? [new SalesTaxFormSource(SalesTaxFormSourceKind.BadDebts, string.Empty, Cents(badDebt))] : Array.Empty<SalesTaxFormSource>()),
-                        ..(standard < 0 ? BySales(books.Amounts, a => -Gross(a) * 3m / 23m, Standard) : []),
+                        ..(standard < 0 ? BySales(books.Amounts, a => -Gross(a) * 3m / 23m, a => !a.Earlier && Standard(a)) : []),
                         ..(rest < 0 ? rounding : [])
                     ]
                 },
