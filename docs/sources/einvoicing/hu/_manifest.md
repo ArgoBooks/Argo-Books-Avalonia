@@ -58,3 +58,13 @@ The Áfa tv. already saved on disk (`Tax sources/Sales tax sources/HU/afa-tv-jog
 - Date read: 2026-12-31
 - Relied on for: real invoiceData documents for creates, modifications, storno, advance and final invoices, foreign currency, exports and product fees; the tests check each one against the schemas and read it with NavInvoiceDataReader.
 - Saved as: data-samples/ (copies also in ArgoBooks.Tests/Fixtures/EInvoicing/Hungary/Data)
+
+## Customer lookup (P14)
+
+The lookup uses the interface specification listed at the top, section 1.8.9 /queryTaxpayer (read 2026-12-31). What it settles:
+
+- Rule 1: taxpayerValidity is "true" only if the tax number exists; false means invalid or unknown, so the lookup says nothing was found.
+- Rule 2: taxpayerData comes only when the number exists, and the full name is always given; rule 3 says taxpayerShortName is not yet returned, so the short name is only a fallback.
+- Rule 7: taxNumberDetail holds the full tax number in the invoiceData format, which fills the customer's tax number.
+- Rule 8: a taxpayer can have several addresses (HQ registered seat, SITE, BRANCH); the registered seat fills the customer's address.
+- The vatCode digit is not mapped to a VAT status: the specification gives its type but not what each value means for a customer.

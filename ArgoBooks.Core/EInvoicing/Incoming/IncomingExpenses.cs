@@ -186,8 +186,8 @@ public static class IncomingExpenses
             ReferenceNumber = document.Number,
             Notes = item.SystemId == null ? InvoiceText(item) : $"{InvoiceText(item)} · {item.SystemId}",
             OriginalCurrency = string.IsNullOrWhiteSpace(item.Currency) ? document.Currency : item.Currency,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            CreatedAt = Issuing.EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime,
+            UpdatedAt = Issuing.EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime
         };
 
         var receipt = IncomingEInvoices.ReceiptFor(data, item, expense);
@@ -231,8 +231,8 @@ public static class IncomingExpenses
                 ItemType = "Service",
                 CostPrice = unitPrice,
                 SupplierId = supplierId,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
+                CreatedAt = Issuing.EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime,
+                UpdatedAt = Issuing.EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime
             };
             data.Products.Add(product);
             newProducts.Add(product);

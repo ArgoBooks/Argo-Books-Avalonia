@@ -40,11 +40,12 @@ public sealed class ItalySelfInvoiceViewModelTests : IDisposable
         data.Suppliers.Add(new Supplier
         {
             Id = "SUP-1", Name = "Cloudy SAS", TaxNumber = supplierCountry == "France" ? "FR40303265045" : string.Empty,
-            Address = new Address { City = "Paris", Country = supplierCountry }
+            Address = new Address { Street = "1 rue de Rivoli", City = "Paris", ZipCode = "75001", Country = supplierCountry }
         });
         var purchase = new Expense
         {
-            Id = "EXP-1", SupplierId = "SUP-1", Date = new DateTime(2027, 3, 3), OriginalCurrency = "EUR", TaxCodeId = "IT:reverse-charge-purchase",
+            Id = "EXP-1", SupplierId = "SUP-1", Date = new DateTime(2027, 3, 3), ReferenceNumber = "F-2027-118", OriginalCurrency = "EUR",
+            TaxCodeId = "IT:reverse-charge-purchase", Amount = 100m, Total = 100m,
             LineItems = [new LineItem { Description = "Hosting marzo", Quantity = 1, UnitPrice = 100m }]
         };
         data.Expenses.Add(purchase);

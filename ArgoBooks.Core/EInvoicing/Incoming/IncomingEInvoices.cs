@@ -166,8 +166,8 @@ public static class IncomingEInvoices
                 ZipCode = address?.PostCode ?? string.Empty,
                 Country = Countries.Find(address?.CountryCode)?.Name ?? address?.CountryCode ?? string.Empty
             },
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            CreatedAt = Issuing.EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime,
+            UpdatedAt = Issuing.EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime
         };
     }
 
@@ -226,7 +226,7 @@ public static class IncomingEInvoices
         Date = item.IssueDate ?? item.ReceivedAt,
         Supplier = item.SupplierName,
         Source = ReceiptSource,
-        CreatedAt = DateTime.UtcNow
+        CreatedAt = Issuing.EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime
     };
 
     /// <summary>The receipt source that marks a file kept from a supplier's e-invoice.</summary>

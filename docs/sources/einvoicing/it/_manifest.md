@@ -46,3 +46,17 @@ What each settles:
 ## Settings tab (P12)
 
 The tax regime list on the settings tab is `RegimeFiscaleType` in `Schema_VFPR12_v1.2.4.xsd` (listed above): RF01, RF02 and RF04 to RF21, with no RF03. Each label is the code and the start of the schema's own Italian documentation text; RF21 (art. 86 D.Lgs. 117/2017) is new in version 1.2.4. The PEC first address sdi01@pec.fatturapa.it on the tab is the one Allegato A gives (see above).
+
+## Self-invoices TD17 to TD19 (P14)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| guida-compilazione-FE-esterometro-v1.9-2024-03-05.txt | Guida alla compilazione delle fatture elettroniche e dell'esterometro, as above | Versione 1.9 of 2024-03-05 | 2026-12-31 | as above |
+| (on disk) Tax sources/Sales tax sources/IT/DLgs-10-2026-Testo-unico-IVA-normattiva.txt | D.Lgs. 10/2026, Testo unico IVA, Normattiva text | Update of 2026-12-07 | 2026-12-31 | https://www.normattiva.it/ (D.Lgs. 10/2026) |
+
+What each settles:
+
+- The guide's TD17, TD18 and TD19 entries: TD17 is the integration or self-invoice for services bought from abroad, TD18 for intra-EU goods, TD19 for goods already in Italy bought from a foreign seller (art. 17 c.2 DPR 633/1972); the buyer sends it through SdI and it reaches only the buyer.
+- The same entries, field 2.1.1.3 <Data>: the date of receipt of the supplier's invoice, or a date in the month it was received, which is why the self-invoice takes the expense date.
+- The same entries, field 2.1.1.4 <Numero>: "consigliabile adoperare una numerazione progressiva ad hoc", which is why self-invoices have their own AF/{YYYY}/{0000} series.
+- TU IVA art. 77 c.4 b): data on operations received from sellers not established in Italy go "entro il quindicesimo giorno del mese successivo a quello di ricevimento del documento comprovante l'operazione o di effettuazione dell'operazione", the deadline `EInvoiceDeadlines.SelfInvoice` gives.

@@ -40,7 +40,6 @@ public sealed class NavCustomerLookupTests : IDisposable
         Assert.Equal("Tisza Szolgáltató Zrt.", found.Name);
         Assert.Equal("87654321-2-13", found.TaxNumber);
         Assert.Equal(("Petőfi Sándor utca 12", "Szeged", "6720", "HU"), (found.Street, found.City, found.PostalCode, found.CountryCode));
-        Assert.True(found.VatRegistered);
     }
 
     [Fact]

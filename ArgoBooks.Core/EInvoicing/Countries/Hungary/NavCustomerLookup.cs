@@ -35,8 +35,7 @@ public sealed partial class HungaryModule : IEInvoiceCustomerLookup
             Street = address?.Line1,
             City = address?.City,
             PostalCode = address?.PostCode,
-            CountryCode = string.IsNullOrWhiteSpace(address?.CountryCode) ? "HU" : address.CountryCode,
-            VatRegistered = taxpayer.TaxNumber?.VatCode is { } code ? code != "1" : null
+            CountryCode = string.IsNullOrWhiteSpace(address?.CountryCode) ? "HU" : address.CountryCode
         };
     }
 }
