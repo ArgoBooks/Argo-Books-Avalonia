@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Text;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using Xunit;
 
@@ -160,5 +162,101 @@ public class AccountantPackTests
         {
             File.Delete(report);
         }
+    }
+
+    /// <summary>
+    /// The company file goes in only when it is asked for, and the copy holds the edits not yet saved
+    /// while the open company stays unsaved and in its own file.
+    /// </summary>
+    [Fact]
+    public async Task WriteZip_HoldsTheCompanyFileOnlyWhenAsked()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"accountant-pack-test-{Guid.NewGuid():N}");
+        var staging = Path.Combine(root, "staging");
+        var companyPath = Path.Combine(root, "Acme.argo");
+        Directory.CreateDirectory(staging);
+        var footerService = new FooterService();
+        using var manager = new CompanyManager(
+            new FileService(new CompressionService(), footerService, new EncryptionService()),
+            new GlobalSettingsService(new TempPlatform(Path.Combine(root, "appdata"))),
+            footerService);
+        try
+        {
+            await manager.CreateCompanyAsync(companyPath, "Acme");
+            manager.CompanyData!.Customers.Add(new Customer { Id = "CUS-001", Name = "Northwind Traders" });
+            manager.MarkAsChanged();
+
+            var copy = await AccountantPack.WriteCompanyFileAsync(manager, staging);
+
+            Assert.True(manager.HasUnsavedChanges);
+            Assert.Equal(companyPath, manager.CurrentFilePath);
+            Assert.False(copy.IsProtected);
+
+            using var without = new MemoryStream();
+            AccountantPack.WriteZip(without, [], [], "readme");
+            without.Position = 0;
+            using (var archive = new ZipArchive(without, ZipArchiveMode.Read))
+                Assert.Equal(["README.txt"], archive.Entries.Select(e => e.FullName));
+
+            var extracted = Path.Combine(root, "From the pack.argo");
+            using var with = new MemoryStream();
+            AccountantPack.WriteZip(with, [], [], "readme", copy);
+            with.Position = 0;
+            using (var archive = new ZipArchive(with, ZipArchiveMode.Read))
+            {
+                Assert.Equal(["Acme.argo", "README.txt"], archive.Entries.Select(e => e.FullName).Order(StringComparer.Ordinal));
+                archive.GetEntry("Acme.argo")!.ExtractToFile(extracted);
+            }
+
+            await manager.CloseCompanyAsync();
+            Assert.True(await manager.OpenCompanyAsync(extracted));
+            Assert.Equal("Northwind Traders", Assert.Single(manager.CompanyData!.Customers).Name);
+        }
+        finally
+        {
+            await manager.CloseCompanyAsync();
+            try { Directory.Delete(root, recursive: true); } catch { /* best effort */ }
+        }
+    }
+
+    /// <summary>
+    /// The accountant is told how to open the company file only when it is in the pack, and is sent to
+    /// the client for the password of a protected one, which is never written down.
+    /// </summary>
+    [Fact]
+    public void Readme_MentionsTheCompanyFileOnlyWhenItIsIncluded()
+    {
+        var without = AccountantPack.Readme("Acme", "2025", true, true, 2);
+        var open = AccountantPack.Readme("Acme", "2025", true, true, 2, new AccountantPack.CompanyFileCopy("Acme.argo", "unused", false));
+        var locked = AccountantPack.Readme("Acme", "2025", true, true, 2, new AccountantPack.CompanyFileCopy("Acme.argo", "unused", true));
+
+        Assert.DoesNotContain("Acme.argo", without);
+        Assert.DoesNotContain(AccountantPack.DownloadUrl, without);
+        Assert.Contains($"- Acme.argo: the company file, with everything in the books. It opens in Argo Books, which is free from {AccountantPack.DownloadUrl}", open);
+        Assert.DoesNotContain("password", open);
+        Assert.Contains("Ask Acme for the password.", locked);
+    }
+
+    private sealed class TempPlatform(string root) : IPlatformService
+    {
+        public PlatformType Platform => PlatformType.Linux;
+        public string GetAppDataPath() => root;
+        public string GetCachePath() => Path.Combine(root, "cache");
+        public void EnsureDirectoryExists(string path) => Directory.CreateDirectory(path);
+        public bool SupportsFileSystem => true;
+        public bool SupportsNativeDialogs => false;
+        public bool SupportsBiometrics => false;
+        public Task<bool> IsBiometricAvailableAsync() => Task.FromResult(false);
+        public Task<string> GetBiometricAvailabilityDetailsAsync() => Task.FromResult("Not supported");
+        public Task<bool> AuthenticateWithBiometricAsync(string reason) => Task.FromResult(false);
+        public void StorePasswordForBiometric(string fileId, string password) { }
+        public string? GetPasswordForBiometric(string fileId) => null;
+        public void ClearPasswordForBiometric(string fileId) { }
+        public bool SupportsAutoUpdate => false;
+        public int MaxRecentCompanies => 10;
+        public string NormalizePath(string path) => path;
+        public string CombinePaths(params string[] paths) => Path.Combine(paths);
+        public string GetMachineId() => "test-machine-id";
+        public StringComparer PathComparer => StringComparer.Ordinal;
     }
 }
