@@ -62,6 +62,21 @@ public sealed class EInvoiceIssuerTests : IDisposable
     }
 
     [Fact]
+    public void TheCountrysRuleSet_RunsOnTheBuiltDocument()
+    {
+        var module = _scope.Use(EInvoiceCountry.Poland);
+        module.Profile = Core.EInvoicing.Checks.EInvoiceProfile.En16931;
+        var data = Company("Poland", EInvoiceCountry.Poland);
+
+        var issue = EInvoiceIssuer.Begin(data, Invoice(data))!;
+
+        Assert.True(issue.Stopped);
+        Assert.All(issue.Problems, p => Assert.Equal(EInvoiceProblemSource.Check, p.Source));
+        Assert.Contains(issue.Problems, p => p.Code.StartsWith("BR-", StringComparison.Ordinal));
+        Assert.Empty(module.Written);
+    }
+
+    [Fact]
     public void ChecksThatFail_StopIt_WithNoNumberTaken_AndKeepTheProblems()
     {
         var module = _scope.Use(EInvoiceCountry.Poland);

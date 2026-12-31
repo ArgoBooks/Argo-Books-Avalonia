@@ -297,7 +297,7 @@ public static class EInvoiceBuilder
         var party = new EInvoiceParty
         {
             Name = name,
-            IsConsumer = details?.IsConsumer ?? string.IsNullOrWhiteSpace(customer.TaxNumber),
+            IsConsumer = Details.CustomerKind.IsConsumer(customer),
             VatId = string.IsNullOrWhiteSpace(customer.TaxNumber) ? null : VatId(customer.TaxNumber, country),
             TaxRegistrationId = Trimmed(details?.NationalTaxId),
             LegalRegistrationId = Trimmed(details?.LegalId) is { } legal ? new EInvoiceId(legal) : null,
@@ -482,47 +482,14 @@ public static class EInvoiceBuilder
             return EInvoiceLineTax.From(uncoded, null, sellerCountry);
         }
 
-        return EInvoiceLineTax.From(code, EInvoiceBlock(data, rules, code.Id), sellerCountry);
+        return EInvoiceLineTax.From(code, Codes.TaxCodeEInvoices.For(data, code.Id, taxPoint, rules), sellerCountry);
     }
 
-    /// <summary>The tax code's e-invoice block from its rules file or the company's own codes, or null when none was filled in.</summary>
-    private static Details.TaxCodeEInvoice? EInvoiceBlock(CompanyData data, SalesTaxRulesService rules, string codeId)
-    {
-        if (data.TaxCodes.FirstOrDefault(c => c.Id == codeId) is { } custom)
-            return custom.EInvoice;
-
-        var id = TaxCodeCatalog.KindPart(codeId);
-        var colon = id.IndexOf(':');
-        return colon <= 0 ? null : rules.For(id[..colon])?.Code(id[(colon + 1)..])?.EInvoice;
-    }
-
-    /// <summary>The UN/ECE Recommendation 20 code for a line's unit: the code saved with it, the code for one of the app's own units, or C62 (one).</summary>
-    internal static string UnitCodeFor(string? unit, string? unitCode)
-    {
-        if (!string.IsNullOrWhiteSpace(unitCode))
-            return unitCode.Trim();
-
-        var known = unit?.Trim() switch
-        {
-            null or "" or Models.Inventory.StockUnits.Each => "C62",
-            "kg" => "KGM",
-            "g" => "GRM",
-            "lb" => "LBR",
-            "oz" => "ONZ",
-            "L" => "LTR",
-            "mL" => "MLT",
-            "gal" => "GLL",
-            "m" => "MTR",
-            "cm" => "CMT",
-            "ft" => "FOT",
-            "Box" => "XBX",
-            "Pack" => "XPK",
-            "hr" => "HUR",
-            "day" => "DAY",
-            _ => null
-        };
-        return known ?? (EInvoiceCodeLists.Units.Contains(unit!.Trim().ToUpperInvariant()) ? unit.Trim().ToUpperInvariant() : "C62");
-    }
+    /// <summary>The UN/ECE Recommendation 20 code for a line's unit: a valid code saved with it, else the unit's own code, else C62 (one).</summary>
+    internal static string UnitCodeFor(string? unit, string? unitCode) =>
+        !string.IsNullOrWhiteSpace(unitCode) && Codes.UnitCodes.IsRec20(unitCode.Trim().ToUpperInvariant())
+            ? unitCode.Trim().ToUpperInvariant()
+            : Codes.UnitCodes.For(unit, null) ?? Codes.UnitCodes.For(unit?.Trim().ToUpperInvariant(), null) ?? Codes.UnitCodes.One;
 
     /// <summary>A VAT number with its country prefix, without the spaces and dots people type; Greece's prefix is EL.</summary>
     internal static string VatId(string number, string countryCode)

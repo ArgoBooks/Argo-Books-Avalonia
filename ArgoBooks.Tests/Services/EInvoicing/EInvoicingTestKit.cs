@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Checks;
 using ArgoBooks.Core.EInvoicing.Incoming;
 using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Model;
@@ -63,11 +64,16 @@ internal sealed class EInvoicingScope : IDisposable
 }
 
 /// <summary>A country module that writes a small file, finds the problems a test gives it and sends through a <see cref="FakeRoute"/>.</summary>
-internal class FakeModule(EInvoiceCountry country) : IEInvoiceCountryModule
+internal class FakeModule(EInvoiceCountry country) : IEInvoiceCountryModule, IEInvoiceCoreProfile
 {
     public EInvoiceCountry Country => country;
 
     public List<EInvoiceProblem> Problems { get; } = [];
+
+    /// <summary>The rule set the core checks run, none by default so a test's problems are the only ones.</summary>
+    public EInvoiceProfile? Profile { get; set; }
+
+    public EInvoiceProfile? CoreProfile(CompanyData data, EInvoiceDocument document) => Profile;
 
     public FakeRoute Route { get; } = new();
 
