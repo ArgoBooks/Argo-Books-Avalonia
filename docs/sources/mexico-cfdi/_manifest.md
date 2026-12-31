@@ -1,5 +1,7 @@
 # Mexico CFDI sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\mx\`, not in git. Read `docs/sources/mexico-cfdi/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Official SAT, DOF and Facturapi texts behind CFDI 4.0 invoicing, payment complements, cancellation and verification in Argo Books, saved as plain text.
 
 | File | Title | Edition or version | Read | URL |

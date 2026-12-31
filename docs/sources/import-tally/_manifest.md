@@ -1,5 +1,7 @@
 # Tally XML import: official sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\File format sources\Tally\`, not in git. Read `docs/sources/import-tally/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Plain text copies of the Tally Solutions help, developer reference and sample files used to specify the TallyPrime and Tally.ERP 9 Masters and Vouchers XML importer.
 
 | File | Title | Date read | URL |

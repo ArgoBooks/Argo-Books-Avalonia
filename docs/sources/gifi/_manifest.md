@@ -1,5 +1,7 @@
 # GIFI export sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\File format sources\GIFI\`, not in git. Read `docs/sources/gifi/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Read on 2026-12-30. canada.ca did not answer automated requests, so the RC4088 pages were saved from the Wayback Machine copy of the same address.
 
 | File | Title | Edition | URL |

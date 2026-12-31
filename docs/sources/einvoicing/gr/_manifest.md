@@ -1,5 +1,7 @@
 # Greece e-invoice sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\gr\`, not in git. Read `docs/sources/einvoicing/gr/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 AADE's own myDATA API documentation (v2.0.2, September 2026) could not be read: aade.gr answers automated downloads with HTTP 403. The schema files and value labels below are the copies the 2026-12-30 research round took from the firebed/aade-mydata mirror, which copies AADE's files.
 
 | File | Title | Edition or version | Read | URL |

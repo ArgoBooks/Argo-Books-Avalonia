@@ -1,5 +1,7 @@
 # MYOB AccountRight import and export sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\File format sources\MYOB\`, not in git. Read `docs/sources/myob-import/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Plain-text copies of the official MYOB pages used to work out the File > Export Data (Import/Export Assistant) file layouts. Each file starts with its source URL, page title and read date.
 
 "Current" means the myob.com/au or myob.com/nz support page, which MYOB says covers AccountRight 2011 or later. "v19" means MYOB's archived help for AccountRight v19 and earlier on help.myob.com.au and help.myob.co.nz.

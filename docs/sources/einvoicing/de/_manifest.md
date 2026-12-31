@@ -1,5 +1,7 @@
 # Germany e-invoice sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\de\`, not in git. Read `docs/sources/einvoicing/de/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 | File | Title | Edition or version | Read | URL |
 |---|---|---|---|---|
 | xrechnung-3.0.2-spezifikation.txt | KoSIT, Spezifikation Standard XRechnung, CIUS und Extension, text extracted with pdftotext | Version 3.0.2, published 20.06.2024 (still current; the latest 3.0.2 bundle is dated 2026-08-31) | 2026-12-31 | https://xeinkauf.de/app/uploads/2024/07/XRechnung-v3.0.2.pdf |

@@ -1,5 +1,7 @@
 # Slovakia e-invoice sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\sk\`, not in git. Read `docs/sources/einvoicing/sk/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Slovakia has no national CIUS: e-invoices are Peppol BIS Billing 3.0, so the Peppol code lists decide the category and VATEX values.
 
 | File | Title | Edition or version | Read | URL |

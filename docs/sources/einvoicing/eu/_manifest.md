@@ -1,5 +1,7 @@
 # EN 16931 and Peppol code list sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\eu\`, not in git. Read `docs/sources/einvoicing/eu/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 | File | Title | Edition or version | Read | URL |
 |---|---|---|---|---|
 | cen-en16931-ubl-codes-1.3.17.sch | CEN/TC 434 EN 16931 validation artefacts, UBL code list Schematron (BR-CL rules) | validation-1.3.17, released 2026-10-12 | 2026-12-31 | https://github.com/ConnectingEurope/eInvoicing-EN16931/releases/download/validation-1.3.17/en16931-ubl-1.3.17.zip |

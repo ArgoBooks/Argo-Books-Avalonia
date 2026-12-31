@@ -1,5 +1,7 @@
 # Manifest: Australian business activity statement (BAS) worksheet
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\Sales tax sources\AU\Full BAS\`, not in git. Read `docs/sources/au-bas/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Sources for the GST labels of the BAS in `ArgoBooks.Core/Services/SalesTax/SalesTaxForms.cs` (Simpler BAS and full reporting with the GST calculation worksheet). The ATO site refuses automated downloads (HTTP 403), so each page was read in a browser on 2026-12-30 and its text saved here by hand. Tables are written out row by row.
 
 | File | Title | Last updated | URL | Read |

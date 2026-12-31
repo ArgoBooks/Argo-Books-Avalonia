@@ -1,5 +1,7 @@
 # Romania e-invoice sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\ro\`, not in git. Read `docs/sources/einvoicing/ro/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 | File | Title | Edition or version | Read | URL |
 |---|---|---|---|---|
 | mf-ghid-coduri-facturi-v2.9.txt | Ministerul Finanțelor, Ghid de utilizare a codurilor dedicate tipurilor de facturi, a diverselor categorii de TVA, precum și a altor reguli, în sistemul național privind factura electronică RO e-Factura, text extracted with pdftotext | v2.9 (no date printed; its examples are dated November 2024) | 2026-12-31 | https://static.anaf.ro/static/10/Anaf/Informatii_R/Ghid%20cod%20facturi_final%20v2.9.pdf |

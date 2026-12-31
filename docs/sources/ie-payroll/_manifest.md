@@ -1,5 +1,7 @@
 # Manifest: Irish payroll
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\Payroll sources\IE\`, not in git. Read `docs/sources/ie-payroll/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 The official sources behind Irish payroll, in two parts: the calculations (PAYE, USC, PRSI, auto-enrolment, benefits in kind, leave and minimum wage) and the reporting to Revenue and NAERSA. Only this manifest is in the repository, not the saved copies. Calculations rows give paths relative to `docs/sources/`; Reporting rows give paths relative to `docs/sources/ie-payroll/`.
 
 ## Calculations

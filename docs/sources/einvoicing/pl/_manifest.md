@@ -1,5 +1,7 @@
 # Poland e-invoice sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\pl\`, not in git. Read `docs/sources/einvoicing/pl/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 | File | Title | Edition or version | Read | URL |
 |---|---|---|---|---|
 | schemat_FA3_v1-0E.xsd | Ministry of Finance, KSeF structured invoice schema FA(3), namespace http://crd.gov.pl/wzor/2025/06/25/13775/ (MF's own GitHub mirror of the crd.gov.pl file) | kodSystemowy "FA (3)", wersjaSchemy 1-0E, WariantFormularza 3; last commit 2025-12-01 (23e1ce5) | 2026-12-31 | https://raw.githubusercontent.com/CIRFMF/ksef-api/main/faktury/schemy/FA/schemat_FA(3)_v1-0E.xsd |

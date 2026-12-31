@@ -1,5 +1,7 @@
 # Croatia e-invoice sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\hr\`, not in git. Read `docs/sources/einvoicing/hr/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 | File | Title | Edition or version | Read | URL |
 |---|---|---|---|---|
 | hr-cius-spec-1.8-2026-03-12.txt | Ministarstvo financija, Specifikacija osnovne uporabe eRačuna s proširenjima (HR-CIUS with extensions), text extracted with pdftotext | Verzija 1.8, 12. 3. 2026 | 2026-12-31 | https://porezna.gov.hr/fiskalizacija/api/dokumenti/196 |

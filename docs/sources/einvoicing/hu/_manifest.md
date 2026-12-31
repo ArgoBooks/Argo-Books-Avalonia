@@ -1,5 +1,7 @@
 # Hungary e-invoice sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\hu\`, not in git. Read `docs/sources/einvoicing/hu/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 | File | Title | Edition or version | Read | URL |
 |---|---|---|---|---|
 | invoiceData.xsd | NAV Online Számla invoiceData XML schema (type `VatRateType`, `DetailedReasonType`, `RateType`) | Version v3.0 2020/11/23; last commit 2020-12-01 (74c7052) | 2026-12-31 | https://raw.githubusercontent.com/nav-gov-hu/Online-Invoice/master/src/schemas/nav/gov/hu/OSA/invoiceData.xsd |

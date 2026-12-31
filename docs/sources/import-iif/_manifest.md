@@ -1,5 +1,7 @@
 # IIF import sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\File format sources\IIF\`, not in git. Read `docs/sources/import-iif/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Official Intuit and Reckon pages, kit documents and sample files behind the IIF (Intuit Interchange Format) importer, saved as text or as the original .iif files.
 
 | File | Title | Date read | URL |

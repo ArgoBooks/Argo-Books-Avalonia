@@ -47,7 +47,7 @@ A rate that changes during the year, as PRSI did on 1 October 2026 and does agai
 | `holidays.json` | The ten public holidays | Citizens Information's public holidays page |
 | `deadlines.json` | Statement, return and payment days, quarterly limit, interest, Enhanced Reporting, pension providers | Employers' Guide chapters 14 and 18, Revenue's return and payment due dates page, the Pensions Authority |
 
-Every figure's file lists its sources with what each covers, its web address and the day it was checked. When you change a figure, update the source that covers it and its `checked` date, and save a text copy of any new official source under `docs/sources/ie-payroll/` with a row in its `_manifest.md`.
+Every figure's file lists its sources with what each covers, its web address and the day it was checked. When you change a figure, update the source that covers it and its `checked` date, and save a text copy of any new official source in `C:\Users\evand\Desktop\Tax sources\Payroll sources\IE\`, not in git. Add a row for it to `docs/sources/ie-payroll/_manifest.md`, then copy the manifest into that folder again.
 
 Some figures are worked out rather than printed, and the source entry says so: every four-weekly PRSI figure is four times the weekly one, the fortnightly, four-weekly and monthly PRSI credits taper from the start of AX to nothing at its top, and the youth minimum wages are their share of the adult rate rounded to the cent. The tool checks the credit and youth rate arithmetic, so a mistyped figure stops the build.
 

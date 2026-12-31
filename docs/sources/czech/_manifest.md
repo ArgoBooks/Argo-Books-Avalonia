@@ -1,6 +1,8 @@
 # Czech pack sources
 
-Read on 2026-12-31 for the Czech pack: invoice particulars, IČO and DIČ, the flat tax (paušální daň), QR Platba, ISDOC, POHODA XML and the statement formats of the main Czech banks. Paths are relative to this folder. Only this manifest is committed; the saved copies sit beside it on the build machine.
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\Czech pack sources\`, not in git. Read `docs/sources/czech/` in the paths below as that folder, and copy this manifest there again when you change it.
+
+Read on 2026-12-31 for the Czech pack: invoice particulars, IČO and DIČ, the flat tax (paušální daň), QR Platba, ISDOC, POHODA XML and the statement formats of the main Czech banks. Paths are relative to this folder.
 
 ## Law, VAT and the flat tax
 

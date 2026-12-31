@@ -1,5 +1,7 @@
 # South African bank statement sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\File format sources\ZA bank statements\`, not in git. Read `docs/sources/za-statements/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 The banks' own help pages and file specifications behind the statement reader for Capitec, FNB, Standard Bank, Absa and Nedbank, saved as text. Only FNB publishes column layouts. For the other banks the pages say which file types can be downloaded, and the reader's column layouts are inferred, as listed at the end.
 
 | File | Title | Date read | URL |

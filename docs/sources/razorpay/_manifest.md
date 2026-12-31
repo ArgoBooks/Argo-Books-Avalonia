@@ -1,5 +1,7 @@
 # Manifest: Razorpay invoice payments for Indian businesses
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\Payment provider sources\Razorpay\`, not in git. Read `docs/sources/razorpay/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Sources for taking invoice payments on the customer payment portal through a business's own Razorpay account: how Argo Books connects to that account (partner OAuth), how the portal takes a payment (Standard Checkout with an order), how the server learns about it (webhooks), and when the money reaches the business (settlement). Razorpay publishes a Markdown copy of every docs page, so each file here is that copy with the site's own index note at the top removed. All were read on 2026-12-31.
 
 ## Partners and OAuth

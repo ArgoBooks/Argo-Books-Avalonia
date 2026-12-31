@@ -1,5 +1,7 @@
 # Xero import sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\File format sources\Xero\`, not in git. Read `docs/sources/xero-import/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Official Xero pages read for the Xero importer. Every page was read on 2026-12-30 in a Chrome tab, because both central.xero.com and developer.xero.com render their text with JavaScript (see "Pages refused" below). Each file holds the page's readable text with collapsed steps opened; site navigation and footer are left out.
 
 Xero Central serves a regional version of some articles. Pages without a region suffix came back as the New Zealand version (NZ tax rate examples such as "15% GST on Income", dates as DD/MM/YYYY).

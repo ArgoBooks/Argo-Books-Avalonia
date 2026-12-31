@@ -1,5 +1,7 @@
 # Italy e-invoice sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\E-invoicing sources\it\`, not in git. Read `docs/sources/einvoicing/it/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 | File | Title | Edition or version | Read | URL |
 |---|---|---|---|---|
 | allegato-a-specifiche-tecniche-v1.10.txt | Agenzia delle Entrate, Allegato A, Specifiche tecniche (FatturaPA), text extracted with pdftotext from the copy saved at `Tax sources/Sales tax sources/IT/AdE-fattura-elettronica-Allegato-A-specifiche-tecniche-v1.10-2026-11.pdf` | Versione 1.10 of 2026-11-20 (files replaced 2026-11-24), usable from 2027-01-11 | 2026-12-31 | https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_ |

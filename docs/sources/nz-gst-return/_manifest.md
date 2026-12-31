@@ -1,5 +1,7 @@
 # Manifest: New Zealand GST return worksheet (GST101A)
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\Sales tax sources\NZ\GST return\`, not in git. Read `docs/sources/nz-gst-return/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Sources for the GST101A boxes in `ArgoBooks.Core/Services/SalesTax/SalesTaxForms.cs`. The guide was downloaded as a PDF and turned into text with pdftotext; the web pages were downloaded and their main text kept.
 
 | File | Title | Edition or last updated | URL | Read |

@@ -1,5 +1,7 @@
 # DATEV export sources
 
+The saved copies are in `C:\Users\evand\Desktop\Tax sources\File format sources\DATEV\`, not in git. Read `docs/sources/datev/` in the paths below as that folder, and copy this manifest there again when you change it.
+
 Read on 2026-12-30. The format pages are an app that loads its text from DATEV's content service, so the text was saved from that service's answer for the same pages, in English and German.
 
 | File | Title | Edition | URL |
