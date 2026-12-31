@@ -33,7 +33,10 @@ public enum PaymentMethod
     Other,
 
     /// <summary>A payment through India's Unified Payments Interface, whose reference is the 12-digit UTR.</summary>
-    Upi
+    Upi,
+
+    /// <summary>Razorpay payment, by UPI, card or netbanking on the payment portal.</summary>
+    Razorpay
 }
 
 /// <summary>

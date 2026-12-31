@@ -11,7 +11,7 @@ public enum PaymentSource
     /// <summary>Entered manually in the Argo Books desktop app.</summary>
     Manual = 0,
 
-    /// <summary>Received via the payment portal (Stripe / PayPal / Square).</summary>
+    /// <summary>Received via the payment portal (Stripe / PayPal / Square / Razorpay).</summary>
     Online = 1
 }
 

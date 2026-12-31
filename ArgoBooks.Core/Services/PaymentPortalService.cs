@@ -737,6 +737,7 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
                 PaymentProviders.Stripe => PaymentMethod.Stripe,
                 PaymentProviders.PayPal => PaymentMethod.PayPal,
                 PaymentProviders.Square => PaymentMethod.Square,
+                PaymentProviders.Razorpay => PaymentMethod.Razorpay,
                 _ => PaymentMethod.Other
             };
 
@@ -746,6 +747,7 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
                 PaymentProviders.Stripe => "Stripe",
                 PaymentProviders.PayPal => "PayPal",
                 PaymentProviders.Square => "Square",
+                PaymentProviders.Razorpay => "Razorpay",
                 _ => portalPayment.PaymentMethod
             };
 

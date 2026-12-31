@@ -1242,7 +1242,7 @@
                                                            FontSize="12"
                                                            Foreground="{DynamicResource SuccessBrush}"
                                                            IsVisible="{Binding IsRazorpayConnected}" />
-                                                <TextBlock Text="{Binding RazorpayAccountName}"
+                                                <TextBlock Text="{Binding RazorpayAccountId}"
                                                            FontSize="12"
                                                            TextTrimming="CharacterEllipsis"
                                                            Foreground="{DynamicResource TextTertiaryBrush}"
