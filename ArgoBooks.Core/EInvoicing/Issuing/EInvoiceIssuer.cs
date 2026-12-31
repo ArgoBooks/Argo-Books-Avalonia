@@ -19,6 +19,12 @@ public interface IEInvoiceAnswersBeforePrinting
     bool NeedsAnswerBeforePrinting(CompanyData data, EInvoiceDocument document);
 }
 
+/// <summary>A country module that acts once a document has gone out, as Germany saves its file to the company's e-invoice folder.</summary>
+public interface IEInvoiceAfterIssue
+{
+    void Issued(CompanyData data, Invoice invoice, CorrectionNote? note, EInvoiceRecord record);
+}
+
 /// <summary>
 /// Issues invoices and corrective documents in an e-invoicing country: at the moment a document stops
 /// being a draft it is built, checked, numbered, written to its country's file and queued to send.
@@ -135,9 +141,15 @@ public static partial class EInvoiceIssuer
 
         var document = build();
         module.Prepare(data, document);
+        var format = module.FormatFor(data, document);
+        // A plain PDF, as a German consumer gets, is not an e-invoice, so nothing is checked, written or locked.
+        notNeeded |= format == EInvoiceFormat.PdfOnly;
         var problems = new List<EInvoiceProblem>();
-        RunCoreChecks(data, document, country, problems);
-        problems.AddRange(module.Check(data, document));
+        if (format != EInvoiceFormat.PdfOnly)
+        {
+            RunCoreChecks(data, document, country, problems);
+            problems.AddRange(module.Check(data, document));
+        }
         if (problems.Count > 0)
             return issue.Stop(rejected, [.. problems]);
 
@@ -145,7 +157,7 @@ public static partial class EInvoiceIssuer
         var record = new EInvoiceRecord
         {
             Country = country,
-            Format = module.FormatFor(data, document),
+            Format = format,
             Route = route,
             Environment = settings.Environment,
             IssuedAt = now,

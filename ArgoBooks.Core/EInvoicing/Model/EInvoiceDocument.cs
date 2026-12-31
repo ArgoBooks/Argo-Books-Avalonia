@@ -700,6 +700,18 @@ public sealed class EInvoiceSlovakiaData
 
 public sealed class EInvoiceGermanyData
 {
-    /// <summary>The customer's chosen format, which picks the writer.</summary>
-    public string? Format { get; set; }
+    /// <summary>The format chosen for the invoice, else for the customer, or null to take the default.</summary>
+    public Details.GermanEInvoiceFormat? Format { get; set; }
+
+    /// <summary>The format the invoice was already made in, which its corrections keep.</summary>
+    public Records.EInvoiceFormat? IssuedFormat { get; set; }
+
+    /// <summary>The customer's Argo number, which XRechnung takes as the buyer reference when there is no Leitweg-ID.</summary>
+    public string? CustomerId { get; set; }
+
+    /// <summary>The invoice template the readable PDF is drawn with.</summary>
+    public string? TemplateId { get; set; }
+
+    /// <summary>The logo the invoice went out under, when the template's logo has changed since.</summary>
+    public string? LogoId { get; set; }
 }
