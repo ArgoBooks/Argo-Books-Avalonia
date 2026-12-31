@@ -22,6 +22,24 @@
             </StackPanel>
         </Button>
 
+        <StackPanel Spacing="6" IsVisible="{Binding CanLookUp}">
+            <Grid ColumnDefinitions="*,12,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding LookUpHelp}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                <Button Grid.Column="2" Classes="secondary-button" Command="{Binding LookUpCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{x:Static icons:Icons.Search}" Width="14" Height="14" />
+                        <TextBlock Text="{loc:Loc 'Look up'}" IsVisible="{Binding !IsLookingUp}" />
+                        <TextBlock Text="{loc:Loc 'Looking up...'}" IsVisible="{Binding IsLookingUp}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <TextBlock Text="{Binding LookUpMessage}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                       IsVisible="{Binding LookUpFailed}" />
+            <TextBlock Text="{Binding LookUpMessage}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource SuccessTextBrush}"
+                       IsVisible="{Binding LookUpSucceeded}" />
+        </StackPanel>
+
         <StackPanel Spacing="16" IsVisible="{Binding IsOpen}">
             <StackPanel Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="16">

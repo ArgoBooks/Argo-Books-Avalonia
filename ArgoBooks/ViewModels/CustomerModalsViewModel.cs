@@ -628,6 +628,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         RefreshIsIndia();
         ClearModalFields();
         EInvoicingFields.Load(null, null, EInvoiceCountries.Of(App.CompanyManager?.CompanyData));
+        SetUpLookUp(App.CompanyManager?.CompanyData);
         IsAddModalOpen = true;
     }
 
@@ -806,6 +807,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         LoadModalTags(customer.Tags);
         India.Load(customer);
         EInvoicingFields.Load(customer.EInvoicing, customer.TaxNumber, EInvoiceCountries.Of(companyData));
+        SetUpLookUp(companyData);
 
         // Load existing avatar (if any) into the modal preview. _originalHasAvatar tracks the persisted state (used for change detection so a missing/corrupt file can still be cleared on save).
         _pendingAvatarSourcePath = null;

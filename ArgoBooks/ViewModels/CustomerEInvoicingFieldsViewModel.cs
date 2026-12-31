@@ -103,6 +103,42 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     [ObservableProperty]
     private string? _codiceError;
 
+    /// <summary>True when the company's tax system fills a customer's details from its tax number.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LookUpHelp))]
+    [NotifyCanExecuteChangedFor(nameof(LookUpCommand))]
+    private bool _canLookUp;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LookUpCommand))]
+    private bool _isLookingUp;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LookUpSucceeded))]
+    private string? _lookUpMessage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LookUpSucceeded))]
+    private bool _lookUpFailed;
+
+    public bool LookUpSucceeded => !LookUpFailed && !string.IsNullOrEmpty(LookUpMessage);
+
+    public string LookUpHelp => Country is { } country
+        ? "Fill the name, tax number and address from {0} with the tax number above.".TranslateFormat(EInvoiceCountries.SystemName(country))
+        : string.Empty;
+
+    /// <summary>What the customer window does when Look up is pressed.</summary>
+    public Func<Task>? LookUpRequested { get; set; }
+
+    [RelayCommand(CanExecute = nameof(CanRunLookUp))]
+    private async Task LookUp()
+    {
+        if (LookUpRequested != null)
+            await LookUpRequested();
+    }
+
+    private bool CanRunLookUp() => CanLookUp && !IsLookingUp;
+
     partial void OnIsBusinessChanged(bool value)
     {
         if (!_loading)
@@ -126,6 +162,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         SelectedGermanFormat = GermanFormats.FirstOrDefault(f => f.Value == details?.GermanFormat) ?? GermanFormats[0];
         SelectedCounty = Counties.FirstOrDefault(c => c.Value == details?.Subdivision) ?? Counties[0];
         CodiceError = null;
+        LookUpMessage = null;
+        LookUpFailed = false;
         IsOpen = false;
         _loadedJson = Json(details);
         _loading = false;
