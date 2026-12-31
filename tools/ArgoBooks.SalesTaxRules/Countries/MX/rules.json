@@ -11,6 +11,7 @@
     {
       "id": "mx-sat",
       "name": "Servicio de Administración Tributaria (SAT)",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "currency": "MXN",
       "frequencies": [ "Monthly", "Quarterly" ],
       "defaultFrequency": "Monthly",
