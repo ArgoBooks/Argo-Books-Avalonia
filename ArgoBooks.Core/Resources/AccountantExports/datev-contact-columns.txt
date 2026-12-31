@@ -1,0 +1,254 @@
+N;Konto
+T;Name (Adressattyp Unternehmen)
+T;Unternehmensgegenstand
+T;Name (Adressattyp natürl. Person)
+T;Vorname (Adressattyp natürl. Person)
+T;Name (Adressattyp keine Angabe)
+T;Adressattyp
+T;Kurzbezeichnung
+T;EU-Land
+T;EU-UStID
+T;Anrede
+T;Titel/Akad. Grad
+T;Adelstitel
+T;Namensvorsatz
+T;Adressart
+T;Straße
+T;Postfach
+T;Postleitzahl
+T;Ort
+T;Land
+T;Versandzusatz
+T;Adresszusatz
+T;Abweichende Anrede
+T;Abw. Zustellbezeichnung 1
+T;Abw. Zustellbezeichnung 2
+N;Kennz. Korrespondenzadresse
+N;Adresse Gültig von
+N;Adresse Gültig bis
+T;Telefon
+T;Bemerkung (Telefon)
+T;Telefon GL
+T;Bemerkung (Telefon GL)
+T;E-Mail
+T;Bemerkung (E-Mail)
+T;Internet
+T;Bemerkung (Internet)
+T;Fax
+T;Bemerkung (Fax)
+T;Sonstige
+T;Bemerkung (Sonstige)
+T;Bankleitzahl 1
+T;Bankbezeichnung 1
+T;Bank-Kontonummer 1
+T;Länderkennzeichen 1
+T;IBAN-Nr. 1
+T;Leerfeld
+T;SWIFT-Code 1
+T;Abw. Kontoinhaber 1
+T;Kennz. Hauptbankverb. 1
+N;Bankverb 1 Gültig von
+N;Bankverb 1 Gültig bis
+T;Bankleitzahl 2
+T;Bankbezeichnung 2
+T;Bank-Kontonummer 2
+T;Länderkennzeichen 2
+T;IBAN-Nr. 2
+T;Leerfeld
+T;SWIFT-Code 2
+T;Abw. Kontoinhaber 2
+T;Kennz. Hauptbankverb. 2
+N;Bankverb 2 Gültig von
+N;Bankverb 2 Gültig bis
+T;Bankleitzahl 3
+T;Bankbezeichnung 3
+T;Bank-Kontonummer 3
+T;Länderkennzeichen 3
+T;IBAN-Nr. 3
+T;Leerfeld
+T;SWIFT-Code 3
+T;Abw. Kontoinhaber 3
+T;Kennz. Hauptbankverb. 3
+N;Bankverb 3 Gültig von
+N;Bankverb 3 Gültig bis
+T;Bankleitzahl 4
+T;Bankbezeichnung 4
+T;Bank-Kontonummer 4
+T;Länderkennzeichen 4
+T;IBAN-Nr. 4
+T;Leerfeld
+T;SWIFT-Code 4
+T;Abw. Kontoinhaber 4
+T;Kennz. Hauptbankverb. 4
+N;Bankverb 4 Gültig von
+N;Bankverb 4 Gültig bis
+T;Bankleitzahl 5
+T;Bankbezeichnung 5
+T;Bank-Kontonummer 5
+T;Länderkennzeichen 5
+T;IBAN-Nr. 5
+T;Leerfeld
+T;SWIFT-Code 5
+T;Abw. Kontoinhaber 5
+T;Kennz. Hauptbankverb. 5
+N;Bankverb 5 Gültig von
+N;Bankverb 5 Gültig bis
+T;Leerfeld
+T;Briefanrede
+T;Grußformel
+T;Kunden-/Lief.-Nr.
+T;Steuernummer
+N;Sprache
+T;Ansprechpartner
+T;Vertreter
+T;Sachbearbeiter
+N;Diverse-Konto
+N;Ausgabeziel
+T;Währungssteuerung
+N;Kreditlimit (Debitor)
+N;Zahlungsbedingung
+N;Fälligkeit in Tagen (Debitor)
+N;Skonto in Prozent (Debitor)
+N;Kreditoren-Ziel 1 Tg.
+N;Kreditoren-Skonto 1 %
+N;Kreditoren-Ziel 2 Tg.
+N;Kreditoren-Skonto 2 %
+N;Kreditoren-Ziel 3 Brutto Tg.
+N;Kreditoren-Ziel 4 Tg.
+N;Kreditoren-Skonto 4 %
+N;Kreditoren-Ziel 5 Tg.
+N;Kreditoren-Skonto 5 %
+N;Mahnung
+N;Kontoauszug
+N;Mahntext 1
+N;Mahntext 2
+N;Mahntext 3
+N;Kontoauszugstext
+N;Mahnlimit Betrag
+N;Mahnlimit %
+N;Zinsberechnung
+N;Mahnzinssatz 1
+N;Mahnzinssatz 2
+N;Mahnzinssatz 3
+T;Lastschrift
+T;Leerfeld
+N;Mandantenbank
+T;Zahlungsträger
+T;Indiv. Feld 1
+T;Indiv. Feld 2
+T;Indiv. Feld 3
+T;Indiv. Feld 4
+T;Indiv. Feld 5
+T;Indiv. Feld 6
+T;Indiv. Feld 7
+T;Indiv. Feld 8
+T;Indiv. Feld 9
+T;Indiv. Feld 10
+T;Indiv. Feld 11
+T;Indiv. Feld 12
+T;Indiv. Feld 13
+T;Indiv. Feld 14
+T;Indiv. Feld 15
+T;Abweichende Anrede (Rechnungsadresse)
+T;Adressart (Rechnungsadresse)
+T;Straße (Rechnungsadresse)
+T;Postfach (Rechnungsadresse)
+T;Postleitzahl (Rechnungsadresse)
+T;Ort (Rechnungsadresse)
+T;Land (Rechnungsadresse)
+T;Versandzusatz (Rechnungsadresse)
+T;Adresszusatz (Rechnungsadresse)
+T;Abw. Zustellbezeichnung 1 (Rechnungsadresse)
+T;Abw. Zustellbezeichnung 2 (Rechnungsadresse)
+N;Adresse Gültig von (Rechnungsadresse)
+N;Adresse Gültig bis (Rechnungsadresse)
+T;Bankleitzahl 6
+T;Bankbezeichnung 6
+T;Bank-Kontonummer 6
+T;Länderkennzeichen 6
+T;IBAN-Nr. 6
+T;Leerfeld
+T;SWIFT-Code 6
+T;Abw. Kontoinhaber 6
+T;Kennz. Hauptbankverb. 6
+N;Bankverb 6 Gültig von
+N;Bankverb 6 Gültig bis
+T;Bankleitzahl 7
+T;Bankbezeichnung 7
+T;Bank-Kontonummer 7
+T;Länderkennzeichen 7
+T;IBAN-Nr. 7
+T;Leerfeld
+T;SWIFT-Code 7
+T;Abw. Kontoinhaber 7
+T;Kennz. Hauptbankverb. 7
+N;Bankverb 7 Gültig von
+N;Bankverb 7 Gültig bis
+T;Bankleitzahl 8
+T;Bankbezeichnung 8
+T;Bank-Kontonummer 8
+T;Länderkennzeichen 8
+T;IBAN-Nr. 8
+T;Leerfeld
+T;SWIFT-Code 8
+T;Abw. Kontoinhaber 8
+T;Kennz. Hauptbankverb. 8
+N;Bankverb 8 Gültig von
+N;Bankverb 8 Gültig bis
+T;Bankleitzahl 9
+T;Bankbezeichnung 9
+T;Bank-Kontonummer 9
+T;Länderkennzeichen 9
+T;IBAN-Nr. 9
+T;Leerfeld
+T;SWIFT-Code 9
+T;Abw. Kontoinhaber 9
+T;Kennz. Hauptbankverb. 9
+N;Bankverb 9 Gültig von
+N;Bankverb 9 Gültig bis
+T;Bankleitzahl 10
+T;Bankbezeichnung 10
+T;Bank-Kontonummer 10
+T;Länderkennzeichen 10
+T;IBAN-Nr. 10
+T;Leerfeld
+T;SWIFT-Code 10
+T;Abw. Kontoinhaber 10
+T;Kennz. Hauptbankverb. 10
+N;Bankverb 10 Gültig von
+N;Bankverb 10 Gültig bis
+T;Nummer Fremdsystem
+N;Insolvent
+T;SEPA-Mandatsreferenz 1
+T;SEPA-Mandatsreferenz 2
+T;SEPA-Mandatsreferenz 3
+T;SEPA-Mandatsreferenz 4
+T;SEPA-Mandatsreferenz 5
+T;SEPA-Mandatsreferenz 6
+T;SEPA-Mandatsreferenz 7
+T;SEPA-Mandatsreferenz 8
+T;SEPA-Mandatsreferenz 9
+T;SEPA-Mandatsreferenz 10
+N;Verknüpftes OPOS-Konto
+N;Mahnsperre bis
+N;Lastschriftsperre bis
+N;Zahlungssperre bis
+N;Gebührenberechnung
+N;Mahngebühr 1
+N;Mahngebühr 2
+N;Mahngebühr 3
+N;Pauschalenberechnung
+N;Verzugspauschale 1
+N;Verzugspauschale 2
+N;Verzugspauschale 3
+T;Alternativer Suchname
+N;Status
+N;Anschrift manuell geändert (Korrespondenzadresse)
+T;Anschrift individuell (Korrespondenzadresse)
+N;Anschrift manuell geändert (Rechnungsadresse)
+T;Anschrift individuell (Rechnungsadresse)
+N;Fristberechnung bei Debitor
+N;Mahnfrist 1
+N;Mahnfrist 2
+N;Mahnfrist 3
+N;Letzte Frist
