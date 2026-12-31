@@ -577,7 +577,7 @@ public static class Gstr9
                 Seen(revenue.Date);
             foreach (var invoice in _data.Invoices)
                 Seen(invoice.IssueDate);
-            foreach (var note in _data.GstNotes ?? [])
+            foreach (var note in _data.CorrectionNotes ?? [])
                 Seen(note.Date);
             foreach (var expense in _data.Expenses)
             {

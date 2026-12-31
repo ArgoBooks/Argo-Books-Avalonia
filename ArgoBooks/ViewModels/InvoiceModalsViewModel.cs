@@ -4,6 +4,7 @@ using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
@@ -548,6 +549,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         base.OnTaxChanged();
         UpdateTotals();
+        SyncItalyStampDuty();
     }
 
     // Format using the invoice's selected currency so modal totals match the picker.
@@ -647,6 +649,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (e.PropertyName == nameof(LineItemDisplayModel.Amount))
         {
             UpdateTotals();
+            SyncItalyStampDuty();
         }
     }
 
@@ -1090,8 +1093,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var invoice = App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id);
         if (invoice == null) return;
 
-        // Only allow continuing draft invoices
-        if (invoice.Status != InvoiceStatus.Draft)
+        if (EInvoiceLock.IsLocked(invoice))
+        {
+            _ = App.OpenCorrectiveWindowAsync(invoice);
+            return;
+        }
+
+        // Only allow continuing draft invoices, and a rejected e-invoice, which is fixed and sent again
+        if (invoice.Status != InvoiceStatus.Draft && !EInvoiceLock.ReopensForEditing(invoice))
         {
             App.AddNotification(
                 "Cannot Continue Invoice",
@@ -1235,7 +1244,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             // The unit the line was written with wins over the product's current one, which is the
             // point of storing it. A line saved before units existed falls back to the product's.
             if (!string.IsNullOrEmpty(lineItem.Unit))
+            {
                 displayItem.Unit = lineItem.Unit;
+                displayItem.UnitCode = lineItem.UnitCode;
+            }
             displayItem.KeepIndiaFieldsOf(lineItem);
 
             displayItem.PropertyChanged += OnLineItemPropertyChanged;
@@ -1279,6 +1291,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             if (item == null) return;
 
+            if (await RefusedAsLockedAsync(App.CompanyManager?.CompanyData?.GetInvoice(item.Id)))
+                return;
+
             if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
                 && DocumentNumbering.CancelsInsteadOfDeleting(numbered))
             {
@@ -1316,11 +1331,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
     }
 
-    // An Indian business's invoice keeps its number as cancelled, because GST numbers have to run without gaps.
+    // An invoice numbered from a series keeps its number as cancelled, because GST and e-invoice numbers have to run without gaps.
     private async Task OpenCancelConfirmAsync(Invoice invoice)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null || invoice.Status == InvoiceStatus.Cancelled) return;
+        if (await RefusedAsLockedAsync(invoice)) return;
 
         if (companyData.Payments.Any(p => p.InvoiceId == invoice.Id))
         {
@@ -1333,7 +1349,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var result = await dialog.ShowAsync(new ConfirmationDialogOptions
         {
             Title = "Cancel Invoice".Translate(),
-            Message = "Cancel invoice {0}?\n\nIts number stays in your records marked cancelled, because GST invoice numbers have to run without gaps.".TranslateFormat(invoice.InvoiceNumber),
+            Message = CancelMessage(invoice),
             PrimaryButtonText = "Cancel invoice".Translate(),
             CancelButtonText = "Keep it".Translate(),
             IsPrimaryDestructive = true
@@ -1366,6 +1382,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         List<PendingConversionKey> queueKeys = [];
         List<PendingConversion> queued = [];
         Action restoreStatus = () => { };
+        Action restoreEInvoice = () => { };
 
         void Apply()
         {
@@ -1375,6 +1392,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             queued = UsdConversion.Snapshot(companyData, queueKeys);
             UsdConversion.Restore(companyData, queueKeys, []);
             restoreStatus = DocumentNumbering.Cancel(invoice);
+            restoreEInvoice = EInvoiceLock.Withdraw(companyData, invoice, DateTime.UtcNow);
             companyData.MarkAsModified();
             InvoiceSaved?.Invoke(this, EventArgs.Empty);
             if (published)
@@ -1389,6 +1407,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             () =>
             {
                 restoreStatus();
+                restoreEInvoice();
                 foreach (var revenue in linkedRevenues)
                 {
                     companyData.Revenues.RestoreRecord(revenue);
@@ -1848,6 +1867,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 Quantity = li.Quantity ?? 0,
                 UnitPrice = li.UnitPrice ?? 0,
                 Unit = li.Unit,
+                UnitCode = li.UnitCode,
                 Discount = li.Discount,
                 TaxRate = li.TaxRate,
                 TaxCodeId = string.IsNullOrEmpty(li.TaxCodeId) ? null : li.TaxCodeId,
@@ -1922,6 +1942,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
+        SyncItalyStampDuty();
 
         // Start each attempt from a clean slate so a banner from a previous attempt never lingers.
         HasSendError = false;
@@ -1946,7 +1967,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (!IsFromExternalSource && LineItems.Any(li =>
                 li.SelectedProduct == null
                 && string.IsNullOrEmpty(li.RentalRecordId)
-                && string.IsNullOrEmpty(li.RevenueRecordId)))
+                && string.IsNullOrEmpty(li.RevenueRecordId)
+                && !Core.EInvoicing.Italian.ItalyStampDuty.IsStampLine(li.Description)))
         {
             await ShowSendErrorAsync("Please select a product for all line items.".Translate());
             return;
@@ -1983,6 +2005,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             return;
         }
 
+        if (!await ConfirmGermanPdfOnlyAsync(companyData, recipient))
+            return;
+
         if (!await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
         {
             return;
@@ -1990,7 +2015,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Enforce free-tier invoice send limit via server
         var sender = NewSender();
-        if (await sender.CheckSendLimitAsync() is { Allowed: false } usage)
+        var editing = string.IsNullOrEmpty(_editingInvoiceId) ? null : App.CompanyManager?.CompanyData?.GetInvoice(_editingInvoiceId);
+        if (await (editing == null ? sender.CheckSendLimitAsync() : sender.CheckSendLimitAsync(editing)) is { Allowed: false } usage)
         {
             // A failed check (offline / server unreachable) reports an ErrorMessage rather than a real limit. Show that inline instead of falsely claiming the monthly send limit was reached.
             if (!string.IsNullOrEmpty(usage.ErrorMessage))
@@ -2082,7 +2108,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             // Update the existing invoice
             invoice = existingDraft;
             invoice.CustomerId = SelectedCustomer!.Id!;
-            invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
+            invoice.IssueDate = KeptIssueDate(existingDraft) ?? ModalIssueDate?.DateTime ?? DateTime.Now;
             invoice.DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1);
             invoice.SupplyDate = SavedSupplyDate;
             invoice.TaxRate = TaxRate;
@@ -2107,6 +2133,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 Quantity = i.Quantity ?? 0,
                 UnitPrice = i.UnitPrice ?? 0,
                 Unit = i.Unit,
+                UnitCode = i.UnitCode,
 
                 // Carried through as on a new invoice. An imported draft's lines can hold a
                 // discount, and dropping it here billed more than the total the user confirmed.
@@ -2167,6 +2194,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     Quantity = i.Quantity ?? 0,
                     UnitPrice = i.UnitPrice ?? 0,
                     Unit = i.Unit,
+                    UnitCode = i.UnitCode,
 
                     // Written back rather than zeroed. Both are zero on anything this form created; an imported line can carry them, and hard-coding zero here silently discarded whatever the sheet supplied.
                     TaxRate = i.TaxRate,
@@ -2201,9 +2229,23 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // as overdue (Invoice.IsOverdue) and the portal doesn't receive a draft.
         invoice.Status = InvoiceStatus.Sent;
 
-        // Undoes what this attempt changed and says why it failed.
-        async Task SendFailedAsync(string message, bool mayHavePublished)
+        var resent = isContinuingDraft && EInvoiceLock.ReopensForEditing(invoice);
+        var eInvoice = await BeginEInvoiceAsync(companyData, invoice, restoreDraft, isContinuingDraft, tookInvoiceNumber);
+        if (eInvoice is { Stopped: true })
+            return;
+
+        var emailFailed = false;
+        var portalFailed = false;
+
+        // Undoes what this attempt changed and says why it failed, or returns false for an invoice the tax system already holds, which stays issued.
+        async Task<bool> SendFailedAsync(string message, bool mayHavePublished)
         {
+            if (eInvoice is { KeepsNumber: true })
+            {
+                emailFailed = portalFailed = true;
+                return false;
+            }
+            eInvoice?.Abandon();
             restoreDraft?.Invoke();
             if (!isContinuingDraft)
             {
@@ -2214,10 +2256,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             }
 
             await ShowSendErrorAsync(message);
+            return true;
         }
 
         // The portal publishes the invoice and sends the email, via sendEmail: true.
-        var emailFailed = false;
         if (sender.CanPublish)
         {
             try
@@ -2228,25 +2270,23 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     // The portal still publishes when its email fails, so the invoice is sent but the customer has not been told.
                     emailFailed = !publishResponse.EmailSent;
                 }
-                else
+                else if (await SendFailedAsync(
+                             $"{"Failed to publish invoice to payment portal:".Translate()} {InvoiceSendService.FailureDetail(publishResponse)}",
+                             publishResponse.MayHavePublished))
                 {
-                    await SendFailedAsync(
-                        $"{"Failed to publish invoice to payment portal:".Translate()} {InvoiceSendService.FailureDetail(publishResponse)}",
-                        publishResponse.MayHavePublished);
                     return;
                 }
             }
             catch (Exception ex)
             {
-                await SendFailedAsync(
-                    $"{"Failed to publish invoice to payment portal:".Translate()} {ErrorText.For(ex)}",
-                    mayHavePublished: true);
-                return;
+                if (await SendFailedAsync($"{"Failed to publish invoice to payment portal:".Translate()} {ErrorText.For(ex)}", mayHavePublished: true))
+                    return;
             }
         }
 
         _unansweredSend = null;
         sender.RecordSent(invoice, customer.Email, emailFailed);
+        eInvoice?.Complete();
 
         if (!isContinuingDraft)
         {
@@ -2260,6 +2300,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             // Draft is being sent - link to any revenue/rental records referenced by line items
             InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
+            if (resent)
+                RebookRevenue(invoice, companyData);
             InvoiceSendService.LinkInvoiceToRevenue(invoice, companyData);
         }
 
@@ -2271,7 +2313,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         InvoiceSendService.BookRevenue(invoice, companyData);
 
         // Increment server-side usage count (fire-and-forget, non-blocking)
-        sender.CountSend();
+        sender.CountSend(invoice);
 
         LastSavedInvoiceId = invoice.Id;
         InvoiceSaved?.Invoke(this, EventArgs.Empty);
@@ -2286,12 +2328,15 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Show success animation instead of closing immediately
         SuccessTitle = emailFailed ? "Email Not Sent".Translate() : "Invoice Sent!".Translate();
-        SuccessMessage = emailFailed
+        SuccessMessage = portalFailed
+            ? "The Tax Administration has recorded this invoice, so it keeps its number, but the payment portal couldn't be reached. Resend it from the Invoices page to try again.".Translate()
+            : emailFailed
             ? "Your invoice is on your payment portal, but the email to {0} could not be sent. Resend it from the Invoices page to try again.".TranslateFormat(customer.Email)
             : "Your invoice has been sent to {0} at {1}".TranslateFormat(customer.Name, customer.Email);
         IsShowingPreview = false;
         OfferWhatsApp(invoice.Id);
         IsShowingSuccess = true;
+        ShowGermanEInvoice(invoice);
     }
 
     /// <summary>
@@ -2324,6 +2369,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null)
             return IdGenerator.FormatInvoiceNumber(1);
+
+        var editing = string.IsNullOrEmpty(_editingInvoiceId) ? null : companyData.GetInvoice(_editingInvoiceId);
+        if (EInvoiceIssuer.PeekNumber(companyData, editing, ModalIssueDate?.DateTime ?? DateTime.Now) is { } eInvoiceNumber)
+            return eInvoiceNumber;
 
         // If editing a draft, use its existing number
         if (!string.IsNullOrEmpty(_editingInvoiceId))
@@ -2552,6 +2601,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [RelayCommand]
     private async Task SaveAsDraft()
     {
+        SyncItalyStampDuty();
         // A draft goes to nobody, so a blank box is fine and the rest is checked on the send, but the customer and product boxes are pickers and text that matched nothing is about to be thrown away.
         HasCustomerError = false;
         ValidationMessage = string.Empty;
@@ -2593,7 +2643,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             ? companyData.Invoices.FirstOrDefault(i => i.Id == _editingInvoiceId)
             : null;
 
-        if (existingDraft != null && !HasEditModalChanges)
+        if (existingDraft != null && !HasEditModalChanges && !EInvoiceLock.ReopensForEditing(existingDraft))
         {
             CloseCreateEditModal();
             return;
@@ -2608,6 +2658,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             Quantity = i.Quantity ?? 0,
             UnitPrice = i.UnitPrice ?? 0,
             Unit = i.Unit,
+            UnitCode = i.UnitCode,
 
             // Carried through, as on the send path. Zero on anything created here.
             TaxRate = i.TaxRate,
@@ -2627,7 +2678,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             history = HistoryFields.Invoice.Capture(existingDraft);
             invoice = existingDraft;
             invoice.CustomerId = SelectedCustomer?.Id ?? string.Empty;
-            invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
+            invoice.IssueDate = KeptIssueDate(existingDraft) ?? ModalIssueDate?.DateTime ?? DateTime.Now;
             invoice.DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1);
             invoice.SupplyDate = SavedSupplyDate;
             invoice.TaxRate = TaxRate;
@@ -2758,6 +2809,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             HistoryFields.Invoice.Note(history!, invoice);
             RecordDraftEdit(invoice, before!, DraftState.Of(invoice, companyData), companyData);
+            await ResendFixedAsync(invoice, companyData);
         }
 
         LastSavedInvoiceId = invoice.Id;
@@ -3034,6 +3086,10 @@ public partial class LineItemDisplayModel : ObservableObject, IPaperLine
     [ObservableProperty]
     private string _unit = string.Empty;
 
+    /// <summary>The e-invoice code picked for a unit the owner typed, copied from the product with the unit.</summary>
+    [ObservableProperty]
+    private string? _unitCode;
+
     [ObservableProperty]
     private bool _descriptionTyped;
 
@@ -3121,6 +3177,7 @@ public partial class LineItemDisplayModel : ObservableObject, IPaperLine
             if (UnitPrice is null or 0)
                 UnitPrice = value.UnitPrice;
             Unit = value.Unit;
+            UnitCode = value.UnitCode;
             HsnCode = value.Hsn;
             GstUnit = value.GstUnit;
             GstRate = value.GstRate;

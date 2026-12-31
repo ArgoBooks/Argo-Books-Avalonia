@@ -100,14 +100,14 @@ public static class IndiaInvoices
         place.IsoCode is { } iso ? new SupplyPlace { Country = Country, Region = iso } : new SupplyPlace { Country = "ZZ" };
 
     /// <summary>The document a sale starts as: an invoice without GST registration, a bill of supply for a composition dealer or exempt lines alone, otherwise a tax invoice.</summary>
-    public static IndiaDocumentKind DefaultKind(CompanyData data, IEnumerable<string?> lineCodeIds, SalesTaxRulesService rules)
+    public static DocumentKind DefaultKind(CompanyData data, IEnumerable<string?> lineCodeIds, SalesTaxRulesService rules)
     {
         if (IndiaCompany.GstRegistration(data) == null)
-            return IndiaDocumentKind.Invoice;
+            return DocumentKind.Invoice;
         var agency = rules.For(Country)?.Agency(IndiaCompany.GstAgencyId);
         return agency != null && InvoiceParticulars.DocumentKind(data, agency, lineCodeIds, rules) == "billOfSupply"
-            ? IndiaDocumentKind.BillOfSupply
-            : IndiaDocumentKind.TaxInvoice;
+            ? DocumentKind.BillOfSupply
+            : DocumentKind.TaxInvoice;
     }
 
     /// <summary>True when the code charges GST on the invoice, which a bill of supply cannot do.</summary>
@@ -230,7 +230,7 @@ public static class IndiaInvoices
         var products = invoice.LineItems.Select(l => l.ProductId is { Length: > 0 } id ? data.GetProduct(id) : null).ToList();
         var place = PlaceOfSupply(invoice, customer, home);
         var export = place.Code == GstStates.OtherCountryCode;
-        var kind = registration == null ? IndiaDocumentKind.Invoice
+        var kind = registration == null ? DocumentKind.Invoice
             : invoice.India?.Kind ?? DefaultKind(data, invoice.LineItems.Select(l => l.TaxCodeId), rules);
         var currency = string.IsNullOrEmpty(invoice.OriginalCurrency) ? "INR" : invoice.OriginalCurrency;
         var gstin = CustomerGstin(customer);

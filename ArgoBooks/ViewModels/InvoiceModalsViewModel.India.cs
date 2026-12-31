@@ -17,7 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>A document an Indian invoice can be issued as, named for the sidebar.</summary>
-public sealed record IndiaKindOption(IndiaDocumentKind Kind, string Name)
+public sealed record IndiaKindOption(DocumentKind Kind, string Name)
 {
     public override string ToString() => Name;
 }
@@ -32,7 +32,7 @@ public sealed record PlaceOfSupplyOption(GstState State, string Name)
 public partial class InvoiceModalsViewModel
 {
     private GstState? _indiaHome;
-    private IndiaDocumentKind? _chosenKind;
+    private DocumentKind? _chosenKind;
     private GstState? _chosenPlace;
     private bool _loadingIndia;
 
@@ -55,20 +55,20 @@ public partial class InvoiceModalsViewModel
     public bool CanChooseIndiaKind => IndiaKinds.Count > 1;
 
     /// <summary>The place of supply and reverse charge matter only to a business that charges GST.</summary>
-    public bool ShowsPlaceOfSupply => IsIndia && CurrentIndiaKind != IndiaDocumentKind.Invoice;
+    public bool ShowsPlaceOfSupply => IsIndia && CurrentIndiaKind != DocumentKind.Invoice;
 
-    public bool ShowsReverseCharge => ShowsPlaceOfSupply && CurrentIndiaKind == IndiaDocumentKind.TaxInvoice && SupplyKind != IndiaSupplyKind.Export;
+    public bool ShowsReverseCharge => ShowsPlaceOfSupply && CurrentIndiaKind == DocumentKind.TaxInvoice && SupplyKind != IndiaSupplyKind.Export;
 
     /// <summary>The document this invoice is issued as.</summary>
-    public IndiaDocumentKind CurrentIndiaKind
+    public DocumentKind CurrentIndiaKind
     {
         get
         {
             var data = App.CompanyManager?.CompanyData;
             if (data == null || IndiaCompany.GstRegistration(data) is not { } registration)
-                return IndiaDocumentKind.Invoice;
+                return DocumentKind.Invoice;
             if (IndiaCompany.IsComposition(registration))
-                return IndiaDocumentKind.BillOfSupply;
+                return DocumentKind.BillOfSupply;
             return _chosenKind ?? IndiaInvoices.DefaultKind(data, LineItems.Select(l => l.TaxCodeId), TaxRules);
         }
     }
@@ -207,7 +207,7 @@ public partial class InvoiceModalsViewModel
         }, Product: l.LineProductId is { } id ? data.GetProduct(id) : null));
         // The limit follows where the goods travel, which is the ship-to state even when the buyer's state is the place of supply.
         var destination = GstStates.ForRegion(ShipToAddress?.State) ?? CurrentPlace;
-        var chargesGst = CurrentIndiaKind == IndiaDocumentKind.TaxInvoice && SupplyKind != IndiaSupplyKind.Export && !(ShowsReverseCharge && CustomerPaysGst);
+        var chargesGst = CurrentIndiaKind == DocumentKind.TaxInvoice && SupplyKind != IndiaSupplyKind.Export && !(ShowsReverseCharge && CustomerPaysGst);
         return IndiaInvoices.EwayBill(lines, HasLineTaxCodes && PricesIncludeTax, chargesGst, _indiaHome, destination, rule);
     }
 
@@ -286,7 +286,7 @@ public partial class InvoiceModalsViewModel
 
     /// <summary>The send error a bill of supply with taxed lines gets, or null.</summary>
     public string? IndiaKindError =>
-        IsIndia && CurrentIndiaKind == IndiaDocumentKind.BillOfSupply && LineItems.Any(l => IndiaInvoices.ChargesGst(l.TaxCodeId))
+        IsIndia && CurrentIndiaKind == DocumentKind.BillOfSupply && LineItems.Any(l => IndiaInvoices.ChargesGst(l.TaxCodeId))
             ? "A bill of supply can't charge GST. Set those lines to exempt or nil-rated, or choose Tax invoice.".Translate()
             : null;
 
@@ -309,7 +309,7 @@ public partial class InvoiceModalsViewModel
     public int? IndiaLineMissingHsn()
     {
         var data = App.CompanyManager?.CompanyData;
-        if (!IsIndia || data == null || CurrentIndiaKind == IndiaDocumentKind.Invoice)
+        if (!IsIndia || data == null || CurrentIndiaKind == DocumentKind.Invoice)
             return null;
         var lines = LineItems.Select(l => (new LineItem { HsnCode = l.HsnCode }, l.LineProductId is { } id ? data.GetProduct(id) : null)).ToList();
         return IndiaInvoices.LineMissingHsn(lines, IndiaInvoices.CustomerGstin(IndiaCustomer) != null);
@@ -351,14 +351,15 @@ public partial class InvoiceModalsViewModel
             var data = App.CompanyManager?.CompanyData;
             _indiaHome = data != null && IndiaCompany.Is(data) ? IndiaInvoices.HomeState(data) : null;
             IsIndia = _indiaHome != null;
+            OnPropertyChanged(nameof(ShowsCroatianNotice));
             _chosenKind = null;
             _chosenPlace = null;
             var registration = data == null ? null : IndiaCompany.GstRegistration(data);
             IndiaKinds = registration == null
-                ? [new IndiaKindOption(IndiaDocumentKind.Invoice, "Invoice".Translate())]
+                ? [new IndiaKindOption(DocumentKind.Invoice, "Invoice".Translate())]
                 : IndiaCompany.IsComposition(registration)
-                    ? [new IndiaKindOption(IndiaDocumentKind.BillOfSupply, "Bill of supply".Translate())]
-                    : [new IndiaKindOption(IndiaDocumentKind.TaxInvoice, "Tax invoice".Translate()), new IndiaKindOption(IndiaDocumentKind.BillOfSupply, "Bill of supply".Translate())];
+                    ? [new IndiaKindOption(DocumentKind.BillOfSupply, "Bill of supply".Translate())]
+                    : [new IndiaKindOption(DocumentKind.TaxInvoice, "Tax invoice".Translate()), new IndiaKindOption(DocumentKind.BillOfSupply, "Bill of supply".Translate())];
             CustomerPaysGst = false;
             VehicleNumber = DistanceKm = Transporter = TransportDocument = EwayBillNumber = PortCode = ShippingBillNumber = string.Empty;
             ShippingBillDate = null;
@@ -452,7 +453,7 @@ public partial class InvoiceModalsViewModel
     private static string? Blank(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     /// <summary>The document kind the next number is taken for, or null for a company that doesn't number by kind.</summary>
-    private IndiaDocumentKind? IndiaNumberKind => IsIndia ? CurrentIndiaKind : null;
+    private DocumentKind? IndiaNumberKind => IsIndia ? CurrentIndiaKind : null;
 
     // An Indian total is rounded to whole rupees when the template says so, and what is saved is what the customer pays.
     private bool RoundsToRupees => IsIndia && MoneyFormat.IsRupees(SelectedCurrencyCode) && SelectedTemplate?.RoundToWholeRupees != false

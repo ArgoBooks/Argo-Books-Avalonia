@@ -1,0 +1,344 @@
+namespace ArgoBooks.Core.EInvoicing.Records;
+
+/// <summary>Where an invoice stands with its country's tax system or provider.</summary>
+public enum EInvoiceStatus
+{
+    WaitingToSend,
+    Sending,
+    Accepted,
+    AcceptedNotDelivered,
+    Rejected,
+    RejectedByCustomer,
+    Exported,
+    NotNeeded
+}
+
+/// <summary>The file format an e-invoice was written in.</summary>
+public enum EInvoiceFormat
+{
+    KsefFa3,
+    NavInvoiceData,
+    FatturaPa,
+    Gobl,
+    MyData,
+    UblCiusRo,
+    UblHrCius,
+    UblPeppol,
+    XRechnungUbl,
+    XRechnungCii,
+    Zugferd,
+    PdfOnly,
+    /// <summary>Croatia's CIS RacunZahtjev, which fiscalises a sale to a consumer that has no e-invoice.</summary>
+    CisRacun
+}
+
+/// <summary>How a document reaches the tax system.</summary>
+public enum EInvoiceRouteKind
+{
+    /// <summary>Argo calls the tax system's own API.</summary>
+    Direct,
+    /// <summary>A provider the business has its own account with, such as Invopop, FINA or B2Brouter.</summary>
+    Provider,
+    /// <summary>Sent and answered by email, as Italy's PEC route is.</summary>
+    Mailbox,
+    /// <summary>A file the business uploads or sends itself.</summary>
+    FileExport
+}
+
+public enum EInvoiceEnvironment
+{
+    Test,
+    Production
+}
+
+/// <summary>An invoice's or corrective document's e-invoicing state: status, the tax system's identifiers, the file sent and every answer.</summary>
+public class EInvoiceRecord
+{
+    [JsonPropertyName("country")]
+    public EInvoiceCountry Country { get; set; }
+
+    [JsonPropertyName("format")]
+    public EInvoiceFormat Format { get; set; }
+
+    [JsonPropertyName("route")]
+    public EInvoiceRouteKind Route { get; set; }
+
+    [JsonPropertyName("environment")]
+    public EInvoiceEnvironment Environment { get; set; } = EInvoiceEnvironment.Production;
+
+    [JsonPropertyName("status")]
+    public EInvoiceStatus Status { get; set; }
+
+    [JsonPropertyName("ids")]
+    public EInvoiceIdentifiers Ids { get; set; } = new();
+
+    /// <summary>The name the file was sent or saved under. Italy gives a resent file a new name.</summary>
+    [JsonPropertyName("fileName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FileName { get; set; }
+
+    /// <summary>The exact bytes sent or saved, which are the legal invoice in most of these countries.</summary>
+    [JsonPropertyName("file")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? File { get; set; }
+
+    /// <summary>How many files have been made for this document, which numbers Italy's resent file names.</summary>
+    [JsonPropertyName("fileCount")]
+    public int FileCount { get; set; }
+
+    [JsonPropertyName("issuedAt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? IssuedAt { get; set; }
+
+    [JsonPropertyName("sentAt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? SentAt { get; set; }
+
+    /// <summary>When the tax system or provider gave its final answer.</summary>
+    [JsonPropertyName("decidedAt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? DecidedAt { get; set; }
+
+    /// <summary>The next legal deadline for this document, such as the latest day to send or resend it.</summary>
+    [JsonPropertyName("deadline")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? Deadline { get; set; }
+
+    /// <summary>The limit the last deadline warning was given for, so each limit is warned about once.</summary>
+    [JsonPropertyName("deadlineWarnedFor")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? DeadlineWarnedFor { get; set; }
+
+    /// <summary>Issued while the tax system could not be reached, as Poland's Offline24 and Croatia's ZKI-only receipts allow.</summary>
+    [JsonPropertyName("offline")]
+    public bool Offline { get; set; }
+
+    [JsonPropertyName("receipts")]
+    public List<EInvoiceReceipt> Receipts { get; set; } = [];
+
+    [JsonPropertyName("history")]
+    public List<EInvoiceHistoryEntry> History { get; set; } = [];
+
+    /// <summary>What stopped the document going out or made the tax system refuse it, cleared when it is sent again.</summary>
+    [JsonPropertyName("problems")]
+    public List<EInvoiceProblem> Problems { get; set; } = [];
+
+    /// <summary>True while the document can't be edited, deleted or cancelled, so every change is a corrective document.</summary>
+    [JsonIgnore]
+    public bool IsLocked => Status is EInvoiceStatus.Sending or EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered
+        or EInvoiceStatus.RejectedByCustomer;
+
+    public void Log(DateTime at, string text, EInvoiceHistoryState state = EInvoiceHistoryState.Done) =>
+        History.Add(new EInvoiceHistoryEntry { At = at, Text = text, State = state });
+}
+
+/// <summary>The identifiers a tax system or provider gives a document. Each country fills only its own.</summary>
+public class EInvoiceIdentifiers
+{
+    [JsonPropertyName("ksefNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? KsefNumber { get; set; }
+
+    /// <summary>The reference KSeF gives an upload before it has a KSeF number.</summary>
+    [JsonPropertyName("ksefReference")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? KsefReference { get; set; }
+
+    [JsonPropertyName("ksefSession")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? KsefSession { get; set; }
+
+    [JsonPropertyName("ksefAcquiredAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? KsefAcquiredAt { get; set; }
+
+    /// <summary>The SHA-256 of the file, in base64, which KSeF's QR code links to.</summary>
+    [JsonPropertyName("fileHash")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FileHash { get; set; }
+
+    [JsonPropertyName("navTransactionId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NavTransactionId { get; set; }
+
+    /// <summary>The position of this document among the changes to its original invoice, which NAV requires on every MODIFY and STORNO.</summary>
+    [JsonPropertyName("navModificationIndex")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? NavModificationIndex { get; set; }
+
+    /// <summary>The requestId of the last manageInvoice sent, which NAV's lost-transaction procedure starts from.</summary>
+    [JsonPropertyName("navRequestId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NavRequestId { get; set; }
+
+    /// <summary>When a manageInvoice went out without an answer, so Argo checks whether NAV got it before sending again.</summary>
+    [JsonPropertyName("navSubmittedAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? NavSubmittedAt { get; set; }
+
+    /// <summary>The transaction of a technical annulment asked for on this document.</summary>
+    [JsonPropertyName("navAnnulmentTransactionId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NavAnnulmentTransactionId { get; set; }
+
+    /// <summary>NAV's annulmentVerificationStatus for that annulment.</summary>
+    [JsonPropertyName("navAnnulmentStatus")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NavAnnulmentStatus { get; set; }
+
+    [JsonPropertyName("sdiIdentifier")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SdiIdentifier { get; set; }
+
+    /// <summary>The SdI PEC address an Italian file was sent to.</summary>
+    [JsonPropertyName("sdiPecAddress")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SdiPecAddress { get; set; }
+
+    [JsonPropertyName("mark")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Mark { get; set; }
+
+    [JsonPropertyName("uid")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Uid { get; set; }
+
+    [JsonPropertyName("authenticationCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AuthenticationCode { get; set; }
+
+    /// <summary>The name of the licensed provider that issued a Greek document, which its printed copy carries.</summary>
+    [JsonPropertyName("providerName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderName { get; set; }
+
+    [JsonPropertyName("providerWebsite")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderWebsite { get; set; }
+
+    /// <summary>The provider's ΥΠΑΗΕΣ software licence number, which a Greek printed copy carries.</summary>
+    [JsonPropertyName("providerLicence")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderLicence { get; set; }
+
+    /// <summary>The address the document's QR code holds.</summary>
+    [JsonPropertyName("qrUrl")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? QrUrl { get; set; }
+
+    /// <summary>A second QR code, such as Poland's QR code II for an offline invoice.</summary>
+    [JsonPropertyName("qrUrl2")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? QrUrl2 { get; set; }
+
+    [JsonPropertyName("invopopId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InvopopId { get; set; }
+
+    /// <summary>The Invopop job that sends the document, which Argo asks for the answer.</summary>
+    [JsonPropertyName("invopopJobId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InvopopJobId { get; set; }
+
+    [JsonPropertyName("anafUploadIndex")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AnafUploadIndex { get; set; }
+
+    [JsonPropertyName("anafDownloadId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AnafDownloadId { get; set; }
+
+    [JsonPropertyName("finaElectronicId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FinaElectronicId { get; set; }
+
+    [JsonPropertyName("jir")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Jir { get; set; }
+
+    [JsonPropertyName("zki")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Zki { get; set; }
+
+    [JsonPropertyName("b2BrouterId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? B2BrouterId { get; set; }
+
+    /// <summary>The document's UUID, which Slovakia and Croatia carry in the file.</summary>
+    [JsonPropertyName("uuid")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Uuid { get; set; }
+}
+
+/// <summary>A file the tax system or provider sent back, such as KSeF's UPO, SdI's receipt or ANAF's signed ZIP.</summary>
+public class EInvoiceReceipt
+{
+    [JsonPropertyName("at")]
+    public DateTime At { get; set; }
+
+    /// <summary>The system's own name for it, such as UPO, RC, NS, MC or ZIP.</summary>
+    [JsonPropertyName("kind")]
+    public string Kind { get; set; } = string.Empty;
+
+    [JsonPropertyName("fileName")]
+    public string FileName { get; set; } = string.Empty;
+
+    [JsonPropertyName("content")]
+    public byte[] Content { get; set; } = [];
+
+    [JsonPropertyName("summary")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Summary { get; set; }
+}
+
+public enum EInvoiceHistoryState
+{
+    Done,
+    Waiting,
+    Failed
+}
+
+/// <summary>One step in a document's e-invoicing history, as the details window lists it.</summary>
+public class EInvoiceHistoryEntry
+{
+    [JsonPropertyName("at")]
+    public DateTime At { get; set; }
+
+    /// <summary>Plain English, translated when shown.</summary>
+    [JsonPropertyName("text")]
+    public string Text { get; set; } = string.Empty;
+
+    [JsonPropertyName("state")]
+    public EInvoiceHistoryState State { get; set; }
+}
+
+public enum EInvoiceProblemSource
+{
+    /// <summary>Argo's own check found it before anything was sent.</summary>
+    Check,
+    /// <summary>The tax system or provider refused the document.</summary>
+    TaxSystem,
+    /// <summary>The customer refused the document, as Croatia, Greece and Slovakia allow.</summary>
+    Customer
+}
+
+/// <summary>What a problem's fix button opens.</summary>
+public enum EInvoiceFieldTarget
+{
+    Invoice,
+    Line,
+    Customer,
+    Company,
+    TaxCode,
+    Product,
+    Settings
+}
+
+/// <summary>The field a problem is about, so the details window can open the right window at it.</summary>
+public class EInvoiceFieldRef
+{
+    [JsonPropertyName("target")]
+    public EInvoiceFieldTarget Target { get; set; }
+
+    /// <summary>The property's name on its model, such as nameof(Customer.TaxNumber).</summary>
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("lineIndex")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LineIndex { get; set; }
+}
+
+/// <summary>A reason a document can't go out or was refused, with the system's words and what they mean.</summary>
+public class EInvoiceProblem
+{
+    [JsonPropertyName("source")]
+    public EInvoiceProblemSource Source { get; set; }
+
+    /// <summary>The rule or error code, such as BR-CO-10, KSeF 450 or SdI 00305.</summary>
+    [JsonPropertyName("code")]
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>The system's message in its own language, shown as it came.</summary>
+    [JsonPropertyName("systemText")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SystemText { get; set; }
+
+    /// <summary>A plain-English sentence saying what it means, translated when shown.</summary>
+    [JsonPropertyName("meaning")]
+    public string Meaning { get; set; } = string.Empty;
+
+    /// <summary>Plain-English steps to fix it, translated when shown.</summary>
+    [JsonPropertyName("whatToDo")]
+    public List<string> WhatToDo { get; set; } = [];
+
+    [JsonPropertyName("field")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoiceFieldRef? Field { get; set; }
+}

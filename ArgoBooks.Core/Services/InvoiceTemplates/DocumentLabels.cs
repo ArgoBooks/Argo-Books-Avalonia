@@ -44,6 +44,9 @@ public sealed record DocumentLabels
     /// <summary>The editor's label on the one box that holds a tax made of several parts.</summary>
     public string TotalTaxLabel { get; init; } = "Total tax";
 
+    /// <summary>True for a quote, which a Croatian company marks as not a fiscalised invoice.</summary>
+    public bool IsQuote { get; init; }
+
     /// <summary>
     /// The quote wording, with the header taking the casing the template already uses for its own
     /// heading, so "INVOICE" becomes "QUOTE" and "Invoice" becomes "Quote".
@@ -58,7 +61,8 @@ public sealed record DocumentLabels
         DueLabelShort = "Valid until",
         DueLabelShortUpper = "VALID UNTIL",
         HidePaymentDetails = true,
-        ShowsSupplyDate = false
+        ShowsSupplyDate = false,
+        IsQuote = true
     };
 
     private static bool IsAllCaps(string? text)

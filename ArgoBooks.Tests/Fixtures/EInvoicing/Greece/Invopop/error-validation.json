@@ -1,0 +1,9 @@
+{
+  "key": "validation",
+  "message": "invoice: (customer: (tax_id: cannot be blank.).).",
+  "fields": {
+    "customer": {
+      "tax_id": "cannot be blank"
+    }
+  }
+}

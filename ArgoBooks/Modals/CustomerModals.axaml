@@ -107,17 +107,21 @@
                             <!-- Company -->
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Company'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBox Text="{Binding ModalCompanyName, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter company name'}" MaxLength="100" />
+                                <TextBox Text="{Binding ModalCompanyName, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter company name'}" MaxLength="100" controls:FieldFocus.Name="Name" />
                             </StackPanel>
 
                             <StackPanel Spacing="6" IsVisible="{Binding !IsIndia}">
                                 <TextBlock Text="{loc:Loc 'Tax number (VAT, GST or similar)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBox Text="{Binding ModalTaxNumber, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'For business customers'}" MaxLength="50" />
+                                <TextBox Text="{Binding ModalTaxNumber, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'For business customers'}" MaxLength="50" controls:FieldFocus.Name="TaxNumber" />
                             </StackPanel>
 
                             <!-- An Indian company's customers have a GST status and GSTIN in place of the tax number -->
                             <Panel IsVisible="{Binding IsIndia}">
                                 <controls:IndiaCustomerFields DataContext="{Binding India}" />
+                            </Panel>
+
+                            <Panel IsVisible="{Binding EInvoicingFields.IsShown}">
+                                <controls:CustomerEInvoicingFields DataContext="{Binding EInvoicingFields}" />
                             </Panel>
 
                             <StackPanel Spacing="6">

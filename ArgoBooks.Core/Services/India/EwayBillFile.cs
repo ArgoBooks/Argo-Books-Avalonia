@@ -119,7 +119,7 @@ public static partial class EwayBillFile
         json.WriteString("supplyType", "O");
         json.WriteNumber("subSupplyType", 1);
         json.WriteString("subSupplyDesc", "");
-        json.WriteString("docType", sale.Kind == IndiaDocumentKind.TaxInvoice ? "INV" : "BIL");
+        json.WriteString("docType", sale.Kind == DocumentKind.TaxInvoice ? "INV" : "BIL");
         json.WriteString("docNo", Clean(invoice.InvoiceNumber, 16, "/-"));
         json.WriteString("docDate", date);
         json.WriteNumber("transType", sale.ShipTo != null ? 2 : 1);

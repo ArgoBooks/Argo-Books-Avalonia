@@ -68,6 +68,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         StatusFilterOptions.Insert(3, "Overdue");
         IndiaExpense = new IndiaExpenseViewModel(FormExpense);
         PropertyChanged += OnIndiaFieldsChanged;
+        ItalySelfInvoice = new ItalySelfInvoiceViewModel(() => App.CompanyManager?.CompanyData, () => EditingExpense, FormExpense, () => HasEditModalChanges);
+        PropertyChanged += OnSelfInvoiceFieldsChanged;
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(Total) or nameof(TaxAmount) or nameof(ModalDate) or nameof(SelectedCounterparty)

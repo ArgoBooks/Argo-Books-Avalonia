@@ -30,7 +30,7 @@ public class InvoiceCancelUndoTests : ModalViewModelTestBase
             IssueDate = new DateTime(2026, 12, 21),
             Total = 42480m,
             Status = InvoiceStatus.Sent,
-            Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = 438 },
+            Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2026, Number = 438 },
             LineItems = { new LineItem { Description = "Bar stool, sheesham", Quantity = 6, UnitPrice = 4500m, RentalRecordId = "REN-1" } }
         };
         Company.Invoices.Add(invoice);

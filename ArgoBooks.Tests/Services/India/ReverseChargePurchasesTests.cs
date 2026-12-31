@@ -33,8 +33,8 @@ public class ReverseChargePurchasesTests
             Number = Gstin, FilingMethodId = filingMethod, YearStartMonth = 4, Frequency = SalesTaxFrequency.Monthly
         });
         var numbering = DocumentNumbering.For(data)!;
-        numbering.SetNextNumber(IndiaDocumentKind.SelfInvoice, RentDate, 10);
-        numbering.SetNextNumber(IndiaDocumentKind.PaymentVoucher, RentDate, 10);
+        numbering.SetNextNumber(DocumentKind.SelfInvoice, RentDate, 10);
+        numbering.SetNextNumber(DocumentKind.PaymentVoucher, RentDate, 10);
         return data;
     }
 
@@ -248,7 +248,7 @@ public class ReverseChargePurchasesTests
         Assert.Equal("SI/26-27/0010", fees.Gst?.SelfInvoice?.Number);
         Assert.Equal(RentDate, ReverseChargePurchases.TaxPoint(data, fees));
         Assert.Equal("PV/26-27/0010", fees.Gst?.PaymentVoucher?.Number);
-        Assert.Equal("SI/26-27/0011", DocumentNumbering.For(data)!.Peek(IndiaDocumentKind.SelfInvoice, RentDate));
+        Assert.Equal("SI/26-27/0011", DocumentNumbering.For(data)!.Peek(DocumentKind.SelfInvoice, RentDate));
     }
 
     [Fact(DisplayName = "A purchase no longer under reverse charge drops its documents, and their numbers stay used")]
@@ -261,7 +261,7 @@ public class ReverseChargePurchasesTests
         ReverseChargePurchases.Issue(data, rent);
 
         Assert.Null(rent.Gst);
-        Assert.Equal("SI/26-27/0011", DocumentNumbering.For(data)!.Peek(IndiaDocumentKind.SelfInvoice, RentDate));
+        Assert.Equal("SI/26-27/0011", DocumentNumbering.For(data)!.Peek(DocumentKind.SelfInvoice, RentDate));
     }
 
     [Fact(DisplayName = "The supplier's invoice number stays when the documents are dropped")]
@@ -286,11 +286,11 @@ public class ReverseChargePurchasesTests
         Purchase(data, AddSupplier(data, "Adv. Kiran Pawar", "MH", ReverseChargeSupply.LegalServices), LegalDate, 15_000m, "Legal fees");
         var numbering = DocumentNumbering.For(data)!;
 
-        Assert.Equal("SI/26-27/0012", numbering.Peek(IndiaDocumentKind.SelfInvoice, LegalDate));
-        Assert.Equal("PV/26-27/0012", numbering.Peek(IndiaDocumentKind.PaymentVoucher, LegalDate));
+        Assert.Equal("SI/26-27/0012", numbering.Peek(DocumentKind.SelfInvoice, LegalDate));
+        Assert.Equal("PV/26-27/0012", numbering.Peek(DocumentKind.PaymentVoucher, LegalDate));
         Assert.Equal(
             new[] { "PV/26-27/0010", "PV/26-27/0011", "SI/26-27/0010", "SI/26-27/0011" },
-            numbering.NumberedDocuments().Where(d => d.Series.Kind is IndiaDocumentKind.SelfInvoice or IndiaDocumentKind.PaymentVoucher)
+            numbering.NumberedDocuments().Where(d => d.Series.Kind is DocumentKind.SelfInvoice or DocumentKind.PaymentVoucher)
                 .Select(d => d.Number).Order());
     }
 
@@ -354,7 +354,7 @@ public class ReverseChargePurchasesTests
         var data = Shop();
         var rent = Purchase(data, AddSupplier(data, "Suresh Bhosale", "MH", ReverseChargeSupply.ShopRent), RentDate, 45_000m, "Shop rent, December 2026");
 
-        var html = ReverseChargePurchases.DocumentHtml(data, rent, IndiaDocumentKind.SelfInvoice, rent.Gst!.SelfInvoice!.Number, RentDate)!;
+        var html = ReverseChargePurchases.DocumentHtml(data, rent, DocumentKind.SelfInvoice, rent.Gst!.SelfInvoice!.Number, RentDate)!;
 
         Assert.Contains("SELF-INVOICE, REVERSE CHARGE", html);
         Assert.Contains("Supplier (unregistered)", html);
@@ -370,7 +370,7 @@ public class ReverseChargePurchasesTests
         var data = Shop();
         var rent = Purchase(data, AddSupplier(data, "Suresh Bhosale", "MH", ReverseChargeSupply.ShopRent), RentDate, 45_000m, "Shop rent, December 2026");
 
-        var html = ReverseChargePurchases.DocumentHtml(data, rent, IndiaDocumentKind.PaymentVoucher, rent.Gst!.PaymentVoucher!.Number, RentDate)!;
+        var html = ReverseChargePurchases.DocumentHtml(data, rent, DocumentKind.PaymentVoucher, rent.Gst!.PaymentVoucher!.Number, RentDate)!;
 
         Assert.Contains("PAYMENT VOUCHER", html);
         Assert.Contains("PV/26-27/0010", html);
@@ -389,7 +389,7 @@ public class ReverseChargePurchasesTests
             Gst = new ExpenseGst
             {
                 SupplierInvoiceNumber = "R-12",
-                SelfInvoice = new GstDocument { Number = "SI/26-27/0010", Series = new SeriesNumber { Kind = IndiaDocumentKind.SelfInvoice, Year = 2026, Number = 10 }, Date = RentDate }
+                SelfInvoice = new GstDocument { Number = "SI/26-27/0010", Series = new SeriesNumber { Kind = DocumentKind.SelfInvoice, Year = 2026, Number = 10 }, Date = RentDate }
             }
         };
 
@@ -398,7 +398,7 @@ public class ReverseChargePurchasesTests
 
         Assert.Equal("R-12", read.Gst?.SupplierInvoiceNumber);
         Assert.Equal("SI/26-27/0010", read.Gst?.SelfInvoice?.Number);
-        Assert.Equal((IndiaDocumentKind.SelfInvoice, 2026, 10), (read.Gst!.SelfInvoice!.Series.Kind, read.Gst.SelfInvoice.Series.Year, read.Gst.SelfInvoice.Series.Number));
+        Assert.Equal((DocumentKind.SelfInvoice, 2026, 10), (read.Gst!.SelfInvoice!.Series.Kind, read.Gst.SelfInvoice.Series.Year, read.Gst.SelfInvoice.Series.Number));
         Assert.Equal(RentDate, read.Gst.SelfInvoice.Date);
         Assert.Null(read.Gst.PaymentVoucher);
         Assert.DoesNotContain("\"gst\"", System.Text.Json.JsonSerializer.Serialize(new Expense()));

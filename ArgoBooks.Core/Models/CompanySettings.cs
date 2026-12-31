@@ -197,6 +197,11 @@ public class CompanySettings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? WhatsAppMessage { get; set; }
 
+    /// <summary>The company's e-invoicing setup and credentials. Null until the business opens the E-invoicing tab.</summary>
+    [JsonPropertyName("eInvoicing")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Settings.EInvoicingSettings? EInvoicing { get; set; }
+
     /// <summary>The GIFI codes and DATEV accounts the owner picked for their accountant's files. Null until they change one.</summary>
     [JsonPropertyName("accountantExports")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -303,6 +308,11 @@ public class CompanyInfo
     [JsonPropertyName("india")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public India.CompanyIndia? India { get; set; }
+
+    /// <summary>The identifiers e-invoices need beyond the name, address and VAT number. Null until set.</summary>
+    [JsonPropertyName("eInvoicing")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Details.CompanyEInvoiceIdentity? EInvoicing { get; set; }
 
     /// <summary>The employer's US payroll accounts. Null until they are set up.</summary>
     [JsonPropertyName("usPayroll")]

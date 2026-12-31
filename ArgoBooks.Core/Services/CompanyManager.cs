@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Entities;
@@ -1958,7 +1959,7 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.CounterpartyId == oldId && rule.TransactionType is null or BookRecordType.Revenue)
                 rule.CounterpartyId = trimmed;
-        foreach (var note in CompanyData.GstNotes ?? [])
+        foreach (var note in CompanyData.CorrectionNotes ?? [])
             if (note.CustomerId == oldId) note.CustomerId = trimmed;
         foreach (var certificate in CompanyData.SupplierTds?.TcsCertificates ?? [])
             if (certificate.CustomerId == oldId) certificate.CustomerId = trimmed;
@@ -2089,7 +2090,7 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.ProductId == oldId) rule.ProductId = trimmed;
 
-        foreach (var line in CompanyData.GstNotes?.SelectMany(n => n.Lines) ?? [])
+        foreach (var line in CompanyData.CorrectionNotes?.SelectMany(n => n.Lines) ?? [])
             if (line.ProductId == oldId) line.ProductId = trimmed;
 
         product.Id = trimmed;
@@ -2139,11 +2140,11 @@ public class CompanyManager : IDisposable
             if (rt.RevenueTemplate != null) CascadeRevenueIdInLineItems(rt.RevenueTemplate.LineItems, oldId, trimmed);
 
         // A debit note adds a sale and takes it back when it is cancelled.
-        foreach (var note in CompanyData.GstNotes ?? [])
+        foreach (var note in CompanyData.CorrectionNotes ?? [])
             if (note.RevenueId == oldId) note.RevenueId = trimmed;
 
         // A filed GSTR-1 names a sale without an invoice by its id, and an invoice or note with the same id owns that line instead.
-        if (!CompanyData.Invoices.Any(i => i.Id == oldId) && CompanyData.GstNotes?.Any(n => n.Id == oldId) != true)
+        if (!CompanyData.Invoices.Any(i => i.Id == oldId) && CompanyData.CorrectionNotes?.Any(n => n.Id == oldId) != true)
             foreach (var line in CompanyData.GstFiledReturns?.SelectMany(f => f.Lines) ?? [])
                 if (line.Key == "doc:" + oldId) line.Key = "doc:" + trimmed;
 
@@ -2442,10 +2443,12 @@ public class CompanyManager : IDisposable
     /// the working file, file lock, or unsaved changes state.
     /// </summary>
     /// <param name="backupPath">The path for the .argobk backup file.</param>
+    /// <param name="withoutSecrets">Leaves out the e-invoicing secrets, for a copy that goes to someone else.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     public async Task ExportBackupAsync(
         string backupPath,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool withoutSecrets = false)
     {
         await _saveLock.WaitAsync(cancellationToken);
         try
@@ -2470,8 +2473,15 @@ public class CompanyManager : IDisposable
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData, cancellationToken);
             _workingFolderAheadOfFile = wasAhead || HasUnsavedChanges;
 
-            // Export the entire temp directory as-is (includes receipts/).
-            await PackTempDirectoryAsync(backupPath, _currentPassword, cancellationToken);
+            if (withoutSecrets && EInvoiceCredentialStore.HasAny(CompanyData))
+            {
+                await PackWithoutSecretsAsync(backupPath, companyDir, cancellationToken);
+            }
+            else
+            {
+                // Export the entire temp directory as-is (includes receipts/).
+                await PackTempDirectoryAsync(backupPath, _currentPassword, cancellationToken);
+            }
 
             // Deliberately leaves the current file path, the file lock, the saved state and the recent list alone, because a backup is a separate file.
         }
@@ -2785,6 +2795,22 @@ public class CompanyManager : IDisposable
         var tempDirectory = _currentTempDirectory!;
         return Task.Run(
             () => _fileService.SaveCompanyAsync(filePath, tempDirectory, password, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Packs the working directory with the e-invoicing secrets cleared from its settings, then puts them back.</summary>
+    private async Task PackWithoutSecretsAsync(string filePath, string companyDir, CancellationToken cancellationToken)
+    {
+        var settingsPath = Path.Combine(companyDir, "appSettings.json");
+        var original = await File.ReadAllTextAsync(settingsPath, cancellationToken);
+        await File.WriteAllTextAsync(settingsPath, EInvoiceCredentialStore.StripAll(original), cancellationToken);
+        try
+        {
+            await PackTempDirectoryAsync(filePath, _currentPassword, cancellationToken);
+        }
+        finally
+        {
+            await File.WriteAllTextAsync(settingsPath, original, CancellationToken.None);
+        }
     }
 
     private string GetCompanyDirectory(string tempDirectory)

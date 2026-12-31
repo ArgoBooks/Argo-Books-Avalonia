@@ -1860,6 +1860,8 @@ public partial class App : Application
             CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
             WireAccountantBooks(filedPeriodGuard.Rebaseline);
 
+            WireEInvoiceOutbox();
+
             WireFileMenuEvents(desktop);
 
             WireCreateCompanyEvents(desktop);
@@ -3387,7 +3389,7 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.CorporationFromBefore,
             CompanyManager.CompanyData.Settings.Company.India,
             Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
-                Core.Services.India.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1));
+                Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1));
     }
 
     /// <summary>
@@ -4750,7 +4752,7 @@ public partial class App : Application
             data.Employees,
             data.Assets,
             data.OwnerMoney,
-            data.GstNotes,
+            data.CorrectionNotes,
             data.TaxCodes,
             data.PendingConversions,
             data.Settings.DocumentSeries,
@@ -4888,7 +4890,7 @@ public partial class App : Application
                || AnyNew("Employees", data.Employees.Select(r => r.Id))
                || AnyNew("Assets", data.Assets.Select(r => r.Id))
                || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id))
-               || AnyNew("GstNotes", (data.GstNotes ?? []).Select(r => r.Id));
+               || AnyNew("GstNotes", (data.CorrectionNotes ?? []).Select(r => r.Id));
     }
 
     /// <summary>The ids of the tax codes a snapshot holds, or null when there is no snapshot or it holds none.</summary>
@@ -4963,7 +4965,7 @@ public partial class App : Application
         RestoreList(data.Assets, "Assets");
         RestoreList(data.OwnerMoney, "OwnerMoney");
         if (root.TryGetProperty("GstNotes", out _))
-            RestoreList(data.GstNotes ??= [], "GstNotes");
+            RestoreList(data.CorrectionNotes ??= [], "GstNotes");
         // Numbering an imported invoice moves its series on, so the series goes back with the invoices or the next one skips their numbers.
         if (root.TryGetProperty("DocumentSeries", out var series))
             data.Settings.DocumentSeries = System.Text.Json.JsonSerializer.Deserialize<Core.Models.Invoices.DocumentSeriesSettings?>(series.GetRawText(), options);

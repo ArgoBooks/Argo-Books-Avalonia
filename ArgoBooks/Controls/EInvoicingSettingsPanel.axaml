@@ -1,0 +1,684 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="900"
+             x:Class="ArgoBooks.Controls.EInvoicingSettingsPanel"
+             x:DataType="vm:EInvoicingSettingsViewModel">
+
+    <Design.DataContext>
+        <vm:EInvoicingSettingsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.status-panel.test">
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
+        </Style>
+        <Style Selector="Border.route-card">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+            <Setter Property="Padding" Value="12" />
+        </Style>
+        <Style Selector="Border.route-card.selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+        </Style>
+        <Style Selector="Border.box">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <!-- A certificate file: its name and dates, its password, and a button to choose or change the file. -->
+        <DataTemplate DataType="vm:EInvoicingCertificateSlot">
+            <StackPanel Spacing="6">
+                <Border Classes="box" Padding="10,8">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Classes="hint" Text="{Binding ValidText}" IsVisible="{Binding HasValidText}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="secondary-button" Content="{Binding ChooseText}" Click="ChooseCertificate_Click" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Classes="link-button" Content="{loc:Loc Remove}" Click="RemoveCertificate_Click" IsVisible="{Binding HasFile}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <TextBox Classes="form-input" PasswordChar="•" PlaceholderText="{loc:Loc 'Certificate password'}"
+                         Text="{Binding Password, Mode=TwoWay}" IsVisible="{Binding HasFile}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <StackPanel Spacing="20">
+
+        <!-- System name and how it works -->
+        <StackPanel Spacing="6">
+            <TextBlock Text="{Binding SystemName}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding Intro}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </StackPanel>
+
+        <!-- Status -->
+        <StackPanel Spacing="8">
+            <Border Classes="status-panel" Classes.on="{Binding IsStatusOn}" Classes.test="{Binding IsStatusTest}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Panel Grid.Column="0" VerticalAlignment="Top" Margin="0,1,0,0">
+                        <PathIcon Data="{x:Static icons:Icons.Info}" Width="18" Height="18" Foreground="{DynamicResource InfoBrush}" IsVisible="{Binding IsStatusTest}" />
+                        <PathIcon Data="{x:Static icons:Icons.ShieldCheck}" Width="18" Height="18" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsStatusOn}" />
+                        <PathIcon Data="{x:Static icons:Icons.InfoOutline}" Width="18" Height="18" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsStatusNeutral}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="{Binding StatusTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding StatusDetail}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="secondary-button" Content="{Binding SwitchEnvironmentText}" Command="{Binding SwitchEnvironmentCommand}" IsVisible="{Binding ShowSwitchEnvironment}" />
+                        <Button Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowStatusTestConnection}" />
+                        <Button Classes="secondary-button" Content="{loc:Loc 'Check mailbox'}" Command="{Binding CheckMailboxCommand}" IsVisible="{Binding ShowCheckMailbox}" />
+                        <Button Classes="primary-button" Content="{loc:Loc 'Turn on'}" Command="{Binding TurnOnCommand}" IsVisible="{Binding ShowTurnOn}" />
+                        <Button Classes="secondary-button" Content="{loc:Loc 'Turn off'}" Command="{Binding TurnOffCommand}" IsVisible="{Binding ShowTurnOff}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasConnectionMessage}">
+                <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding ConnectionOk}" />
+                <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !ConnectionOk}" />
+                <TextBlock Text="{Binding ConnectionMessage}" FontSize="12" TextWrapping="Wrap" MaxWidth="560" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+            <TextBlock Classes="hint" Text="{loc:Loc 'Working...'}" IsVisible="{Binding IsTesting}" />
+        </StackPanel>
+
+        <!-- Route choice: Italy and Romania -->
+        <StackPanel Spacing="10" IsVisible="{Binding HasRouteChoice}">
+            <TextBlock Classes="section" Text="{loc:Loc 'How invoices get there'}" />
+            <Grid ColumnDefinitions="*,12,*">
+                <Border Grid.Column="0" Classes="route-card" Classes.selected="{Binding IsLiveRoute}">
+                    <RadioButton GroupName="EInvoicingRoute" IsChecked="{Binding IsLiveRoute, Mode=TwoWay}">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{loc:Loc 'Send from my PEC mailbox'}" IsVisible="{Binding IsItaly}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Argo sends each invoice and reads SdI\'s receipts by itself.'}" IsVisible="{Binding IsItaly}" />
+                            <TextBlock FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{loc:Loc 'Send with my qualified certificate'}" IsVisible="{Binding IsRomania}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Argo uploads each invoice and keeps ANAF\'s signed copy.'}" IsVisible="{Binding IsRomania}" />
+                        </StackPanel>
+                    </RadioButton>
+                </Border>
+                <Border Grid.Column="2" Classes="route-card" Classes.selected="{Binding IsFileRoute}">
+                    <RadioButton GroupName="EInvoicingRoute" IsChecked="{Binding IsFileRoute, Mode=TwoWay}">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{loc:Loc 'Save files to upload myself'}" IsVisible="{Binding IsItaly}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Upload each XML in Fatture e Corrispettivi, then add SdI\'s receipt.'}" IsVisible="{Binding IsItaly}" />
+                            <TextBlock FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                       Text="{loc:Loc 'Save files to upload in SPV'}" IsVisible="{Binding IsRomania}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Each file is checked with ANAF\'s validator first.'}" IsVisible="{Binding IsRomania}" />
+                        </StackPanel>
+                    </RadioButton>
+                </Border>
+            </Grid>
+        </StackPanel>
+
+        <!-- Your company -->
+        <StackPanel Spacing="12" IsVisible="{Binding !IsCroatia}">
+            <TextBlock Classes="section" Text="{loc:Loc 'Your company'}" IsVisible="{Binding !IsGermany}" />
+            <TextBlock Classes="hint" IsVisible="{Binding NeedsHomeRegistration}"
+                       Text="{loc:Loc 'Add your VAT number under Company details first. It is kept with your tax registration.'}" />
+
+            <!-- Poland: NIP and start date -->
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsPoland}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="NIP" />
+                    <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="20" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Send invoices issued from'}" />
+                    <DatePicker Classes="form-datepicker" SelectedDate="{Binding StartDate, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Earlier invoices stay as they are.'}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Hungary: tax number and start date -->
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsHungary}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Tax number (adószám)'}" />
+                    <TextBox Classes="form-input" Text="{Binding HungaryTaxNumber, Mode=TwoWay}" PlaceholderText="12345676-2-41" MaxLength="20" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Report invoices issued from'}" />
+                    <DatePicker Classes="form-datepicker" SelectedDate="{Binding StartDate, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Earlier invoices stay as they are.'}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Italy: Partita IVA and tax regime -->
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsItaly}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="Partita IVA" />
+                    <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="20" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="Regime fiscale" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding RegimeChoices}" SelectedItem="{Binding SelectedRegime, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Greece: ΑΦΜ and branch -->
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsGreece}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="ΑΦΜ" />
+                    <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="20" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc Branch}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding BranchChoices}" SelectedItem="{Binding SelectedBranch, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Romania: CUI and county -->
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsRomania}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="CUI" />
+                    <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="20" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc County}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding CountyChoices}" SelectedItem="{Binding SelectedCounty, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Slovakia: IČO, DIČ, IČ DPH and Peppol address -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsSlovakia}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="IČO" />
+                        <TextBox Classes="form-input" Text="{Binding Ico, Mode=TwoWay}" MaxLength="20" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="DIČ" />
+                        <TextBox Classes="form-input" Text="{Binding Dic, Mode=TwoWay}" MaxLength="20" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="IČ DPH" />
+                        <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="20" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Peppol address'}" />
+                        <TextBox Classes="form-input" Text="{Binding PeppolAddress, Mode=TwoWay}" PlaceholderText="0245:2023456787" MaxLength="60" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Where other businesses send you invoices.'}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- Every other country: the start date on its own row -->
+            <StackPanel Spacing="6" IsVisible="{Binding !IsPoland}">
+                <StackPanel Spacing="6" IsVisible="{Binding !IsHungary}">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Issue e-invoices from'}" />
+                    <DatePicker Classes="form-datepicker" SelectedDate="{Binding StartDate, Mode=TwoWay}" HorizontalAlignment="Left" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Earlier invoices stay as they are.'}" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Poland: signing in to KSeF -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsPoland}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Signing in to KSeF'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Sign in with'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding SignInChoices}" SelectedItem="{Binding SelectedSignIn, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding UsesKsefToken}">
+                    <TextBlock Classes="label" Text="{loc:Loc Token}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding KsefToken, Mode=TwoWay}" />
+                    <TextBlock Classes="hint" Text="{Binding TokenValidText}" IsVisible="{Binding TokenValidText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding UsesKsefCertificate}">
+                    <TextBlock Classes="label" Text="{loc:Loc Certificate}" />
+                    <ContentControl Content="{Binding KsefCertificate}" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Offline certificate (optional)'}" />
+                <ContentControl Content="{Binding KsefOfflineCertificate}" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'Adds QR code II, so you can keep issuing invoices when KSeF is down.'}" />
+            </StackPanel>
+            <Border Classes="settings-row last">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Fetch invoices from suppliers'}" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Checks KSeF every hour while Argo is open.'}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding FetchIncoming, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- Italy: PEC mailbox -->
+        <StackPanel Spacing="12">
+            <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="IsItaly" />
+                    <Binding Path="ShowConnection" />
+                </MultiBinding>
+            </StackPanel.IsVisible>
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'PEC mailbox'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc Address}" />
+                    <TextBox Classes="form-input" Text="{Binding PecAddress, Mode=TwoWay}" PlaceholderText="fatture@pec.example.it" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc Password}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding PecPassword, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Outgoing server (SMTP)'}" />
+                    <TextBox Classes="form-input" Text="{Binding SmtpServer, Mode=TwoWay}" PlaceholderText="smtps.pec.aruba.it : 465" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Incoming server (IMAP)'}" />
+                    <TextBox Classes="form-input" Text="{Binding ImapServer, Mode=TwoWay}" PlaceholderText="imaps.pec.aruba.it : 993" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'SdI address'}" />
+                <TextBox Classes="form-input" Text="{Binding SdiAddress, Mode=TwoWay}" PlaceholderText="sdi01@pec.fatturapa.it" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'Argo fills this in from SdI\'s first reply. Change it only if SdI tells you to.'}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Hungary: technical user and audit export -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsHungary}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Technical user'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc Login}" />
+                    <TextBox Classes="form-input" Text="{Binding NavLogin, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc Password}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding NavPassword, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Signing key (aláírókulcs)'}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding NavSigningKey, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Exchange key (cserekulcs)'}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding NavExchangeKey, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Classes="settings-row last">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Audit export'}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Every invoice by date or number range, in NAV\'s invoiceData format, for a tax audit (decree 23/2014, § 11/A).'}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Export...'}" Command="{Binding ToggleAuditCommand}" VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel Spacing="10" IsVisible="{Binding IsAuditOpen}">
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <RadioButton GroupName="NavAuditRange" Content="{loc:Loc 'By date'}" IsChecked="{Binding AuditByDate, Mode=TwoWay}" />
+                            <RadioButton GroupName="NavAuditRange" Content="{loc:Loc 'By number'}" IsChecked="{Binding AuditByNumber, Mode=TwoWay}" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding AuditByDate}">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="label" Text="{loc:Loc From}" />
+                                <DatePicker Classes="form-datepicker" SelectedDate="{Binding AuditFrom, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="label" Text="{loc:Loc To}" />
+                                <DatePicker Classes="form-datepicker" SelectedDate="{Binding AuditTo, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding AuditByNumber}">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="label" Text="{loc:Loc 'First number'}" />
+                                <TextBox Classes="form-input" Text="{Binding AuditFirst, Mode=TwoWay}" PlaceholderText="SZ/2026/0001" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="label" Text="{loc:Loc 'Last number'}" />
+                                <TextBox Classes="form-input" Text="{Binding AuditLast, Mode=TwoWay}" PlaceholderText="SZ/2026/0250" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button Classes="primary-button" Content="{loc:Loc 'Save ZIP...'}" Click="SaveAudit_Click" />
+                            <TextBlock Classes="hint" Text="{Binding AuditMessage}" IsVisible="{Binding HasAuditMessage}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding NumberingCheckClean}" />
+                        <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !NumberingCheckClean}" />
+                        <TextBlock Classes="hint" Text="{Binding NumberingCheckText}" MaxWidth="540" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Greece: Invopop and myDATA -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsGreece}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="Invopop" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'API key'}" />
+                <TextBox Classes="form-input" PasswordChar="•" Text="{Binding InvopopApiKey, Mode=TwoWay}" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'From Invopop Console, under Configuration and then API keys.'}" />
+            </StackPanel>
+            <TextBlock Classes="section" Text="{loc:Loc 'myDATA, for classifications and invoices you receive'}" Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'User id'}" />
+                    <TextBox Classes="form-input" Text="{Binding MyDataUserId, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Subscription key'}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding MyDataSubscriptionKey, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Classes="label" Text="{loc:Loc 'Classifications Argo uses unless you choose others on the invoice'}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,12,Auto">
+                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Sales category'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding IncomeCategoryChoices}" SelectedItem="{Binding SelectedIncomeCategory, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Grid.Row="0" Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Sales type'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding IncomeTypeChoices}" SelectedItem="{Binding SelectedIncomeType, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Purchases category'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding ExpenseCategoryChoices}" SelectedItem="{Binding SelectedExpenseCategory, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Purchases type'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding ExpenseTypeChoices}" SelectedItem="{Binding SelectedExpenseType, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+
+        <!-- Romania: qualified certificate -->
+        <StackPanel Spacing="12">
+            <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="IsRomania" />
+                    <Binding Path="ShowConnection" />
+                </MultiBinding>
+            </StackPanel.IsVisible>
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Qualified certificate'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc Certificate}" />
+                <Grid ColumnDefinitions="*,8,Auto">
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding CertificateChoices}" SelectedItem="{Binding SelectedCertificate, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    <Button Grid.Column="2" Classes="secondary-button" ToolTip.Tip="{loc:Loc 'Look for certificates again'}" Command="{Binding RefreshCertificatesCommand}">
+                        <PathIcon Data="{x:Static icons:Icons.Refresh}" Width="14" Height="14" />
+                    </Button>
+                </Grid>
+                <TextBlock Classes="hint" Text="{Binding SavedCertificateText}" IsVisible="{Binding SavedCertificateText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'Registered in SPV for this CUI. Linux can save files for SPV; sending needs Windows or macOS.'}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Croatia: certificates, where you sell, and fiscalisation -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsCroatia}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc Certificates}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'FINA e-Račun account'}" />
+                    <TextBox Classes="form-input" Text="{Binding FinaAccount, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Fiscal certificate'}" />
+                    <ContentControl Content="{Binding FiscalCertificate}" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'FINA e-Račun certificate'}" />
+                <ContentControl Content="{Binding FinaCertificate}" />
+            </StackPanel>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'FINA web service address'}" />
+                <TextBox Classes="form-input" Text="{Binding FinaAddress, Mode=TwoWay}" PlaceholderText="https://" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'FINA sends this address with your e-Račun account, one for its demo and one for production.'}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4" Margin="0,8,0,0">
+                <TextBlock Classes="section" Text="{loc:Loc 'Where you sell'}" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'Consumer invoices are numbered number/premises/device, such as 214/ZG1/1.'}" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Business premises mark'}" />
+                    <TextBox Classes="form-input" Text="{Binding PremisesMark, Mode=TwoWay}" PlaceholderText="ZG1" MaxLength="20" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Device mark'}" />
+                    <TextBox Classes="form-input" Text="{Binding DeviceMark, Mode=TwoWay}" PlaceholderText="1" MaxLength="20" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Operator issuing invoices on this computer'}" />
+                <ComboBox Classes="form-combobox" ItemsSource="{Binding OperatorChoices}" SelectedItem="{Binding SelectedOperator, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                <Grid ColumnDefinitions="*,8,*,8,Auto">
+                    <TextBox Grid.Column="0" Classes="form-input" Text="{Binding NewOperatorName, Mode=TwoWay}" PlaceholderText="{loc:Loc Name}" />
+                    <TextBox Grid.Column="2" Classes="form-input" Text="{Binding NewOperatorOib, Mode=TwoWay}" PlaceholderText="OIB" MaxLength="11" />
+                    <Button Grid.Column="4" Classes="secondary-button" Content="{loc:Loc 'Add an operator'}" Command="{Binding AddOperatorCommand}" />
+                </Grid>
+                <TextBlock Classes="hint" Text="{Binding OperatorMessage}" IsVisible="{Binding HasOperatorMessage}" />
+            </StackPanel>
+            <Border Classes="settings-row">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Fiscalise consumer invoices'}" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Required for every consumer sale, whatever the payment method.'}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding FiscaliseConsumerInvoices, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <Border Classes="settings-row last">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Payment and rejection reports'}" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Sent to the Tax Administration by the 20th of each month.'}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding SendReports, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Issue e-invoices from'}" />
+                <DatePicker Classes="form-datepicker" SelectedDate="{Binding StartDate, Mode=TwoWay}" HorizontalAlignment="Left" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'Earlier invoices stay as they are.'}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Slovakia: B2Brouter -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsSlovakia}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="B2Brouter" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'API key'}" />
+                <TextBox Classes="form-input" PasswordChar="•" Text="{Binding B2BrouterApiKey, Mode=TwoWay}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Germany: format, turnover, save folder and mailbox -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsGermany}">
+            <TextBlock Classes="section" Text="{loc:Loc 'Your invoices'}" />
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Format for new invoices'}" />
+                <ComboBox Classes="form-combobox" ItemsSource="{Binding GermanFormatChoices}" SelectedItem="{Binding SelectedGermanFormat, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'You can still choose another format for one customer.'}" />
+            </StackPanel>
+            <Border Classes="settings-row">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Total turnover last year was over EUR 800,000'}" TextWrapping="Wrap" />
+                        <TextBlock Classes="hint" Text="{Binding TurnoverHint}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding TurnoverOverThreshold, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Save folder'}" />
+                <Grid ColumnDefinitions="*,8,Auto">
+                    <TextBox Classes="form-input" Text="{Binding SaveFolder, Mode=TwoWay}" PlaceholderText="{loc:Loc 'Ask each time'}" />
+                    <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Choose folder...'}" Click="ChooseFolder_Click" />
+                </Grid>
+                <TextBlock Classes="hint" Text="{loc:Loc 'Where Argo keeps a copy of each e-invoice it writes.'}" />
+            </StackPanel>
+
+            <TextBlock Classes="section" Text="{loc:Loc 'Invoices you receive'}" Margin="0,8,0,0" />
+            <Border Classes="settings-row last">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Watch a mailbox for e-invoices'}" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Argo reads XRechnung and ZUGFeRD files that suppliers email you and adds them as expenses for you to check. Premium.'}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding WatchMailbox, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <StackPanel Spacing="12" IsVisible="{Binding WatchMailbox}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc Address}" />
+                        <TextBox Classes="form-input" Text="{Binding MailboxAddress, Mode=TwoWay}" PlaceholderText="rechnungen@example.de" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Incoming server (IMAP)'}" />
+                        <TextBox Classes="form-input" Text="{Binding MailboxServer, Mode=TwoWay}" PlaceholderText="imap.example.de : 993" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'User name'}" />
+                        <TextBox Classes="form-input" Text="{Binding MailboxUser, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc Password}" />
+                        <TextBox Classes="form-input" PasswordChar="•" Text="{Binding MailboxPassword, Mode=TwoWay}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- What to do first -->
+        <Border Classes="box" IsVisible="{Binding HasSteps}">
+            <StackPanel Spacing="10">
+                <TextBlock Classes="section" Text="{loc:Loc 'What to do first'}" />
+                <ItemsControl ItemsSource="{Binding Steps}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:EInvoicingStep">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <Border Width="22" Height="22" CornerRadius="11" Background="{DynamicResource PrimaryBrush}" VerticalAlignment="Top">
+                                    <TextBlock Text="{Binding Number}" FontSize="12" FontWeight="SemiBold" Foreground="White"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <Button Grid.Column="2" Classes="link-button" Content="{Binding LinkText}" IsVisible="{Binding HasLink}"
+                                        Click="StepLink_Click" VerticalAlignment="Top" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Where the secrets are kept -->
+        <Border Classes="box" IsVisible="{Binding NeedsPasswordNotice}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <PathIcon Data="{x:Static icons:Icons.Warning}" Width="16" Height="16" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="hint" VerticalAlignment="Center"
+                           Text="{loc:Loc 'This company file has no password yet. Argo keeps keys only in a file with a password, which encrypts them.'}" />
+                <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Add a password'}" Command="{Binding AddPasswordCommand}" />
+            </Grid>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowLock}">
+            <PathIcon Data="{x:Static icons:Icons.Lock}" Width="14" Height="14" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+            <TextBlock Classes="hint" Text="{Binding LockText}" MaxWidth="560" />
+        </StackPanel>
+
+        <!-- Invoice numbers -->
+        <StackPanel Spacing="12">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="section" Text="{loc:Loc 'Invoice numbers'}" />
+                <TextBlock Classes="hint" Text="{Binding NumberingHint}" />
+            </StackPanel>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Invoices'}" />
+                <TextBox Classes="form-input" Text="{Binding InvoicePattern, Mode=TwoWay}" MaxLength="40" />
+                <TextBlock Classes="hint" Text="{Binding InvoicePreview}" />
+            </StackPanel>
+            <Border Classes="settings-row last">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Number corrective invoices in their own series'}" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Otherwise they take the next invoice number. Once saved, the series stays, since documents may already carry its numbers.'}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding OwnCorrectiveSeries, Mode=TwoWay}" IsEnabled="{Binding CanChangeOwnSeries}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <StackPanel Spacing="6" IsVisible="{Binding OwnCorrectiveSeries}">
+                <TextBlock Classes="label" Text="{loc:Loc 'Corrective invoices'}" />
+                <TextBox Classes="form-input" Text="{Binding CorrectivePattern, Mode=TwoWay}" MaxLength="40" />
+                <TextBlock Classes="hint" Text="{Binding CorrectivePreview}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasNumberingProblem}">
+                <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" />
+                <TextBlock Text="{Binding NumberingProblem}" FontSize="12" TextWrapping="Wrap" MaxWidth="560" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

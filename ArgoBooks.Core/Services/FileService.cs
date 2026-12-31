@@ -35,6 +35,8 @@ public class FileService(
     private const string SgPayrollFilingsFile = "sgPayrollFilings.json";
     private const string IePayrollFilingsFile = "iePayrollFilings.json";
     private const string GstNotesFile = "gstNotes.json";
+    private const string EInvoiceOutboxFile = "eInvoiceOutbox.json";
+    private const string IncomingEInvoicesFile = "incomingEInvoices.json";
     internal const string PhoneSyncFile = "phoneSync.json";
     private const string AccountantBaselineFile = "accountantBaseline.json";
 
@@ -524,7 +526,9 @@ public class FileService(
         var zaPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Za.ZaPayrollFilingRecords>(tempDirectory, ZaPayrollFilingsFile, cancellationToken);
         var sgPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Sg.SgPayrollFilingRecords>(tempDirectory, SgPayrollFilingsFile, cancellationToken);
         var iePayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Ie.IePayrollFilingRecords>(tempDirectory, IePayrollFilingsFile, cancellationToken);
-        var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.GstNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.CorrectionNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
+        var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
         var accountantBaselineTask = ReadJsonAsync<Accountant.CopyBaseline>(tempDirectory, AccountantBaselineFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
@@ -542,7 +546,7 @@ public class FileService(
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
-            zaPayrollFilingsTask, sgPayrollFilingsTask, iePayrollFilingsTask, accountantBaselineTask
+            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, iePayrollFilingsTask, accountantBaselineTask
         ];
 
         var settings = await settingsTask;
@@ -616,7 +620,9 @@ public class FileService(
             ZaPayrollFilings = zaPayrollFilingsTask.Result,
             SgPayrollFilings = sgPayrollFilingsTask.Result,
             IePayrollFilings = iePayrollFilingsTask.Result,
-            GstNotes = gstNotesTask.Result,
+            CorrectionNotes = gstNotesTask.Result,
+            EInvoiceOutbox = eInvoiceOutboxTask.Result,
+            IncomingEInvoices = incomingEInvoicesTask.Result,
             AccountantBaseline = accountantBaselineTask.Result
         };
     }
@@ -715,8 +721,12 @@ public class FileService(
             Add(SgPayrollFilingsFile, data.SgPayrollFilings);
         if (data.IePayrollFilings != null)
             Add(IePayrollFilingsFile, data.IePayrollFilings);
-        if (data.GstNotes != null)
-            Add(GstNotesFile, data.GstNotes);
+        if (data.CorrectionNotes != null)
+            Add(GstNotesFile, data.CorrectionNotes);
+        if (data.EInvoiceOutbox != null)
+            Add(EInvoiceOutboxFile, data.EInvoiceOutbox);
+        if (data.IncomingEInvoices != null)
+            Add(IncomingEInvoicesFile, data.IncomingEInvoices);
         if (data.AccountantBaseline != null)
             Add(AccountantBaselineFile, data.AccountantBaseline);
 
@@ -746,8 +756,12 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, SgPayrollFilingsFile));
             if (data.IePayrollFilings == null)
                 File.Delete(Path.Combine(companyDirectory, IePayrollFilingsFile));
-            if (data.GstNotes == null)
+            if (data.CorrectionNotes == null)
                 File.Delete(Path.Combine(companyDirectory, GstNotesFile));
+            if (data.EInvoiceOutbox == null)
+                File.Delete(Path.Combine(companyDirectory, EInvoiceOutboxFile));
+            if (data.IncomingEInvoices == null)
+                File.Delete(Path.Combine(companyDirectory, IncomingEInvoicesFile));
             if (data.AccountantBaseline == null)
                 File.Delete(Path.Combine(companyDirectory, AccountantBaselineFile));
         }, cancellationToken);

@@ -31,6 +31,7 @@
 
     <ItemGroup>
         <None Include="Schemas\Cra\*.xsd" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Schemas\Ksef\*.xsd" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\Census\**" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\UsPayroll\*.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\SalesTax\*.json" CopyToOutputDirectory="PreserveNewest" />
@@ -38,6 +39,7 @@
         <None Include="Fixtures\Plans\*.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\Steam\*.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\SgPayroll\*.xlsx" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\EInvoicing\**" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Schemas\ServiceCanada\*.xsd" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

@@ -2,21 +2,6 @@ using ArgoBooks.Core.Data;
 
 namespace ArgoBooks.Core.Models.Invoices;
 
-/// <summary>Which Indian document is printed, which decides its title, its labels and the blocks it carries.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter))]
-public enum IndiaDocumentKind
-{
-    TaxInvoice,
-    BillOfSupply,
-    /// <summary>A business with no GST registration: titled Invoice, with HSN codes but no tax.</summary>
-    Invoice,
-    CreditNote,
-    DebitNote,
-    /// <summary>The business's own invoice for a purchase from an unregistered supplier on which it pays the GST.</summary>
-    SelfInvoice,
-    PaymentVoucher
-}
-
 /// <summary>Which copy labels an Indian invoice prints.</summary>
 public enum IndiaCopyLabel
 {
@@ -35,7 +20,7 @@ public sealed record IndiaLineDetails(string Hsn, string? GstUnit, decimal GstRa
 /// <summary>What an Indian GST document prints besides the invoice itself, with each line's HSN code and rate in the invoice's line order.</summary>
 public sealed record IndiaInvoiceDetails
 {
-    public IndiaDocumentKind Kind { get; init; } = IndiaDocumentKind.TaxInvoice;
+    public DocumentKind Kind { get; init; } = DocumentKind.TaxInvoice;
 
     /// <summary>The business's own GSTIN, or null when it has no GST registration.</summary>
     public string? Gstin { get; init; }

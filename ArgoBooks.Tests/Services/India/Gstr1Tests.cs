@@ -12,6 +12,7 @@ using ClosedXML.Excel;
 using Xunit;
 using static ArgoBooks.Tests.Services.India.Gstr1SampleBooks;
 using static ArgoBooks.Tests.Services.India.IndiaSampleBooks;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Tests.Services.India;
 
@@ -247,7 +248,7 @@ public class Gstr1Tests
         var invoice = Sale(data, 1, 3, Harbourline, Line(data, Table, 2, code: "IN:export"));
         invoice.Total = 76_000m;
         invoice.India = new InvoiceIndia { PortCode = "INNSA1", ShippingBillNumber = "4567890", ShippingBillDate = new DateTime(2026, 12, 6) };
-        data.GstNotes = [Note(invoice, 10, 38_000m, "IN:export", "9403", 1)];
+        data.CorrectionNotes = [Note(invoice, 10, 38_000m, "IN:export", "9403", 1)];
 
         var ret = Build(data);
 
@@ -308,7 +309,7 @@ public class Gstr1Tests
     {
         var data = IndiaSampleBooks.Books();
         var invoice = Sale(data, 1, 3, Ravi, Line(data, Chair, 2, code: "IN:igst-18"));
-        data.GstNotes = [Note(invoice, 1, 6_400m, "IN:igst-18", "9401", 1)];
+        data.CorrectionNotes = [Note(invoice, 1, 6_400m, "IN:igst-18", "9401", 1)];
 
         var ret = Build(data);
 
@@ -351,7 +352,7 @@ public class Gstr1Tests
         Sale(data, 4, 5, Cafe, Line(data, Chair, 1));
         var january = Sale(data, 5, 5, Cafe, Line(data, Chair, 1));
         january.IssueDate = new DateTime(2027, 1, 5);
-        new DocumentNumbering(data).SetNextNumber(IndiaDocumentKind.TaxInvoice, new DateTime(2027, 1, 5), 7);
+        new DocumentNumbering(data).SetNextNumber(DocumentKind.TaxInvoice, new DateTime(2027, 1, 5), 7);
 
         var december = Build(data);
         var janReturn = Build(data, new DateTime(2027, 1, 1), new DateTime(2027, 1, 31));
@@ -430,7 +431,7 @@ public class Gstr1Tests
         var invoice = Sale(data, 1, 3, Cafe, Line(data, Chair, 1));
         var note = Note(invoice, 1, 6_400m, "IN:cgst-sgst-18", "9401", 1);
         note.WithoutGst = true;
-        data.GstNotes = [note];
+        data.CorrectionNotes = [note];
 
         var ret = Build(data);
 
@@ -447,12 +448,12 @@ public class Gstr1Tests
         Assert.True(Build(data).IsNil);
     }
 
-    private static GstNote Note(Invoice invoice, int number, decimal taxable, string code, string hsn, decimal quantity) => new()
+    private static CorrectionNote Note(Invoice invoice, int number, decimal taxable, string code, string hsn, decimal quantity) => new()
     {
-        Id = $"CN/26-27/{number:D4}", Number = $"CN/26-27/{number:D4}", Kind = IndiaDocumentKind.CreditNote, Date = new DateTime(2026, 12, 20),
-        InvoiceId = invoice.Id, CustomerId = invoice.CustomerId, Status = GstNoteStatus.Issued,
-        Series = new SeriesNumber { Kind = IndiaDocumentKind.CreditNote, Year = 2026, Number = number },
-        Lines = [new GstNoteLine { LineIndex = 0, Hsn = hsn, GstUnit = "NOS", GstRate = 18m, TaxCodeId = code, Quantity = quantity, Taxable = taxable }],
+        Id = $"CN/26-27/{number:D4}", Number = $"CN/26-27/{number:D4}", Kind = DocumentKind.CreditNote, Date = new DateTime(2026, 12, 20),
+        InvoiceId = invoice.Id, CustomerId = invoice.CustomerId, Status = CorrectionNoteStatus.Issued,
+        Series = new SeriesNumber { Kind = DocumentKind.CreditNote, Year = 2026, Number = number },
+        Lines = [new CorrectionNoteLine { LineIndex = 0, Hsn = hsn, GstUnit = "NOS", GstRate = 18m, TaxCodeId = code, Quantity = quantity, Taxable = taxable }],
         Taxable = taxable, Total = taxable * (1m + (IndiaInvoices.RateInCode(code) ?? 0m) / 100m)
     };
 }

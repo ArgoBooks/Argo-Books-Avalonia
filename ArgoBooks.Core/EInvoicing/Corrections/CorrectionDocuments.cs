@@ -1,0 +1,67 @@
+using ArgoBooks.Core.EInvoicing.Model;
+using ArgoBooks.Core.Models.Invoices;
+
+namespace ArgoBooks.Core.EInvoicing.Corrections;
+
+/// <summary>One document a correction issues.</summary>
+/// <param name="TypeCode">The EN 16931 document type (BT-3): 380 invoice, 381 credit note, 383 debit note or 384 corrected invoice.</param>
+/// <param name="CountryType">The country's own name for the document, such as KOR, MODIFY, STORNO, TD04, TD05 or 5.1.</param>
+/// <param name="Name">The name the corrective window shows, in plain English, translated when shown.</param>
+/// <param name="FollowedByNewInvoice">True when the country fixes the invoice by crediting it in full and issuing a new one with the right details.</param>
+/// <param name="CitesOriginal">True when the document points at the invoice it corrects; false for a new invoice that stands on its own.</param>
+public sealed record CorrectionDocument(string TypeCode, string CountryType, string Name, bool FollowedByNewInvoice = false, bool CitesOriginal = true)
+{
+    /// <summary>True when the document takes money off the invoice, so it books a credit note payment rather than a sale.</summary>
+    public bool Credits => TypeCode == EInvoiceTypeCodes.CreditNote;
+}
+
+/// <summary>Which document each country issues for each kind of correction (design 4.3).</summary>
+public static class CorrectionDocuments
+{
+    // The names are constants because the corrective window translates them, and the translation tool reads constants.
+    public const string KorName = "Corrective invoice (KOR)";
+    public const string ModifyName = "Modification (MODIFY)";
+    public const string StornoName = "Cancellation (STORNO)";
+    public const string Td04Name = "Credit note (TD04)";
+    public const string Td05Name = "Debit note (TD05)";
+    public const string GreekCreditName = "Credit note (5.1)";
+    public const string GreekNewInvoiceName = "New invoice citing the MARK";
+    public const string CreditNoteName = "Credit note (381)";
+    public const string CorrectedInvoiceName = "Corrected invoice (384)";
+    public const string NewInvoiceName = "New invoice (380)";
+
+    private static readonly CorrectionDocument Kor = new(EInvoiceTypeCodes.CreditNote, "KOR", KorName);
+    private static readonly CorrectionDocument KorMore = new(EInvoiceTypeCodes.Corrected, "KOR", KorName);
+    private static readonly CorrectionDocument Credit381 = new(EInvoiceTypeCodes.CreditNote, EInvoiceTypeCodes.CreditNote, CreditNoteName);
+    private static readonly CorrectionDocument Corrected384 = new(EInvoiceTypeCodes.Corrected, EInvoiceTypeCodes.Corrected, CorrectedInvoiceName);
+
+    /// <summary>The document a country issues for a kind of correction.</summary>
+    public static CorrectionDocument For(EInvoiceCountry country, CorrectionKind kind) => (country, kind) switch
+    {
+        (EInvoiceCountry.Poland, CorrectionKind.CreditPart or CorrectionKind.CancelInFull) => Kor,
+        (EInvoiceCountry.Poland, _) => KorMore,
+
+        (EInvoiceCountry.Hungary, CorrectionKind.CancelInFull) => new(EInvoiceTypeCodes.CreditNote, "STORNO", StornoName),
+        (EInvoiceCountry.Hungary, CorrectionKind.CreditPart) => new(EInvoiceTypeCodes.CreditNote, "MODIFY", ModifyName),
+        (EInvoiceCountry.Hungary, _) => new(EInvoiceTypeCodes.Corrected, "MODIFY", ModifyName),
+
+        (EInvoiceCountry.Italy, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "TD05", Td05Name),
+        (EInvoiceCountry.Italy, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.CreditNote, "TD04", Td04Name, FollowedByNewInvoice: true),
+        (EInvoiceCountry.Italy, _) => new(EInvoiceTypeCodes.CreditNote, "TD04", Td04Name),
+
+        (EInvoiceCountry.Greece, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "1.6", GreekNewInvoiceName),
+        (EInvoiceCountry.Greece, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.CreditNote, "5.1", GreekCreditName, FollowedByNewInvoice: true),
+        (EInvoiceCountry.Greece, _) => new(EInvoiceTypeCodes.CreditNote, "5.1", GreekCreditName),
+
+        (EInvoiceCountry.Romania, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.Invoice, EInvoiceTypeCodes.Invoice, NewInvoiceName, CitesOriginal: false),
+        (EInvoiceCountry.Romania, CorrectionKind.FixDetails) => Credit381 with { FollowedByNewInvoice = true },
+        (EInvoiceCountry.Romania, _) => Credit381,
+
+        (_, CorrectionKind.CreditPart or CorrectionKind.CancelInFull) => Credit381,
+        _ => Corrected384
+    };
+
+    /// <summary>The kind of note a correction is booked as: a credit note takes money off the invoice, and anything else adds to it or leaves it as it was.</summary>
+    public static DocumentKind NoteKind(EInvoiceCountry country, CorrectionKind kind) =>
+        For(country, kind).Credits ? DocumentKind.CreditNote : DocumentKind.DebitNote;
+}

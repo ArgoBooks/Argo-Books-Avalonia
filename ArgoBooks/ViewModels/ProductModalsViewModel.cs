@@ -1,4 +1,7 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Codes;
+using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Services;
@@ -149,7 +152,7 @@ public partial class ProductModalsViewModel : ViewModelBase
     public bool ShowTrackInventoryOption => IsProductSelected && !IsForInventory;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CostPriceLabel), nameof(UnitPriceLabel), nameof(StockUnitLabel))]
+    [NotifyPropertyChangedFor(nameof(CostPriceLabel), nameof(UnitPriceLabel), nameof(StockUnitLabel), nameof(ShowUnitCode))]
     private string _modalUnitOfMeasure = StockUnits.Each;
 
     // A price for a product counted in grams is per gram, and without saying so people enter what they pay per kilogram.
@@ -170,6 +173,50 @@ public partial class ProductModalsViewModel : ViewModelBase
     public IReadOnlyList<string> UnitOptions => StockUnits.All;
 
     partial void OnModalUnitOfMeasureChanged(string value) => India.FollowStockUnit(value);
+
+    /// <summary>Whether the company is in an e-invoicing country, where a typed unit needs its e-invoice code.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowUnitCode))]
+    private bool _isEInvoicing;
+
+    public bool ShowUnitCode => IsEInvoicing && UnitCodes.NeedsPicking(ModalUnitOfMeasure);
+
+    /// <summary>The common e-invoice unit codes, searched by code or name.</summary>
+    public IReadOnlyList<UnitCodeOption> UnitCodeChoices { get; } = UnitCodeOptions.All();
+
+    [ObservableProperty]
+    private UnitCodeOption? _modalUnitCode;
+
+    // A saved code the short list does not hold stays as it was, since the list shows nothing for it.
+    private string? _savedUnitCode;
+
+    private string? UnitCodeToSave => ModalUnitCode?.Code ?? (UnitCodeChoices.Any(o => o.Code == _savedUnitCode) ? null : _savedUnitCode);
+
+    private void LoadEInvoicing(Product? product)
+    {
+        IsEInvoicing = EInvoiceCountries.Of(App.CompanyManager?.CompanyData) != null;
+        _savedUnitCode = product?.UnitCode;
+        ModalUnitCode = UnitCodeChoices.FirstOrDefault(o => o.Code == product?.UnitCode);
+        IsCroatia = EInvoiceCountries.Of(App.CompanyManager?.CompanyData) == EInvoiceCountry.Croatia;
+        _savedKpdCode = product?.KpdCode;
+        ModalKpdCode = IsCroatia ? KpdChoices.FirstOrDefault(o => o.Code == product?.KpdCode) : null;
+    }
+
+    /// <summary>Whether the company is Croatian, whose eRačun lines carry a KPD product code.</summary>
+    [ObservableProperty]
+    private bool _isCroatia;
+
+    /// <summary>The KPD 2025 codes, searched by code or name.</summary>
+    public IReadOnlyList<KpdCodeOption> KpdChoices => _kpdChoices ??= KpdCodeOption.All();
+
+    private IReadOnlyList<KpdCodeOption>? _kpdChoices;
+
+    [ObservableProperty]
+    private KpdCodeOption? _modalKpdCode;
+
+    private string? _savedKpdCode;
+
+    private string? KpdCodeToSave => IsCroatia ? ModalKpdCode?.Code ?? _savedKpdCode : _savedKpdCode;
 
     /// <summary>The GST rows an Indian company's products carry.</summary>
     public IndiaProductFieldsViewModel India { get; } = new();
@@ -258,7 +305,7 @@ public partial class ProductModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string Name, string Description, string ItemType, string? CategoryId, string? SupplierId,
         bool TrackInventory, string UnitOfMeasure, string ReorderPoint, string OverstockThreshold,
-        string UnitPrice, string CostPrice, string Sku, string? TaxKind, bool IndiaChanged);
+        string UnitPrice, string CostPrice, string Sku, string? TaxKind, bool IndiaChanged, string? UnitCode);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -266,7 +313,7 @@ public partial class ProductModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalProductName, ModalDescription, ModalItemType, ModalCategory?.Id, ModalSupplier?.Id,
         ModalTrackInventory, ModalUnitOfMeasure, ModalReorderPoint, ModalOverstockThreshold,
-        ModalUnitPrice, ModalCostPrice, ModalSku, ModalTaxKind?.Id, IsIndia && India.HasChanges);
+        ModalUnitPrice, ModalCostPrice, ModalSku, ModalTaxKind?.Id, IsIndia && India.HasChanges, ModalUnitCode?.Code);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -357,6 +404,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         ClearModalFields();
         UpdateDropdownOptions();
         LoadIndia(null);
+        LoadEInvoicing(null);
         AddModalTitle = "Add Product/Service".Translate();
         IsAddModalOpen = true;
     }
@@ -483,6 +531,8 @@ public partial class ProductModalsViewModel : ViewModelBase
             CostPrice = decimal.TryParse(ModalCostPrice, out var costPrice) ? costPrice : 0,
             TrackInventory = ModalTrackInventory,
             UnitOfMeasure = ModalUnitOfMeasure,
+            UnitCode = ShowUnitCode ? UnitCodeToSave : null,
+            KpdCode = KpdCodeToSave,
             TaxKind = ModalTaxKind?.Id,
             India = IsIndia ? India.ToSave() : null,
             ReorderPoint = reorderPoint,
@@ -564,6 +614,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         ModalReorderPoint = product.ReorderPoint > 0 ? product.ReorderPoint.ToString() : string.Empty;
         ModalOverstockThreshold = product.OverstockThreshold > 0 ? product.OverstockThreshold.ToString() : string.Empty;
         LoadIndia(product);
+        LoadEInvoicing(product);
 
         _original = Capture();
 
@@ -618,6 +669,8 @@ public partial class ProductModalsViewModel : ViewModelBase
         var oldCostPrice = _editingProduct.CostPrice;
         var oldTrackInventory = _editingProduct.TrackInventory;
         var oldUnitOfMeasure = _editingProduct.UnitOfMeasure;
+        var oldUnitCode = _editingProduct.UnitCode;
+        var oldKpdCode = _editingProduct.KpdCode;
         var oldTaxKind = _editingProduct.TaxKind;
         var oldReorderPoint = _editingProduct.ReorderPoint;
         var oldOverstockThreshold = _editingProduct.OverstockThreshold;
@@ -637,6 +690,8 @@ public partial class ProductModalsViewModel : ViewModelBase
         var newOverstockThreshold = decimal.TryParse(ModalOverstockThreshold, out var ot) ? ot : 0;
         var newTrackInventory = ModalTrackInventory;
         var newUnitOfMeasure = ModalUnitOfMeasure;
+        var newUnitCode = ShowUnitCode ? UnitCodeToSave : IsEInvoicing ? null : oldUnitCode;
+        var newKpdCode = KpdCodeToSave;
         // A kind the list doesn't know stays as saved, since the box shows nothing for it.
         var newTaxKind = ModalTaxKind?.Id ?? (ProductKindOptions.Any(o => o.Id == oldTaxKind) ? null : oldTaxKind);
         // GST rows nobody touched keep what was saved, so opening an older product and saving adds no defaults to it.
@@ -655,6 +710,8 @@ public partial class ProductModalsViewModel : ViewModelBase
                          oldCostPrice != newCostPrice ||
                          oldTrackInventory != newTrackInventory ||
                          oldUnitOfMeasure != newUnitOfMeasure ||
+                         oldUnitCode != newUnitCode ||
+                         oldKpdCode != newKpdCode ||
                          oldTaxKind != newTaxKind ||
                          oldReorderPoint != newReorderPoint ||
                          oldOverstockThreshold != newOverstockThreshold ||
@@ -678,6 +735,8 @@ public partial class ProductModalsViewModel : ViewModelBase
         if (oldCostPrice != newCostPrice) changes["Cost Price"] = new FieldChange { OldValue = oldCostPrice.ToString("F2"), NewValue = newCostPrice.ToString("F2") };
         if (oldTrackInventory != newTrackInventory) changes["Track Inventory"] = new FieldChange { OldValue = oldTrackInventory.ToString(), NewValue = newTrackInventory.ToString() };
         if (oldUnitOfMeasure != newUnitOfMeasure) changes["Unit"] = new FieldChange { OldValue = oldUnitOfMeasure, NewValue = newUnitOfMeasure };
+        if (oldUnitCode != newUnitCode) changes["Unit code for e-invoices"] = new FieldChange { OldValue = oldUnitCode ?? "", NewValue = newUnitCode ?? "" };
+        if (oldKpdCode != newKpdCode) changes["KPD code"] = new FieldChange { OldValue = oldKpdCode ?? "", NewValue = newKpdCode ?? "" };
         if (oldTaxKind != newTaxKind) changes["Tax Type"] = new FieldChange { OldValue = TaxKindOption.NameOf(ProductKindOptions, oldTaxKind), NewValue = TaxKindOption.NameOf(ProductKindOptions, newTaxKind) };
         if (oldReorderPoint != newReorderPoint) changes["Reorder Point"] = new FieldChange { OldValue = oldReorderPoint.ToString(), NewValue = newReorderPoint.ToString() };
         if (oldOverstockThreshold != newOverstockThreshold) changes["Overstock Threshold"] = new FieldChange { OldValue = oldOverstockThreshold.ToString(), NewValue = newOverstockThreshold.ToString() };
@@ -709,6 +768,8 @@ public partial class ProductModalsViewModel : ViewModelBase
         productToEdit.CostPrice = newCostPrice;
         productToEdit.TrackInventory = newTrackInventory;
         productToEdit.UnitOfMeasure = newUnitOfMeasure;
+        productToEdit.UnitCode = newUnitCode;
+        productToEdit.KpdCode = newKpdCode;
         productToEdit.TaxKind = newTaxKind;
         productToEdit.India = newIndia;
         productToEdit.ReorderPoint = newReorderPoint;
@@ -758,6 +819,8 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.CostPrice = oldCostPrice;
                 productToEdit.TrackInventory = oldTrackInventory;
                 productToEdit.UnitOfMeasure = oldUnitOfMeasure;
+                productToEdit.UnitCode = oldUnitCode;
+                productToEdit.KpdCode = oldKpdCode;
                 productToEdit.TaxKind = oldTaxKind;
                 productToEdit.India = oldIndia is null ? null : oldIndia with { };
                 productToEdit.ReorderPoint = oldReorderPoint;
@@ -785,6 +848,8 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.CostPrice = newCostPrice;
                 productToEdit.TrackInventory = newTrackInventory;
                 productToEdit.UnitOfMeasure = newUnitOfMeasure;
+                productToEdit.UnitCode = newUnitCode;
+                productToEdit.KpdCode = newKpdCode;
                 productToEdit.TaxKind = newTaxKind;
                 productToEdit.India = newIndia is null ? null : newIndia with { };
                 productToEdit.ReorderPoint = newReorderPoint;
@@ -1044,6 +1109,10 @@ public partial class ProductModalsViewModel : ViewModelBase
         ModalTrackInventory = false;
         IsForInventory = false;
         ModalUnitOfMeasure = StockUnits.Each;
+        ModalUnitCode = null;
+        _savedUnitCode = null;
+        ModalKpdCode = null;
+        _savedKpdCode = null;
         ModalTaxKind = null;
         India.Clear();
         ModalReorderPoint = string.Empty;

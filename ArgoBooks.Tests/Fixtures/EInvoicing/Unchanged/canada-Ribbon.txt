@@ -1,0 +1,38 @@
+SALES RECEIPT
+==================================================
+
+Maple Works
+1 Rue Principale
+Revenu Québec: 1234567890TQ0001
+billing@maple.test
+
+Invoice #: #INV-2027-00001
+Date: March 10, 2027
+Due Date: April 9, 2027
+
+BILL TO:
+Client Inc.
+200 Rue Sainte-Catherine, Montréal, QC, H3B 1A1, Canada
+ap@client.test
+Tax number: 123456789RT0001
+
+--------------------------------------------------
+ITEMS:
+--------------------------------------------------
+Consulting
+  2 hr x $100.00 = $200.00 (Tax 14.975%)
+Report binding
+  3 x $12.50 = $37.50 (Tax 14.975%)
+--------------------------------------------------
+Subtotal: $237.50
+GST 5%: $12.13
+QST 9.975%: $24.19
+Shipping: $15.00
+Discount: -$10.00
+TOTAL: $279.19
+
+NOTES:
+Merci!
+
+==================================================
+Thank you for your business!

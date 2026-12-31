@@ -112,6 +112,28 @@
                                 </ComboBox>
                             </StackPanel>
 
+                            <StackPanel Spacing="6" IsVisible="{Binding ShowUnitCode}">
+                                <TextBlock Text="{loc:Loc 'Unit code for e-invoices'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <controls:SearchableDropdown ItemsSource="{Binding UnitCodeChoices}"
+                                                             SelectedItem="{Binding ModalUnitCode}"
+                                                             DisplayMemberPath="Label"
+                                                             Placeholder="{loc:Loc 'Search units'}"
+                                                             ShowAddNew="False" />
+                                <TextBlock Text="{loc:Loc 'E-invoices name each unit with a standard code. Pick the one closest to this unit.'}"
+                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding IsCroatia}">
+                                <TextBlock Text="{loc:Loc 'KPD code'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <controls:SearchableDropdown ItemsSource="{Binding KpdChoices}"
+                                                             SelectedItem="{Binding ModalKpdCode}"
+                                                             DisplayMemberPath="Label"
+                                                             Placeholder="{loc:Loc 'Search KPD codes'}"
+                                                             ShowAddNew="False" />
+                                <TextBlock Text="{loc:Loc 'Every eRačun line names its product with a KPD 2025 code. Pick it once here.'}"
+                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+
                             <Panel IsVisible="{Binding IsIndia}">
                                 <controls:IndiaProductFields DataContext="{Binding India}" />
                             </Panel>

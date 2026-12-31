@@ -103,6 +103,7 @@ public static class QuoteConversionService
         Quantity = source.Quantity,
         UnitPrice = source.UnitPrice,
         Unit = source.Unit,
+        UnitCode = source.UnitCode,
         TaxRate = source.TaxRate,
         TaxCodeId = source.TaxCodeId,
         Discount = source.Discount

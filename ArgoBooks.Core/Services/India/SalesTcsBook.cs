@@ -70,7 +70,7 @@ public static class SalesTcsBook
         var customer = data.GetCustomer(invoice.CustomerId);
         var home = IndiaInvoices.HomeState(data);
         var place = home == null ? null : IndiaInvoices.PlaceOfSupply(invoice, customer, home);
-        var taxed = (invoice.India?.Kind ?? IndiaDocumentKind.TaxInvoice) == IndiaDocumentKind.TaxInvoice
+        var taxed = (invoice.India?.Kind ?? DocumentKind.TaxInvoice) == DocumentKind.TaxInvoice
                     && invoice.India?.ReverseCharge != true && place != null && place.Code != GstStates.OtherCountryCode;
         var rows = invoice.LineItems.Select(l =>
         {

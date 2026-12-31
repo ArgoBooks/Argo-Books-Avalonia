@@ -107,8 +107,8 @@ public static class ReverseChargePurchases
             return;
 
         var gst = expense.Gst ?? new ExpenseGst();
-        var selfInvoice = Keep(numbering, gst.SelfInvoice, NeedsSelfInvoice(data, expense), IndiaDocumentKind.SelfInvoice, expense.Date.Date);
-        var voucher = Keep(numbering, gst.PaymentVoucher, NeedsPaymentVoucher(data, expense), IndiaDocumentKind.PaymentVoucher, PaidOn(expense));
+        var selfInvoice = Keep(numbering, gst.SelfInvoice, NeedsSelfInvoice(data, expense), DocumentKind.SelfInvoice, expense.Date.Date);
+        var voucher = Keep(numbering, gst.PaymentVoucher, NeedsPaymentVoucher(data, expense), DocumentKind.PaymentVoucher, PaidOn(expense));
         if (selfInvoice == gst.SelfInvoice && voucher == gst.PaymentVoucher)
             return;
 
@@ -118,7 +118,7 @@ public static class ReverseChargePurchases
         expense.Gst = issued.IsEmpty ? null : issued;
     }
 
-    private static GstDocument? Keep(DocumentNumbering numbering, GstDocument? current, bool needed, IndiaDocumentKind kind, DateTime date)
+    private static GstDocument? Keep(DocumentNumbering numbering, GstDocument? current, bool needed, DocumentKind kind, DateTime date)
     {
         if (!needed)
             return null;
@@ -170,16 +170,16 @@ public static class ReverseChargePurchases
     }
 
     /// <summary>The number the expense's self-invoice or payment voucher has, or would take if made now, or null when the company has no series.</summary>
-    public static string? NumberFor(CompanyData data, Expense expense, IndiaDocumentKind kind, DateTime date)
+    public static string? NumberFor(CompanyData data, Expense expense, DocumentKind kind, DateTime date)
     {
-        var current = kind == IndiaDocumentKind.SelfInvoice ? expense.Gst?.SelfInvoice : expense.Gst?.PaymentVoucher;
+        var current = kind == DocumentKind.SelfInvoice ? expense.Gst?.SelfInvoice : expense.Gst?.PaymentVoucher;
         if (current != null && current.Series.Year == DocumentNumbering.FinancialYearOf(date))
             return current.Number;
         return DocumentNumbering.For(data)?.Peek(kind, date);
     }
 
     /// <summary>The self-invoice or payment voucher as a printable page, or null when the company's state can't be told.</summary>
-    public static string? DocumentHtml(CompanyData data, Expense expense, IndiaDocumentKind kind, string number, DateTime date)
+    public static string? DocumentHtml(CompanyData data, Expense expense, DocumentKind kind, string number, DateTime date)
     {
         if (DocumentFor(data, expense, kind, number, date) is not { } document)
             return null;
@@ -196,7 +196,7 @@ public static class ReverseChargePurchases
     public sealed record Document(Invoice Invoice, Customer Party, IndiaInvoiceDetails India);
 
     /// <summary>The self-invoice or payment voucher for the expense, or null when the company's state can't be told.</summary>
-    public static Document? DocumentFor(CompanyData data, Expense expense, IndiaDocumentKind kind, string number, DateTime date)
+    public static Document? DocumentFor(CompanyData data, Expense expense, DocumentKind kind, string number, DateTime date)
     {
         var gstin = IndiaCompany.Gstin(data);
         if (HomeState(data) is not { } state)
@@ -236,7 +236,7 @@ public static class ReverseChargePurchases
             LineItems = lines,
             Subtotal = taxable,
             Total = taxable,
-            AmountPaid = kind == IndiaDocumentKind.PaymentVoucher ? taxable : 0m,
+            AmountPaid = kind == DocumentKind.PaymentVoucher ? taxable : 0m,
             Balance = 0m,
             OriginalCurrency = string.IsNullOrEmpty(expense.OriginalCurrency) ? "INR" : expense.OriginalCurrency
         };
@@ -252,10 +252,10 @@ public static class ReverseChargePurchases
             PlaceOfSupply = placeOfSupply,
             ReverseCharge = true,
             Lines = details,
-            OriginalNumber = kind == IndiaDocumentKind.PaymentVoucher
+            OriginalNumber = kind == DocumentKind.PaymentVoucher
                 ? expense.Gst?.SelfInvoice?.Number ?? expense.Gst?.SupplierInvoiceNumber
                 : null,
-            PaymentMethod = kind == IndiaDocumentKind.PaymentVoucher ? expense.PaymentMethod.GetDisplayName() : null
+            PaymentMethod = kind == DocumentKind.PaymentVoucher ? expense.PaymentMethod.GetDisplayName() : null
         };
         return new Document(invoice, party, india);
     }

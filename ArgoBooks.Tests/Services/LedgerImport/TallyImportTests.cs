@@ -128,7 +128,7 @@ public class TallyImportTests
         Assert.Equal(36300m, invoice.Subtotal);
         Assert.Equal(42834m, invoice.Total);
         Assert.Equal("27", invoice.India!.PlaceOfSupply);
-        Assert.Equal(IndiaDocumentKind.TaxInvoice, invoice.India.Kind);
+        Assert.Equal(DocumentKind.TaxInvoice, invoice.India.Kind);
         Assert.All(invoice.LineItems, l => Assert.Equal("IN:cgst-sgst-18", l.TaxCodeId));
         Assert.Equal([3267m, 3267m], invoice.TaxParts.Select(p => p.Amount));
         Assert.Equal("85444999", invoice.LineItems[0].HsnCode);
@@ -154,10 +154,10 @@ public class TallyImportTests
         var (data, _, result) = ImportTally();
 
         Assert.Equal(1, result.Notes);
-        var note = data.GstNotes!.Single();
+        var note = data.CorrectionNotes!.Single();
         Assert.Equal("CN/001", note.Number);
-        Assert.Equal(IndiaDocumentKind.CreditNote, note.Kind);
-        Assert.Equal(GstNoteStatus.Issued, note.Status);
+        Assert.Equal(DocumentKind.CreditNote, note.Kind);
+        Assert.Equal(CorrectionNoteStatus.Issued, note.Status);
         Assert.Equal("SGE/2627/002", note.InvoiceId);
         Assert.Equal(1711m, note.Total);
         Assert.Equal(23907m - 1711m, data.Invoices.Single(i => i.Id == "SGE/2627/002").Balance);
@@ -244,7 +244,7 @@ public class TallyImportTests
         Assert.Equal(invoices, data.Invoices.Count);
         Assert.Equal(expenses, data.Expenses.Count);
         Assert.Equal(payments, data.Payments.Count);
-        Assert.Single(data.GstNotes!);
+        Assert.Single(data.CorrectionNotes!);
     }
 
     [Fact]

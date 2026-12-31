@@ -76,9 +76,9 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         var vm = Editor(IndiaSampleBooks.Cafe);
 
         Assert.True(vm.IsIndia);
-        Assert.Equal([IndiaDocumentKind.TaxInvoice, IndiaDocumentKind.BillOfSupply], vm.IndiaKinds.Select(k => k.Kind));
+        Assert.Equal([DocumentKind.TaxInvoice, DocumentKind.BillOfSupply], vm.IndiaKinds.Select(k => k.Kind));
         Assert.True(vm.CanChooseIndiaKind);
-        Assert.Equal(IndiaDocumentKind.TaxInvoice, vm.IndiaKind!.Kind);
+        Assert.Equal(DocumentKind.TaxInvoice, vm.IndiaKind!.Kind);
         Assert.Equal("INV/26-27/0001", vm.InvoiceNumberDisplay);
     }
 
@@ -88,7 +88,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(IndiaSampleBooks.Books(filingMethod: IndiaCompany.CompositionMethodId)));
         var vm = Editor(IndiaSampleBooks.Cafe);
 
-        Assert.Equal(IndiaDocumentKind.BillOfSupply, Assert.Single(vm.IndiaKinds).Kind);
+        Assert.Equal(DocumentKind.BillOfSupply, Assert.Single(vm.IndiaKinds).Kind);
         Assert.False(vm.CanChooseIndiaKind);
         Assert.Equal("BOS/26-27/0001", vm.InvoiceNumberDisplay);
     }
@@ -100,7 +100,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         var vm = Editor(IndiaSampleBooks.Cafe);
 
         Assert.True(vm.IsIndia);
-        Assert.Equal(IndiaDocumentKind.Invoice, Assert.Single(vm.IndiaKinds).Kind);
+        Assert.Equal(DocumentKind.Invoice, Assert.Single(vm.IndiaKinds).Kind);
         Assert.False(vm.ShowsPlaceOfSupply);
         Assert.False(vm.ShowsReverseCharge);
     }
@@ -237,7 +237,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         var vm = CafeMocha();
         Assert.Null(vm.IndiaKindError);
 
-        vm.IndiaKind = vm.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
+        vm.IndiaKind = vm.IndiaKinds.Single(k => k.Kind == DocumentKind.BillOfSupply);
 
         Assert.Equal("A bill of supply can't charge GST. Set those lines to exempt or nil-rated, or choose Tax invoice.", vm.IndiaKindError);
         Assert.Equal("BOS/26-27/0001", vm.InvoiceNumberDisplay);
@@ -322,7 +322,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         Assert.Equal("INV/26-27/0001", invoice.InvoiceNumber);
         Assert.Equal(1_41_600m, invoice.Total);
         var india = invoice.India!;
-        Assert.Equal((IndiaDocumentKind.TaxInvoice, "29", false, 0m), (india.Kind, india.PlaceOfSupply, india.ReverseCharge, india.RoundOff));
+        Assert.Equal((DocumentKind.TaxInvoice, "29", false, 0m), (india.Kind, india.PlaceOfSupply, india.ReverseCharge, india.RoundOff));
         Assert.Equal(("MH12AB1234", 840), (india.VehicleNumber, india.DistanceKm));
         Assert.Equal(["9403", "9401", "998719"], invoice.LineItems.Select(l => l.HsnCode));
         Assert.All(invoice.LineItems, l => Assert.Equal(18m, l.GstRate));
@@ -375,12 +375,12 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         var again = new InvoiceModalsViewModel();
         again.ContinueDraftInvoice(new InvoiceDisplayItem { Id = saved.Id });
         again.SelectTaxCodeForLine(0, "IN:exempt");
-        again.IndiaKind = again.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
+        again.IndiaKind = again.IndiaKinds.Single(k => k.Kind == DocumentKind.BillOfSupply);
         Assert.Equal("BOS/26-27/0001", again.InvoiceNumberDisplay);
         await again.SaveAsDraftCommand.ExecuteAsync(null);
 
         var draft = Assert.Single(Books.Invoices);
-        Assert.Equal(("BOS/26-27/0001", IndiaDocumentKind.BillOfSupply), (draft.InvoiceNumber, draft.India!.Kind));
+        Assert.Equal(("BOS/26-27/0001", DocumentKind.BillOfSupply), (draft.InvoiceNumber, draft.India!.Kind));
         Assert.Equal("BOS/26-27/0001", draft.Id);
         Assert.Equal("INV/26-27/0001", Editor(IndiaSampleBooks.Cafe).InvoiceNumberDisplay);
     }
@@ -396,13 +396,13 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         var second = new InvoiceModalsViewModel();
         second.ContinueDraftInvoice(new InvoiceDisplayItem { Id = id });
         second.SelectTaxCodeForLine(0, "IN:exempt");
-        second.IndiaKind = second.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
+        second.IndiaKind = second.IndiaKinds.Single(k => k.Kind == DocumentKind.BillOfSupply);
         await second.SaveAsDraftCommand.ExecuteAsync(null);
 
         var third = new InvoiceModalsViewModel();
         third.ContinueDraftInvoice(new InvoiceDisplayItem { Id = "BOS/26-27/0001" });
         third.SelectTaxCodeForLine(0, "IN:cgst-sgst-5");
-        third.IndiaKind = third.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.TaxInvoice);
+        third.IndiaKind = third.IndiaKinds.Single(k => k.Kind == DocumentKind.TaxInvoice);
         await third.SaveAsDraftCommand.ExecuteAsync(null);
 
         var draft = Assert.Single(Books.Invoices);
@@ -410,7 +410,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         var next = Editor(IndiaSampleBooks.Cafe);
         Add(next, IndiaSampleBooks.Curtain, 1);
         next.SelectTaxCodeForLine(0, "IN:exempt");
-        next.IndiaKind = next.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
+        next.IndiaKind = next.IndiaKinds.Single(k => k.Kind == DocumentKind.BillOfSupply);
         Assert.Equal("BOS/26-27/0001", next.InvoiceNumberDisplay);
     }
 
@@ -438,7 +438,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         await vm.SaveAsDraftCommand.ExecuteAsync(null);
         Undo();
         // A sent invoice records no undo step of its own, so the redo is still there after it takes the number.
-        var claimed = new DocumentNumbering(Books).Claim(IndiaDocumentKind.TaxInvoice, IndiaSampleBooks.InvoiceDate);
+        var claimed = new DocumentNumbering(Books).Claim(DocumentKind.TaxInvoice, IndiaSampleBooks.InvoiceDate);
         Books.Invoices.Add(new Invoice
         {
             Id = claimed.Number, InvoiceNumber = claimed.Number, Series = claimed.Series, CustomerId = IndiaSampleBooks.Cafe,
@@ -461,7 +461,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         var again = new InvoiceModalsViewModel();
         again.ContinueDraftInvoice(new InvoiceDisplayItem { Id = id });
         again.SelectTaxCodeForLine(0, "IN:exempt");
-        again.IndiaKind = again.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
+        again.IndiaKind = again.IndiaKinds.Single(k => k.Kind == DocumentKind.BillOfSupply);
         await again.SaveAsDraftCommand.ExecuteAsync(null);
         Undo();
 

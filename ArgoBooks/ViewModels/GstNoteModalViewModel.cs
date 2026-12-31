@@ -28,9 +28,9 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     private readonly SalesTaxRulesService? _rules;
     private CompanyData? _data;
     private Invoice? _invoice;
-    private GstNote? _note;
-    private GstNote? _stored;
-    private List<GstNoteSource> _sources = [];
+    private CorrectionNote? _note;
+    private CorrectionNote? _stored;
+    private List<CorrectionNoteSource> _sources = [];
 
     public GstNoteModalViewModel() : this(null)
     {
@@ -139,19 +139,19 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     public string PdfFileName => (_note?.Number is { Length: > 0 } number ? number : Title).Replace('/', '-');
 
     /// <summary>The note being edited or shown, for tests.</summary>
-    public GstNote? Note => _note;
+    public CorrectionNote? Note => _note;
 
     partial void OnIsViewOnlyChanged(bool value) => OnPropertyChanged(nameof(IsEditing));
 
     /// <summary>Opens a new credit or debit note against a sent invoice. Returns false when the invoice can't have one.</summary>
-    public bool OpenNew(string invoiceId, IndiaDocumentKind kind)
+    public bool OpenNew(string invoiceId, DocumentKind kind)
     {
-        if (App.CompanyManager?.CompanyData is not { } data || data.GetInvoice(invoiceId) is not { } invoice || !GstNotes.CanCorrect(data, invoice))
+        if (App.CompanyManager?.CompanyData is not { } data || data.GetInvoice(invoiceId) is not { } invoice || !CorrectionNotes.CanCorrect(data, invoice))
             return false;
         _data = data;
         _invoice = invoice;
         _stored = null;
-        _note = GstNotes.Start(data, invoice, kind, DateTime.Today);
+        _note = CorrectionNotes.Start(data, invoice, kind, DateTime.Today);
         Show(viewOnly: false);
         return true;
     }
@@ -159,14 +159,14 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     /// <summary>Opens a saved note: a draft to carry on editing, anything else to look at.</summary>
     public bool OpenExisting(string noteId)
     {
-        if (App.CompanyManager?.CompanyData is not { } data || GstNotes.All(data).FirstOrDefault(n => n.Id == noteId) is not { } note
+        if (App.CompanyManager?.CompanyData is not { } data || CorrectionNotes.All(data).FirstOrDefault(n => n.Id == noteId) is not { } note
             || data.GetInvoice(note.InvoiceId) is not { } invoice)
             return false;
         _data = data;
         _invoice = invoice;
         _stored = note;
         _note = note.Clone();
-        Show(viewOnly: note.Status != GstNoteStatus.Draft);
+        Show(viewOnly: note.Status != CorrectionNoteStatus.Draft);
         return true;
     }
 
@@ -174,11 +174,11 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     {
         var note = _note!;
         IsViewOnly = viewOnly;
-        IsDebitNote = note.Kind == IndiaDocumentKind.DebitNote;
-        Title = note.Status == GstNoteStatus.Draft && _stored == null
+        IsDebitNote = note.Kind == DocumentKind.DebitNote;
+        Title = note.Status == CorrectionNoteStatus.Draft && _stored == null
             ? IsDebitNote ? "New Debit Note".Translate() : "New Credit Note".Translate()
             : (IsDebitNote ? "Debit note {0}" : "Credit note {0}").TranslateFormat(note.Number);
-        _sources = GstNotes.Lines(_data!, _invoice!, note.Id);
+        _sources = CorrectionNotes.Lines(_data!, _invoice!, note.Id);
         NoteOriginalNumber = _invoice!.InvoiceNumber;
         NoteOriginalDate = DateFormatService.Format(_invoice.IssueDate);
         NoteOriginalParty = $"{_data!.GetCustomer(_invoice.CustomerId)?.Name} · {Money(_invoice.Total)}";
@@ -187,7 +187,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
         foreach (var reason in IsDebitNote
                      ? new[] { GstNoteReason.PriceIncreased, GstNoteReason.Mistake, GstNoteReason.Other }
                      : [GstNoteReason.GoodsReturned, GstNoteReason.PriceReduced, GstNoteReason.Mistake, GstNoteReason.ServiceNotGiven, GstNoteReason.Other])
-            NoteReasons.Add(new GstNoteReasonOption(reason, GstNotes.ReasonText(new GstNote { Reason = reason }).Translate()));
+            NoteReasons.Add(new GstNoteReasonOption(reason, CorrectionNotes.ReasonText(new CorrectionNote { Reason = reason }).Translate()));
         _loading = true;
         NoteReason = NoteReasons.FirstOrDefault(r => r.Reason == note.Reason) ?? NoteReasons[0];
         OtherReason = note.OtherReason ?? string.Empty;
@@ -258,12 +258,12 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     private void Refigure()
     {
         if (_note == null || _data == null || _invoice == null) return;
-        _note.WithoutGst = !GstNotes.ReducesGst(_data, _invoice, _note.Kind, _note.Date);
-        GstNotes.Figure(_data, _invoice, _note, Template().RoundToWholeRupees, _rules);
+        _note.WithoutGst = !CorrectionNotes.ReducesGst(_data, _invoice, _note.Kind, _note.Date);
+        CorrectionNotes.Figure(_data, _invoice, _note, Template().RoundToWholeRupees, _rules);
         GstNotice = _note.WithoutGst
-            ? "GST can no longer be reduced for invoices from {0}. This note will reduce what they owe, but not your GST.".TranslateFormat(GstNotes.YearLabel(_invoice))
+            ? "GST can no longer be reduced for invoices from {0}. This note will reduce what they owe, but not your GST.".TranslateFormat(CorrectionNotes.YearLabel(_invoice))
             : string.Empty;
-        var effect = GstNotes.Effect(_data, _invoice, _note);
+        var effect = CorrectionNotes.Effect(_data, _invoice, _note);
         var party = _data.GetCustomer(_invoice.CustomerId)?.Name ?? string.Empty;
         NoteEffect = (IsDebitNote ? "This raises what {0} owes from {1} to {2}." : "This reduces what {0} owes from {1} to {2}.")
             .TranslateFormat(party, Money(effect.OwedBefore), Money(effect.OwedAfter));
@@ -281,15 +281,15 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
         if (_note.Series == null)
         {
             shown = _note.Clone();
-            shown.Number = shown.Id = GstNotes.PeekNumber(_data, _note.Kind, _note.Date);
+            shown.Number = shown.Id = CorrectionNotes.PeekNumber(_data, _note.Kind, _note.Date);
         }
-        if (GstNotes.Document(_data, shown, editing: !IsViewOnly, _rules) is not { } document)
+        if (CorrectionNotes.Document(_data, shown, editing: !IsViewOnly, _rules) is not { } document)
             return;
         var html = new InvoiceHtmlRenderer(_rules).RenderInvoice(document.Invoice, Template(), _data,
             CurrencyInfo.GetSymbol(document.Invoice.OriginalCurrency), editable: !IsViewOnly, india: document.India);
         if (!IsViewOnly)
         {
-            var script = GstNotes.EditorScript(_data, _invoice, _note, Template().RoundToWholeRupees);
+            var script = CorrectionNotes.EditorScript(_data, _invoice, _note, Template().RoundToWholeRupees);
             var end = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
             html = end < 0 ? html + script : html.Insert(end, script);
         }
@@ -359,20 +359,20 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
         if (_stored == null)
         {
             var note = _note;
-            GstNotes.AddDraft(data, note);
+            CorrectionNotes.AddDraft(data, note);
             App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
                 $"Add note '{note.Number}'",
                 () =>
                 {
-                    if (note.Status != GstNoteStatus.Draft) return Refuse(undoing: true);
-                    data.GstNotes?.Remove(note);
+                    if (note.Status != CorrectionNoteStatus.Draft) return Refuse(undoing: true);
+                    data.CorrectionNotes?.Remove(note);
                     new DocumentNumbering(data).Release(note.Series!);
                     return Changed(data);
                 },
                 () =>
                 {
-                    if (GstNotes.All(data).Any(n => n.Number == note.Number)) return Refuse(undoing: false);
-                    (data.GstNotes ??= []).Add(note);
+                    if (CorrectionNotes.All(data).Any(n => n.Number == note.Number)) return Refuse(undoing: false);
+                    (data.CorrectionNotes ??= []).Add(note);
                     return Changed(data);
                 }));
         }
@@ -382,18 +382,18 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
             var before = stored.Clone();
             stored.Take(_note);
             var after = stored.Clone();
-            HistoryFields.GstNote.Note(before, after);
+            HistoryFields.CorrectionNote.Note(before, after);
             App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
                 $"Edit note '{stored.Number}'",
                 () =>
                 {
-                    if (stored.Status != GstNoteStatus.Draft) return Refuse(undoing: true);
+                    if (stored.Status != CorrectionNoteStatus.Draft) return Refuse(undoing: true);
                     stored.Take(before);
                     return Changed(data);
                 },
                 () =>
                 {
-                    if (stored.Status != GstNoteStatus.Draft) return Refuse(undoing: false);
+                    if (stored.Status != CorrectionNoteStatus.Draft) return Refuse(undoing: false);
                     stored.Take(after);
                     return Changed(data);
                 }));
@@ -408,7 +408,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     private async Task CreateAndSend()
     {
         if (_note == null || _data == null || _invoice == null || IsViewOnly || !Check()) return;
-        if (!IsDebitNote && !IsPaidChoiceOpen && GstNotes.Effect(_data, _invoice, _note).AlreadyPaid is > 0 and var paid)
+        if (!IsDebitNote && !IsPaidChoiceOpen && CorrectionNotes.Effect(_data, _invoice, _note).AlreadyPaid is > 0 and var paid)
         {
             var party = _data.GetCustomer(_invoice.CustomerId)?.Name ?? string.Empty;
             PaidChoiceText = "{0} has already paid this invoice.".TranslateFormat(party);
@@ -418,26 +418,26 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
             return;
         }
         IsPaidChoiceOpen = false;
-        _note.Settlement = KeepAsCredit ? GstNoteSettlement.KeepAsCredit : GstNoteSettlement.RefundNow;
+        _note.Settlement = KeepAsCredit ? CorrectionNoteSettlement.KeepAsCredit : CorrectionNoteSettlement.RefundNow;
 
         var data = _data;
         var invoice = _invoice;
         // A portal payment is paid back through its provider, so the refund window opens once the note is issued.
-        var refundOnline = _note.Settlement == GstNoteSettlement.RefundNow && GstNotes.Effect(data, invoice, _note).AlreadyPaid > 0
-                           && GstNotes.PaidOnline(data, invoice);
+        var refundOnline = _note.Settlement == CorrectionNoteSettlement.RefundNow && CorrectionNotes.Effect(data, invoice, _note).AlreadyPaid > 0
+                           && CorrectionNotes.PaidOnline(data, invoice);
         var target = _stored ?? _note;
         var before = _stored?.Clone();
-        var history = HistoryFields.GstNote.Capture(before ?? target);
+        var history = HistoryFields.CorrectionNote.Capture(before ?? target);
         if (_stored != null)
             _stored.Take(_note);
-        var issue = GstNotes.Issue(data, invoice, target);
+        var issue = CorrectionNotes.Issue(data, invoice, target);
         var after = target.Clone();
-        HistoryFields.GstNote.Note(history, after);
+        HistoryFields.CorrectionNote.Note(history, after);
         App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Issue note '{target.Number}'",
             () =>
             {
-                if (GstNotes.CannotCancel(data, target) is { } why)
+                if (CorrectionNotes.CannotCancel(data, target) is { } why)
                 {
                     App.AddNotification("Cannot undo".Translate(), why.Translate(), NotificationType.Warning);
                     return false;
@@ -469,24 +469,24 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     private Task ConfirmPaidChoice() => CreateAndSend();
 
     /// <summary>Emails an issued note to the customer, saying why when it can't.</summary>
-    public async Task<bool> SendAsync(CompanyData data, GstNote note)
+    public async Task<bool> SendAsync(CompanyData data, CorrectionNote note)
     {
         var invoice = data.GetInvoice(note.InvoiceId);
         var customer = invoice == null ? null : data.GetCustomer(invoice.CustomerId);
         if (invoice == null || string.IsNullOrWhiteSpace(customer?.Email))
         {
-            App.AddNotification((note.Kind == IndiaDocumentKind.DebitNote ? "Debit note saved" : "Credit note saved").Translate(),
+            App.AddNotification((note.Kind == DocumentKind.DebitNote ? "Debit note saved" : "Credit note saved").Translate(),
                 "{0} has no email address, so the note was not sent.".TranslateFormat(customer?.Name ?? string.Empty), NotificationType.Warning);
             return false;
         }
-        if (GstNotes.Document(data, note, editing: false, _rules) is not { } document)
+        if (CorrectionNotes.Document(data, note, editing: false, _rules) is not { } document)
             return false;
 
         string failure;
         try
         {
             using var email = new InvoiceEmailService();
-            var subject = (note.Kind == IndiaDocumentKind.DebitNote ? "Debit note {0} from {1}" : "Credit note {0} from {1}")
+            var subject = (note.Kind == DocumentKind.DebitNote ? "Debit note {0} from {1}" : "Credit note {0} from {1}")
                 .TranslateFormat(note.Number, data.Settings.Company.Name);
             var response = await email.SendInvoiceAsync(document.Invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data,
                 data.Settings.InvoiceEmail, CurrencyInfo.GetSymbol(document.Invoice.OriginalCurrency), india: document.India, subject: subject);
@@ -504,7 +504,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
         }
         note.SentAt = DateTime.UtcNow;
         App.CompanyManager?.MarkChangedWithoutUndo();
-        App.AddNotification((note.Kind == IndiaDocumentKind.DebitNote ? "Debit note sent" : "Credit note sent").Translate(),
+        App.AddNotification((note.Kind == DocumentKind.DebitNote ? "Debit note sent" : "Credit note sent").Translate(),
             "{0} was sent to {1}.".TranslateFormat(note.Number, customer!.Email!));
         return true;
     }

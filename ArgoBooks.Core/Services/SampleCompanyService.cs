@@ -515,6 +515,7 @@ public class SampleCompanyService
                 Description = li.Description,
                 Quantity = li.Quantity,
                 Unit = li.Unit,
+                UnitCode = li.UnitCode,
                 UnitPrice = li.UnitPrice,
                 TaxRate = li.TaxRate,
                 TaxCodeId = li.TaxCodeId ?? sale.TaxCodeId,

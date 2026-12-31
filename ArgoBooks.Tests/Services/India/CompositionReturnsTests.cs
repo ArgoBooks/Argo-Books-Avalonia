@@ -262,13 +262,13 @@ public class CompositionReturnsTests
         var invoice = SentInvoice(data, new DateTime(2026, 12, 8), 1_38_000m);
 
         var draft = Note(data, invoice, new DateTime(2026, 12, 20));
-        GstNotes.AddDraft(data, draft);
+        CorrectionNotes.AddDraft(data, draft);
         Assert.Equal(1_38_000m, CompositionReturns.SalesBetween(data, reg, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), Rules).Total);
 
-        GstNotes.Issue(data, invoice, Note(data, invoice, new DateTime(2026, 12, 22)));
+        CorrectionNotes.Issue(data, invoice, Note(data, invoice, new DateTime(2026, 12, 22)));
         Assert.Equal(1_20_000m, CompositionReturns.SalesBetween(data, reg, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), Rules).Total);
 
-        GstNotes.Issue(data, invoice, Note(data, invoice, new DateTime(2027, 12, 1)));
+        CorrectionNotes.Issue(data, invoice, Note(data, invoice, new DateTime(2027, 12, 1)));
         Assert.Equal(0m, CompositionReturns.SalesBetween(data, reg, new DateTime(2027, 12, 1), new DateTime(2027, 12, 31), Rules).Total);
     }
 
@@ -282,18 +282,18 @@ public class CompositionReturnsTests
         invoice.TaxAmount = tax;
         invoice.TaxParts = parts;
         invoice.Status = InvoiceStatus.Sent;
-        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = 412 };
-        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice };
+        invoice.Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2026, Number = 412 };
+        invoice.India = new InvoiceIndia { Kind = DocumentKind.TaxInvoice };
         data.Invoices.Add(invoice);
         InvoiceSendService.BookRevenue(invoice, data);
         return invoice;
     }
 
-    private static GstNote Note(CompanyData data, Invoice invoice, DateTime date)
+    private static CorrectionNote Note(CompanyData data, Invoice invoice, DateTime date)
     {
-        var note = GstNotes.Start(data, invoice, IndiaDocumentKind.CreditNote, date);
+        var note = CorrectionNotes.Start(data, invoice, DocumentKind.CreditNote, date);
         note.Lines[0].Taxable = 18_000m;
-        GstNotes.Figure(data, invoice, note, roundToRupees: true, Rules);
+        CorrectionNotes.Figure(data, invoice, note, roundToRupees: true, Rules);
         return note;
     }
 }

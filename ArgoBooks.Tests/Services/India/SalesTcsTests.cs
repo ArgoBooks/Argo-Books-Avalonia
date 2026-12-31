@@ -65,7 +65,7 @@ internal static class TcsSampleBooks
         invoice.IssueDate = date ?? SaleDate;
         invoice.Status = InvoiceStatus.Sent;
         invoice.TaxAmount = 2_400m;
-        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice, PlaceOfSupply = "27" };
+        invoice.India = new InvoiceIndia { Kind = DocumentKind.TaxInvoice, PlaceOfSupply = "27" };
         SalesTcs.Apply(data, invoice);
         invoice.Balance = invoice.Total;
         return invoice;
@@ -78,7 +78,7 @@ public class SalesTcsTests
     private static List<InvoiceTcs> Rows(CompanyData data, params LineItem[] lines)
     {
         var invoice = IndiaSampleBooks.Invoice("X", TcsSampleBooks.Shivneri, 0m, lines);
-        return SalesTcs.Rows(invoice.LineItems, SalesTcs.Marks(data, invoice, IndiaDocumentKind.TaxInvoice), false);
+        return SalesTcs.Rows(invoice.LineItems, SalesTcs.Marks(data, invoice, DocumentKind.TaxInvoice), false);
     }
 
     [Fact(DisplayName = "T3: scrap sold to a firm with a PAN collects 2% of ₹50,400, ₹1,008, under code 1073")]
@@ -196,9 +196,9 @@ public class SalesTcsTests
         var lines = new List<(LineItem, Product?)> { (TcsSampleBooks.ScrapLine(data), data.GetProduct(TcsSampleBooks.Scrap)) };
         var customer = data.GetCustomer(TcsSampleBooks.Shivneri);
 
-        Assert.All(SalesTcs.Marks(data, customer, lines, "USD", IndiaDocumentKind.TaxInvoice), Assert.Null);
-        Assert.All(SalesTcs.Marks(data, customer, lines, "INR", IndiaDocumentKind.CreditNote), Assert.Null);
-        Assert.NotNull(SalesTcs.Marks(data, customer, lines, "INR", IndiaDocumentKind.BillOfSupply)[0]);
+        Assert.All(SalesTcs.Marks(data, customer, lines, "USD", DocumentKind.TaxInvoice), Assert.Null);
+        Assert.All(SalesTcs.Marks(data, customer, lines, "INR", DocumentKind.CreditNote), Assert.Null);
+        Assert.NotNull(SalesTcs.Marks(data, customer, lines, "INR", DocumentKind.BillOfSupply)[0]);
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public class SalesTcsTests
         SalesTcs.Apply(data, invoice);
 
         Assert.Equal(51_408m, invoice.Total);
-        Assert.Equal(IndiaDocumentKind.TaxInvoice, invoice.India!.Kind);
+        Assert.Equal(DocumentKind.TaxInvoice, invoice.India!.Kind);
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public class SalesTcsTests
         var data = TcsSampleBooks.Books();
         var invoice = IndiaSampleBooks.Invoice("X", TcsSampleBooks.Shivneri, 1_14_460m, IndiaSampleBooks.Line(data, TcsSampleBooks.Car, 1, 8_00_000m),
             TcsSampleBooks.ScrapLine(data));
-        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice };
+        invoice.India = new InvoiceIndia { Kind = DocumentKind.TaxInvoice };
 
         var html = new InvoiceHtmlRenderer(SalesTaxTestRules.Service("IN"), DefaultTranslationProvider.Instance, (_, _, _) => null)
             .RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "₹", true);

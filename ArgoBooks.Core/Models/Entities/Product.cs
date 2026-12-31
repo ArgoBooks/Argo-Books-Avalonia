@@ -90,6 +90,16 @@ public class Product : IRecord
     [JsonPropertyName("unitOfMeasure")]
     public string UnitOfMeasure { get; set; } = Inventory.StockUnits.Each;
 
+    /// <summary>The UN/ECE Recommendation 20 code for a unit the user typed, picked once so e-invoices can name it; null for the built-in units, whose codes are known.</summary>
+    [JsonPropertyName("unitCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UnitCode { get; set; }
+
+    /// <summary>The KPD 2025 product code a Croatian eRačun line carries, picked once for the product.</summary>
+    [JsonPropertyName("kpdCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? KpdCode { get; set; }
+
     /// <summary>
     /// Minimum stock level before reordering (for physical products).
     /// </summary>

@@ -16,6 +16,11 @@ public class Expense : Transaction
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public India.ExpenseGst? Gst { get; set; }
 
+    /// <summary>The self-invoice issued to the tax system for this purchase, as Italy's TD17 to TD19, or null when none was.</summary>
+    [JsonPropertyName("selfInvoice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Records.EInvoiceSelfInvoice? SelfInvoice { get; set; }
+
     /// <summary>
     /// When a bill, paid after it was received, is due. Null for an expense paid when it was
     /// recorded, which is every expense saved before bills existed.

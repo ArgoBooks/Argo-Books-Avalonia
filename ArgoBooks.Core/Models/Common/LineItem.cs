@@ -77,6 +77,11 @@ public class LineItem
     [JsonPropertyName("unit")]
     public string Unit { get; set; } = string.Empty;
 
+    /// <summary>The UN/ECE Recommendation 20 code for <see cref="Unit"/>, copied from the product with it; null when the unit's code is known.</summary>
+    [JsonPropertyName("unitCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UnitCode { get; set; }
+
     /// <summary>
     /// Unit price or rate per item.
     /// </summary>

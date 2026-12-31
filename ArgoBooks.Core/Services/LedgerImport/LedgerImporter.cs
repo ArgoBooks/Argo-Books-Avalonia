@@ -134,7 +134,7 @@ public static class LedgerImporter
                     return t.Tr("Credits and refunds to customers are left out. Record it as a return or refund on its sale in Argo Books.");
                 if (CorrectedInvoice(data, plan, doc) == null)
                     return t.Tr("The invoice it corrects is not in Argo Books or this file, so add the note from that invoice once it is.");
-                if ((data.GstNotes ?? []).Any(n => Same(n.Number, doc.Number)) || !numbers.Add("note:" + doc.Number))
+                if ((data.CorrectionNotes ?? []).Any(n => Same(n.Number, doc.Number)) || !numbers.Add("note:" + doc.Number))
                     return t.Tr("A note numbered {0} is already in Argo Books.", doc.Number);
                 break;
             case LedgerDocumentKind.CustomerPayment:
@@ -680,7 +680,7 @@ public static class LedgerImporter
             invoice.TaxParts = [];
             invoice.TaxAmount = 0m;
             if (_india)
-                invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.Invoice };
+                invoice.India = new InvoiceIndia { Kind = DocumentKind.Invoice };
         }
 
         /// <summary>Where an Indian sale is supplied, or where a purchase comes from: the file's place of supply, else the party's state.</summary>
@@ -1083,16 +1083,16 @@ public static class LedgerImporter
                 return;
             }
 
-            var kind = doc.Kind == LedgerDocumentKind.CreditNote ? IndiaDocumentKind.CreditNote : IndiaDocumentKind.DebitNote;
-            var note = GstNotes.Start(data, invoice, kind, doc.Date);
+            var kind = doc.Kind == LedgerDocumentKind.CreditNote ? DocumentKind.CreditNote : DocumentKind.DebitNote;
+            var note = CorrectionNotes.Start(data, invoice, kind, doc.Date);
             note.Id = doc.Number;
             note.Number = doc.Number;
             var goods = doc.Lines.Any(l => l.Item != null);
-            note.Reason = kind == IndiaDocumentKind.DebitNote ? GstNoteReason.PriceIncreased : goods ? GstNoteReason.GoodsReturned : GstNoteReason.PriceReduced;
+            note.Reason = kind == DocumentKind.DebitNote ? GstNoteReason.PriceIncreased : goods ? GstNoteReason.GoodsReturned : GstNoteReason.PriceReduced;
             if (!string.IsNullOrWhiteSpace(doc.Memo))
             {
-                note.Reason = kind == IndiaDocumentKind.DebitNote ? note.Reason : GstNoteReason.Other;
-                note.OtherReason = kind == IndiaDocumentKind.DebitNote ? null : doc.Memo;
+                note.Reason = kind == DocumentKind.DebitNote ? note.Reason : GstNoteReason.Other;
+                note.OtherReason = kind == DocumentKind.DebitNote ? null : doc.Memo;
             }
             FillNote(doc, invoice, note);
             if (note.Lines.All(l => l.Taxable == 0))
@@ -1101,20 +1101,20 @@ public static class LedgerImporter
                 return;
             }
 
-            GstNotes.Figure(data, invoice, note, roundToRupees: doc.RoundOff != 0, rules);
+            CorrectionNotes.Figure(data, invoice, note, roundToRupees: doc.RoundOff != 0, rules);
             if (Math.Abs(note.Total - doc.Total) > 1m)
                 Result.Warnings.Add(t.Tr("{0}: the total comes to {1} here and {2} in the file.", doc.Label, t.Money(note.Total), t.Money(doc.Total)));
             // A note added as a draft first keeps the number Tally gave it rather than taking the next from Argo Books.
-            note.Status = GstNoteStatus.Draft;
-            (data.GstNotes ??= []).Add(note);
-            GstNotes.Issue(data, invoice, note);
+            note.Status = CorrectionNoteStatus.Draft;
+            (data.CorrectionNotes ??= []).Add(note);
+            CorrectionNotes.Issue(data, invoice, note);
             Result.Notes++;
         }
 
         // Each note line goes against the invoice line for the same product, and an amount with no product is shared across the invoice's lines.
-        private void FillNote(LedgerDocument doc, Invoice invoice, GstNote note)
+        private void FillNote(LedgerDocument doc, Invoice invoice, CorrectionNote note)
         {
-            var sources = GstNotes.Lines(data, invoice);
+            var sources = CorrectionNotes.Lines(data, invoice);
             foreach (var line in doc.Lines.Where(l => l.Amount > 0))
             {
                 var productId = line.Item != null && _items.TryGetValue(line.Item, out var product) ? product.Id : null;
@@ -1123,7 +1123,7 @@ public static class LedgerImporter
                 {
                     var target = note.Lines.First(l => l.LineIndex == match.Index);
                     target.Taxable += line.Amount;
-                    if (note.Kind == IndiaDocumentKind.CreditNote && line.Item != null)
+                    if (note.Kind == DocumentKind.CreditNote && line.Item != null)
                         target.Quantity += Math.Min(line.Quantity, Math.Max(0m, match.QuantityLeft - target.Quantity));
                     continue;
                 }

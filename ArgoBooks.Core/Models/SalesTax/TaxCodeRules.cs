@@ -150,6 +150,11 @@ public class TaxCodeRule
     [JsonPropertyName("documentKind")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DocumentKind { get; set; }
+
+    /// <summary>The code's e-invoice category and each country's own codes for it, for the countries with e-invoicing.</summary>
+    [JsonPropertyName("eInvoice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Details.TaxCodeEInvoice? EInvoice { get; set; }
 }
 
 /// <summary>A part in a code, with the code's own claimable share when it differs from the part's.</summary>

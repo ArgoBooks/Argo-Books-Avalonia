@@ -459,7 +459,7 @@ public static class Gstr1Amendments
         string id = line.Key.StartsWith("doc:", StringComparison.Ordinal) ? line.Key[4..] : line.Key;
         if (data.Invoices.FirstOrDefault(i => i.Id == id) is { } invoice)
             return (line.Label, invoice.IssueDate, data.GetCustomer(invoice.CustomerId)?.Name ?? string.Empty);
-        if (data.GstNotes?.FirstOrDefault(n => n.Id == id) is { } note)
+        if (data.CorrectionNotes?.FirstOrDefault(n => n.Id == id) is { } note)
             return (line.Label, note.Date, data.GetCustomer(note.CustomerId)?.Name ?? string.Empty);
         if (data.Revenues.FirstOrDefault(r => r.Id == id) is { } sale)
             return (line.Label, sale.Date, (sale.CustomerId is { } customerId ? data.GetCustomer(customerId)?.Name : null) ?? string.Empty);

@@ -71,6 +71,8 @@
     <PackageVersion Include="Microsoft.ML.TimeSeries" Version="6.0.0" />
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
+    <!-- SMTP and IMAP for e-invoice mailboxes, such as an Italian business's own PEC mailbox that sends to SdI. -->
+    <PackageVersion Include="MailKit" Version="5.2.1" />
 
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />

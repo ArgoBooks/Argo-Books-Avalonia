@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Details;
+using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.India;
@@ -14,6 +16,7 @@ using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Services.Sync;
+using ArgoBooks.Tests.EInvoicing;
 using Xunit;
 
 namespace ArgoBooks.Tests.Mobile.V2;
@@ -526,6 +529,36 @@ public class SnapshotBuilderV2PrivacyTests
         Assert.Contains("\"Priya Planted\"", json);
         Assert.Contains("\"Ganesh Interiors\"", json);
         Assert.Contains("\"Cafe Mocha\"", json);
+    }
+
+    private static readonly string[] EInvoicingIdentifiers =
+    [
+        "PL61109010140000071219812874", "PLANTEDBICXXX", "KRS-PLANTED-0000123456", "REGON-PLANTED-123456785", "planted-seller@peppol.example",
+        "CUSLEGAL-PLANTED-77", "CUSNATIONAL-PLANTED-88", "planted-buyer@peppol.example", "PLNTD07", "planted@pec.example.it", "04011000-PLANTED-12"
+    ];
+
+    [Fact]
+    public void Snapshot_NeverCarriesAnEInvoicingSecretOrIdentifier()
+    {
+        CompanyData data = PlantedCompany();
+        data.Settings.EInvoicing = new EInvoicingSettings();
+        IReadOnlyList<string> secrets = PlantedEInvoiceSecrets.Plant(data.Settings.EInvoicing.Credentials);
+        data.Settings.Company.EInvoicing = new CompanyEInvoiceIdentity
+        {
+            Iban = "PL61109010140000071219812874", Bic = "PLANTEDBICXXX", LegalRegistrationId = "KRS-PLANTED-0000123456",
+            NationalTaxId = "REGON-PLANTED-123456785", ElectronicAddress = "planted-seller@peppol.example", ElectronicAddressScheme = "EM"
+        };
+        data.Customers[0].EInvoicing = new CustomerEInvoiceDetails
+        {
+            LegalId = "CUSLEGAL-PLANTED-77", NationalTaxId = "CUSNATIONAL-PLANTED-88", ElectronicAddress = "planted-buyer@peppol.example",
+            CodiceDestinatario = "PLNTD07", Pec = "planted@pec.example.it", BuyerReference = "04011000-PLANTED-12"
+        };
+
+        string json = Json(data);
+
+        Assert.Contains("\"Acme\"", json);
+        foreach (string value in secrets.Concat(EInvoicingIdentifiers))
+            Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

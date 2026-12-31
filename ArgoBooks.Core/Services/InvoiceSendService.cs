@@ -118,6 +118,10 @@ public sealed class InvoiceSendService(
         return await freePlanSends.CheckUsageAsync(cancellationToken);
     }
 
+    /// <summary>The same check for one invoice, which a corrective document or credit note skips because it does not count.</summary>
+    public Task<UsageCheckResult?> CheckSendLimitAsync(Invoice invoice, CancellationToken cancellationToken = default) =>
+        EInvoicing.EInvoicingAccess.CountsTowardFreePlan(invoice) ? CheckSendLimitAsync(cancellationToken) : Task.FromResult<UsageCheckResult?>(null);
+
     /// <summary>The monthly limit to name once the free plan's sends are used up.</summary>
     public static int MonthlyLimitOf(UsageCheckResult usage) =>
         usage.MonthlyLimit > 0 ? usage.MonthlyLimit : FreePlanLimits.InvoiceMonthly;
@@ -172,6 +176,13 @@ public sealed class InvoiceSendService(
 
     /// <summary>Counts a send against the free plan's monthly limit without waiting for the server.</summary>
     public void CountSend() => _ = CountSendAsync();
+
+    /// <summary>Counts the invoice's send, unless it is a corrective document or credit note, without waiting for the server.</summary>
+    public void CountSend(Invoice invoice) => _ = CountSendAsync(invoice);
+
+    /// <summary>Counts the invoice's send, unless it is a corrective document or credit note.</summary>
+    public Task CountSendAsync(Invoice invoice) =>
+        EInvoicing.EInvoicingAccess.CountsTowardFreePlan(invoice) ? CountSendAsync() : Task.CompletedTask;
 
     /// <summary>Counts a send against the free plan's monthly limit, unless the company has Premium by the time it is counted.</summary>
     public async Task CountSendAsync()

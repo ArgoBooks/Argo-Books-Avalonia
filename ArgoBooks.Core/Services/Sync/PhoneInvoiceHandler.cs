@@ -1,5 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -79,7 +81,8 @@ public sealed class PhoneInvoiceHandler(
                 Description = description,
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
-                Unit = product?.UnitOfMeasure ?? string.Empty
+                Unit = product?.UnitOfMeasure ?? string.Empty,
+                UnitCode = product?.UnitCode
             });
         }
 
@@ -179,6 +182,7 @@ public sealed class PhoneInvoiceHandler(
         {
             outcome = new SendOutcome(SomethingWentWrong);
         }
+        label = invoice.InvoiceNumber;
 
         if (outcome.StillSending)
         {
@@ -215,6 +219,9 @@ public sealed class PhoneInvoiceHandler(
 
     private const string SomethingWentWrong = "something went wrong while sending it. Try again in a moment.";
 
+    /// <summary>How long a send waits for an answer the printed invoice has to carry before the invoice is issued offline.</summary>
+    internal static TimeSpan AnswerBeforePrintingWait { get; set; } = TimeSpan.FromSeconds(5);
+
     /// <summary>Why a send didn't go, or null when it went, and whether the portal published the invoice without emailing it.</summary>
     private sealed record SendOutcome(string? Failure, bool EmailFailed = false, bool StillSending = false);
 
@@ -233,7 +240,7 @@ public sealed class PhoneInvoiceHandler(
             return new SendOutcome("its total is zero.");
 
         // A send the website already emailed under this key is a repeat, which the free plan neither refuses nor counts.
-        if (await sender.CheckSendLimitAsync(ct) is { Allowed: false } usage && !await WasEmailedAsync(sender, invoice, data, sendKey, ct))
+        if (await sender.CheckSendLimitAsync(invoice, ct) is { Allowed: false } usage && !await WasEmailedAsync(sender, invoice, data, sendKey, ct))
         {
             return new SendOutcome(string.IsNullOrEmpty(usage.ErrorMessage)
                 ? $"the free plan sends up to {InvoiceSendService.MonthlyLimitOf(usage)} invoices a month, and this month's are used. Upgrade to Premium to send more."
@@ -248,6 +255,19 @@ public sealed class PhoneInvoiceHandler(
         else
             invoice.StatusBeforePayment = InvoiceStatus.Sent;
 
+        // An invoice that goes through e-invoicing is checked and numbered as the window does it, before the customer sees it.
+        var eInvoice = EInvoiceIssuer.Begin(data, invoice);
+        if (eInvoice is { Stopped: true })
+        {
+            invoice.Status = status;
+            invoice.StatusBeforePayment = statusBeforePayment;
+            eInvoice.KeepProblems();
+            return new SendOutcome($"it can't go to {EInvoiceCountries.SystemName(eInvoice.Country)} yet. {eInvoice.Problems[0].Meaning} Open it in Argo Books on your computer to fix it.");
+        }
+        if (eInvoice is { NeedsAnswerBeforePrinting: true })
+            await eInvoice.SendBeforePrintingAsync(AnswerBeforePrintingWait, cancellationToken: ct);
+        eInvoice?.Attach();
+
         PortalPublishResponse response;
         try
         {
@@ -258,15 +278,19 @@ public sealed class PhoneInvoiceHandler(
             response = new PortalPublishResponse { Success = false, Message = SomethingWentWrong };
         }
 
-        if (!response.Success)
+        // An invoice the tax system already recorded keeps its number and stays issued even when the portal fails.
+        var kept = !response.Success && eInvoice is { KeepsNumber: true };
+        if (!response.Success && !kept)
         {
+            eInvoice?.Abandon();
             invoice.Status = status;
             invoice.StatusBeforePayment = statusBeforePayment;
             return new SendOutcome(InvoiceSendService.FailureDetail(response),
                 StillSending: response.ErrorCode == InvoiceSendService.EmailInProgress || (response.MayHavePublished && sendKey != null));
         }
 
-        sender.RecordSent(invoice, recipient, emailFailed: !response.EmailSent);
+        sender.RecordSent(invoice, recipient, emailFailed: kept || !response.EmailSent);
+        eInvoice?.Complete();
         InvoiceTotalsService.RecalculateStatus(invoice);
         invoice.UpdatedAt = DateTime.UtcNow;
         InvoiceSendService.LinkInvoiceToRentals(invoice, data);
@@ -275,9 +299,9 @@ public sealed class PhoneInvoiceHandler(
             RecurringInvoiceService.CopyFromSource(followed, invoice);
         InvoiceSendService.BookRevenue(invoice, data);
         // The count is in before the next send in the run reads it.
-        if (!response.EmailRepeat)
-            await sender.CountSendAsync();
-        return new SendOutcome(null, EmailFailed: !response.EmailSent);
+        if (!response.EmailRepeat && !kept)
+            await sender.CountSendAsync(invoice);
+        return new SendOutcome(null, EmailFailed: kept || !response.EmailSent);
     }
 
     private static async Task<bool> WasEmailedAsync(InvoiceSendService sender, Invoice invoice, CompanyData data, string? sendKey, CancellationToken ct)
