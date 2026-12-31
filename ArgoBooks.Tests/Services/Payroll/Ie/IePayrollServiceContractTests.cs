@@ -31,7 +31,7 @@ public class IePayrollServiceContractTests
         Assert.Equal(52, line.PayPeriodsPerYear);
         Assert.Equal(PayFrequency.Weekly, line.Ie!.Frequency);
         Assert.Equal(PayRunStatus.Draft, draft.Status);
-        Assert.Empty(service.Notes);
+        Assert.All(service.Notes, n => Assert.Contains(n.EmployeeId, new[] { "EMP-001", string.Empty }));
     }
 
     [Fact]

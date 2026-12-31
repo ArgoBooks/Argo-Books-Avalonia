@@ -30,6 +30,12 @@ public record IePayInput(
 
     /// <summary>The employee's AEPN entry; null when the employee isn't enrolled in MyFutureFund.</summary>
     public IeAepnEntry? Aepn { get; init; }
+
+    /// <summary>The payroll's normal pay day for the frequency was changed this tax year or last, which rules out week 53.</summary>
+    public bool PayDayChanged { get; init; }
+
+    /// <summary>Every recorded pay of the employee with its pay date, voids and other years included, which sick days, leave, last year's debts and a new enrolment go by.</summary>
+    public IReadOnlyList<IeDatedLine> EarlierLines { get; init; } = [];
 }
 
 /// <summary>What one employee's period works out to, with the notes the review step shows.</summary>
