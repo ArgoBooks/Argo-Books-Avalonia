@@ -54,11 +54,11 @@ public static class PlanPass
     public const int CurrentVersion = 1;
 
 #if DEBUG
-    // The sandbox server's public key, empty until the key pair is made.
-    private const string PublicKeyBase64 = "";
+    // Debug builds talk to dev.argorobots.com, so they check passes against its key.
+    private const string PublicKeyBase64 = "n5PgwaVPMS3Kq4VsVclEy8TEYVUPXF+zqLumql240fo=";
 #else
-    // The live server's public key, empty until the key pair is made.
-    private const string PublicKeyBase64 = "";
+    // Release builds talk to argorobots.com, so they check passes against its key.
+    private const string PublicKeyBase64 = "sqMtOUVN4/TBNqIjrGRE9NnB5K+LHod1uMJ9deKnyDI=";
 #endif
 
     /// <summary>Whether this build has a key to check plan passes with.</summary>
