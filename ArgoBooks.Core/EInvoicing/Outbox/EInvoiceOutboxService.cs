@@ -255,7 +255,7 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
         foreach (var invoice in fetched)
         {
             invoice.Country ??= country;
-            var known = incoming.Any(i => i.SystemId != null ? i.SystemId == invoice.SystemId && i.Country == invoice.Country
+            var known = incoming.Any(i => i.SystemId != null ? i.SystemId == invoice.SystemId && i.Country == invoice.Country && i.Part == invoice.Part
                 : i.SystemId == null && i.Number == invoice.Number && i.SupplierTaxId == invoice.SupplierTaxId);
             if (known)
                 continue;

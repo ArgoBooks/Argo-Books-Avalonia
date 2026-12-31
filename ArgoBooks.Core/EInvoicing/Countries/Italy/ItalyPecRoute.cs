@@ -167,36 +167,41 @@ public sealed partial class ItalyPecRoute(EInvoiceRouteContext context, EInvoice
                 if (!reader.CanRead(file.Content, file.FileName))
                     continue;
 
-                EInvoiceDocument document;
+                IReadOnlyList<EInvoiceDocument> documents;
                 try
                 {
-                    document = reader.Read(file.Content);
+                    documents = reader.ReadAll(file.Content);
                 }
                 catch (Exception e) when (e is System.Xml.XmlException or InvalidDataException)
                 {
                     continue;
                 }
-                var supplierId = FatturaPaWriter.SplitVat(document.Seller.VatId, document.Seller.Address.CountryCode).Code;
-                if (own != null && supplierId == own)
-                    continue;
 
-                found.Add(new IncomingEInvoice
+                foreach (var (document, part) in documents.Select((d, i) => (d, i)))
                 {
-                    Country = EInvoiceCountry.Italy,
-                    Source = metadata != null || IsSdi(message.From) || message.Inner.Any(m => IsSdi(m.From)) ? IncomingEInvoiceSource.TaxSystem : IncomingEInvoiceSource.Email,
-                    ReceivedAt = message.Date == DateTime.MinValue ? Now : message.Date,
-                    SupplierName = document.Seller.Name,
-                    SupplierTaxId = document.Seller.VatId ?? document.Seller.TaxRegistrationId,
-                    Number = document.Number,
-                    IssueDate = document.IssueDate == default ? null : document.IssueDate.ToDateTime(TimeOnly.MinValue),
-                    DueDate = document.DueDate?.ToDateTime(TimeOnly.MinValue),
-                    Total = document.Totals.TaxInclusive,
-                    Currency = document.Currency,
-                    SystemId = metadata != null && SdiReceipts.IsFor(metadata, file.FileName) ? metadata.SdiId : null,
-                    Format = EInvoiceSourceFormat.FatturaPa,
-                    FileName = file.FileName,
-                    File = file.Content
-                });
+                    var supplierId = FatturaPaWriter.SplitVat(document.Seller.VatId, document.Seller.Address.CountryCode).Code;
+                    if (own != null && supplierId == own)
+                        continue;
+
+                    found.Add(new IncomingEInvoice
+                    {
+                        Country = EInvoiceCountry.Italy,
+                        Source = metadata != null || IsSdi(message.From) || message.Inner.Any(m => IsSdi(m.From)) ? IncomingEInvoiceSource.TaxSystem : IncomingEInvoiceSource.Email,
+                        ReceivedAt = message.Date == DateTime.MinValue ? Now : message.Date,
+                        SupplierName = document.Seller.Name,
+                        SupplierTaxId = document.Seller.VatId ?? document.Seller.TaxRegistrationId,
+                        Number = document.Number,
+                        IssueDate = document.IssueDate == default ? null : document.IssueDate.ToDateTime(TimeOnly.MinValue),
+                        DueDate = document.DueDate?.ToDateTime(TimeOnly.MinValue),
+                        Total = document.Totals.TaxInclusive,
+                        Currency = document.Currency,
+                        SystemId = metadata != null && SdiReceipts.IsFor(metadata, file.FileName) ? metadata.SdiId : null,
+                        Format = EInvoiceSourceFormat.FatturaPa,
+                        FileName = file.FileName,
+                        File = file.Content,
+                        Part = documents.Count > 1 ? part : null
+                    });
+                }
             }
         }
 

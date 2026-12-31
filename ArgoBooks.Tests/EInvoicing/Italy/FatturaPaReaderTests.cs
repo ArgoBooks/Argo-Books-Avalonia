@@ -70,6 +70,16 @@ public class FatturaPaReaderTests
     }
 
     [Fact]
+    public void Fpr03Batch_ReadsEachOfItsInvoices()
+    {
+        var read = new FatturaPaReader().ReadAll(ItalyTestData.FixtureBytes("IT01234567890_FPR03.xml"));
+
+        Assert.Equal([("123", new DateOnly(2014, 12, 18), 32.95m), ("456", new DateOnly(2014, 12, 20), 2440m)],
+            read.Select(d => (d.Number, d.IssueDate, d.Totals.Payable)));
+        Assert.All(read, d => Assert.Equal(("IT01234567890", "BETA GAMMA"), (d.Seller.VatId, d.Buyer.Name)));
+    }
+
+    [Fact]
     public void ConsumerSample_GivesTheSellersPersonalNameAddressAndEachLine()
     {
         var read = Sample("ITHVQWPH73P42H501Y_00023.xml");

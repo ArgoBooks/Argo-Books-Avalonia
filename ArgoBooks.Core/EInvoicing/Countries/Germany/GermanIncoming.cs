@@ -87,7 +87,7 @@ public static class GermanIncoming
         return new AddResult(added, already, notInvoices);
     }
 
-    /// <summary>Lists the invoice unless the same file, or the same supplier's same number, is already there.</summary>
+    /// <summary>Lists the invoice unless the same invoice of the same file, or the same supplier's same number, is already there.</summary>
     public static bool Add(CompanyData data, IncomingEInvoice item)
     {
         var incoming = data.IncomingEInvoices ??= [];
@@ -100,7 +100,7 @@ public static class GermanIncoming
     public static bool IsKnown(IEnumerable<IncomingEInvoice> incoming, IncomingEInvoice item)
     {
         var hash = Hash(item.File);
-        return incoming.Any(i => Hash(i.File).SequenceEqual(hash)
+        return incoming.Any(i => (i.Part == item.Part && Hash(i.File).SequenceEqual(hash))
                                  || (item.Status != IncomingEInvoiceStatus.NeedsALook && i.Status != IncomingEInvoiceStatus.NeedsALook
                                      && i.SystemId == null && item.SystemId == null && i.Number.Length > 0
                                      && i.Number == item.Number && i.SupplierTaxId == item.SupplierTaxId));
