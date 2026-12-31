@@ -4,10 +4,13 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using ArgoBooks.Controls;
+using ArgoBooks.Core.EInvoicing.Czech;
+using ArgoBooks.Core.Models.Czech;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 
 namespace ArgoBooks.Modals;
@@ -70,6 +73,20 @@ public partial class InvoiceModals : UserControl
             if (!vm.IsViewOnly)
                 await preview.CommitPendingEditsAsync();
 
+            var czech = vm.CzechDownload();
+            var choice = czech?.Choice ?? CzechInvoiceFile.PdfOnly;
+            byte[]? isdoc = null;
+            if (czech is { } download && choice != CzechInvoiceFile.PdfOnly && App.CompanyManager?.CompanyData is { } data)
+            {
+                var written = await CzechInvoiceFiles.IsdocAsync(data, download.Invoice);
+                if (written.Problem is { } problem)
+                {
+                    App.AddNotification("Could not make the ISDOC file".Translate(), problem.Translate(), NotificationType.Warning);
+                    return;
+                }
+                isdoc = written.Content;
+            }
+
             await using var pdf = await preview.RenderPdfAsync(App.HasPremiumFeatures ? null : PreparedInArgoBooks.InvoiceSource);
             if (pdf == null)
             {
@@ -89,14 +106,34 @@ public partial class InvoiceModals : UserControl
             var saved = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Save Invoice PDF".Translate(),
-                SuggestedFileName = vm.PdfFileName,
+                SuggestedFileName = choice == CzechInvoiceFile.PdfWithIsdoc ? IsdocPdf.IsdocPdfName(vm.PdfFileName) : vm.PdfFileName,
                 DefaultExtension = "pdf",
                 FileTypeChoices = [Utilities.FilePickerTypes.PdfFileType]
             });
             if (saved == null) return;
 
-            await using var file = FileAccessHelper.Create(saved.Path.LocalPath, useAsync: true);
-            await pdf.CopyToAsync(file);
+            byte[]? withIsdoc = null;
+            if (choice == CzechInvoiceFile.PdfWithIsdoc && isdoc != null && czech is { } chosen)
+            {
+                using var printed = new MemoryStream();
+                await pdf.CopyToAsync(printed);
+                withIsdoc = await Task.Run(() => IsdocPdf.Attach(printed.ToArray(), isdoc, chosen.Invoice.InvoiceNumber, DateTime.UtcNow));
+            }
+
+            var path = saved.Path.LocalPath;
+            await using (var file = FileAccessHelper.Create(path, useAsync: true))
+            {
+                if (withIsdoc != null)
+                    await file.WriteAsync(withIsdoc);
+                else
+                    await pdf.CopyToAsync(file);
+            }
+            if (choice == CzechInvoiceFile.PdfAndIsdoc && isdoc != null)
+            {
+                await using var beside = FileAccessHelper.Create(Path.ChangeExtension(path, ".isdoc"), useAsync: true);
+                await beside.WriteAsync(isdoc);
+            }
+            vm.RememberCzechFile();
         }
         catch (Exception ex)
         {

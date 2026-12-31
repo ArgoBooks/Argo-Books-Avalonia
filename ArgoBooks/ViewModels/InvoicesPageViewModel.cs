@@ -1490,7 +1490,11 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             // Mirrors the original send: the portal delivers the email when it is
             // configured, otherwise the desktop sends it directly.
             var sender = new InvoiceSendService(App.PaymentPortalService, freePlanSends: null);
-            if (sender.CanPublish)
+            if (CzechInvoiceFiles.SendsByEmail(companyData, HasPremium))
+            {
+                failure = (await CzechInvoiceFiles.EmailAsync(companyData, invoice, template, Core.EInvoicing.Czech.IsdocPdf.ChoiceFor(customer))).Failure ?? string.Empty;
+            }
+            else if (sender.CanPublish)
             {
                 ResendResult resend = await sender.RepublishAsync(invoice, companyData, template);
                 failure = resend.Failure ?? string.Empty;
