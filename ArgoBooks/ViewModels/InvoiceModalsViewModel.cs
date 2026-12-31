@@ -443,9 +443,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private void OfferWhatsApp(string? invoiceId)
     {
         _sentInvoiceId = invoiceId;
-        WhatsAppButtonText = invoiceId != null && ShareOnWhatsAppViewModel.Offers(App.CompanyManager?.CompanyData)
-            ? "Share on WhatsApp".Translate()
-            : null;
+        WhatsAppButtonText = invoiceId != null ? "Share on WhatsApp".Translate() : null;
     }
 
     [RelayCommand]

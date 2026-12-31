@@ -118,9 +118,14 @@ public class ShareOnWhatsAppViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void OnlyAnIndianCompanySharesOnWhatsApp()
+    public async Task ACanadianCompanysCustomerIsDialledWithCanadasCode()
     {
-        Assert.True(ShareOnWhatsAppViewModel.Offers(_books));
-        Assert.False(ShareOnWhatsAppViewModel.Offers(new CompanyData()));
+        _books.Settings.Company.Country = "Canada";
+        var vm = Window(phone: "416 555 0100");
+        Assert.Equal("+1 (416) 555-0100", vm.Number);
+
+        await vm.ShareCommand.ExecuteAsync(null);
+
+        Assert.StartsWith("https://wa.me/14165550100?text=", _steps[1]);
     }
 }

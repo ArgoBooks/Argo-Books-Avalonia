@@ -5389,6 +5389,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp PDF'yi sizin için ekleyemez. Argo Books onu İndirilenler klasörünüze kaydeder, sohbete sürükleyebilirsiniz.",
   "Save PDF and open WhatsApp": "PDF'yi kaydet ve WhatsApp'ı aç",
   "Enter the customer's mobile number, with the country code for a number outside India.": "Müşterinin cep numarasını girin; Hindistan dışındaki numaralar için ülke koduyla.",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "Müşterinin cep numarasını girin; başka bir ülkeye ait numaralar için ülke koduyla.",
   "PDF not saved": "PDF kaydedilmedi",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "Faturayı açıp PDF İndir'i kullanın, ardından dosyayı sohbete sürükleyin.",
   "PDF saved to Downloads": "PDF İndirilenler'e kaydedildi",

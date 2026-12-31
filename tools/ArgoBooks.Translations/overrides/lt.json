@@ -4805,6 +4805,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp negali prisegti PDF už jus. Argo Books įrašo jį į aplanką „Atsisiuntimai“, kad galėtumėte nutempti į pokalbį.",
   "Save PDF and open WhatsApp": "Įrašyti PDF ir atidaryti WhatsApp",
   "Enter the customer's mobile number, with the country code for a number outside India.": "Įveskite kliento mobiliojo numerį; numeriui ne iš Indijos pridėkite šalies kodą.",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "Įveskite kliento mobiliojo numerį; numeriui iš kitos šalies pridėkite šalies kodą.",
   "PDF not saved": "PDF neįrašytas",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "Atidarykite sąskaitą faktūrą, naudokite „Atsisiųsti PDF“, tada nutempkite failą į pokalbį.",
   "PDF saved to Downloads": "PDF įrašytas į „Atsisiuntimus“",

@@ -1790,9 +1790,8 @@
                         </ScrollViewer>
                     </TabItem>
 
-                    <!-- Invoices Tab: the WhatsApp message, the one invoice setting kept here, so only a company that shares on WhatsApp sees it -->
-                    <TabItem Header="{loc:Loc Invoices}"
-                             IsVisible="{Binding IsInvoicesTabVisible}">
+                    <!-- Invoices Tab: the WhatsApp message, the one invoice setting kept here -->
+                    <TabItem Header="{loc:Loc Invoices}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Margin="24,20,16,20" Padding="0,0,8,0">
                             <StackPanel Spacing="16">
                                 <controls:SampleCompanyNotice IsVisible="{Binding IsSampleCompany}" />

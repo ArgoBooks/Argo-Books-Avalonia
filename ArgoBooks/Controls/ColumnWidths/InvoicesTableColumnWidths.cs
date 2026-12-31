@@ -26,7 +26,7 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
     private double _statusColumnWidth = 100;
 
     [ObservableProperty]
-    private double _actionsColumnWidth = 264;
+    private double _actionsColumnWidth = 300;
 
     public InvoicesTableColumnWidths()
     {
@@ -38,20 +38,12 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
         RegisterColumn("DueDate", new ColumnDef { StarValue = 0.9, MinWidth = 90, PreferredWidth = 110 }, w => DueDateColumnWidth = w);
         RegisterColumn("Amount", new ColumnDef { StarValue = 0.8, MinWidth = 80, PreferredWidth = 100 }, w => AmountColumnWidth = w);
         RegisterColumn("Status", new ColumnDef { StarValue = 0.8, MinWidth = 80, PreferredWidth = 100 }, w => StatusColumnWidth = w);
-        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(7), MinWidth = ActionsWidth(7) }, w => ActionsColumnWidth = w);
+        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(8), MinWidth = ActionsWidth(8) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();
     }
 
-    private bool _whatsAppButton;
     private bool _noteButtons;
-
-    /// <summary>Makes room for the Share on WhatsApp button, which only an Indian company's invoices have.</summary>
-    public void ShowWhatsApp(bool show)
-    {
-        _whatsAppButton = show;
-        FitActions();
-    }
 
     /// <summary>Makes room in the actions column for the Credit note and Debit note buttons, which only a GST-registered company in India has.</summary>
     public void ShowNoteButtons(bool show)
@@ -62,7 +54,7 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
 
     private void FitActions()
     {
-        var width = ActionsWidth(7 + (_whatsAppButton ? 1 : 0) + (_noteButtons ? 2 : 0));
+        var width = ActionsWidth(8 + (_noteButtons ? 2 : 0));
         var actions = Columns["Actions"];
         if (actions.FixedWidth == width)
             return;

@@ -804,8 +804,6 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         var pagedRows = Paginate(rows, "invoice");
 
         var refundsByPayment = payments.Where(p => p.IsRefund).ToLookup(p => p.RefundedFromPaymentId);
-        var sharesOnWhatsApp = ShareOnWhatsAppViewModel.Offers(companyData);
-        ColumnWidths.ShowWhatsApp(sharesOnWhatsApp);
         var pagedInvoices = pagedRows.Select(row =>
         {
             var invoice = row.Invoice;
@@ -846,7 +844,6 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
                 LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
                 CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
-                SharesOnWhatsApp = sharesOnWhatsApp,
                 CanHaveNotes = companyData != null && GstNotes.CanCorrect(companyData, invoice)
             };
         }).ToList();
@@ -1528,10 +1525,8 @@ public partial class InvoiceDisplayItem : ObservableObject
 
     public string DeleteTip => LockedTooltip ?? (CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
 
-    /// <summary>True when the company shares invoices on WhatsApp.</summary>
-    public bool SharesOnWhatsApp { get; init; }
-
-    public bool CanShareOnWhatsApp => SharesOnWhatsApp && CanSend;
+    /// <summary>Whether the invoice has gone out, so its customer can be sent it on WhatsApp.</summary>
+    public bool CanShareOnWhatsApp => CanSend;
 
     [ObservableProperty]
     private string _id = string.Empty;

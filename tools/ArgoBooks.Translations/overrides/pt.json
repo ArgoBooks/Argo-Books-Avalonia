@@ -4810,6 +4810,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "O WhatsApp não anexa o PDF para você. O Argo Books o salva na pasta Downloads para você arrastá-lo para a conversa.",
   "Save PDF and open WhatsApp": "Salvar PDF e abrir o WhatsApp",
   "Enter the customer's mobile number, with the country code for a number outside India.": "Informe o número de celular do cliente, com o código do país se o número for de fora da Índia.",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "Informe o número de celular do cliente, com o código do país se o número for de outro país.",
   "PDF not saved": "PDF não salvo",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "Abra a fatura, use Baixar PDF e arraste o arquivo para a conversa.",
   "PDF saved to Downloads": "PDF salvo em Downloads",
