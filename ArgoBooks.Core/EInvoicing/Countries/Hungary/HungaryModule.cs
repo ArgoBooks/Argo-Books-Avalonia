@@ -29,7 +29,7 @@ namespace ArgoBooks.Core.EInvoicing.Routes
 namespace ArgoBooks.Core.EInvoicing.Nav
 {
     /// <summary>Hungary: every invoice is reported to NAV's Online Számla as invoiceData 3.0, and changes go as MODIFY or STORNO.</summary>
-    public sealed class HungaryModule : IEInvoiceCountryModule, IEInvoiceCoreProfile
+    public sealed partial class HungaryModule : IEInvoiceCountryModule, IEInvoiceCoreProfile
     {
         public EInvoiceCountry Country => EInvoiceCountry.Hungary;
 
