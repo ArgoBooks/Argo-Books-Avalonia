@@ -190,6 +190,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             sg.Changed += OnPayRunChanged;
         }
 
+        if (App.IePayrollHub is { } ie)
+        {
+            ie.Changed += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -235,6 +240,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (App.SgPayrollHub is { } sg)
         {
             sg.Changed -= OnPayRunChanged;
+        }
+
+        if (App.IePayrollHub is { } ie)
+        {
+            ie.Changed -= OnPayRunChanged;
         }
 
         App.PlanStatusChanged -= OnPlanStatusChanged;
@@ -291,6 +301,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [NotifyPropertyChangedFor(nameof(IsCanada))]
     [NotifyPropertyChangedFor(nameof(IsSouthAfrica))]
     [NotifyPropertyChangedFor(nameof(IsSingapore))]
+    [NotifyPropertyChangedFor(nameof(IsIreland))]
     private PayrollRegion _region;
 
     public bool IsUnitedStates => Region == PayrollRegion.UnitedStates;
@@ -365,6 +376,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Singapore:
                 ApplySgText();
                 break;
+            case PayrollRegion.Ireland:
+                ApplyIeText();
+                break;
         }
     }
 
@@ -402,6 +416,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Singapore:
                 SgPayrollWindows.OpenSetup();
                 return;
+            case PayrollRegion.Ireland:
+                IeOpen(IePayrollWindows.OpenSetup);
+                return;
         }
 
         App.UsPayrollSetupModalViewModel?.Open();
@@ -424,6 +441,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.Singapore:
                 SgPayrollWindows.OpenFilings();
+                return;
+            case PayrollRegion.Ireland:
+                IeOpen(IePayrollWindows.OpenSubmissions);
                 return;
             default:
                 App.YearEndModalViewModel?.Open();
@@ -462,6 +482,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.Singapore:
                 SgPayrollWindows.OpenRecordPayments();
+                return;
+            case PayrollRegion.Ireland:
+                IeOpen(IePayrollWindows.OpenRecordPayments);
                 return;
         }
 
@@ -536,6 +559,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Singapore:
                 SgPayrollWindows.OpenRunPayroll();
                 return;
+            case PayrollRegion.Ireland:
+                IePayrollWindows.OpenRunPayroll();
+                return;
         }
 
         if (App.CompanyManager?.CompanyData is not { } data || !PayrollCountry.IsUnitedStates(data))
@@ -604,6 +630,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             bool isIndia = run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal);
             bool isSouthAfrica = run.RateEditionId.StartsWith("ZA-", StringComparison.Ordinal);
             bool isSingapore = run.RateEditionId.StartsWith("SG-", StringComparison.Ordinal);
+            bool isIreland = run.RateEditionId.StartsWith("IE-", StringComparison.Ordinal);
 
             // One entry per employee, each holding a closure rather than bytes. Nothing is rendered until a name is chosen, and the viewer's cache keeps a second look at the same person instant.
             var documents = run.Lines.Select(line => new ViewerDocument
@@ -633,6 +660,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                     if (isSingapore)
                     {
                         return SgPayrollWindows.PayslipPdf(data, run, line);
+                    }
+
+                    if (isIreland)
+                    {
+                        return IePayrollWindows.PayslipPdf(data, run, line);
                     }
 
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
@@ -715,6 +747,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 {
                     bytes = await Task.Run(() => SgPayrollWindows.PayslipPdf(data, run, line));
                 }
+                else if (run.RateEditionId.StartsWith("IE-", StringComparison.Ordinal))
+                {
+                    bytes = await Task.Run(() => IePayrollWindows.PayslipPdf(data, run, line));
+                }
                 else
                 {
                     // Year to date up to but not including this run, so the stub's own figures
@@ -753,10 +789,22 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             return;
         }
 
+        bool isIreland = PayrollCountry.For(data) == PayrollRegion.Ireland;
+        if (isIreland && !HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (App.ConfirmationDialog is { } confirm)
         {
             string message = ("Pay run {0} will be reversed and the wage expenses it created will be " +
                               "removed. The run stays in the list so the history survives.").TranslateFormat(run.Id);
+            if (isIreland && IeSentToRevenue(data, run))
+            {
+                message += "\n\n" + "Revenue asks you to amend rather than delete. Void only if the money never went out.".Translate();
+            }
+
             foreach ((string name, decimal amount) in CollectedLaterFor(data, run))
             {
                 message += "\n\n" + ("A later pay run took back {1} of tax on tips from {0} that this run could not collect. " +
@@ -797,6 +845,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             PayrollRegion.India => new IndiaPayrollService().Void(data, run),
             PayrollRegion.SouthAfrica => ZaPayrollWindows.VoidRun(data, run),
             PayrollRegion.Singapore => SgPayrollWindows.VoidRun(data, run),
+            PayrollRegion.Ireland => IePayrollWindows.VoidRun(data, run),
             _ => _payroll.Void(data, run),
         };
         if (reversal == null)
@@ -895,6 +944,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         {
             SgPayrollWindows.CheckForRateUpdate();
         }
+        else if (IsIreland)
+        {
+            IePayrollWindows.CheckForRateUpdate();
+        }
 
         List<PayRun>? runs = App.CompanyManager?.CompanyData?.PayRuns;
         if (runs != null)
@@ -939,6 +992,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.Singapore:
                 PopulateSgSampleData();
+                return;
+            case PayrollRegion.Ireland:
+                PopulateIeSampleData();
                 return;
         }
 
@@ -1040,6 +1096,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                     return;
                 case PayrollRegion.Singapore:
                     UpdateSgStatistics(countryData);
+                    return;
+                case PayrollRegion.Ireland:
+                    UpdateIeStatistics(countryData);
                     return;
             }
         }
@@ -1297,6 +1356,7 @@ public partial class PayRunDisplayItem : ObservableObject
         run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal) ? FromIndia(run, data)
         : run.RateEditionId.StartsWith("ZA-", StringComparison.Ordinal) ? FromZa(run, data)
         : run.RateEditionId.StartsWith("SG-", StringComparison.Ordinal) ? FromSg(run, data)
+        : run.RateEditionId.StartsWith("IE-", StringComparison.Ordinal) ? FromIe(run, data)
         : Standard(run, data);
 
     /// <summary>A run in the Canadian and US style, which any country without a style of its own also gets.</summary>
