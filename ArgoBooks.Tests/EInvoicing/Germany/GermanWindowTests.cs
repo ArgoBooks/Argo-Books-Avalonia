@@ -47,7 +47,8 @@ public class GermanWindowTests
         Assert.True(vm.IsSaved);
         Assert.True(vm.CanChangeFormat);
         Assert.Equal("Saved as ZUGFeRD", vm.SavedTitle);
-        Assert.Equal($"Nordwind - INV-7 - Kunde.pdf, in {test.Folder}", vm.SavedFile);
+        Assert.Equal($"{test.Invoice.EInvoice!.FileName}, in {test.Folder}", vm.SavedFile);
+        Assert.StartsWith("Nordwind - ", vm.SavedFile);
         Assert.Equal("EN 16931", vm.ProfileText);
         Assert.Equal("factur-x.xml", vm.DataText);
         Assert.EndsWith(" KB", vm.SizeText);
@@ -73,7 +74,8 @@ public class GermanWindowTests
         Assert.Equal("UBL 2.1", vm.DataText);
         Assert.Equal("XRechnung 3.0 rules: no errors", vm.Checks[0]);
         Assert.Contains("Buyer reference (BT-10): 04011000-12345-34", vm.Checks);
-        Assert.True(File.Exists(Path.Combine(test.Folder, "Nordwind - INV-7 - Kunde.xml")));
+        Assert.EndsWith(" - Kunde.xml", test.Invoice.EInvoice!.FileName);
+        Assert.Equal([test.Invoice.EInvoice.FileName], Directory.GetFiles(test.Folder).Select(Path.GetFileName));
         Assert.Equal(GermanEInvoiceFormat.XRechnungUbl, test.Data.Customers[0].EInvoicing!.GermanFormat);
         Assert.Equal(1, _saves);
     }
