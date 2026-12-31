@@ -611,6 +611,9 @@ public sealed class EInvoiceItalyData
 
     /// <summary>The buyer's codice fiscale, for a consumer or alongside a partita IVA.</summary>
     public string? BuyerCodiceFiscale { get; set; }
+
+    /// <summary>A health invoice to a patient, which goes to the Tessera Sanitaria and never to SdI.</summary>
+    public bool HealthToPatient { get; set; }
 }
 
 /// <summary>Ritenuta d'acconto.</summary>
