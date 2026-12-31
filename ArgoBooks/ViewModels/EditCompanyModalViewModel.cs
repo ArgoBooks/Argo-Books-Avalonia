@@ -14,7 +14,9 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Czech;
 using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Services.Czech;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Validation;
@@ -207,6 +209,14 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     /// <summary>Edit Company's India section.</summary>
     public IndiaCompanyFieldsViewModel India { get; } = new();
 
+    /// <summary>Whether the company is in Czechia with the Czech pack on, which shows the Czechia section.</summary>
+    public bool IsCzech => CzechPack.IsOn(Country);
+
+    /// <summary>Edit Company's Czechia section.</summary>
+    public CzechCompanyFieldsViewModel Czech { get; } = new();
+
+    private CompanyCzech? _originalCzech;
+
     /// <summary>The GST registration window, opened in place of the general one for an Indian company's GST registration.</summary>
     public GstRegistrationModalViewModel GstRegistrationModal { get; } = new();
 
@@ -303,7 +313,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         !StrEq(OpeningBalanceText, _originalOpeningBalanceText) ||
         _registrationsEdited ||
         SuggestedRegistrations.Any(r => r.IsIncluded) ||
-        (IsIndia && India.HasChanges);
+        (IsIndia && India.HasChanges) ||
+        (IsCzech && Czech.HasChanges);
 
     // Treats null and empty as equal: clearing a field that was originally empty (null) leaves a "" behind, which must NOT count as a change.
     private static bool StrEq(string? a, string? b) =>
@@ -336,6 +347,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         RegistrationModal.Saved += OnRegistrationSaved;
         GstRegistrationModal.Saved += OnRegistrationSaved;
         India.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasChanges));
+        Czech.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasChanges));
     }
 
     #region Sales Tax Registrations
@@ -501,7 +513,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         YearStart? financialYearStart = null,
         bool corporationFromBefore = false,
         CompanyIndia? india = null,
-        decimal? booksTurnoverLastYear = null)
+        decimal? booksTurnoverLastYear = null,
+        CompanyCzech? czech = null)
     {
         _opening = true;
         _corporationFromBefore = corporationFromBefore;
@@ -603,6 +616,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
 
         _originalIndia = india;
         India.Load(india, booksTurnoverLastYear);
+        _originalCzech = czech;
+        Czech.Load(czech);
 
         RegistrationError = null;
         _registrationsEdited = false;
@@ -802,6 +817,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         if (!CanSave) return;
         if (IsIndia && !India.Validate()) return;
+        if (IsCzech && !Czech.Validate()) return;
 
         // Warn (but allow) when the chosen currency doesn't match the country.
         if (!skipCurrencyValidation &&
@@ -923,7 +939,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
             OpeningBalance = openingBalance,
             SalesTaxRegistrations = RegistrationsToSave(),
             // A company that moves away from India keeps its Indian details in case it moves back.
-            India = IsIndia ? India.ToSave() : _originalIndia
+            India = IsIndia ? India.ToSave() : _originalIndia,
+            Czech = IsCzech ? Czech.ToSave() : _originalCzech
         });
 
         IsOpen = false;
@@ -1095,6 +1112,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         ShowDocumentNumbers();
         OnPropertyChanged(nameof(IsIndia));
+        OnPropertyChanged(nameof(IsCzech));
         OnPropertyChanged(nameof(IsFinancialYearFixed));
         OnPropertyChanged(nameof(IsProvinceRequired));
         OnPropertyChanged(nameof(CanSave));
@@ -1173,4 +1191,7 @@ public class CompanyEditedEventArgs : EventArgs
 
     /// <summary>The company's India details as they are to be saved.</summary>
     public CompanyIndia? India { get; set; }
+
+    /// <summary>The company's Czech details as they are to be saved.</summary>
+    public CompanyCzech? Czech { get; set; }
 }

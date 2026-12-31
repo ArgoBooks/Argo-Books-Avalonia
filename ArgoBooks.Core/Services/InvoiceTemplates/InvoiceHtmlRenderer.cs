@@ -178,6 +178,8 @@ public partial class InvoiceHtmlRenderer(
         {
             var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
                 taxLines, wording, companyData, marks);
+            if (Czech.CzechPack.IsOn(companyData))
+                Czech.CzechInvoiceHtml.AddTo(context, invoice, template, customer, companyData, labels ?? DocumentLabels.Invoice, _t);
             return Finish(ProcessTemplate(html, context));
         }
 

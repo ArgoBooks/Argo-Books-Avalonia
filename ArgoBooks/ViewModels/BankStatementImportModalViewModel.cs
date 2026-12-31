@@ -31,6 +31,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     /// <summary>Name of the file being imported, shown under the modal title.</summary>
     [ObservableProperty] private string? _fileName;
 
+    /// <summary>The bank and file format the statement was read as, when Argo knows the bank's own layout.</summary>
+    [ObservableProperty] private string? _recognizedFormat;
+
     /// <summary>True while parsing and AI categorization run, before the row table is revealed.</summary>
     [ObservableProperty] private bool _isLoading;
 
@@ -106,6 +109,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     public async Task OpenAsync(string filePath)
     {
         FileName = Path.GetFileName(filePath);
+        RecognizedFormat = null;
         AiUnavailable = false;
         AiUnavailableMessage = null;
         _categorizeProgressFloor = 0;
@@ -168,6 +172,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     public async Task OpenSampleAsync(List<BankStatementLine> lines)
     {
         FileName = "Sample statement".Translate();
+        RecognizedFormat = null;
         AiUnavailable = false;
         AiUnavailableMessage = null;
         _categorizeProgressFloor = 0;

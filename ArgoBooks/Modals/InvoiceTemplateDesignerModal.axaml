@@ -563,6 +563,15 @@
                                                 <CheckBox IsChecked="{Binding ShowPaymentInstructions}"
                                                           Content="{loc:Loc 'Show payment instructions'}" />
 
+                                                <StackPanel Spacing="8" IsVisible="{Binding IsCzech}">
+                                                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,6" />
+                                                    <CheckBox IsChecked="{Binding ShowQrPlatba}"
+                                                              Content="{loc:Loc 'Show QR Platba code'}" />
+                                                    <TextBlock Text="{loc:Loc 'Printed on invoices in Czech crowns, for the account in Edit Company.'}"
+                                                               FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+
                                                 <StackPanel Spacing="8" IsVisible="{Binding IsIndia}">
                                                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,6" />
                                                     <StackPanel Spacing="6">

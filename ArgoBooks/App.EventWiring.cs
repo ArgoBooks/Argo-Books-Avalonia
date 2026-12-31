@@ -921,6 +921,7 @@ public partial class App
                     var oldOpeningBalance = settings.OpeningBalance;
                     var oldRegistrations = settings.Company.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                     var oldIndia = settings.Company.India is { } savedIndia ? savedIndia with { } : null;
+                    var oldCzech = settings.Company.Czech;
                     var history = HistoryFields.Company.Capture(settings);
 
                     // Save old logo bytes for potential undo restore
@@ -958,6 +959,8 @@ public partial class App
                     settings.OpeningBalance = args.OpeningBalance;
                     var newIndia = args.India is { } typedIndia ? typedIndia with { } : null;
                     settings.Company.India = newIndia is null ? null : newIndia with { };
+                    var newCzech = args.Czech;
+                    settings.Company.Czech = newCzech;
                     var newRegistrations = args.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                     var registrationsChanged = JsonSerializer.Serialize(oldRegistrations) != JsonSerializer.Serialize(newRegistrations);
                     settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
@@ -1042,6 +1045,7 @@ public partial class App
                         || oldOpeningBalance != newOpeningBalance
                         || registrationsChanged
                         || oldIndia != newIndia
+                        || oldCzech != newCzech
                         || oldLogoFileName != newLogoFileName
                         || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
@@ -1070,6 +1074,7 @@ public partial class App
                         settings.OpeningBalance = oldOpeningBalance;
                         settings.Company.SalesTaxRegistrations = oldRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                         settings.Company.India = oldIndia is null ? null : oldIndia with { };
+                        settings.Company.Czech = oldCzech;
 
                         // An earlier edit may have queued a rename of its own, which stays queued.
                         CompanyManager?.RestorePendingRename(renameBefore);
@@ -1095,6 +1100,7 @@ public partial class App
                         settings.OpeningBalance = newOpeningBalance;
                         settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                         settings.Company.India = newIndia is null ? null : newIndia with { };
+                        settings.Company.Czech = newCzech;
 
                         CompanyManager?.RestorePendingRename(renameAfter);
 

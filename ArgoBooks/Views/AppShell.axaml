@@ -306,6 +306,8 @@
         <modals:SendToAccountantModal DataContext="{Binding SendToAccountantModalViewModel}" />
         <modals:GifiExportModal DataContext="{Binding GifiExportModalViewModel}" />
         <modals:DatevExportModal DataContext="{Binding DatevExportModalViewModel}" />
+        <modals:PohodaExportModal DataContext="{Binding PohodaExportModalViewModel}" />
+        <modals:CzechFlatTaxModal DataContext="{Binding CzechFlatTaxModalViewModel}" />
 
         <!-- Note: PasswordPromptModal is now at MainWindow level to appear above WelcomeScreen -->
 

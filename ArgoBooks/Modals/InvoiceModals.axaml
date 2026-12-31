@@ -195,6 +195,16 @@
                                             <controls:IndiaInvoiceOptions IsVisible="{Binding IsIndia}" />
                                             <TextBlock Text="{Binding CroatianNotice}" IsVisible="{Binding ShowsCroatianNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
 
+                                            <!-- A Czech company's invoice goes out as a PDF, with ISDOC for the customer's accounting software when they want it. -->
+                                            <StackPanel Spacing="7" IsVisible="{Binding IsCzech}">
+                                                <TextBlock Text="{loc:Loc 'INVOICE FILE'}" Classes="sidebar-label" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFileIsdocInside}" Content="{loc:Loc 'PDF with ISDOC inside'}" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFileIsdocSeparate}" Content="{loc:Loc 'PDF and a separate ISDOC file'}" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFilePdfOnly}" Content="{loc:Loc 'PDF only'}" />
+                                                <TextBlock Text="{loc:Loc 'ISDOC lets your customer\'s accounting software read the invoice without retyping it. Sending and Download PDF both use this choice.'}"
+                                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+
                                             <!-- Display toggles: what appears on the invoice (per-invoice overrides). -->
                                             <StackPanel Spacing="7">
                                                 <TextBlock Text="DISPLAY" Classes="sidebar-label" />

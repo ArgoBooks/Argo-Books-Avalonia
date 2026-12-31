@@ -284,6 +284,8 @@ public partial class App : Application
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
     public static GifiExportModalViewModel? GifiExportModalViewModel => _appShellViewModel?.GifiExportModalViewModel;
     public static DatevExportModalViewModel? DatevExportModalViewModel => _appShellViewModel?.DatevExportModalViewModel;
+    public static PohodaExportModalViewModel? PohodaExportModalViewModel => _appShellViewModel?.PohodaExportModalViewModel;
+    public static CzechFlatTaxModalViewModel? CzechFlatTaxModalViewModel => _appShellViewModel?.CzechFlatTaxModalViewModel;
 
     /// <summary>
     /// Gets the stock adjustments modals view model for shared access.
@@ -3389,7 +3391,8 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.CorporationFromBefore,
             CompanyManager.CompanyData.Settings.Company.India,
             Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
-                Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1));
+                Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1),
+            CompanyManager.CompanyData.Settings.Company.Czech);
     }
 
     /// <summary>

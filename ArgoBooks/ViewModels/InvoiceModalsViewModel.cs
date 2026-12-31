@@ -3048,6 +3048,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringStartDate = DateTimeOffset.Now;
         RecurringEndDate = null;
         ResetIndia();
+        ResetCzech();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;
         LineItems.Clear();
