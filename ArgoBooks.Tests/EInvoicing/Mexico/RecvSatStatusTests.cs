@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Xml.Linq;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Incoming;
 using ArgoBooks.Core.EInvoicing.Mexican;
@@ -63,9 +64,13 @@ public sealed class RecvSatStatusTests : IDisposable
         Assert.Equal(SatStatusClient.Address, request.RequestUri!.ToString());
         Assert.Equal("\"http://tempuri.org/IConsultaCFDIService/Consulta\"", Assert.Single(request.Headers.GetValues("SOAPAction")));
         Assert.Equal(("text/xml", "utf-8"), (request.Content!.Headers.ContentType!.MediaType, request.Content.Headers.ContentType.CharSet));
-        Assert.Contains("http://schemas.xmlsoap.org/soap/envelope/", body);
-        Assert.Contains("<tem:Consulta><tem:expresionImpresa>", body);
-        Assert.Contains("aspx?id=9B2E4C71-3A5F-4D8E-B1C6-7F0A2E9D5C43&amp;re=FOC120115LM2&amp;rr=EKU9003173C9&amp;tt=1682.0&amp;fe=rH8/bw==</tem:expresionImpresa>", body);
+        XNamespace soap = "http://schemas.xmlsoap.org/soap/envelope/", service = "http://tempuri.org/";
+        var envelope = XDocument.Parse(body).Root!;
+        Assert.Equal(soap + "Envelope", envelope.Name);
+        var consulta = Assert.Single(envelope.Element(soap + "Body")!.Elements());
+        Assert.Equal(service + "Consulta", consulta.Name);
+        Assert.Equal(FibraExpression, consulta.Element(service + "expresionImpresa")!.Value);
+        Assert.Contains("&amp;re=FOC120115LM2&amp;rr=EKU9003173C9&amp;tt=1682.0&amp;fe=rH8/bw==<", body);
     }
 
     [Fact]
