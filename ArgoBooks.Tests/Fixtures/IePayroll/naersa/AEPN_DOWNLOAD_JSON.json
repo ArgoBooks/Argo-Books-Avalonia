@@ -1,0 +1,152 @@
+{
+    "inputFields": {
+        "employerReg": "9035977EH",
+        "softwareUsed": "CollSoft",
+        "softwareVersion": "262E0102E032"
+    },
+    "data": {
+        "requestType": "aepnResponse",
+        "totalCount": 9,
+        "batchNumber": 1,
+        "maxBatchNumber": 1,
+        "aepnResponseBody": {
+            "aepnDataset": [
+                {
+                    "employeePPSN": "7229878BB",
+                    "employmentID": "9035977EH_7229878BB",
+                    "employeeFirstName": "Irwin",
+                    "employeeFamilyName": "Rogahn",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Active",
+                    "aepnChangeEvent": "Auto Enrolment",
+                    "aepnNumber": 1,
+                    "aepnDownloadDateTime": "2025-06-12 11:09:37",
+                    "aepnIssueDate": "2025-01-01",
+                    "erContributionRate": 1.5,
+                    "eeContributionRate": 1.5
+                },
+                {
+                    "employeePPSN": "9935848NL",
+                    "employmentID": "9035977EH_9935848NL",
+                    "employeeFirstName": "Melodie",
+                    "employeeFamilyName": "Mills",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Left Employment - Extended",
+                    "aepnChangeEvent": "Left Employment Initiation",
+                    "aepnNumber": 2,
+                    "aepnDownloadDateTime": "2025-06-12 11:09:37",
+                    "aepnIssueDate": "2025-06-10",
+                    "erContributionRate": 1.5,
+                    "eeContributionRate": 1.5
+                },
+                {
+                    "employeePPSN": "9997069NM",
+                    "employmentID": "0336834G_9997069NM",
+                    "employeeFirstName": "Caitlin",
+                    "employeeFamilyName": "Walsh",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Opted Out",
+                    "aepnChangeEvent": "Opt Out",
+                    "aepnNumber": "2",
+                    "aepnDownloadDateTime": "2025-06-12 11:19:15",
+                    "aepnIssueDate": "2025-06-09",
+                    "erContributionRate": 0.0,
+                    "eeContributionRate": 0.0
+                },
+                {
+                    "employeePPSN": "9856835SF",
+                    "employmentID": "0336834G_9856835SF",
+                    "employeeFirstName": "Blathnaid",
+                    "employeeFamilyName": "Donovan",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Suspended",
+                    "aepnChangeEvent": "Suspension",
+                    "aepnNumber": "2",
+                    "aepnDownloadDateTime": "2025-06-12 11:19:15",
+                    "aepnIssueDate": "2025-06-01",
+                    "erContributionRate": 0.0,
+                    "eeContributionRate": 0.0
+                },
+                {
+                    "employeePPSN": "8530439ZR",
+                    "employmentID": "9035977EH_8530439ZR",
+                    "employeeFirstName": "Kyle",
+                    "employeeFamilyName": "Weissnat",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Active",
+                    "aepnChangeEvent": "AEL Breach",
+                    "aepnNumber": 2,
+                    "aepnDownloadDateTime": "2025-06-12 11:56:30",
+                    "aepnIssueDate": "2025-05-01",
+                    "erContributionRate": 0.0,
+                    "eeContributionRate": 0.0
+                },
+                {
+                    "employeePPSN": "8530439AB",
+                    "employmentID": "9035977EH_8530439AB",
+                    "employeeFirstName": "James",
+                    "employeeFamilyName": "Hopes",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Active",
+                    "aepnChangeEvent": "Next Financial Year post AEL Breach",
+                    "aepnNumber": 3,
+                    "aepnDownloadDateTime": "2026-01-01 11:56:30",
+                    "aepnIssueDate": "2026-01-01",
+                    "erContributionRate": 1.5,
+                    "eeContributionRate": 1.5
+                },
+                {
+                    "employeePPSN": "8530439CD",
+                    "employmentID": "9035977EH_8530439CD",
+                    "employeeFirstName": "Mark",
+                    "employeeFamilyName": "Taylor",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Active",
+                    "aepnChangeEvent": "Contribution Rate Change 1",
+                    "aepnNumber": 2,
+                    "aepnDownloadDateTime": "2028-01-01 11:56:30",
+                    "aepnIssueDate": "2028-01-01",
+                    "erContributionRate": 3.0,
+                    "eeContributionRate": 3.0
+                },
+                {
+                    "employeePPSN": "8530439EF",
+                    "employmentID": "9035977EH_8530439EF",
+                    "employeeFirstName": "Ian",
+                    "employeeFamilyName": "Bell",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Active",
+                    "aepnChangeEvent": "Contribution Rate Change 2",
+                    "aepnNumber": 3,
+                    "aepnDownloadDateTime": "2031-01-01 11:56:30",
+                    "aepnIssueDate": "2031-01-01",
+                    "erContributionRate": 4.5,
+                    "eeContributionRate": 4.5
+                },
+                {
+                    "employeePPSN": "8530439GH",
+                    "employmentID": "9035977EH_8530439GH",
+                    "employeeFirstName": "Shaun",
+                    "employeeFamilyName": "Pollock",
+                    "aepnEnrolmentDate": "2025-01-01",
+                    "enrolmentStatus": "Active",
+                    "aepnChangeEvent": "Contribution Rate Change 3",
+                    "aepnNumber": 4,
+                    "aepnDownloadDateTime": "2034-01-01 11:56:30",
+                    "aepnIssueDate": "2034-01-01",
+                    "erContributionRate": 6.0,
+                    "eeContributionRate": 6.0
+                }
+            ]
+        }
+    },
+    "errors": {
+        "empty": true,
+        "errorDetails": [
+            {
+                "errorCode": "",
+                "message": ""
+            }
+        ]
+    }
+}

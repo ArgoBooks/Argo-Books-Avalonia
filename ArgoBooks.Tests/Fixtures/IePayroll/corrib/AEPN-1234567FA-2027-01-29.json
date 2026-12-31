@@ -1,0 +1,54 @@
+{
+    "inputFields": {
+        "employerReg": "1234567FA",
+        "softwareUsed": "Argo Books",
+        "softwareVersion": "2.0.28"
+    },
+    "data": {
+        "requestType": "aepnResponse",
+        "totalCount": 2,
+        "batchNumber": 1,
+        "maxBatchNumber": 1,
+        "aepnResponseBody": {
+            "aepnDataset": [
+                {
+                    "employeePPSN": "0000003F",
+                    "employmentID": "4",
+                    "employeeFirstName": "Siobhán",
+                    "employeeFamilyName": "Walsh",
+                    "aepnEnrolmentDate": "2026-01-01",
+                    "enrolmentStatus": "Active",
+                    "aepnChangeEvent": "Auto Enrolment",
+                    "aepnNumber": 1,
+                    "aepnDownloadDateTime": "2027-01-29 08:44:51",
+                    "aepnIssueDate": "2026-01-01",
+                    "erContributionRate": 1.5,
+                    "eeContributionRate": 1.5
+                },
+                {
+                    "employeePPSN": "1234567T",
+                    "employmentID": "5",
+                    "employeeFirstName": "Tomás",
+                    "employeeFamilyName": "Byrne",
+                    "aepnEnrolmentDate": "2026-07-01",
+                    "enrolmentStatus": "Active",
+                    "aepnChangeEvent": "Auto Enrolment",
+                    "aepnNumber": 1,
+                    "aepnDownloadDateTime": "2027-01-29 08:44:51",
+                    "aepnIssueDate": "2026-07-01",
+                    "erContributionRate": 1.5,
+                    "eeContributionRate": 1.5
+                }
+            ]
+        }
+    },
+    "errors": {
+        "empty": true,
+        "errorDetails": [
+            {
+                "errorCode": "",
+                "message": ""
+            }
+        ]
+    }
+}

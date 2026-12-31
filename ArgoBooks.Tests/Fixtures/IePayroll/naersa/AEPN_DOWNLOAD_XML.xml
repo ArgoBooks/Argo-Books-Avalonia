@@ -1,0 +1,152 @@
+<env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope">
+	<env:Header/>
+	<env:Body>
+		<ns2:AepnFetchResponse xmlns:ns2="http://aepnfetch.dto.ws.payroll.b2b.dsp.com">
+			<ns2:inputFields>
+				<ns2:employerReg>9035977EH</ns2:employerReg>
+				<ns2:softwareUsed>CollSoft</ns2:softwareUsed>
+				<ns2:softwareVersion>262E0102E032</ns2:softwareVersion>
+			</ns2:inputFields>
+			<ns2:data>
+				<ns2:requestType>aepnResponse</ns2:requestType>
+				<ns2:totalCount>9</ns2:totalCount>
+				<ns2:batchNumber>1</ns2:batchNumber>
+				<ns2:maxBatchNumber>1</ns2:maxBatchNumber>
+				<ns2:aepnResponseBody>
+					<ns2:aepnDataset>
+						<ns2:entry>
+							<ns2:employeePPSN>8530439ZR</ns2:employeePPSN>
+							<ns2:employmentID>9035977EH_8530439ZR</ns2:employmentID>
+							<ns2:employeeFirstName>Kyle</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Weissnat</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Active</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2025-06-12 11:09:37</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2025-01-01</ns2:aepnIssueDate>
+							<ns2:aepnNumber>1</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>Auto Enrolment</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>1.5</ns2:erContributionRate>
+							<ns2:eeContributionRate>1.5</ns2:eeContributionRate>
+						</ns2:entry>
+						<ns2:entry>
+							<ns2:employeePPSN>9935848NL</ns2:employeePPSN>
+							<ns2:employmentID>9035977EH_9935848NL</ns2:employmentID>
+							<ns2:employeeFirstName>Melodie</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Mills</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Left Employment - Extended</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2025-06-12 11:09:37</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2025-06-10</ns2:aepnIssueDate>
+							<ns2:aepnNumber>2</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>Left Employment Initiation</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>1.5</ns2:erContributionRate>
+							<ns2:eeContributionRate>1.5</ns2:eeContributionRate>
+						</ns2:entry>
+						<ns2:entry>
+							<ns2:employeePPSN>9997069NM</ns2:employeePPSN>
+							<ns2:employmentID>0336834G_9997069NM</ns2:employmentID>
+							<ns2:employeeFirstName>Caitlin</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Walsh</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Opted Out</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2025-06-12 11:19:15</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2025-06-09</ns2:aepnIssueDate>
+							<ns2:aepnNumber>2</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>Opt Out</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>0.0</ns2:erContributionRate>
+							<ns2:eeContributionRate>0.0</ns2:eeContributionRate>
+						</ns2:entry>
+						<ns2:entry>
+							<ns2:employeePPSN>9856835SF</ns2:employeePPSN>
+							<ns2:employmentID>0336834G_9856835SF</ns2:employmentID>
+							<ns2:employeeFirstName>Blathnaid</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Donovan</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Suspended</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2025-06-12 11:19:15</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2025-06-01</ns2:aepnIssueDate>
+							<ns2:aepnNumber>2</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>Suspension</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>0.0</ns2:erContributionRate>
+							<ns2:eeContributionRate>0.0</ns2:eeContributionRate>
+						</ns2:entry>
+						<ns2:entry>
+							<ns2:employeePPSN>8530439ZR</ns2:employeePPSN>
+							<ns2:employmentID>9035977EH_8530439ZR</ns2:employmentID>
+							<ns2:employeeFirstName>Kyle</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Weissnat</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Active</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2025-06-12 11:56:30</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2025-05-01</ns2:aepnIssueDate>
+							<ns2:aepnNumber>2</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>AEL Breach</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>0.0</ns2:erContributionRate>
+							<ns2:eeContributionRate>0.0</ns2:eeContributionRate>
+						</ns2:entry>
+						<ns2:entry>
+							<ns2:employeePPSN>8530439AB</ns2:employeePPSN>
+							<ns2:employmentID>9035977EH_8530439AB</ns2:employmentID>
+							<ns2:employeeFirstName>James</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Hopes</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Active</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2026-01-01 11:56:30</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2026-01-01</ns2:aepnIssueDate>
+							<ns2:aepnNumber>3</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>Next Financial Year post AEL Breach</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>1.5</ns2:erContributionRate>
+							<ns2:eeContributionRate>1.5</ns2:eeContributionRate>
+						</ns2:entry>
+						<ns2:entry>
+							<ns2:employeePPSN>8530439CD</ns2:employeePPSN>
+							<ns2:employmentID>9035977EH_8530439CD</ns2:employmentID>
+							<ns2:employeeFirstName>Mark</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Taylor</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Active</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2028-01-01 11:56:30</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2028-01-01</ns2:aepnIssueDate>
+							<ns2:aepnNumber>2</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>Contribution Rate Change 1</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>3.0</ns2:erContributionRate>
+							<ns2:eeContributionRate>3.0</ns2:eeContributionRate>
+						</ns2:entry>
+						<ns2:entry>
+							<ns2:employeePPSN>8530439EF</ns2:employeePPSN>
+							<ns2:employmentID>9035977EH_8530439EF</ns2:employmentID>
+							<ns2:employeeFirstName>Ian</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Bell</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Active</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2031-01-01 11:56:30</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2031-01-01</ns2:aepnIssueDate>
+							<ns2:aepnNumber>3</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>Contribution Rate Change 2</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>4.5</ns2:erContributionRate>
+							<ns2:eeContributionRate>4.5</ns2:eeContributionRate>
+						</ns2:entry>
+						<ns2:entry>
+							<ns2:employeePPSN>8530439GH</ns2:employeePPSN>
+							<ns2:employmentID>9035977EH_8530439GH</ns2:employmentID>
+							<ns2:employeeFirstName>Shaun</ns2:employeeFirstName>
+							<ns2:employeeFamilyName>Pollock</ns2:employeeFamilyName>
+							<ns2:enrolmentStatus>Active</ns2:enrolmentStatus>
+							<ns2:aepnEnrolmentDate>2025-01-01</ns2:aepnEnrolmentDate>
+							<ns2:aepnDownloadDateTime>2034-01-01 11:56:30</ns2:aepnDownloadDateTime>
+							<ns2:aepnIssueDate>2034-01-01</ns2:aepnIssueDate>
+							<ns2:aepnNumber>4</ns2:aepnNumber>
+							<ns2:aepnChangeEvent>Contribution Rate Change 3</ns2:aepnChangeEvent>
+							<ns2:erContributionRate>6.0</ns2:erContributionRate>
+							<ns2:eeContributionRate>6.0</ns2:eeContributionRate>
+						</ns2:entry>
+					</ns2:aepnDataset>
+				</ns2:aepnResponseBody>
+			</ns2:data>
+			<ns2:errors>
+				<ns2:empty>true</ns2:empty>
+				<ns2:errorDetails/>
+			</ns2:errors>
+		</ns2:AepnFetchResponse>
+	</env:Body>
+</env:Envelope>
