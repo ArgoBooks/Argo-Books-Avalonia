@@ -132,7 +132,7 @@ public class IeEmployee
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<IeOtherBenefit> OtherBenefits { get; set; } = [];
 
-    /// <summary>Small benefits given this year, two of which a year may be tax free.</summary>
+    /// <summary>Small benefits given, up to five of which a year may be tax free.</summary>
     [JsonPropertyName("smallBenefits")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<IeSmallBenefit> SmallBenefits { get; set; } = [];
