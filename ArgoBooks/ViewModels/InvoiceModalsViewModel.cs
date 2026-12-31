@@ -1994,7 +1994,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Enforce free-tier invoice send limit via server
         var sender = NewSender();
-        if (await sender.CheckSendLimitAsync() is { Allowed: false } usage)
+        var editing = string.IsNullOrEmpty(_editingInvoiceId) ? null : App.CompanyManager?.CompanyData?.GetInvoice(_editingInvoiceId);
+        if (await (editing == null ? sender.CheckSendLimitAsync() : sender.CheckSendLimitAsync(editing)) is { Allowed: false } usage)
         {
             // A failed check (offline / server unreachable) reports an ErrorMessage rather than a real limit. Show that inline instead of falsely claiming the monthly send limit was reached.
             if (!string.IsNullOrEmpty(usage.ErrorMessage))
