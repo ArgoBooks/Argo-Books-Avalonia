@@ -184,6 +184,13 @@
                     </Panel>
                 </Button>
 
+                <Button Classes="header-icon"
+                        Command="{Binding OpenReferFriendCommand}"
+                        ToolTip.Tip="{loc:Loc 'Refer a friend'}">
+                    <PathIcon Data="{x:Static local:Icons.Gift}"
+                              Width="20" Height="20" />
+                </Button>
+
                 <!-- Notifications -->
                 <Button Classes="header-icon"
                         Command="{Binding OpenNotificationsCommand}"
