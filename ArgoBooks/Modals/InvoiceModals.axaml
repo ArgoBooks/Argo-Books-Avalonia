@@ -143,7 +143,7 @@
                                                 </Grid>
                                             </Border>
 
-                                            <Border IsVisible="{Binding !IsPortalReady}"
+                                            <Border IsVisible="{Binding !CanSend}"
                                                     Background="{DynamicResource SurfaceAltBrush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"
                                                     BorderThickness="1" CornerRadius="8" Padding="12">
@@ -154,6 +154,8 @@
                                                         <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
                                                                    Text="{loc:Loc 'Sending an invoice needs the payment portal set up first. You can still save this one as a draft or download it.'}" />
                                                     </Grid>
+                                                    <TextBlock IsVisible="{Binding IsCzech}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Text="{loc:Loc 'With Premium, a Czech company can send by email instead: add your bank account in Edit Company.'}" />
                                                     <Button Classes="secondary-button" HorizontalAlignment="Stretch"
                                                             Content="{loc:Loc 'Set up payment portal'}"
                                                             Command="{Binding SetUpPaymentPortalCommand}" />
@@ -337,7 +339,7 @@
                                             <StackPanel Spacing="8" Margin="0,4,0,0">
                                                 <!-- Edit mode -->
                                                 <Button Classes="primary-button" HorizontalAlignment="Stretch" Content="{loc:Loc 'Preview'}"
-                                                        Click="OnPreviewClick" IsVisible="{Binding !IsEditorPreviewing}" IsEnabled="{Binding IsPortalReady}" />
+                                                        Click="OnPreviewClick" IsVisible="{Binding !IsEditorPreviewing}" IsEnabled="{Binding CanSend}" />
                                                 <Button Classes="secondary-button" HorizontalAlignment="Stretch" Content="{loc:Loc 'Save as draft'}"
                                                         Click="OnSaveAsDraftClick" IsVisible="{Binding !IsEditorPreviewing}" />
                                                 <Button Classes="secondary-button" HorizontalAlignment="Stretch" Click="OnDownloadPdfClick">
