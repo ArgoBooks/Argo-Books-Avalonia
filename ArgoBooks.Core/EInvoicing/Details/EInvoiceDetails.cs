@@ -80,6 +80,10 @@ public class CustomerEInvoiceDetails
     /// <summary>The format a German customer gets, or null for the default for its kind.</summary>
     [JsonPropertyName("germanFormat")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GermanEInvoiceFormat? GermanFormat { get; set; }
+
+    /// <summary>The files a Czech customer's invoices go out as, or null for ISDOC inside the PDF.</summary>
+    [JsonPropertyName("czechFile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Czech.CzechInvoiceFile? CzechFile { get; set; }
 }
 
 /// <summary>An invoice's e-invoicing fields beyond what every invoice has.</summary>
