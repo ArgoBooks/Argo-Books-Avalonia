@@ -2271,7 +2271,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         InvoiceSendService.BookRevenue(invoice, companyData);
 
         // Increment server-side usage count (fire-and-forget, non-blocking)
-        sender.CountSend();
+        sender.CountSend(invoice);
 
         LastSavedInvoiceId = invoice.Id;
         InvoiceSaved?.Invoke(this, EventArgs.Empty);

@@ -233,7 +233,7 @@ public sealed class PhoneInvoiceHandler(
             return new SendOutcome("its total is zero.");
 
         // A send the website already emailed under this key is a repeat, which the free plan neither refuses nor counts.
-        if (await sender.CheckSendLimitAsync(ct) is { Allowed: false } usage && !await WasEmailedAsync(sender, invoice, data, sendKey, ct))
+        if (await sender.CheckSendLimitAsync(invoice, ct) is { Allowed: false } usage && !await WasEmailedAsync(sender, invoice, data, sendKey, ct))
         {
             return new SendOutcome(string.IsNullOrEmpty(usage.ErrorMessage)
                 ? $"the free plan sends up to {InvoiceSendService.MonthlyLimitOf(usage)} invoices a month, and this month's are used. Upgrade to Premium to send more."
@@ -276,7 +276,7 @@ public sealed class PhoneInvoiceHandler(
         InvoiceSendService.BookRevenue(invoice, data);
         // The count is in before the next send in the run reads it.
         if (!response.EmailRepeat)
-            await sender.CountSendAsync();
+            await sender.CountSendAsync(invoice);
         return new SendOutcome(null, EmailFailed: !response.EmailSent);
     }
 
