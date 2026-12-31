@@ -70,7 +70,7 @@ public partial class InvoiceModals : UserControl
             if (!vm.IsViewOnly)
                 await preview.CommitPendingEditsAsync();
 
-            await using var pdf = await preview.RenderPdfAsync();
+            await using var pdf = await preview.RenderPdfAsync(App.HasPremiumFeatures ? null : PreparedInArgoBooks.InvoiceSource);
             if (pdf == null)
             {
                 // Linux has no inline web view, so there is nothing rendered to print from.
