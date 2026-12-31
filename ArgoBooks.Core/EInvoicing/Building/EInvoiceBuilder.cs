@@ -44,6 +44,7 @@ public static class EInvoiceBuilder
         options ??= new EInvoiceBuildOptions();
         var before = Build(data, original, options);
         var after = Build(data, original, options, linesAfter);
+        var (originalNumber, originalDate, originalDue) = (before.Document.Number, before.Document.IssueDate, before.Document.DueDate);
 
         var document = EInvoiceCodeLists.CreditNoteTypes.Contains(typeCode) || typeCode == EInvoiceTypeCodes.DebitNote
             ? Difference(before.Document, after.Document, credit: typeCode != EInvoiceTypeCodes.DebitNote)
@@ -64,14 +65,14 @@ public static class EInvoiceBuilder
         [
             new EInvoicePrecedingInvoice
             {
-                Number = before.Document.Number,
-                IssueDate = before.Document.IssueDate,
+                Number = originalNumber,
+                IssueDate = originalDate,
                 SystemId = string.IsNullOrWhiteSpace(precedingSystemId) ? null : precedingSystemId.Trim()
             }
         ];
-        document.DueDate = typeCode == EInvoiceTypeCodes.CreditNote || before.Document.DueDate is not { } due
+        document.DueDate = typeCode == EInvoiceTypeCodes.CreditNote || originalDue is not { } due
             ? null
-            : document.IssueDate.AddDays(Math.Max(0, due.DayNumber - before.Document.IssueDate.DayNumber));
+            : document.IssueDate.AddDays(Math.Max(0, due.DayNumber - originalDate.DayNumber));
 
         decimal? target = document == after.Document ? after.PayableTarget
             : before.PayableTarget is { } b && after.PayableTarget is { } a ? (typeCode == EInvoiceTypeCodes.DebitNote ? a - b : b - a) : null;
