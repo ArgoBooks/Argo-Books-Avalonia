@@ -79,7 +79,8 @@ public sealed class PhoneInvoiceHandler(
                 Description = description,
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
-                Unit = product?.UnitOfMeasure ?? string.Empty
+                Unit = product?.UnitOfMeasure ?? string.Empty,
+                UnitCode = product?.UnitCode
             });
         }
 

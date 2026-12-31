@@ -468,6 +468,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                 Description = product.Description,
                 UnitPrice = product.UnitPrice,
                 Unit = product.UnitOfMeasure,
+                UnitCode = product.UnitCode,
                 Hsn = product.India?.HsnCode,
                 GstUnit = product.India?.GstUnit,
                 GstRate = product.India?.GstRate

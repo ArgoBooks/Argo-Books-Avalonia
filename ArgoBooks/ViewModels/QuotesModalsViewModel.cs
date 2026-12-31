@@ -354,6 +354,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
                 Unit = line.Unit,
+                UnitCode = line.UnitCode,
                 Discount = line.Discount,
                 TaxRate = line.TaxRate,
                 TaxCodeId = line.TaxCodeId
@@ -699,6 +700,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
                 Quantity = li.Quantity ?? 0,
                 UnitPrice = li.UnitPrice ?? 0,
                 Unit = li.Unit,
+                UnitCode = li.UnitCode,
                 Discount = li.Discount,
                 TaxRate = li.TaxRate,
                 TaxCodeId = string.IsNullOrEmpty(li.TaxCodeId) ? null : li.TaxCodeId
@@ -929,6 +931,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
             Quantity = li.Quantity ?? 0,
             UnitPrice = li.UnitPrice ?? 0,
             Unit = li.Unit,
+            UnitCode = li.UnitCode,
             Discount = li.Discount,
             TaxRate = li.TaxRate,
             TaxCodeId = string.IsNullOrEmpty(li.TaxCodeId) ? null : li.TaxCodeId
@@ -1555,6 +1558,10 @@ public partial class QuoteLineViewModel : ObservableObject, IPaperLine
     [ObservableProperty]
     private string _unit = string.Empty;
 
+    /// <summary>The e-invoice code picked for a unit the owner typed, copied from the product with the unit.</summary>
+    [ObservableProperty]
+    private string? _unitCode;
+
     [ObservableProperty]
     private bool _descriptionTyped;
 
@@ -1583,6 +1590,7 @@ public partial class QuoteLineViewModel : ObservableObject, IPaperLine
             Description = value.Name;
             UnitPrice = value.UnitPrice;
             Unit = value.Unit;
+            UnitCode = value.UnitCode;
             DescriptionTyped = false;
             if ((Quantity ?? 0) <= 0) Quantity = 1m;
             OnPropertyChanged();

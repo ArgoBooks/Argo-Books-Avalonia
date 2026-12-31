@@ -1117,6 +1117,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 Description = product.Description,
                 UnitPrice = UseCostPrice ? product.CostPrice : product.UnitPrice,
                 Unit = product.UnitOfMeasure,
+                UnitCode = product.UnitCode,
                 CategoryId = product.CategoryId,
                 SupplierId = product.SupplierId
             });
@@ -1847,6 +1848,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             Description = product.Description,
             UnitPrice = UseCostPrice ? product.CostPrice : product.UnitPrice,
             Unit = product.UnitOfMeasure,
+            UnitCode = product.UnitCode,
             CategoryId = product.CategoryId
         };
     }
@@ -1998,7 +2000,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         created.Add(product);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ProductCreated);
 
-        var option = new ProductOption { Id = id, Name = name, UnitPrice = price, Unit = product.UnitOfMeasure, CategoryId = category?.Id };
+        var option = new ProductOption { Id = id, Name = name, UnitPrice = price, Unit = product.UnitOfMeasure, UnitCode = product.UnitCode, CategoryId = category?.Id };
         ProductOptions.Add(option);
         return option;
     }
@@ -3154,6 +3156,9 @@ public class ProductOption
     public string Description { get; set; } = string.Empty;
     public decimal UnitPrice { get; set; }
     public string Unit { get; set; } = string.Empty;
+
+    /// <summary>The e-invoice code picked for a unit the owner typed, which a line copies with the unit.</summary>
+    public string? UnitCode { get; set; }
     public string? SupplierId { get; set; }
     public string? CategoryId { get; set; }
 

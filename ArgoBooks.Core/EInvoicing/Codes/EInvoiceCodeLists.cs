@@ -208,6 +208,42 @@ public static class EInvoiceCodeLists
         new("HR:N", "Nije predmet oporezivanja PDV-om (na računu s oporezivim stavkama)")
     ];
 
+    /// <summary>The electronic address schemes (CEF EAS, BR-CL-25) a business in the eight countries most often uses.</summary>
+    public static IReadOnlyList<string> AddressSchemes { get; } =
+        ["EM", "0088", "0204", "0201", "0211", "9910", "9930", "9933", "9934", "9945", "9947", "9950"];
+
+    /// <summary>What an electronic address scheme is, in English for the translator.</summary>
+    public static string AddressSchemeName(string scheme) => scheme switch
+    {
+        "EM" => "Email address",
+        "0088" => "Global Location Number (GLN)",
+        "0204" => "Leitweg-ID (German public sector)",
+        "0201" => "Italian public administration office code (IPA)",
+        "0211" => "Italian VAT number (partita IVA)",
+        "9910" => "Hungarian VAT number",
+        "9930" => "German VAT number",
+        "9933" => "Greek VAT number",
+        "9934" => "Croatian VAT number",
+        "9945" => "Polish VAT number",
+        "9947" => "Romanian VAT number",
+        "9950" => "Slovak VAT number",
+        _ => scheme
+    };
+
+    /// <summary>Romania's counties as ISO 3166-2:RO codes, which CIUS-RO rule BR-RO-110 asks for, with their Romanian names.</summary>
+    public static IReadOnlyList<EInvoiceCode> RomanianCounties { get; } =
+    [
+        new("RO-AB", "Alba"), new("RO-AR", "Arad"), new("RO-AG", "Argeș"), new("RO-BC", "Bacău"), new("RO-BH", "Bihor"),
+        new("RO-BN", "Bistrița-Năsăud"), new("RO-BT", "Botoșani"), new("RO-BR", "Brăila"), new("RO-BV", "Brașov"), new("RO-B", "București"),
+        new("RO-BZ", "Buzău"), new("RO-CL", "Călărași"), new("RO-CS", "Caraș-Severin"), new("RO-CJ", "Cluj"), new("RO-CT", "Constanța"),
+        new("RO-CV", "Covasna"), new("RO-DB", "Dâmbovița"), new("RO-DJ", "Dolj"), new("RO-GL", "Galați"), new("RO-GR", "Giurgiu"),
+        new("RO-GJ", "Gorj"), new("RO-HR", "Harghita"), new("RO-HD", "Hunedoara"), new("RO-IL", "Ialomița"), new("RO-IS", "Iași"),
+        new("RO-IF", "Ilfov"), new("RO-MM", "Maramureș"), new("RO-MH", "Mehedinți"), new("RO-MS", "Mureș"), new("RO-NT", "Neamț"),
+        new("RO-OT", "Olt"), new("RO-PH", "Prahova"), new("RO-SJ", "Sălaj"), new("RO-SM", "Satu Mare"), new("RO-SB", "Sibiu"),
+        new("RO-SV", "Suceava"), new("RO-TR", "Teleorman"), new("RO-TM", "Timiș"), new("RO-TL", "Tulcea"), new("RO-VL", "Vâlcea"),
+        new("RO-VS", "Vaslui"), new("RO-VN", "Vrancea")
+    ];
+
     /// <summary>The one country code list a country's tax codes carry, or null for the countries that go by the EN 16931 codes alone.</summary>
     public static IReadOnlyList<EInvoiceCode>? CountryCodes(EInvoiceCountry country) => country switch
     {

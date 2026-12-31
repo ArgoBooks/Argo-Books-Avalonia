@@ -391,7 +391,8 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
                 Name = product.Name,
                 Description = product.Description,
                 UnitPrice = side == CategoryType.Expense ? product.CostPrice : product.UnitPrice,
-                Unit = product.UnitOfMeasure
+                Unit = product.UnitOfMeasure,
+                UnitCode = product.UnitCode
             });
         }
     }

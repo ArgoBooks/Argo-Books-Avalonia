@@ -8,6 +8,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.Models.India;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -111,6 +112,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     /// <summary>The GST status and GSTIN an Indian company's customers have in place of the tax number.</summary>
     public IndiaCustomerFieldsViewModel India { get; } = new();
+
+    /// <summary>The e-invoicing rows the customers of a company in an e-invoicing country have.</summary>
+    public CustomerEInvoicingFieldsViewModel EInvoicingFields { get; } = new();
 
     /// <summary>Whether the company is Indian, so the form shows the GST rows instead of the tax number.</summary>
     [ObservableProperty]
@@ -233,6 +237,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     partial void OnModalCountryChanged(string value) => India.AddressCountry = value;
 
+    partial void OnModalTaxNumberChanged(string value) => EInvoicingFields.FollowTaxNumber(value);
+
     // A GSTIN names the state it is registered in, which is usually the customer's own, so it fills an address left empty.
     private void OnIndiaGstinStateFound(object? sender, GstState state)
     {
@@ -293,12 +299,13 @@ public partial class CustomerModalsViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(ModalNotes) ||
         ModalTags.Count > 0 ||
         HasModalAvatar ||
-        (IsIndia && India.HasChanges);
+        (IsIndia && India.HasChanges) ||
+        EInvoicingFields.HasChanges;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal.
     /// </summary>
-    public bool HasEditModalChanges => Capture() != _original || (IsIndia && India.HasChanges);
+    public bool HasEditModalChanges => Capture() != _original || (IsIndia && India.HasChanges) || EInvoicingFields.HasChanges;
 
     #endregion
 
@@ -620,6 +627,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         _editingCustomer = null;
         RefreshIsIndia();
         ClearModalFields();
+        EInvoicingFields.Load(null, null, EInvoiceCountries.Of(App.CompanyManager?.CompanyData));
         IsAddModalOpen = true;
     }
 
@@ -677,6 +685,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             CompanyName = string.IsNullOrWhiteSpace(ModalCompanyName) ? null : ModalCompanyName.Trim(),
             TaxNumber = newTaxNumber,
             India = newIndia,
+            EInvoicing = EInvoicingFields.IsShown ? EInvoicingFields.ToSave() : null,
             Email = ModalEmail.Trim(),
             Phone = ModalPhone.Trim(),
             Address = new Address
@@ -796,6 +805,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalNotes = customer.Notes;
         LoadModalTags(customer.Tags);
         India.Load(customer);
+        EInvoicingFields.Load(customer.EInvoicing, customer.TaxNumber, EInvoiceCountries.Of(companyData));
 
         // Load existing avatar (if any) into the modal preview. _originalHasAvatar tracks the persisted state (used for change detection so a missing/corrupt file can still be cleared on save).
         _pendingAvatarSourcePath = null;
@@ -860,6 +870,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var oldCompanyName = _editingCustomer.CompanyName;
         var oldTaxNumber = _editingCustomer.TaxNumber;
         var oldIndia = Copy(_editingCustomer.India);
+        var oldEInvoicing = _editingCustomer.EInvoicing;
         var oldEmail = _editingCustomer.Email;
         var oldPhone = _editingCustomer.Phone;
         var oldAddress = new Address
@@ -880,6 +891,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var newIndia = oldIndia;
         if (IsIndia)
             (newIndia, newTaxNumber) = India.ToSave();
+        var eInvoicingChanged = EInvoicingFields.HasChanges;
+        var newEInvoicing = eInvoicingChanged ? EInvoicingFields.ToSave() : oldEInvoicing;
         var newEmail = ModalEmail.Trim();
         var newPhone = ModalPhone.Trim();
         var newAddress = new Address
@@ -901,6 +914,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                          oldCompanyName != newCompanyName ||
                          oldTaxNumber != newTaxNumber ||
                          oldIndia != newIndia ||
+                         eInvoicingChanged ||
                          oldEmail != newEmail ||
                          oldPhone != newPhone ||
                          oldAddress.Street != newAddress.Street ||
@@ -997,6 +1011,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         customerToEdit.CompanyName = newCompanyName;
         customerToEdit.TaxNumber = newTaxNumber;
         customerToEdit.India = Copy(newIndia);
+        customerToEdit.EInvoicing = newEInvoicing;
         customerToEdit.Email = newEmail;
         customerToEdit.Phone = newPhone;
         customerToEdit.Address = newAddress;
@@ -1019,6 +1034,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.CompanyName = oldCompanyName;
                 customerToEdit.TaxNumber = oldTaxNumber;
                 customerToEdit.India = Copy(oldIndia);
+                customerToEdit.EInvoicing = oldEInvoicing;
                 customerToEdit.Email = oldEmail;
                 customerToEdit.Phone = oldPhone;
                 customerToEdit.Address = oldAddress;
@@ -1038,6 +1054,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.CompanyName = newCompanyName;
                 customerToEdit.TaxNumber = newTaxNumber;
                 customerToEdit.India = Copy(newIndia);
+                customerToEdit.EInvoicing = newEInvoicing;
                 customerToEdit.Email = newEmail;
                 customerToEdit.Phone = newPhone;
                 customerToEdit.Address = newAddress;
@@ -1498,6 +1515,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
         }
 
         if (IsIndia && !India.Validate())
+            isValid = false;
+
+        if (EInvoicingFields.IsShown && !EInvoicingFields.Validate())
             isValid = false;
 
         // Duplicate detection

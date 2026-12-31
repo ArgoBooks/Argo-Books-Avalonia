@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="502" d:DesignHeight="300"
+             x:Class="ArgoBooks.Controls.CustomerEInvoicingFields"
+             x:DataType="vm:CustomerEInvoicingFieldsViewModel">
+
+    <Design.DataContext>
+        <vm:CustomerEInvoicingFieldsViewModel />
+    </Design.DataContext>
+
+    <StackPanel Spacing="16">
+        <Button Classes="link-button" HorizontalAlignment="Left" Command="{Binding ToggleCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock Text="{Binding SectionTitle}" FontSize="13" FontWeight="Medium" />
+                <PathIcon Data="{x:Static icons:Icons.ChevronDownSmall}" Width="14" Height="14" IsVisible="{Binding !IsOpen}" />
+                <PathIcon Data="{x:Static icons:Icons.ChevronUpSmall}" Width="14" Height="14" IsVisible="{Binding IsOpen}" />
+            </StackPanel>
+        </Button>
+
+        <StackPanel Spacing="16" IsVisible="{Binding IsOpen}">
+            <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <RadioButton GroupName="EInvoicingCustomerKind" Content="{loc:Loc Business}" IsChecked="{Binding IsBusiness, Mode=TwoWay}" />
+                    <RadioButton GroupName="EInvoicingCustomerKind" Content="{loc:Loc Consumer}" IsChecked="{Binding IsConsumer, Mode=TwoWay}" />
+                </StackPanel>
+                <TextBlock Text="{Binding KindHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding IsBusiness}">
+                <TextBlock Text="{loc:Loc 'Company registration number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="50" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="{loc:Loc 'National tax ID'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBox Classes="form-input" Text="{Binding NationalTaxId, Mode=TwoWay}" MaxLength="50" />
+                <TextBlock Text="{loc:Loc 'Such as an Italian codice fiscale or a Romanian CNP, when it differs from the tax number.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding IsBusiness}">
+                <TextBlock Text="{loc:Loc 'Electronic address'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <Grid ColumnDefinitions="*,16,*">
+                    <TextBox Grid.Column="0" Classes="form-input" Text="{Binding ElectronicAddress, Mode=TwoWay}" MaxLength="100" />
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding Schemes}" SelectedItem="{Binding SelectedScheme}"
+                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                </Grid>
+                <TextBlock Text="{loc:Loc 'Where their e-invoices are delivered, if they gave you one.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowItaly}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Recipient code (codice destinatario)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding CodiceDestinatario, Mode=TwoWay}" MaxLength="7" />
+                    <TextBlock Text="{Binding CodiceError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                               IsVisible="{Binding CodiceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Text="{loc:Loc PEC}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding Pec, Mode=TwoWay}" MaxLength="254" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Spacing="16" IsVisible="{Binding ShowGermany}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Buyer reference or Leitweg-ID'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding BuyerReference, Mode=TwoWay}" MaxLength="100" />
+                    <TextBlock Text="{loc:Loc 'Public offices give a Leitweg-ID, and it goes on every invoice to them.'}"
+                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'E-invoice format'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox ItemsSource="{Binding GermanFormats}" SelectedItem="{Binding SelectedGermanFormat}"
+                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding ShowRomania}">
+                <TextBlock Text="{loc:Loc County}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <ComboBox ItemsSource="{Binding Counties}" SelectedItem="{Binding SelectedCounty}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

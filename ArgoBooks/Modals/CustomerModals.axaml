@@ -120,6 +120,10 @@
                                 <controls:IndiaCustomerFields DataContext="{Binding India}" />
                             </Panel>
 
+                            <Panel IsVisible="{Binding EInvoicingFields.IsShown}">
+                                <controls:CustomerEInvoicingFields DataContext="{Binding EInvoicingFields}" />
+                            </Panel>
+
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Email'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBox Text="{Binding ModalEmail, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter email address'}" MaxLength="254" />

@@ -1235,7 +1235,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             // The unit the line was written with wins over the product's current one, which is the
             // point of storing it. A line saved before units existed falls back to the product's.
             if (!string.IsNullOrEmpty(lineItem.Unit))
+            {
                 displayItem.Unit = lineItem.Unit;
+                displayItem.UnitCode = lineItem.UnitCode;
+            }
             displayItem.KeepIndiaFieldsOf(lineItem);
 
             displayItem.PropertyChanged += OnLineItemPropertyChanged;
@@ -1848,6 +1851,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 Quantity = li.Quantity ?? 0,
                 UnitPrice = li.UnitPrice ?? 0,
                 Unit = li.Unit,
+                UnitCode = li.UnitCode,
                 Discount = li.Discount,
                 TaxRate = li.TaxRate,
                 TaxCodeId = string.IsNullOrEmpty(li.TaxCodeId) ? null : li.TaxCodeId,
@@ -2107,6 +2111,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 Quantity = i.Quantity ?? 0,
                 UnitPrice = i.UnitPrice ?? 0,
                 Unit = i.Unit,
+                UnitCode = i.UnitCode,
 
                 // Carried through as on a new invoice. An imported draft's lines can hold a
                 // discount, and dropping it here billed more than the total the user confirmed.
@@ -2167,6 +2172,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     Quantity = i.Quantity ?? 0,
                     UnitPrice = i.UnitPrice ?? 0,
                     Unit = i.Unit,
+                    UnitCode = i.UnitCode,
 
                     // Written back rather than zeroed. Both are zero on anything this form created; an imported line can carry them, and hard-coding zero here silently discarded whatever the sheet supplied.
                     TaxRate = i.TaxRate,
@@ -2608,6 +2614,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             Quantity = i.Quantity ?? 0,
             UnitPrice = i.UnitPrice ?? 0,
             Unit = i.Unit,
+            UnitCode = i.UnitCode,
 
             // Carried through, as on the send path. Zero on anything created here.
             TaxRate = i.TaxRate,
@@ -3034,6 +3041,10 @@ public partial class LineItemDisplayModel : ObservableObject, IPaperLine
     [ObservableProperty]
     private string _unit = string.Empty;
 
+    /// <summary>The e-invoice code picked for a unit the owner typed, copied from the product with the unit.</summary>
+    [ObservableProperty]
+    private string? _unitCode;
+
     [ObservableProperty]
     private bool _descriptionTyped;
 
@@ -3121,6 +3132,7 @@ public partial class LineItemDisplayModel : ObservableObject, IPaperLine
             if (UnitPrice is null or 0)
                 UnitPrice = value.UnitPrice;
             Unit = value.Unit;
+            UnitCode = value.UnitCode;
             HsnCode = value.Hsn;
             GstUnit = value.GstUnit;
             GstRate = value.GstRate;
