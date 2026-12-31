@@ -80,7 +80,19 @@ public partial class HeaderViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ShowUpgrade));
         OnPropertyChanged(nameof(ShowTrial));
+        OnPropertyChanged(nameof(ShowPartner));
     }
+
+    /// <summary>The partner organisation the Premium came through, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PartnerText))]
+    [NotifyPropertyChangedFor(nameof(ShowPartner))]
+    private string? _partnerName;
+
+    /// <summary>The line naming the partner the Premium came through, shown where the upgrade button would be.</summary>
+    public string? PartnerText => PartnerName == null ? null : "Premium through {0}".TranslateFormat(PartnerName);
+
+    public bool ShowPartner => HasPremium && PartnerName != null;
 
     /// <summary>How long the Premium trial has left, shown beside the upgrade button while it runs.</summary>
     [ObservableProperty]
@@ -342,6 +354,8 @@ public partial class HeaderViewModel : ViewModelBase
 
         // Initialize with the current undo/redo state (should be at saved state initially)
         HasUnsavedChanges = App.HasUnsavedCompanyChanges;
+
+        Services.LanguageService.Instance.LanguageChanged += (_, _) => OnPropertyChanged(nameof(PartnerText));
     }
 
     #region Commands

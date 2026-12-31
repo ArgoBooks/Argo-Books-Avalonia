@@ -1708,6 +1708,7 @@ public partial class AppShellViewModel : ViewModelBase
         UpgradeModalViewModel.Plan = tier;
         HeaderViewModel.HasPremium = hasPremium;
         HeaderViewModel.RefreshTrial();
+        SetPartnerName(hasPremium ? App.LicenseService?.GetPartnerName() : null);
         App.SchedulePremiumTrialCheck(hasPremium);
 
         if (_invoiceModalsViewModel != null)
@@ -1718,6 +1719,13 @@ public partial class AppShellViewModel : ViewModelBase
 
         // Notify lazily-created page ViewModels (e.g., InsightsPageViewModel)
         App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures, HasPayrollFeatures(null), CoversCanadaOnly(null));
+    }
+
+    /// <summary>Shows which partner organisation the Premium came through, or hides the line when null.</summary>
+    public void SetPartnerName(string? partnerName)
+    {
+        HeaderViewModel.PartnerName = partnerName;
+        UpgradeModalViewModel.PartnerName = partnerName;
     }
 
     /// <summary>

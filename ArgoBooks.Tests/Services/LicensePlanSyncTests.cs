@@ -53,4 +53,36 @@ public class LicensePlanSyncTests
         Assert.Null(LicensePlanSync.AppSumoToStore(false, other));
         Assert.Null(LicensePlanSync.AppSumoToStore(true, Answer(LicenseValidationStatus.NetworkError)));
     }
+
+    private static LicenseValidationResult Partner(LicenseValidationStatus status, string? partnerName) =>
+        new() { Status = status, PartnerName = partnerName };
+
+    [Fact]
+    public void PartnerName_IsStoredWhenAPassedCheckNamesANewOne()
+    {
+        Assert.True(LicensePlanSync.PartnerNameChanged(null, Partner(LicenseValidationStatus.Valid, "CPA Ontario")));
+        Assert.True(LicensePlanSync.PartnerNameChanged("CPA Ontario", Partner(LicenseValidationStatus.Valid, "ICAI")));
+    }
+
+    [Fact]
+    public void SamePartnerName_NothingToStore()
+    {
+        Assert.False(LicensePlanSync.PartnerNameChanged("CPA Ontario", Partner(LicenseValidationStatus.Valid, "CPA Ontario")));
+        Assert.False(LicensePlanSync.PartnerNameChanged(null, Partner(LicenseValidationStatus.Valid, null)));
+        Assert.False(LicensePlanSync.PartnerNameChanged(null, Partner(LicenseValidationStatus.Valid, "  ")));
+    }
+
+    [Fact]
+    public void PassedCheckWithoutPartnerName_ClearsTheStoredOne()
+    {
+        Assert.True(LicensePlanSync.PartnerNameChanged("CPA Ontario", Partner(LicenseValidationStatus.Valid, null)));
+    }
+
+    [Fact]
+    public void FailedCheck_KeepsTheStoredPartnerName()
+    {
+        Assert.False(LicensePlanSync.PartnerNameChanged("CPA Ontario", Partner(LicenseValidationStatus.NetworkError, null)));
+        Assert.False(LicensePlanSync.PartnerNameChanged("CPA Ontario", Partner(LicenseValidationStatus.RateLimited, "ICAI")));
+        Assert.False(LicensePlanSync.PartnerNameChanged("CPA Ontario", Partner(LicenseValidationStatus.ExpiredSubscription, null)));
+    }
 }

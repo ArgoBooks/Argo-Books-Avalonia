@@ -276,6 +276,11 @@
                                                 Command="{Binding CancelSubscriptionCommand}"
                                                 Content="{loc:Loc 'Manage Subscription'}"
                                                 IsVisible="{Binding ShowCancelPremium}" />
+                                        <!-- Under the button rather than the plan name, so the price rows stay level across the cards. -->
+                                        <TextBlock Classes="price-note"
+                                                   Margin="0,10,0,0"
+                                                   Text="{Binding PartnerPlanText}"
+                                                   IsVisible="{Binding ShowPremiumPartner}" />
 
                                         <!-- Feature list lead-in -->
                                         <Border Classes="plan-plus plan-plus-premium">
@@ -382,6 +387,10 @@
                                                 Command="{Binding CancelSubscriptionCommand}"
                                                 Content="{loc:Loc 'Manage Subscription'}"
                                                 IsVisible="{Binding ShowCancelPayroll}" />
+                                        <TextBlock Classes="price-note"
+                                                   Margin="0,10,0,0"
+                                                   Text="{Binding PartnerPlanText}"
+                                                   IsVisible="{Binding ShowPayrollPartner}" />
 
                                         <TextBlock Classes="plan-pitch"
                                                    Text="{Binding PayrollCardNote}"

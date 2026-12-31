@@ -268,6 +268,26 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     public bool ShowPayrollActive => HasPayroll && !CanadaOnlyHere;
 
+    /// <summary>The partner organisation the Premium came through, or null.</summary>
+    [ObservableProperty]
+    private string? _partnerName;
+
+    /// <summary>The line naming the partner the Premium came through, shown on the card of the plan the customer is on.</summary>
+    public string? PartnerPlanText => PartnerName == null ? null : "Premium through {0}".TranslateFormat(PartnerName);
+
+    public bool ShowPremiumPartner => ShowPremiumActive && PartnerName != null;
+
+    public bool ShowPayrollPartner => HasPayroll && PartnerName != null;
+
+    partial void OnPartnerNameChanged(string? value) => RaisePartnerLine();
+
+    private void RaisePartnerLine()
+    {
+        OnPropertyChanged(nameof(PartnerPlanText));
+        OnPropertyChanged(nameof(ShowPremiumPartner));
+        OnPropertyChanged(nameof(ShowPayrollPartner));
+    }
+
     public bool ShowCancelPayroll => HasPayroll && !CanadaOnlyHere;
 
     // The server goes by where the app connects from, so a company payroll covers still sees the plan while its owner is abroad.
@@ -349,6 +369,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(PayrollCtaText));
         OnPropertyChanged(nameof(PayrollCardNote));
         OnPropertyChanged(nameof(ModalWidth));
+        RaisePartnerLine();
         RefreshPayrollNotice();
     }
 
@@ -392,6 +413,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     {
         RefreshFeatureDisplay();
         RefreshPayrollNotice();
+        OnPropertyChanged(nameof(PartnerPlanText));
     }
 
     private void RefreshFeatureDisplay()
@@ -820,7 +842,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
                 {
                     try
                     {
-                        await App.LicenseService.SaveLicenseAsync(hasPremium, key, response.Plan);
+                        await App.LicenseService.SaveLicenseAsync(hasPremium, key, response.Plan, partnerName: response.PartnerName);
                     }
                     catch (Exception ex)
                     {
@@ -1242,6 +1264,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
         [JsonPropertyName("plan")]
         public string? Plan { get; init; }
+
+        [JsonPropertyName("partner_name")]
+        public string? PartnerName { get; init; }
 
         /// <summary>
         /// True when the server holds no contact address for this key, which is the case for a
