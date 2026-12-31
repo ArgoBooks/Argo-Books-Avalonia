@@ -121,6 +121,7 @@ public class DateFormatServiceTests
         {
             ("MM/DD/YYYY", "MM/dd/yyyy"),
             ("DD/MM/YYYY", "dd/MM/yyyy"),
+            ("DD.MM.YYYY", "dd.MM.yyyy"),
             ("YYYY-MM-DD", "yyyy-MM-dd"),
             ("MMM D, YYYY", "MMM d, yyyy")
         };
@@ -135,6 +136,7 @@ public class DateFormatServiceTests
     [Theory]
     [InlineData("MM/DD/YYYY", "MM/dd/yyyy")]
     [InlineData("DD/MM/YYYY", "dd/MM/yyyy")]
+    [InlineData("DD.MM.YYYY", "dd.MM.yyyy")]
     [InlineData("YYYY-MM-DD", "yyyy-MM-dd")]
     [InlineData("MMM D, YYYY", "MMM d, yyyy")]
     public void GetDotNetFormat_VariousFormats_ReturnsExpected(string input, string expected)
@@ -181,6 +183,17 @@ public class DateFormatServiceTests
         var result = WithCulture("de-DE", () => DateFormats.Format(date, "DD/MM/YYYY"));
 
         Assert.Equal("15/03/2025", result);
+    }
+
+    /// <summary>The Czech style writes a day-first date with dots on any machine.</summary>
+    [Fact]
+    public void ADottedSetting_WritesCzechDates()
+    {
+        var date = new DateTime(2027, 11, 15);
+
+        var result = WithCulture("en-US", () => DateFormats.Format(date, "DD.MM.YYYY"));
+
+        Assert.Equal("15.11.2027", result);
     }
 
     #endregion
