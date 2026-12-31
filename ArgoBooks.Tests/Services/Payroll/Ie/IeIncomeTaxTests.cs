@@ -214,17 +214,18 @@ public class IeIncomeTaxTests
         Assert.Equal(400.00m, Tax(Weekly(14, week10), 1_000m, null).Tax);
     }
 
+    // Revenue's Employers' Guide (9.5.2, page 65) gives the cut-off to the first four fortnightly and the first two four-weekly pay days.
     [Fact]
-    public void EmergencyTaxGivesTwoFortnightsAndOneFourWeekPeriodTheirShare()
+    public void EmergencyTaxGivesFourFortnightsAndTwoFourWeekPeriodsTheirShare()
     {
         IePayDays fortnights = new() { Frequency = PayFrequency.Biweekly, On = true, FirstPayDate = StartedThisYear };
         IePayDays blocks = new() { Frequency = PayFrequency.FourWeekly, On = true, FirstPayDate = StartedThisYear };
         IeIncomeTaxResult Fortnight(int week) => Tax(IePeriods.For(PayFrequency.Biweekly, Week(week), fortnights, StartedThisYear), 2_000m, null);
         IeIncomeTaxResult Block(int week) => Tax(IePeriods.For(PayFrequency.FourWeekly, Week(week), blocks, StartedThisYear), 4_000m, null);
 
-        Assert.Equal([442.31m, 442.31m, 800.00m], new[] { Fortnight(1), Fortnight(3), Fortnight(5) }.Select(r => r.Tax));
+        Assert.Equal([442.31m, 442.31m, 442.31m, 442.31m, 800.00m], new[] { Fortnight(1), Fortnight(3), Fortnight(5), Fortnight(7), Fortnight(9) }.Select(r => r.Tax));
         Assert.Equal(1_788.48m, Fortnight(1).CutOffUsed);
-        Assert.Equal([884.61m, 1_600.00m], new[] { Block(1), Block(5) }.Select(r => r.Tax));
+        Assert.Equal([884.61m, 884.61m, 1_600.00m], new[] { Block(1), Block(5), Block(9) }.Select(r => r.Tax));
         Assert.Equal(3_576.96m, Block(1).CutOffUsed);
     }
 
