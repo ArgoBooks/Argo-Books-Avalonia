@@ -22,5 +22,8 @@ public enum MatchReason
     Manual,
 
     /// <summary>The line carries the 12-digit UTR the record's UPI payment was recorded with.</summary>
-    UpiReference
+    UpiReference,
+
+    /// <summary>The line's Czech variable symbol is the number of the invoice the record belongs to.</summary>
+    VariableSymbol
 }

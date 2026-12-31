@@ -25,11 +25,14 @@ public static class TextFileDecoder
     }
 
     /// <summary>Reads and decodes a whole file, sharing it so it still reads while open in Excel or another program.</summary>
-    public static string ReadAllText(string path)
+    public static string ReadAllText(string path) => Decode(ReadAllBytes(path));
+
+    /// <summary>Reads a whole file's bytes, sharing it so it still reads while open in Excel or another program.</summary>
+    public static byte[] ReadAllBytes(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
-        return Decode(buffer.ToArray());
+        return buffer.ToArray();
     }
 }
