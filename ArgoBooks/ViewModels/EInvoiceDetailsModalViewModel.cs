@@ -591,7 +591,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
 
             case EInvoiceStatus.RejectedByCustomer:
-                if (record.File != null)
+                if (DownloadOf(record) != null)
                     Add(DownloadFile, DownloadText(record));
                 if (_note == null)
                     Add(Correct, "Make a corrective invoice".Translate(), primary: true);
@@ -605,7 +605,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico:
                 if (record.Receipts.Any(r => r.Kind == CfdiCancellation.AcuseKind))
                     Add(DownloadAcuse, "Download acuse".Translate());
-                if (record.File != null && !CfdiCancellation.IsRequest(record))
+                if (DownloadOf(record) != null)
                     Add(DownloadFile, DownloadText(record));
                 if (_note == null && CfdiCancellation.CancelledOn(record) == null)
                     Add(Correct, "Cancel or correct".Translate(), primary: true);
@@ -614,7 +614,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered:
                 if (record.Receipts.Any(r => r.Kind == "UPO"))
                     Add(DownloadUpo, "Download UPO".Translate());
-                if (record.File != null)
+                if (DownloadOf(record) != null)
                     Add(DownloadFile, DownloadText(record));
                 if (record.Country == EInvoiceCountry.Hungary && record.Status == EInvoiceStatus.Accepted)
                 {
@@ -628,7 +628,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
 
             case EInvoiceStatus.Sending:
-                if (record.File != null)
+                if (DownloadOf(record) != null)
                     Add(DownloadFile, DownloadText(record));
                 if (italy && record.Route == EInvoiceRouteKind.Mailbox)
                     Add(CheckMailbox, "Check mailbox now".Translate());
@@ -637,7 +637,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
 
             case EInvoiceStatus.Exported:
-                if (record.File != null)
+                if (DownloadOf(record) != null)
                     Add(DownloadFile, DownloadText(record));
                 if (ItalyReceipts.CanAddReceipt(record))
                     Add(AddReceipt, "Add SdI's receipt".Translate());
@@ -646,7 +646,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
 
             case EInvoiceStatus.WaitingToSend:
-                if (record.File != null)
+                if (DownloadOf(record) != null)
                     Add(DownloadFile, DownloadText(record));
                 break;
         }
@@ -663,7 +663,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
 
     private static string DownloadText(EInvoiceRecord record)
     {
-        var extension = Path.GetExtension(record.FileName ?? string.Empty).TrimStart('.').ToUpperInvariant();
+        var extension = Path.GetExtension(DownloadOf(record)?.Name ?? string.Empty).TrimStart('.').ToUpperInvariant();
         return extension switch
         {
             "XML" or "JSON" or "PDF" => "Download {0}".TranslateFormat(extension),
@@ -687,7 +687,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case Close:
                 CloseWindow();
                 break;
-            case DownloadFile when record.File != null:
+            case DownloadFile when DownloadOf(record) != null:
                 await SaveFileAsync(record);
                 break;
             case DownloadUpo when record.Receipts.LastOrDefault(r => r.Kind == "UPO") is { } upo:
@@ -797,7 +797,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
 
     /// <summary>Saves the document's e-invoice file where the owner chooses.</summary>
     public async Task<bool> SaveFileAsync(EInvoiceRecord record) =>
-        record.File != null && await SaveFile(record.FileName ?? "e-invoice.xml", record.File);
+        DownloadOf(record) is { } file && await SaveFile(file.Name, file.Content);
 
     private async Task CheckMailboxAsync()
     {
