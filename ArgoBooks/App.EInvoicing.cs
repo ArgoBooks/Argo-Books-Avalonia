@@ -81,6 +81,13 @@ public partial class App
 
             foreach (var rejection in pass.Rejections)
             {
+                if (rejection.Kind == EInvoiceDocumentKind.SelfInvoice)
+                {
+                    AddNotification("E-invoice rejected".Translate(),
+                        "{0} rejected self-invoice {1}. Open its expense to see what to fix.".TranslateFormat(EInvoiceCountries.SystemName(rejection.Country), rejection.Number),
+                        NotificationType.Warning, () => NavigationService?.NavigateTo("Expenses"));
+                    continue;
+                }
                 AddNotification(
                     "E-invoice rejected".Translate(),
                     rejection.Status == EInvoiceStatus.RejectedByCustomer
@@ -91,6 +98,14 @@ public partial class App
             }
             foreach (var warning in pass.Warnings)
             {
+                if (warning.Kind == EInvoiceDocumentKind.SelfInvoice)
+                {
+                    AddNotification("E-invoice deadline".Translate(),
+                        "Self-invoice {0} has to reach {1} by {2}.".TranslateFormat(warning.Number, EInvoiceCountries.SystemName(warning.Country),
+                            warning.Deadline.ToLocalTime().ToString(Core.Data.DateFormats.Short)),
+                        NotificationType.Warning, () => NavigationService?.NavigateTo("Expenses"));
+                    continue;
+                }
                 AddNotification(
                     "E-invoice deadline".Translate(),
                     "Invoice {0} has to reach {1} by {2}.".TranslateFormat(warning.Number, EInvoiceCountries.SystemName(warning.Country),

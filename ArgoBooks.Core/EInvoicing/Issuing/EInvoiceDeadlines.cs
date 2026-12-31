@@ -39,6 +39,9 @@ public static class EInvoiceDeadlines
         _ => null
     };
 
+    /// <summary>The limit for an Italian self-invoice on a purchase from abroad: the 15th of the month after it was received or made (DLgs 10/2026, article 77, paragraph 4 b).</summary>
+    public static DateTime SelfInvoice(DateTime purchasedOn) => EndOf(new DateTime(purchasedOn.Year, purchasedOn.Month, 15).AddMonths(1));
+
     /// <summary>Whether the warning for a record's limit is due at <paramref name="now"/> and not yet given.</summary>
     public static bool WarningDue(EInvoiceRecord record, DateTime now) =>
         record.Deadline is { } limit && now >= limit - WarnBefore && record.DeadlineWarnedFor != limit

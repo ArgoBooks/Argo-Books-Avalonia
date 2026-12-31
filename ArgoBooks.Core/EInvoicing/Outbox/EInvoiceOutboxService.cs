@@ -89,8 +89,9 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
     private async Task ProcessAsync(CompanyData data, EInvoiceOutboxItem item, EInvoiceOutboxPass pass, CancellationToken cancellationToken)
     {
         var (invoice, note) = Find(data, item);
-        var record = note?.EInvoice ?? (item.DocumentKind == EInvoiceDocumentKind.Invoice ? invoice?.EInvoice : null);
-        if (invoice == null || record == null
+        var expense = item.DocumentKind == EInvoiceDocumentKind.SelfInvoice ? data.Expenses.FirstOrDefault(e => e.Id == item.DocumentId) : null;
+        var record = expense?.SelfInvoice?.Record ?? note?.EInvoice ?? (item.DocumentKind == EInvoiceDocumentKind.Invoice ? invoice?.EInvoice : null);
+        if ((invoice == null && expense?.SelfInvoice == null) || record == null
             || (item.Action != EInvoiceOutboxAction.FollowUp && EInvoiceResults.IsFinal(record.Status))
             || record.Status is EInvoiceStatus.Exported)
         {
@@ -110,7 +111,7 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
             Kind = item.DocumentKind,
             DocumentId = item.DocumentId,
             Record = record,
-            Document = EInvoiceIssuer.DocumentFor(data, item.Country, invoice, note),
+            Document = expense != null ? EInvoiceIssuer.SelfInvoiceDocumentFor(data, expense) : EInvoiceIssuer.DocumentFor(data, item.Country, invoice!, note),
             File = new EInvoiceFile { Content = record.File, FileName = record.FileName ?? string.Empty, Format = record.Format }
         };
 
@@ -153,7 +154,7 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
             return;
         }
 
-        var issuedOn = note?.Date ?? invoice.IssueDate;
+        var issuedOn = expense?.SelfInvoice!.IssueDate ?? note?.Date ?? invoice!.IssueDate;
         EInvoiceResults.Apply(record, result, now, issuedOn);
         if (item.Action == EInvoiceOutboxAction.Send)
             pass.Sent++;
@@ -183,7 +184,8 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
         }
         else if (result.Status is EInvoiceStatus.Rejected or EInvoiceStatus.RejectedByCustomer)
         {
-            pass.Rejections.Add(new EInvoiceRejection(item.DocumentKind, item.DocumentId, note?.Number ?? invoice.InvoiceNumber, item.Country, result.Status));
+            pass.Rejections.Add(new EInvoiceRejection(item.DocumentKind, item.DocumentId, expense?.SelfInvoice!.Number ?? note?.Number ?? invoice!.InvoiceNumber,
+                item.Country, result.Status));
         }
     }
 
@@ -191,6 +193,8 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
     {
         if (item.DocumentKind == EInvoiceDocumentKind.Invoice)
             return (data.Invoices.FirstOrDefault(i => i.Id == item.DocumentId), null);
+        if (item.DocumentKind == EInvoiceDocumentKind.SelfInvoice)
+            return (null, null);
         var note = CorrectionNotes.All(data).FirstOrDefault(n => n.Id == item.DocumentId);
         return (note == null ? null : data.Invoices.FirstOrDefault(i => i.Id == note.InvoiceId), note);
     }
@@ -258,6 +262,11 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
         {
             if (note.EInvoice is { } record && EInvoiceDeadlines.WarningDue(record, now))
                 Warn(pass, record, EInvoiceDocumentKind.CorrectionNote, note.Id, note.Number);
+        }
+        foreach (var expense in data.Expenses)
+        {
+            if (expense.SelfInvoice is { Record: { } record } self && EInvoiceDeadlines.WarningDue(record, now))
+                Warn(pass, record, EInvoiceDocumentKind.SelfInvoice, expense.Id, self.Number);
         }
     }
 

@@ -4,7 +4,8 @@ namespace ArgoBooks.Core.EInvoicing.Outbox;
 public enum EInvoiceDocumentKind
 {
     Invoice,
-    CorrectionNote
+    CorrectionNote,
+    SelfInvoice
 }
 
 /// <summary>What the outbox does with an item.</summary>

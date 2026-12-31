@@ -72,6 +72,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
             return "{0}/{PREMISES}/{DEVICE}";
         if (kind == DocumentKind.CorrectiveInvoice)
             return country == EInvoiceCountry.Poland ? "KOR/{YYYY}/{0000}" : "CN/{YYYY}/{0000}";
+        if (kind == DocumentKind.SelfInvoice)
+            return "AF/{YYYY}/{0000}";
         return country switch
         {
             EInvoiceCountry.Poland => "FV/{YYYY}/{0000}",
@@ -237,7 +239,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
             return data.Settings.DocumentSeries?.Series.Any(s => s.Kind == DocumentKind.CorrectiveInvoice) == true
                 ? DocumentKind.CorrectiveInvoice
                 : DocumentKind.Invoice;
-        return DocumentKind.Invoice;
+        // Italy's guide to TD17 to TD19 advises a series of their own for self-invoices.
+        return kind == DocumentKind.SelfInvoice ? DocumentKind.SelfInvoice : DocumentKind.Invoice;
     }
 
     /// <summary>The kind of document a new invoice is: a bill of supply under the composition scheme, a plain invoice without a GST registration, and otherwise a tax invoice.</summary>
@@ -263,7 +266,9 @@ public sealed partial class DocumentNumbering(CompanyData data)
     private IEnumerable<NumberedDocument> ExpenseDocuments() =>
         data.Expenses.Where(e => e.Gst != null)
             .SelectMany(e => new[] { e.Gst!.SelfInvoice, e.Gst.PaymentVoucher }.OfType<GstDocument>()
-                .Select(d => new NumberedDocument(e.Id, d.Number, d.Date, d.Series, false)));
+                .Select(d => new NumberedDocument(e.Id, d.Number, d.Date, d.Series, false)))
+            .Concat(data.Expenses.Where(e => e.SelfInvoice is { Series: not null })
+                .Select(e => new NumberedDocument(e.Id, e.SelfInvoice!.Number, e.SelfInvoice.IssueDate, e.SelfInvoice.Series!, false)));
 
     /// <summary>The running number a kind of document dated <paramref name="date"/> would take next, with numbers starting again each April or not as <paramref name="restartEachApril"/> says (as saved when null).</summary>
     public int NextRunningNumber(DocumentKind kind, DateTime date, bool? restartEachApril = null, SeriesPlace? place = null) =>
