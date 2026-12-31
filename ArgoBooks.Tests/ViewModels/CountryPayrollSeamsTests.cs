@@ -7,7 +7,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>A South African or Singapore company reaches its own payroll screens once its switch is on, and Canada's while it is off.</summary>
+/// <summary>A South African, Singapore or Irish company reaches its own payroll screens once its switch is on, and Canada's while it is off.</summary>
 public class CountryPayrollSeamsTests : ModalViewModelTestBase
 {
     private static readonly FieldInfo AppShellField =
@@ -28,18 +28,31 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     }
 
     private static PayrollReleaseScope SwitchOn(string country) =>
-        new(southAfrica: country == "South Africa", singapore: country == "Singapore");
+        new(southAfrica: country == "South Africa", singapore: country == "Singapore", ireland: country == "Ireland");
 
-    private static PayrollRegion RegionOf(string country) =>
-        country == "South Africa" ? PayrollRegion.SouthAfrica : PayrollRegion.Singapore;
+    private static PayrollRegion RegionOf(string country) => country switch
+    {
+        "South Africa" => PayrollRegion.SouthAfrica,
+        "Ireland" => PayrollRegion.Ireland,
+        _ => PayrollRegion.Singapore,
+    };
 
-    private static string EditionOf(string country) => country == "South Africa" ? "ZA-2027" : "SG-2027";
+    private static string EditionOf(string country) => country switch
+    {
+        "South Africa" => "ZA-2027",
+        "Ireland" => "IE-2027",
+        _ => "SG-2027",
+    };
 
     private static void RaiseChanged(AppShellViewModel shell, string country)
     {
         if (country == "South Africa")
         {
             shell.ZaPayrollHub.RaiseChanged();
+        }
+        else if (country == "Ireland")
+        {
+            shell.IePayrollHub.RaiseChanged();
         }
         else
         {
@@ -68,6 +81,7 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void TheEmployeesPageIsTheCountrysAndAddEmployeeOpensNoOtherCountrysWindow(string country)
     {
         using var release = SwitchOn(country);
@@ -84,6 +98,7 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
             Assert.False(page.IsIndia);
             Assert.Equal(country == "South Africa", page.IsSouthAfrica);
             Assert.Equal(country == "Singapore", page.IsSingapore);
+            Assert.Equal(country == "Ireland", page.IsIreland);
             Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
             Assert.False(shell.UsEmployeeModalViewModel.IsOpen);
             Assert.False(shell.IndiaEmployeeModalViewModel.IsOpen);
@@ -94,6 +109,7 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void EditingAnEmployeeOpensNoOtherCountrysWindow(string country)
     {
         using var release = SwitchOn(country);
@@ -115,6 +131,7 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void RunPayrollLeavesTheCanadianPayRunWindowClosed(string country)
     {
         using var release = SwitchOn(country);
@@ -137,6 +154,7 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void TheHubsChangedEventReloadsBothPayrollPagesUntilTheyAreCleanedUp(string country)
     {
         using var release = SwitchOn(country);
@@ -188,9 +206,31 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
         });
     }
 
+    [Fact]
+    public void WithoutThePayrollPlanAnIrishLeavingAsksForTheUpgradeFirst()
+    {
+        using var release = SwitchOn("Ireland");
+        Company.Settings.Company.Country = "Ireland";
+        Company.Employees.Add(new Employee { Id = "EMP-001", Name = "Tomás Byrne" });
+
+        WithShell(shell =>
+        {
+            var page = new EmployeesPageViewModel { HasPayroll = false };
+            int asked = 0;
+            page.UpgradeRequested += (_, _) => asked++;
+
+            page.LeavingCommand.Execute(Assert.Single(page.Employees));
+
+            Assert.Equal(1, asked);
+            Assert.False(shell.IePayrollHub.Leaving.IsOpen);
+            page.Cleanup();
+        });
+    }
+
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void ACountrysRunsKeepTheirRowsOnThePayRunsPage(string country)
     {
         using var release = SwitchOn(country);
@@ -207,9 +247,10 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void WhileTheSwitchIsOffTheCompanyGetsCanadianScreens(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false);
+        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: false);
         Company.Settings.Company.Country = country;
 
         WithShell(shell =>
@@ -220,11 +261,13 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
             Assert.True(page.IsCanada);
             Assert.False(page.IsSouthAfrica);
             Assert.False(page.IsSingapore);
+            Assert.False(page.IsIreland);
             Assert.Equal("Province", page.ProvinceLabel);
             Assert.True(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
 
             var runs = new PayRunsPageViewModel();
             Assert.True(runs.IsCanada);
+            Assert.False(runs.IsIreland);
             Assert.Equal("Unlock Canadian Payroll", runs.UnlockTitle);
             page.Cleanup();
             runs.Cleanup();
@@ -234,6 +277,7 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     [Theory]
     [InlineData(PayrollRegion.SouthAfrica, "ZA")]
     [InlineData(PayrollRegion.Singapore, "SG")]
+    [InlineData(PayrollRegion.Ireland, "IE")]
     [InlineData(PayrollRegion.India, "IN")]
     [InlineData(PayrollRegion.UnitedStates, "US")]
     [InlineData(PayrollRegion.Canada, "CA")]

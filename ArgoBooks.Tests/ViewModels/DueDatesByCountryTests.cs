@@ -54,9 +54,10 @@ public class DueDatesByCountryTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void ACountrysCompany_IsOfferedOnlyPayroll(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: country == "South Africa", singapore: country == "Singapore");
+        using var release = new PayrollReleaseScope(southAfrica: country == "South Africa", singapore: country == "Singapore", ireland: country == "Ireland");
 
         var window = OpenFor(country, new DateTime(2027, 1, 15), DueDatesService.Shared, DueDateKind.Payroll);
 
@@ -67,9 +68,10 @@ public class DueDatesByCountryTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void ACountrysCompany_OpenedForAKindItHasNot_ShowsAll(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: country == "South Africa", singapore: country == "Singapore");
+        using var release = new PayrollReleaseScope(southAfrica: country == "South Africa", singapore: country == "Singapore", ireland: country == "Ireland");
 
         var window = OpenFor(country, new DateTime(2027, 1, 15), DueDatesService.Shared, DueDateKind.Gst);
 
@@ -79,9 +81,10 @@ public class DueDatesByCountryTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     public void ACountrysCompany_WithItsPayrollSwitchedOff_IsOfferedNoKind(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false);
+        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: false);
 
         var window = OpenFor(country, new DateTime(2027, 1, 15), DueDatesService.Shared);
 
