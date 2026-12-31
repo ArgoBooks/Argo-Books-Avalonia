@@ -219,7 +219,7 @@ public static class InvoiceHtmlTemplates
                                 {{/ShowAmountToPay}}
                             </table>
                         </td>
-                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaTotalsHtml}}{{/IsIndia}}
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaTotalsHtml}}{{/IsIndia}}{{#ShowEInvoiceMarks}}<tr><td style="padding: 0 40px 20px 40px;">{{EInvoiceMarksHtml}}</td></tr>{{/ShowEInvoiceMarks}}
 
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
@@ -486,7 +486,7 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
-                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}{{#ShowEInvoiceMarks}}<tr><td style="padding: 0 35px 25px 35px;">{{EInvoiceMarksHtml}}</td></tr>{{/ShowEInvoiceMarks}}
 
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
@@ -726,7 +726,7 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
-                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}{{#ShowEInvoiceMarks}}<tr><td style="padding: 0 15px 15px 15px;">{{EInvoiceMarksHtml}}</td></tr>{{/ShowEInvoiceMarks}}
 
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
@@ -975,7 +975,7 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
-                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}{{#ShowEInvoiceMarks}}<tr><td style="padding: 0 40px 30px 40px;">{{EInvoiceMarksHtml}}</td></tr>{{/ShowEInvoiceMarks}}
 
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
@@ -1252,7 +1252,7 @@ public static class InvoiceHtmlTemplates
                 </div>
             </div>
 
-            {{/IsIndia}}{{#IsIndia}}<table role="presentation" cellpadding="0" cellspacing="0" width="100%">{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}</table>{{/IsIndia}}
+            {{/IsIndia}}{{#IsIndia}}<table role="presentation" cellpadding="0" cellspacing="0" width="100%">{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}</table>{{/IsIndia}}{{#ShowEInvoiceMarks}}<div style="margin-bottom: 20px;">{{EInvoiceMarksHtml}}</div>{{/ShowEInvoiceMarks}}
 
             {{#ShowPaymentInstructions}}
             {{#PaymentInstructions}}

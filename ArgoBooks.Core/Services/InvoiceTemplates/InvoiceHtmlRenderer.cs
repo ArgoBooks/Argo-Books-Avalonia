@@ -2,6 +2,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Printing;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
@@ -156,7 +157,12 @@ public partial class InvoiceHtmlRenderer(
         DocumentLabels? labels = null,
         IReadOnlyList<LineItem>? taxLines = null,
         IndiaInvoiceDetails? india = null,
-        bool preparedInLine = false)
+        bool preparedInLine = false) =>
+        Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, preparedInLine,
+            editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
+
+    private string Render(Invoice invoice, InvoiceTemplate template, CompanyData companyData, string currencySymbol, bool editable,
+        DocumentLabels? labels, IReadOnlyList<LineItem>? taxLines, IndiaInvoiceDetails? india, bool preparedInLine, EInvoicePrintout? marks)
     {
         var customer = companyData.GetCustomer(invoice.CustomerId);
         var companySettings = companyData.Settings;
@@ -171,7 +177,7 @@ public partial class InvoiceHtmlRenderer(
         if (india == null)
         {
             var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
-                taxLines, wording, companyData);
+                taxLines, wording, companyData, marks);
             return Finish(ProcessTemplate(html, context));
         }
 
@@ -179,7 +185,7 @@ public partial class InvoiceHtmlRenderer(
         var copies = IndiaInvoiceHtml.CopyLabels(india, template).Select(copyLabel =>
         {
             var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
-                taxLines, wording, companyData);
+                taxLines, wording, companyData, marks);
             IndiaInvoiceHtml.AddTo(context, invoice, template, customer, companySettings.Company, india, editable, copyLabel, context["LogoSrc"] as string ?? "");
             return ProcessTemplate(html, context);
         }).ToList();
@@ -493,6 +499,13 @@ public partial class InvoiceHtmlRenderer(
             sb.AppendLine();
         }
 
+        if ((labels.IsQuote ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t)) is { } marks)
+        {
+            foreach (var line in marks.TextLines(_t))
+                sb.AppendLine(line);
+            sb.AppendLine();
+        }
+
         // Footer
         sb.AppendLine(new string('=', 50));
         sb.AppendLine(template.FooterText);
@@ -624,7 +637,8 @@ public partial class InvoiceHtmlRenderer(
         DocumentLabels? labels = null,
         IReadOnlyList<LineItem>? taxLines = null,
         TaxWording? wording = null,
-        CompanyData? data = null)
+        CompanyData? data = null,
+        EInvoicePrintout? marks = null)
     {
         labels ??= DocumentLabels.Invoice;
         wording ??= TaxWording.None;
@@ -860,7 +874,10 @@ public partial class InvoiceHtmlRenderer(
                 // no editor of its own, and without it an edit anywhere restated the line at full price.
                 ["LineDiscountRaw"] = Raw(item.Discount),
                 ["LineRate"] = i < extras.LineRates.Count ? extras.LineRates[i] : string.Empty
-            }).ToList()
+            }).ToList(),
+
+            ["ShowEInvoiceMarks"] = marks != null,
+            ["EInvoiceMarksHtml"] = marks?.Html(template.TextColor)
         };
 
         return context;
@@ -976,7 +993,7 @@ public partial class InvoiceHtmlRenderer(
     private static readonly HashSet<string> RawHtmlFields = new(StringComparer.Ordinal)
     {
         "CustomerAddress", "CompanyAddress", "TaxDetailsHtml",
-        "IndiaHeaderHtml", "IndiaInfoHtml", "IndiaLinesHtml", "IndiaTotalsHtml"
+        "IndiaHeaderHtml", "IndiaInfoHtml", "IndiaLinesHtml", "IndiaTotalsHtml", "EInvoiceMarksHtml"
     };
 
     private static string ProcessVariables(string template, Dictionary<string, object?> context)

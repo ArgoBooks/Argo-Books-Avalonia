@@ -85,6 +85,25 @@ public static class InvoicePdfService
         }
     }
 
+    /// <summary>Prints a rendered page to PDF bytes, or null where it could not be printed.</summary>
+    public static async Task<byte[]?> PdfAsync(string html)
+    {
+        try
+        {
+            await using var pdf = await Dispatcher.UIThread.InvokeAsync(() => PrintAsync(html));
+            if (pdf == null)
+                return null;
+            using var bytes = new MemoryStream();
+            await pdf.CopyToAsync(bytes);
+            return bytes.ToArray();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.FileSystem, "Invoice.Pdf");
+            return null;
+        }
+    }
+
     private static async Task<Stream?> PrintAsync(string html)
     {
         // Linux has no web view that prints to PDF, and one that failed to start fails again the same way.

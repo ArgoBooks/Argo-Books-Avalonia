@@ -191,6 +191,17 @@ public class EInvoiceIdentifiers
     [JsonPropertyName("authenticationCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AuthenticationCode { get; set; }
 
+    /// <summary>The name of the licensed provider that issued a Greek document, which its printed copy carries.</summary>
+    [JsonPropertyName("providerName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderName { get; set; }
+
+    [JsonPropertyName("providerWebsite")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderWebsite { get; set; }
+
+    /// <summary>The provider's ΥΠΑΗΕΣ software licence number, which a Greek printed copy carries.</summary>
+    [JsonPropertyName("providerLicence")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderLicence { get; set; }
+
     /// <summary>The address the document's QR code holds.</summary>
     [JsonPropertyName("qrUrl")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? QrUrl { get; set; }

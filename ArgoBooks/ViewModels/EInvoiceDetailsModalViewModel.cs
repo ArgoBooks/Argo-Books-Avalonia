@@ -13,6 +13,9 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Core.Utilities;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using Avalonia.Media.Imaging;
@@ -82,6 +85,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     public const string AddReceipt = "AddReceipt";
     public const string MarkSent = "MarkSent";
     public const string GermanFile = "GermanFile";
+    public const string SavePdf = "SavePdf";
     public const string Close = "Close";
 
     private readonly Func<DateTime> _now;
@@ -110,6 +114,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     internal Func<Task<(string Name, byte[] Content)?>> PickReceipt { get; set; } = PickWithPickerAsync;
 
     internal Func<string, Task<bool>> CopyText { get; set; } = App.CopyToClipboardAsync;
+
+    /// <summary>Prints a page to a PDF; null where this computer can't.</summary>
+    internal Func<string, Task<byte[]?>> PrintPdf { get; set; } = InvoicePdfService.PdfAsync;
 
     /// <summary>Sends what was queued; tests replace it so nothing leaves the machine.</summary>
     internal Func<Task> RunOutbox { get; set; } = () => App.RunEInvoiceOutboxAsync();
@@ -556,6 +563,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         var italy = record.Country == EInvoiceCountry.Italy;
         void Add(string key, string text, bool primary = false) => Actions.Add(new EInvoiceAction(key, text, primary));
 
+        if (_note != null && _invoice != null && record.Status is not (EInvoiceStatus.Rejected or EInvoiceStatus.NotNeeded))
+            Add(SavePdf, "Save as PDF".Translate());
+
         switch (record.Status)
         {
             case EInvoiceStatus.Rejected:
@@ -704,6 +714,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
             case CheckAnnulment:
                 await CheckAnnulmentAsync();
+                break;
+            case SavePdf when _note != null && _invoice != null:
+                await SaveNotePdfAsync(_data, _invoice, _note);
                 break;
             case GermanFile when _invoice != null:
                 CloseWindow();
@@ -899,6 +912,18 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         data.MarkAsModified();
         Changed("Sent again with the same number.".Translate());
         await RunOutbox();
+    }
+
+    private async Task SaveNotePdfAsync(CompanyData data, Invoice invoice, CorrectionNote note)
+    {
+        var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared).RenderCorrectionNote(note, invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data,
+            CurrencyInfo.GetSymbol(invoice.OriginalCurrency), preparedInLine: !App.HasPremiumFeatures);
+        if (await PrintPdf(html) is not { } pdf)
+        {
+            Message = "This computer can't make a PDF.".Translate();
+            return;
+        }
+        await SaveFile(SafeFileName.Create(note.Number, "Note") + ".pdf", pdf);
     }
 
     private void Changed(string message)
