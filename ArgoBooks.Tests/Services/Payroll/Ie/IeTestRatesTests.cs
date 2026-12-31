@@ -171,7 +171,7 @@ public class IeTestRatesTests
         IeUscRates usc = table.Usc;
 
         Assert.Equal((20m, 40m, 46_500m, IePeriodRounding.Up), (tax.StandardRatePercent, tax.HigherRatePercent, tax.SinglePersonCutOff, tax.PeriodRounding));
-        Assert.Equal([4, 2, 1, 1], Enum.GetValues<IeRateFrequency>().Select(tax.EmergencyPeriodsWithCutOff));
+        Assert.Equal([4, 4, 2, 1], Enum.GetValues<IeRateFrequency>().Select(tax.EmergencyPeriodsWithCutOff));
         Assert.Equal([12_012m, 30_300m, 70_044m, null], usc.Bands.Select(b => b.UpTo));
         Assert.Equal([0.5m, 2m, 3m, 8m], usc.Bands.Select(b => b.RatePercent));
         Assert.Equal([12_012m, null], usc.ReducedBands.Select(b => b.UpTo));

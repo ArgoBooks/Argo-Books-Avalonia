@@ -1,0 +1,24 @@
+{
+  "editionId": "IE-2027",
+  "revision": 1,
+  "effectiveFrom": "2027-01-01",
+  "effectiveTo": "2027-12-31",
+  "checkedOn": "2026-12-31",
+  "sources": [
+    {
+      "covers": "Finance (No. 2) Act 2026, signed 22 December 2026: the 2027 income tax bands and credits and the USC bands",
+      "url": "https://president.ie/media-library/news-releases/president-connolly-signs-the-finance-no-2-bill-2026",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Social Welfare Act 2026, signed 23 December 2026: the employer PRSI threshold of 600 a week from 1 January 2027",
+      "url": "https://president.ie/media-library/news-releases/president-connolly-signs-the-social-welfare-bill-2026",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Budget 2027 tax policy changes, 12 October 2026",
+      "url": "https://assets.gov.ie/static/documents/c6792805/20261012_Budget_2027_Tax_Policy_Changes_Book.pdf",
+      "checked": "2026-12-31"
+    }
+  ]
+}

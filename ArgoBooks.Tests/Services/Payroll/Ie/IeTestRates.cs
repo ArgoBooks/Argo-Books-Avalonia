@@ -52,15 +52,15 @@ internal static class IeTestRates
         Emergency =
         [
             new IeEmergencyPeriods { Frequency = IeRateFrequency.Weekly, PeriodsWithCutOff = 4 },
-            new IeEmergencyPeriods { Frequency = IeRateFrequency.Fortnightly, PeriodsWithCutOff = 2 },
-            new IeEmergencyPeriods { Frequency = IeRateFrequency.FourWeekly, PeriodsWithCutOff = 1 },
+            new IeEmergencyPeriods { Frequency = IeRateFrequency.Fortnightly, PeriodsWithCutOff = 4 },
+            new IeEmergencyPeriods { Frequency = IeRateFrequency.FourWeekly, PeriodsWithCutOff = 2 },
             new IeEmergencyPeriods { Frequency = IeRateFrequency.Monthly, PeriodsWithCutOff = 1 },
         ],
         PeriodRounding = IePeriodRounding.Up,
         Sources =
         [
             Source("20% and 40%, single person standard rate band 46,500 (section 3, amending TCA section 15)", FinanceBill),
-            Source("Emergency basis by frequency (9.5.2); weekly and monthly figures rounded up to the cent (9.3.1)", Tdm35A),
+            Source("Emergency basis by frequency: 4 weeks, 4 fortnights, 2 four-week periods, 1 month (9.5.2, page 65); weekly and monthly figures rounded up to the cent (9.3.1)", Tdm35A),
             Source("Emergency tax with a PPSN: cut-off for the first four weeks", "https://www.revenue.ie/en/employing-people/paying-an-employee/methods-of-calculating-tax/emergency-basis.aspx"),
         ],
     };
