@@ -1851,6 +1851,8 @@ public partial class App : Application
                 ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Filed period guard"));
             CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
 
+            WireEInvoiceOutbox();
+
             WireFileMenuEvents(desktop);
 
             WireCreateCompanyEvents(desktop);
