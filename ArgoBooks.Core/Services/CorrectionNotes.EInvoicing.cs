@@ -55,7 +55,10 @@ public static partial class CorrectionNotes
     public static void FigureCorrection(CompanyData data, Invoice invoice, CorrectionNote note, SalesTaxRulesService? rules = null)
     {
         var before = note.Before ?? [];
-        var after = note.Correction == CorrectionKind.CancelInFull ? [] : note.After ?? [];
+        // A country that fixes details by crediting the whole invoice and issuing a new one credits it in full here.
+        var creditsAll = note.Correction == CorrectionKind.CancelInFull
+                         || (note.Correction == CorrectionKind.FixDetails && note.Kind == DocumentKind.CreditNote);
+        var after = creditsAll ? [] : note.After ?? [];
         var sign = note.Kind == DocumentKind.CreditNote ? -1m : 1m;
 
         var lines = new List<CorrectionNoteLine>();
@@ -79,7 +82,7 @@ public static partial class CorrectionNotes
         note.Lines = lines;
 
         var firstCorrection = !For(data, invoice.Id).Any(n => n.Status == CorrectionNoteStatus.Issued && n.Id != note.Id);
-        if (note.Correction == CorrectionKind.CancelInFull && firstCorrection)
+        if (creditsAll && firstCorrection)
         {
             note.Tax = invoice.TaxAmount;
             note.TaxParts = invoice.TaxParts.Select(p => p.Clone()).ToList();
