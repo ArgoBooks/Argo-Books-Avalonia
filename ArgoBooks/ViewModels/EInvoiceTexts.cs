@@ -123,9 +123,13 @@ public static class EInvoiceTexts
         {
             EInvoiceStatus.WaitingToSend when record.Offline =>
                 "Issued while {0} couldn't be reached. Argo sends it as soon as {0} answers.".TranslateFormat(system),
+            EInvoiceStatus.WaitingToSend when record.Country == EInvoiceCountry.Romania && record.Route == EInvoiceRouteKind.FileExport =>
+                "Waiting for ANAF's validator. Argo checks the file as soon as ANAF can be reached, and you can already download it.".Translate(),
             EInvoiceStatus.WaitingToSend => "Waiting to go to {0}. Argo sends it as soon as {0} can be reached.".TranslateFormat(system),
             EInvoiceStatus.Sending when record.Country == EInvoiceCountry.Italy && record.Route == EInvoiceRouteKind.Mailbox =>
                 "Sent from your PEC mailbox. SdI checks it and delivers it, usually within a few hours and at most within 5 days. Argo reads SdI's receipt from your mailbox.".Translate(),
+            EInvoiceStatus.Sending when record.Country == EInvoiceCountry.Romania && record.Route == EInvoiceRouteKind.FileExport =>
+                "You uploaded the file in SPV. When ANAF has processed it, download its answer from SPV and add it here.".Translate(),
             EInvoiceStatus.Sending when record.Route == EInvoiceRouteKind.FileExport =>
                 "You uploaded the file to {0}. Add {0}'s receipt here when it arrives.".TranslateFormat(system),
             EInvoiceStatus.Sending => "Sent to {0}, waiting for its answer. Argo checks for it by itself.".TranslateFormat(system),
@@ -135,6 +139,8 @@ public static class EInvoiceTexts
                 "The e-invoice file was made on {0}. Send it to your customer with the invoice.".TranslateFormat(day),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Poland =>
                 "KSeF accepted the invoice on {0} at {1} and gave it the number below. Your customer can also download it from KSeF.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Romania && record.Receipts.Any(r => r.Kind == "ZIP") =>
+                "ANAF accepted the invoice on {0} at {1}. Its signed copy is saved with the invoice, and for a business customer that copy is the legal invoice.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted => "{0} accepted the invoice on {1} at {2}.".TranslateFormat(system, day, time),
             EInvoiceStatus.AcceptedNotDelivered when record.Country == EInvoiceCountry.Italy =>
                 "SdI accepted the invoice on {0} but couldn't deliver it. It still counts as issued, and the customer finds it in their Fatture e Corrispettivi area, so let them know it is there.".TranslateFormat(day),
@@ -146,6 +152,8 @@ public static class EInvoiceTexts
                 "{0} rejected the file on {1} at {2}. For tax purposes the invoice was never issued, so it is open again for you to fix.".TranslateFormat(system, day, time),
             EInvoiceStatus.RejectedByCustomer =>
                 "The customer rejected the invoice on {0}. To change it, make a corrective invoice.".TranslateFormat(day),
+            EInvoiceStatus.Exported when record.Country == EInvoiceCountry.Romania =>
+                "ANAF's validator passed the file. Upload it in SPV within 5 working days of the invoice date, then add the upload index here.".Translate(),
             EInvoiceStatus.Exported when record.Country == EInvoiceCountry.Italy =>
                 "Saved as a file for you to upload in Fatture e Corrispettivi. Once it is uploaded, mark it sent, then add SdI's receipt when it arrives.".Translate(),
             EInvoiceStatus.Exported => "Saved as a file for you to upload to {0}.".TranslateFormat(system),
