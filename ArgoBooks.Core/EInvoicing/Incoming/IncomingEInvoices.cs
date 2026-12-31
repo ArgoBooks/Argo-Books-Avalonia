@@ -42,30 +42,37 @@ public static class IncomingEInvoices
         [.. (data.IncomingEInvoices ?? []).OrderByDescending(i => i.ReceivedAt)];
 
     /// <summary>The invoice in the shared model, or null when the file is not one Argo reads.</summary>
-    public static EInvoiceDocument? Read(IncomingEInvoice item) => Read(item.File, item.FileName);
+    public static EInvoiceDocument? Read(IncomingEInvoice item) => Read(item.File, item.FileName, item.Part);
 
-    public static EInvoiceDocument? Read(byte[]? content, string? fileName)
+    /// <param name="part">Which invoice of a file holding several, counted from 0.</param>
+    public static EInvoiceDocument? Read(byte[]? content, string? fileName, int? part = null)
+    {
+        var all = ReadAll(content, fileName);
+        return (part ?? 0) < all.Count ? all[part ?? 0] : null;
+    }
+
+    /// <summary>Every invoice in the file, or none when it is not one Argo reads.</summary>
+    public static IReadOnlyList<EInvoiceDocument> ReadAll(byte[]? content, string? fileName)
     {
         if (content is not { Length: > 0 })
-            return null;
+            return [];
         try
         {
-            return EInvoiceModules.TryRead(content, fileName);
+            return EInvoiceModules.TryReadAll(content, fileName);
         }
         catch (Exception e) when (e is XmlException or FormatException or InvalidDataException or InvalidOperationException or ArgumentException)
         {
-            return null;
+            return [];
         }
     }
 
-    /// <summary>Reads one file the business added; null when it is not an e-invoice. A German PDF without data is listed to look at.</summary>
-    public static IncomingEInvoice? FromFile(EInvoiceCountry country, byte[] content, string fileName, DateTime receivedAt)
+    /// <summary>Reads one file the business added, giving each invoice it holds; none when it is not an e-invoice. A German PDF without data is listed to look at.</summary>
+    public static List<IncomingEInvoice> FromFile(EInvoiceCountry country, byte[] content, string fileName, DateTime receivedAt)
     {
         if (country == EInvoiceCountry.Germany)
-            return GermanIncoming.FromFile(content, fileName, IncomingEInvoiceSource.File, receivedAt);
-        if (Read(content, fileName) is not { } document)
-            return null;
-        return new IncomingEInvoice
+            return GermanIncoming.FromFile(content, fileName, IncomingEInvoiceSource.File, receivedAt) is { } german ? [german] : [];
+        var documents = ReadAll(content, fileName);
+        return documents.Select((document, part) => new IncomingEInvoice
         {
             Country = country,
             Source = IncomingEInvoiceSource.File,
@@ -81,8 +88,9 @@ public static class IncomingEInvoices
             Format = document.Source?.Format ?? EInvoiceSourceFormat.Unknown,
             Profile = document.Source?.Profile ?? document.Specification,
             FileName = fileName,
-            File = content
-        };
+            File = content,
+            Part = documents.Count > 1 ? part : null
+        }).ToList();
     }
 
     /// <summary>Adds files the business picked or dropped, skipping any already listed.</summary>
@@ -99,12 +107,16 @@ public static class IncomingEInvoices
         int added = 0, already = 0, notInvoices = 0;
         foreach (var (fileName, content) in files)
         {
-            if (FromFile(country, content, fileName, receivedAt) is not { } item)
+            var items = FromFile(country, content, fileName, receivedAt);
+            if (items.Count == 0)
                 notInvoices++;
-            else if (GermanIncoming.Add(data, item))
-                added++;
-            else
-                already++;
+            foreach (var item in items)
+            {
+                if (GermanIncoming.Add(data, item))
+                    added++;
+                else
+                    already++;
+            }
         }
         if (added > 0)
             data.MarkAsModified();

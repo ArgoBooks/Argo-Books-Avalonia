@@ -67,6 +67,30 @@ public sealed class IncomingEInvoicesTests : IDisposable
         Assert.True(item.Total > 0);
     }
 
+    [Fact]
+    public void AddFiles_ListsEachInvoiceOfAnItalianBatchFile_AndEachBecomesItsOwnExpense()
+    {
+        EInvoicingRelease.Set(EInvoiceCountry.Italy, true);
+        var data = EInvoicingKit.Company("Italy", EInvoiceCountry.Italy);
+        var batch = File.ReadAllBytes(EInvoiceTestData.Fixture("Italy", "IT01234567890_FPR03.xml"));
+
+        var added = IncomingEInvoices.AddFiles(data, [("IT01234567890_FPR03.xml", batch)], Received);
+        var again = IncomingEInvoices.AddFiles(data, [("IT01234567890_FPR03.xml", batch)], Received);
+
+        Assert.Equal(new IncomingFilesAdded(2, 0, 0), added);
+        Assert.Equal(new IncomingFilesAdded(0, 2, 0), again);
+        var items = data.IncomingEInvoices!;
+        Assert.Equal([("123", 32.95m, (int?)0), ("456", 2440m, 1)], items.Select(i => (i.Number, i.Total, i.Part)));
+
+        var rules = EInvoiceTestData.Options.Rules;
+        var expenses = items.Select(item => IncomingExpenses.Add(data, item, IncomingExpenses.Suggest(data, item, IncomingEInvoices.Read(item), rules),
+            rules, (_, _) => 1.08m).Expense).ToList();
+
+        Assert.Equal([("123", 32.95m), ("456", 2440m)], expenses.Select(e => (e.ReferenceNumber, e.Total)));
+        Assert.Single(data.Suppliers);
+        Assert.All(items, i => Assert.Equal(IncomingEInvoiceStatus.AddedAsExpense, i.Status));
+    }
+
     [Theory]
     [InlineData("Canada")]
     [InlineData("United States")]

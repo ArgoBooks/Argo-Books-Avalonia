@@ -47,7 +47,7 @@ public static partial class EInvoiceIssuer
         // Fixing details credits the whole invoice before a new one is issued, as the booked note does.
         IReadOnlyList<Models.Common.LineItem> after = kind == CorrectionKind.FixDetails && target.Credits ? [] : note.After;
         document = EInvoiceBuilder.FromCorrection(data, invoice, after, addsOnly ? EInvoiceTypeCodes.DebitNote : target.TypeCode, note.Number, note.Date,
-            note.ReasonText, target.CitesOriginal ? note.OriginalSystemId ?? CorrectionNotes.SystemIdOf(invoice) : null);
+            note.ReasonText, target.CitesOriginal ? note.OriginalSystemId ?? CorrectionNotes.SystemIdOf(invoice) : null, linesBefore: note.Before);
         if (addsOnly)
             document.TypeCode = target.TypeCode;
         if (!target.CitesOriginal)

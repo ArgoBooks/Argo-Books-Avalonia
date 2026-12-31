@@ -178,6 +178,12 @@ public interface IEInvoiceReader
     EInvoiceDocument Read(byte[] content);
 }
 
+/// <summary>A reader whose files can hold several invoices, as an Italian batch file does.</summary>
+public interface IEInvoiceBatchReader : IEInvoiceReader
+{
+    IReadOnlyList<EInvoiceDocument> ReadAll(byte[] content);
+}
+
 /// <summary>Every country module and reader. Each country registers itself in its own file through a partial method.</summary>
 public static partial class EInvoiceModules
 {
@@ -199,6 +205,18 @@ public static partial class EInvoiceModules
         }
 
         return null;
+    }
+
+    /// <summary>Every invoice in a supported e-invoice file, in the file's order, or none when no reader knows it.</summary>
+    public static IReadOnlyList<EInvoiceDocument> TryReadAll(byte[] content, string? fileName)
+    {
+        foreach (var reader in Readers)
+        {
+            if (reader.CanRead(content, fileName))
+                return reader is IEInvoiceBatchReader batch ? batch.ReadAll(content) : [reader.Read(content)];
+        }
+
+        return [];
     }
 
     /// <summary>Puts a stand-in module in place for a test; null restores the real one.</summary>

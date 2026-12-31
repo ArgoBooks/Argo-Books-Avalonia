@@ -77,6 +77,10 @@ public class IncomingEInvoice
     [JsonPropertyName("file")]
     public byte[] File { get; set; } = [];
 
+    /// <summary>Which invoice of a file holding several this is, counted from 0; null for a file holding one.</summary>
+    [JsonPropertyName("part")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Part { get; set; }
+
     [JsonPropertyName("status")]
     public IncomingEInvoiceStatus Status { get; set; }
 

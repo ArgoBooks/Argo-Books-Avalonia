@@ -6,20 +6,31 @@ using ArgoBooks.Core.EInvoicing.Syntax;
 
 namespace ArgoBooks.Core.EInvoicing.Italian;
 
-/// <summary>Reads a FatturaPA file, plain or signed as .p7m, into the shared model; a batch file gives its first invoice.</summary>
-public sealed class FatturaPaReader : IEInvoiceReader
+/// <summary>Reads a FatturaPA file, plain or signed as .p7m, into the shared model; a batch file gives each of its invoices.</summary>
+public sealed class FatturaPaReader : IEInvoiceBatchReader
 {
     public EInvoiceSourceFormat Format => EInvoiceSourceFormat.FatturaPa;
 
     public bool CanRead(byte[] content, string? fileName) =>
         EInvoiceXml.RootName(SignedFiles.Unwrap(content)) is { LocalName: "FatturaElettronica" };
 
-    public EInvoiceDocument Read(byte[] content)
+    /// <summary>The file's first invoice.</summary>
+    public EInvoiceDocument Read(byte[] content) => ReadAll(content)[0];
+
+    /// <summary>Each invoice in the file, one for every FatturaElettronicaBody, in the file's order.</summary>
+    public IReadOnlyList<EInvoiceDocument> ReadAll(byte[] content)
     {
         var xml = SignedFiles.Unwrap(content);
         var root = EInvoiceXml.Load(xml).Root ?? throw new InvalidDataException("The file has no FatturaElettronica element.");
         var header = Child(root, "FatturaElettronicaHeader");
-        var body = Child(root, "FatturaElettronicaBody");
+        List<XElement?> bodies = [.. Children(root, "FatturaElettronicaBody")];
+        if (bodies.Count == 0)
+            bodies.Add(null);
+        return bodies.Select(body => Read(content, xml, header, body)).ToList();
+    }
+
+    private static EInvoiceDocument Read(byte[] content, byte[] xml, XElement? header, XElement? body)
+    {
         var general = Child(Child(body, "DatiGenerali"), "DatiGeneraliDocumento");
         var transmission = Child(header, "DatiTrasmissione");
         var seller = Child(header, "CedentePrestatore");

@@ -5,6 +5,7 @@ using ArgoBooks.Core.EInvoicing.German;
 using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Tests.Services.EInvoicing;
 using Xunit;
@@ -179,6 +180,44 @@ public class GermanIssuingTests
         Assert.Equal(Path.ChangeExtension(record.FileName, ".pdf"), xrechnung.PdfName);
         Assert.True(PdfEmbeddedFiles.IsPdf(xrechnung.Pdf));
         Assert.Empty(PdfEmbeddedFiles.Read(xrechnung.Pdf!));
+    }
+
+    [Fact]
+    public void APartialCreditNote_BooksWhatItsEInvoiceSays_WhenTheDiscountAndShippingMoveBetweenRates()
+    {
+        using var scope = new EInvoicingScope();
+        using var test = new GermanTestData(GermanEInvoiceFormat.XRechnungUbl);
+        EInvoicingKit.Issue(test.Data, test.Invoice);
+
+        var note = CreditNote(test, line: 1, quantity: 0);
+        var issued = EInvoiceCorrections.Issue(test.Data, test.Invoice, note).Issue;
+
+        Assert.False(issued.Stopped, string.Join(", ", issued.Problems.Select(p => p.Code)));
+        Assert.Equal((20m, 1.41m, 21.41m), (note.Taxable, note.Tax, note.Total));
+        Assert.Equal(note.Total, issued.Document!.Totals.Payable);
+    }
+
+    [Fact]
+    public void ASecondCreditNote_TakesOffOnlyWhatItChanges()
+    {
+        using var scope = new EInvoicingScope();
+        using var test = new GermanTestData(GermanEInvoiceFormat.XRechnungUbl);
+        EInvoicingKit.Issue(test.Data, test.Invoice);
+        EInvoiceCorrections.Issue(test.Data, test.Invoice, CreditNote(test, line: 1, quantity: 0));
+
+        var second = CreditNote(test, line: 0, quantity: 1);
+        var issued = EInvoiceCorrections.Issue(test.Data, test.Invoice, second).Issue;
+
+        Assert.False(issued.Stopped, string.Join(", ", issued.Problems.Select(p => p.Code)));
+        Assert.Equal((500m, 95m, 595m), (second.Taxable, second.Tax, second.Total));
+        Assert.Equal(second.Total, issued.Document!.Totals.Payable);
+    }
+
+    private static CorrectionNote CreditNote(GermanTestData test, int line, decimal quantity)
+    {
+        var note = EInvoiceCorrections.Start(test.Data, test.Invoice, CorrectionKind.CreditPart, EInvoicingKit.IssueDay.AddDays(5));
+        note.After![line].Quantity = quantity;
+        return note;
     }
 
     [Fact]
