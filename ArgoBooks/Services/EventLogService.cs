@@ -233,6 +233,14 @@ public class EventLogService
             note: note);
     }
 
+    /// <summary>Adds entries for changes made elsewhere, such as an accountant's accepted changes, which undo has no step for.</summary>
+    public void AddExternalEvents(IEnumerable<AuditEvent> events)
+    {
+        _events.AddRange(events);
+        TrimIfNeeded();
+        EventsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>
     /// Gets all events, newest first.
     /// </summary>
