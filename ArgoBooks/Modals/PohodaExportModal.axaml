@@ -29,7 +29,7 @@
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24" Spacing="16">
 
-                                <Grid ColumnDefinitions="*,16,*">
+                                <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Text="{loc:Loc 'Financial year'}" FontSize="12"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -44,6 +44,19 @@
                                                   SelectedItem="{Binding SelectedBooks, Mode=TwoWay}"
                                                   Classes="form-combobox" HorizontalAlignment="Stretch" />
                                     </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="6" Margin="0,12,0,0"
+                                                IsVisible="{Binding IsVatPayer}">
+                                        <TextBlock Text="{loc:Loc 'Period'}" FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ComboBox ItemsSource="{Binding Periods}"
+                                                  SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,12,0,0" VerticalAlignment="Bottom"
+                                               Text="{loc:Loc 'Pick a month or quarter to match one VAT return.'}"
+                                               FontSize="12" TextWrapping="Wrap" Padding="0,0,0,6"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               IsVisible="{Binding IsVatPayer}" />
                                 </Grid>
 
                                 <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
@@ -105,6 +118,13 @@
                                                    Foreground="{DynamicResource TextTertiaryBrush}" />
                                     </StackPanel>
                                 </Border>
+
+                                <TextBlock Text="{Binding ErrorMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </ScrollViewer>
 

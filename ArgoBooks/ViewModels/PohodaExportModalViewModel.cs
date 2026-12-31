@@ -1,31 +1,36 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
-using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.AccountantExports;
 using ArgoBooks.Core.Services.Czech;
 using ArgoBooks.Core.Utilities;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
+using ArgoBooks.Shared.Telemetry;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
-
-/// <summary>How the accountant keeps the books in POHODA, which decides how expenses are booked.</summary>
-public enum PohodaBooks
-{
-    TaxRecords,
-    DoubleEntry
-}
 
 public sealed record PohodaBooksOption(PohodaBooks Books, string Label)
 {
     public override string ToString() => Label;
 }
 
-/// <summary>One kind of record the file can carry, with how many the year has.</summary>
-public sealed partial class PohodaPartRow(string name, string pohodaName, int count, Action changed) : ObservableObject
+/// <summary>The stretch of the financial year the file covers: the whole year, or the month or quarter of one VAT return.</summary>
+public sealed record PohodaPeriodOption(DateTime Start, DateTime End, string Label, bool WholeYear)
 {
+    public override string ToString() => Label;
+}
+
+/// <summary>One kind of record the file can carry, with how many the file holds.</summary>
+public sealed partial class PohodaPartRow(PohodaParts part, string name, string pohodaName, int count, Action changed) : ObservableObject
+{
+    public PohodaParts Part { get; } = part;
+
     public string Name { get; } = name;
 
     /// <summary>The POHODA agenda the records land in, in Czech as the accountant sees it.</summary>
@@ -41,11 +46,13 @@ public sealed partial class PohodaPartRow(string name, string pohodaName, int co
     partial void OnIsIncludedChanged(bool value) => changed();
 }
 
-/// <summary>POHODA export: a Czech business's invoices, expenses, bank movements and contacts for a year, as one XML file its accountant imports into POHODA.</summary>
+/// <summary>POHODA export: a Czech business's invoices, expenses, bank movements and contacts for a year or a VAT period, as one XML file its accountant imports into POHODA.</summary>
 public partial class PohodaExportModalViewModel : ViewModelBase
 {
     private readonly Func<DateTime> _today;
     private bool _loading;
+    private PohodaExport? _export;
+    private string? _ico;
 
     public PohodaExportModalViewModel() : this(null)
     {
@@ -63,6 +70,11 @@ public partial class PohodaExportModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private ExportYearOption? _selectedYear;
+
+    public ObservableCollection<PohodaPeriodOption> Periods { get; } = [];
+
+    [ObservableProperty]
+    private PohodaPeriodOption? _selectedPeriod;
 
     public IReadOnlyList<PohodaBooksOption> BooksOptions { get; } =
     [
@@ -87,6 +99,19 @@ public partial class PohodaExportModalViewModel : ViewModelBase
     [ObservableProperty]
     private string? _noticeMessage;
 
+    [ObservableProperty]
+    private string? _errorMessage;
+
+    [ObservableProperty]
+    private string? _statusMessage;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CloseCommand))]
+    private bool _isSaving;
+
+    private static AccountantExportSettings? Settings() =>
+        App.CompanyManager?.CompanyData is { } data ? data.Settings.AccountantExports ??= new AccountantExportSettings() : null;
+
     public void Open()
     {
         if (App.CompanyManager?.CompanyData is not { } data)
@@ -100,66 +125,162 @@ public partial class PohodaExportModalViewModel : ViewModelBase
             Years.Add(option);
         var initial = AccountantExportAvailability.DefaultYear(years, data, today);
         SelectedYear = Years.FirstOrDefault(y => y.YearEnding == initial) ?? Years.FirstOrDefault();
-        SelectedBooks ??= BooksOptions[0];
+        var books = data.Settings.AccountantExports?.PohodaBooks ?? PohodaBooks.TaxRecords;
+        SelectedBooks = BooksOptions.First(b => b.Books == books);
+        IsVatPayer = CzechIds.IsVatPayer(data);
+        FillPeriods(data);
         _loading = false;
 
+        ErrorMessage = null;
+        StatusMessage = null;
         Load(data);
         IsOpen = true;
     }
 
     partial void OnSelectedYearChanged(ExportYearOption? value)
     {
+        if (_loading || App.CompanyManager?.CompanyData is not { } data)
+            return;
+        _loading = true;
+        FillPeriods(data);
+        _loading = false;
+        Load(data);
+    }
+
+    partial void OnSelectedPeriodChanged(PohodaPeriodOption? value)
+    {
         if (!_loading && App.CompanyManager?.CompanyData is { } data)
             Load(data);
     }
 
-    [RelayCommand]
+    partial void OnSelectedBooksChanged(PohodaBooksOption? value)
+    {
+        if (_loading || value == null || Settings() is not { } settings || settings.PohodaBooks == value.Books)
+            return;
+        settings.PohodaBooks = value.Books;
+        App.CompanyManager?.MarkAsChanged();
+    }
+
+    private bool CanClose() => !IsSaving;
+
+    [RelayCommand(CanExecute = nameof(CanClose))]
     private void Close() => IsOpen = false;
+
+    /// <summary>The whole year, then for a VAT payer each month or quarter of its VAT returns, so the file can match one return.</summary>
+    private void FillPeriods(CompanyData data)
+    {
+        Periods.Clear();
+        if (SelectedYear == null)
+        {
+            SelectedPeriod = null;
+            return;
+        }
+
+        var (start, end) = FinancialYear.For(data).Ending(SelectedYear.YearEnding);
+        Periods.Add(new PohodaPeriodOption(start, end, "Whole year".Translate(), WholeYear: true));
+        if (IsVatPayer)
+        {
+            var (frequency, periods) = PohodaPeriods.ReturnPeriods(data, start, end);
+            foreach (var period in periods)
+                Periods.Add(new PohodaPeriodOption(period.Start, period.End, SalesTaxPeriods.NameOf(period, frequency), WholeYear: false));
+        }
+
+        SelectedPeriod = Periods[0];
+    }
 
     private void Load(CompanyData data)
     {
         Parts.Clear();
         SummaryText = string.Empty;
+        _export = null;
         IsVatPayer = CzechIds.IsVatPayer(data);
 
-        var ico = data.Settings.Company.Czech?.Ico;
-        NoticeMessage = CzechIds.IsIco(ico)
-            ? null
-            : "Add your IČO in Edit Company first. POHODA only imports the file into the company with the same IČO.".Translate();
-        CompanyLine = CzechIds.IsIco(ico)
-            ? "For the books of IČO {0}".TranslateFormat(CzechIds.CleanIco(ico))
-            : string.Empty;
+        var ico = CzechIds.CleanIco(data.Settings.Company.Czech?.Ico);
+        _ico = ico.Length == 8 ? ico : null;
+        CompanyLine = _ico != null ? "For the books of IČO {0}".TranslateFormat(_ico) : string.Empty;
 
-        if (SelectedYear == null)
+        if (SelectedPeriod is not { } period)
+        {
+            NoticeMessage = null;
+            SaveCommand.NotifyCanExecuteChanged();
             return;
-        var (start, end) = FinancialYear.For(data).Ending(SelectedYear.YearEnding);
-        bool InYear(DateTime date) => date.Date >= start.Date && date.Date <= end.Date;
+        }
 
-        var invoices = data.Invoices.Where(i => i.Status != InvoiceStatus.Draft && InYear(i.IssueDate)).ToList();
-        var expenses = data.Expenses.Where(e => InYear(e.Date)).ToList();
-        var payments = data.Payments.Count(p => InYear(p.Date));
-        var customers = invoices.Select(i => i.CustomerId).Where(id => id.Length > 0);
-        var suppliers = expenses.Select(e => e.SupplierId).OfType<string>().Where(id => id.Length > 0);
-        var contacts = customers.Concat(suppliers).Distinct().Count();
+        _export = PohodaExportBuilder.Build(data, period.Start, period.End);
+        NoticeMessage = _ico == null
+            ? "Add your IČO in Edit Company first. POHODA only imports the file into the company with the same IČO.".Translate()
+            : _export.WaitingForRates > 0
+                ? "{0} records are waiting for an exchange rate and are left out. Connect to the internet and open this again.".TranslateFormat(_export.WaitingForRates)
+                : null;
 
-        Parts.Add(new PohodaPartRow("Invoices you issued".Translate(), "Vydané faktury", invoices.Count, ShowSummary));
-        Parts.Add(new PohodaPartRow("Expenses, as received invoices".Translate(), "Přijaté faktury", expenses.Count, ShowSummary));
-        Parts.Add(new PohodaPartRow("Payments in and out of the bank".Translate(), "Banka", payments + expenses.Count, ShowSummary));
-        Parts.Add(new PohodaPartRow("Customers and suppliers".Translate(), "Adresář", contacts, ShowSummary));
+        Parts.Add(new PohodaPartRow(PohodaParts.IssuedInvoices, "Invoices you issued".Translate(), "Vydané faktury", _export.Issued.Count, ShowSummary));
+        Parts.Add(new PohodaPartRow(PohodaParts.ReceivedInvoices, "Expenses, as received invoices".Translate(), "Přijaté faktury", _export.Received.Count, ShowSummary));
+        Parts.Add(new PohodaPartRow(PohodaParts.Bank, "Payments in and out of the bank".Translate(), "Banka", _export.Movements.Count, ShowSummary));
+        Parts.Add(new PohodaPartRow(PohodaParts.Contacts, "Customers and suppliers".Translate(), "Adresář", _export.Contacts.Count, ShowSummary));
         ShowSummary();
     }
 
+    private PohodaParts IncludedParts() =>
+        Parts.Where(p => p.IsIncluded).Aggregate(PohodaParts.None, (parts, row) => parts | row.Part);
+
     private void ShowSummary()
     {
-        var records = Parts.Where(p => p.IsIncluded).Sum(p => p.Count);
+        var records = _export?.Count(IncludedParts()) ?? 0;
         SummaryText = records == 0
             ? string.Empty
             : "{0} records in one POHODA XML file.".TranslateFormat(records.ToString("N0"));
+        StatusMessage = null;
+        SaveCommand.NotifyCanExecuteChanged();
     }
 
-    [RelayCommand]
-    private void Save()
+    private bool CanSave() => !IsSaving && _ico != null && _export != null && _export.Count(IncludedParts()) > 0;
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private async Task SaveAsync()
     {
-        // The XML writer is built in the next phase, so saving does nothing yet.
+        ErrorMessage = null;
+        StatusMessage = null;
+        if (_export is not { } export || _ico is not { } ico || SelectedPeriod is not { } period || SelectedYear is not { } year)
+            return;
+
+        var topLevel = App.DesktopMainWindow;
+        if (topLevel?.StorageProvider == null)
+            return;
+
+        var company = SafeFileName.Create(App.CompanyManager?.CurrentCompanyName, "Company");
+        var label = period.WholeYear ? year.YearEnding.ToString() : SafeFileName.Create(period.Label, year.YearEnding.ToString());
+        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save POHODA File".Translate(),
+            SuggestedFileName = $"{company} POHODA {label}{PohodaXml.Extension}",
+            DefaultExtension = "xml",
+            FileTypeChoices = [new FilePickerFileType("POHODA XML") { Patterns = ["*" + PohodaXml.Extension] }]
+        });
+        if (file == null)
+            return;
+
+        var books = SelectedBooks?.Books ?? PohodaBooks.TaxRecords;
+        var parts = IncludedParts();
+        IsSaving = true;
+        try
+        {
+            var path = file.Path.LocalPath;
+            await Task.Run(() =>
+            {
+                using var stream = File.Create(path);
+                PohodaXml.Write(stream, export, ico, books, parts, period.Start, period.End);
+            });
+            StatusMessage = "Saved {0}.".TranslateFormat(Path.GetFileName(path));
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.AccountantPackSent, "pohoda");
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "PohodaExport.Save");
+            ErrorMessage = "Could not save the file: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+        finally
+        {
+            IsSaving = false;
+        }
     }
 }

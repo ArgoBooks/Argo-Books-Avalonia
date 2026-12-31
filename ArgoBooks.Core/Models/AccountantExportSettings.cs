@@ -10,6 +10,14 @@ public enum DatevChart
     Skr04
 }
 
+/// <summary>How the accountant keeps the books in POHODA, which decides where the file puts the symbol that pairs a payment with its document.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum PohodaBooks
+{
+    TaxRecords,
+    DoubleEntry
+}
+
 /// <summary>The choices the owner made for the files their accountant's software imports. Only the accounts the owner changed are kept; the rest follow the defaults.</summary>
 public sealed class AccountantExportSettings
 {
@@ -35,6 +43,9 @@ public sealed class AccountantExportSettings
     /// <summary>The SKR 04 account the owner picked for an account, keyed by the account's key.</summary>
     [JsonPropertyName("skr04Accounts")]
     public Dictionary<string, string> Skr04Accounts { get; set; } = [];
+
+    [JsonPropertyName("pohodaBooks")]
+    public PohodaBooks PohodaBooks { get; set; } = PohodaBooks.TaxRecords;
 
     public Dictionary<string, string> AccountsFor(DatevChart chart) => chart == DatevChart.Skr04 ? Skr04Accounts : Skr03Accounts;
 }
