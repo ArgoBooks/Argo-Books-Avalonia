@@ -1,0 +1,24 @@
+{
+    "submissionID": "WEEKLY-2027-W05-1",
+    "status": "COMPLETED",
+    "submissionSummary": {
+        "taxOnIncome": 145.72,
+        "prsi": 208.72,
+        "usc": 26.90,
+        "lpt": 0,
+        "payslipCount": 3,
+        "payslipToDeleteCount": 0
+    },
+    "invalidPayslips": [
+        {
+            "lineItemID": "WEEKLY-2027-W05-7-1",
+            "errors": [
+                {
+                    "code": "2033",
+                    "path": "prsiClassDetails",
+                    "description": "PRSIClassDetail (PRSIClass and InsurableWeeks) required if PRSIExempt is false."
+                }
+            ]
+        }
+    ]
+}
