@@ -24,6 +24,9 @@ public sealed class EInvoiceDocument
     /// <summary>BT-6, when VAT is accounted in another currency.</summary>
     public string? TaxCurrency { get; set; }
 
+    /// <summary>The rate from the invoice currency to the tax currency that BT-111 was worked out with.</summary>
+    public decimal? TaxCurrencyRate { get; set; }
+
     /// <summary>BT-7.</summary>
     public DateOnly? TaxPointDate { get; set; }
 
@@ -584,6 +587,12 @@ public sealed class EInvoiceHungaryData
 
     /// <summary>The buyer's VAT status: DOMESTIC, OTHER or PRIVATE_PERSON.</summary>
     public string CustomerVatStatus { get; set; } = "DOMESTIC";
+
+    /// <summary>True when the original invoice was never reported to NAV, such as one issued before reporting began.</summary>
+    public bool ModifyWithoutMaster { get; set; }
+
+    /// <summary>How many line numbers the original and its earlier modifications already used, which a modification's lines continue from.</summary>
+    public int LineNumberBase { get; set; }
 }
 
 public sealed class EInvoiceItalyData

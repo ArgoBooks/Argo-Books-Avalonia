@@ -157,6 +157,22 @@ public class EInvoiceIdentifiers
     [JsonPropertyName("navModificationIndex")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? NavModificationIndex { get; set; }
 
+    /// <summary>The requestId of the last manageInvoice sent, which NAV's lost-transaction procedure starts from.</summary>
+    [JsonPropertyName("navRequestId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NavRequestId { get; set; }
+
+    /// <summary>When a manageInvoice went out without an answer, so Argo checks whether NAV got it before sending again.</summary>
+    [JsonPropertyName("navSubmittedAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? NavSubmittedAt { get; set; }
+
+    /// <summary>The transaction of a technical annulment asked for on this document.</summary>
+    [JsonPropertyName("navAnnulmentTransactionId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NavAnnulmentTransactionId { get; set; }
+
+    /// <summary>NAV's annulmentVerificationStatus for that annulment.</summary>
+    [JsonPropertyName("navAnnulmentStatus")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NavAnnulmentStatus { get; set; }
+
     [JsonPropertyName("sdiIdentifier")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SdiIdentifier { get; set; }
 
