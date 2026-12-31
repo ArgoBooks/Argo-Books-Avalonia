@@ -139,6 +139,36 @@ public class ZaUifDeclarationFileTests
     }
 
     [Fact]
+    public void AnArchivedLeaverPaidAfterTheMonthIsStillDeclaredInTheMonthOfHerLastDay()
+    {
+        CompanyData data = ZaSampleStaff.Company();
+        AyeshaToLeaving(data);
+        Employee ayesha = Find(data, "Ayesha");
+        data.PayRuns.Single(r => r.PayDate == new DateTime(2027, 1, 29)).PayDate = new DateTime(2027, 2, 2);
+        ayesha.IsArchived = true;
+
+        ZaUifDeclarationRow january = ZaUifDeclarationFile.Rows(data, new DateTime(2027, 1, 1)).Single(r => r.Employee == ayesha);
+
+        Assert.Equal("06", january.Status);
+        Assert.Equal(new DateTime(2027, 1, 29), january.EmployedTo);
+        Assert.Equal(ZaUifDeclarationFile.NoIncomePaid, january.NoContributionReason);
+        Assert.Contains(ZaUifDeclarationFile.Rows(data, new DateTime(2027, 2, 1)), r => r.Employee == ayesha);
+        Assert.DoesNotContain(ZaUifDeclarationFile.Rows(data, new DateTime(2027, 3, 1)), r => r.Employee == ayesha);
+    }
+
+    [Fact]
+    public void AMonthWithNobodyToDeclareLeavesTheEmployeeCountOut()
+    {
+        CompanyData data = ZaSampleStaff.Company();
+
+        (_, byte[] bytes) = ZaUifDeclarationFile.Write(data, new DateTime(2010, 1, 1), 1, false);
+        string[] lines = Lines(bytes);
+
+        Assert.Equal(2, lines.Length);
+        Assert.DoesNotContain("8150", Codes(lines[1]));
+    }
+
+    [Fact]
     public void AnEmployeeWithoutAnSaIdGoesUnderTheOtherNumber()
     {
         CompanyData data = DecemberCompany();

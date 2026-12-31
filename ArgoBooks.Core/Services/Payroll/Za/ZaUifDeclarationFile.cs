@@ -120,7 +120,7 @@ public static class ZaUifDeclarationFile
             .Amount("8130", rows.Sum(r => r.GrossTaxable))
             .Amount("8135", rows.Sum(r => r.UifRemuneration))
             .Amount("8140", rows.Sum(r => r.Contribution))
-            .Number("8150", rows.Count.ToString(CultureInfo.InvariantCulture))
+            .Number("8150", rows.Count > 0 ? rows.Count.ToString(CultureInfo.InvariantCulture) : null)
             .Text("8160", email, 50)
             .End());
 

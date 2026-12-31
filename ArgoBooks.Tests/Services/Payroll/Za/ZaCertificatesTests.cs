@@ -34,6 +34,12 @@ public class ZaCertificatesTests
         Assert.Equal("723076789120270200000000000007", ZaCertificates.Number("7230767891", 2027, "02", 7));
     }
 
+    [Fact]
+    public void TheNumberTakesOnlyThePayeReferencesDigits()
+    {
+        Assert.Equal("723076789120270200000000000007", ZaCertificates.Number(" 7230 767-891 ", 2027, "02", 7));
+    }
+
     #region Ayesha's IRP5
 
     [Fact]
@@ -315,6 +321,36 @@ public class ZaCertificatesTests
     }
 
     [Fact]
+    public void AYearOfUnpaidLeaveGivesNoCertificate()
+    {
+        CompanyData data = Company();
+        Employee sipho = Find(data, "Sipho");
+        foreach (DateTime payDay in MonthlyPayDays.Take(6))
+        {
+            Add(data, payDay, Line(sipho, 12, 0m, [Item("3601", ZaPayItemKind.Salary, 5_400m), Item("3601", ZaPayItemKind.DaysWithoutPay, -5_400m)], []));
+        }
+
+        Assert.Equal(6, data.PayRuns.Count);
+        Assert.Empty(ZaCertificates.Build(data, 2027, "08", Edition()));
+    }
+
+    [Fact]
+    public void AnEmployeePaidOnlyBeforeArgoBooksStillGetsACertificate()
+    {
+        CompanyData data = Company();
+        Employee sipho = Find(data, "Sipho");
+        sipho.EndDate = new DateTime(2026, 4, 30);
+        sipho.Za!.BeforeArgo = new ZaBeforeArgo { TaxYear = 2027, PeriodsPaid = 2, ByCode = new() { ["3601"] = 10_800m } };
+
+        ZaCertificate it3a = ZaCertificates.Build(data, 2027, "02", Edition()).Single();
+
+        Assert.Equal(sipho.Id, it3a.EmployeeId);
+        Assert.Equal(10_800m, Income(it3a, "3601"));
+        Assert.Equal(2.0000m, it3a.PeriodsWorked);
+        Assert.Equal(new DateTime(2026, 4, 30), it3a.To);
+    }
+
+    [Fact]
     public void APartFirstMonthCountsAsItsShareOfAPeriodWorked()
     {
         CompanyData data = Company();
@@ -415,6 +451,19 @@ public class ZaCertificatesTests
 
         Assert.Equal([ZaCertificates.MissingHomePostalCode], missing);
         Assert.Equal("Add Sipho Dlamini's home postal code.", string.Format(missing[0], "Sipho Dlamini"));
+    }
+
+    [Fact]
+    public void ABusinessWithoutAPayeReferenceIsAskedForIt()
+    {
+        CompanyData data = Company();
+        SiphoMonths(data, 6);
+        data.Settings.Company.ZaPayroll!.PayeReference = " ";
+
+        ZaCertificate it3a = ZaCertificates.Build(data, 2027, "08", Edition()).Single();
+
+        Assert.Equal("202708" + "00000000000001", it3a.Number);
+        Assert.Equal([ZaCertificates.MissingPayeReference], ZaCertificates.Missing(it3a));
     }
 
     [Fact]
