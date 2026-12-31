@@ -81,7 +81,7 @@ public class SettingsEInvoicingTests
     [Fact]
     public void TheTabSitsBeforeInvoices()
     {
-        Assert.Equal((int)SettingsTab.MobileApp + 1, (int)SettingsTab.EInvoicing);
+        Assert.Equal((int)SettingsTab.Accountant + 1, (int)SettingsTab.EInvoicing);
         Assert.Equal((int)SettingsTab.EInvoicing + 1, (int)SettingsTab.Invoices);
     }
 
