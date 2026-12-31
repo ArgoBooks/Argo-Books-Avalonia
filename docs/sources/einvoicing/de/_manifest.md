@@ -46,6 +46,8 @@ Sources for the German checks in `ArgoBooks.Core/EInvoicing/Checks/PeppolRules.c
 
 The files in `ArgoBooks.Tests/Fixtures/EInvoicing/XRechnung/` are from the `instances` folder of the KoSIT XRechnung test suite, https://github.com/itplr-kosit/xrechnung-testsuite/releases/download/v2026-08-31/xrechnung-3.0.2-testsuite-2026-08-31.zip, read on 2026-12-31.
 
+The PDFs in `ArgoBooks.Tests/Fixtures/EInvoicing/Germany/` (EN16931_Einfach, EN16931_Gutschrift, EN16931_Rabatte and XRECHNUNG_Einfach) are FeRD's ZUGFeRD 2.2 example invoices of the EN 16931 and XRECHNUNG profiles, as the ZUGFeRD organisation keeps them free to download in https://github.com/ZUGFeRD/corpus/tree/master/XML-Rechnung/FX (Apache 2.0; FeRD's own download at https://www.ferd-net.de/faqs/zugferd-beispielrechnungen asks for a form). The `.cii.xml` files beside them are the invoice XML the corpus extracted from each PDF with Mustang, https://github.com/ZUGFeRD/corpus/tree/master/XML-Rechnung/CII; the corpus's XRECHNUNG_Einfach.cii.xml is a later revision of that invoice, so it is left out. Read on 2026-12-31.
+
 ## Settings tab (P12)
 
 | File | Title | Edition or version | Read | URL |

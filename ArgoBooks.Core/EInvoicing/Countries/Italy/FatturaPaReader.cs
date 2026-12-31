@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using ArgoBooks.Core.EInvoicing.Codes;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Syntax;
@@ -133,6 +134,7 @@ public sealed class FatturaPaReader : IEInvoiceReader
             Id = Text(row, "NumeroLinea") ?? string.Empty,
             Name = Text(row, "Descrizione") ?? string.Empty,
             Quantity = quantity ?? 1m,
+            UnitCode = UnitCodes.For(Text(row, "UnitaMisura"), null) ?? UnitCodes.One,
             NetPrice = Number(row, "PrezzoUnitario"),
             NetAmount = Number(row, "PrezzoTotale"),
             VatRate = rate,

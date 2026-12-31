@@ -76,6 +76,17 @@ public static class GreekCodes
         _ => 7
     };
 
+    /// <summary>The UN/ECE unit code for a myDATA measurement unit; pieces and other cases are both a count.</summary>
+    public static string UnitCode(string? measurementUnit) => measurementUnit?.Trim() switch
+    {
+        "2" => "KGM",
+        "3" => "LTR",
+        "4" => "MTR",
+        "5" => "MTK",
+        "6" => "MTQ",
+        _ => "C62"
+    };
+
     // From AADE's combination tables for the income categories the settings offer; types 1.6, 2.4 and 5.1 take the pairs of the invoice they cite.
     private static readonly Dictionary<string, Dictionary<string, string[]>> Income = new()
     {

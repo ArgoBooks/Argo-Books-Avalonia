@@ -79,13 +79,18 @@ public sealed class Fa3Reader : IEInvoiceReader
             });
         }
 
-        if (correction)
+        // An advance or simplified invoice may list its rows without amounts, which leaves the VAT summary to say what was charged.
+        var priced = rows.Any(r => r.Element(Ns + "P_11") != null || r.Element(Ns + "P_11A") != null || r.Element(Ns + "P_9A") != null);
+        if (correction || (!priced && document.VatBreakdown.Count > 0))
         {
+            var name = correction ? "Korekta " + (document.PrecedingInvoices.FirstOrDefault()?.Number ?? document.Number)
+                : rows.Count == 1 && rows[0].Element(Ns + "P_7").Value() is { } only ? only
+                : (kind == "ZAL" ? "Zaliczka " : "Faktura ") + document.Number;
             foreach (var row in document.VatBreakdown)
                 document.Lines.Add(new EInvoiceLine
                 {
                     Id = (document.Lines.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    Name = "Korekta " + (document.PrecedingInvoices.FirstOrDefault()?.Number ?? document.Number),
+                    Name = name,
                     Quantity = 1m, NetPrice = row.TaxableAmount, NetAmount = row.TaxableAmount, VatCategory = row.Category,
                     VatRate = row.Category == EInvoiceVatCategories.OutOfScope ? null : row.Rate
                 });
@@ -130,6 +135,7 @@ public sealed class Fa3Reader : IEInvoiceReader
             Name = row.Element(Ns + "P_7").Value() ?? string.Empty,
             SellerItemId = row.Element(Ns + "Indeks").Value(),
             Quantity = quantity,
+            UnitCode = Fa3Codes.UnitCodeOf(row.Element(Ns + "P_8A").Value()),
             NetPrice = price,
             NetAmount = net ?? EInvoiceCalculator.Round(quantity * price),
             VatCategory = category,

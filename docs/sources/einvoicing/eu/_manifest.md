@@ -31,3 +31,14 @@ Sources for the core e-invoice checks in `ArgoBooks.Core/EInvoicing/Checks/` (`E
 ## Test samples
 
 The files in `ArgoBooks.Tests/Fixtures/EInvoicing/Cen/` are the `examples` folders of the two 1.3.17 archives above. The files in `ArgoBooks.Tests/Fixtures/EInvoicing/Peppol/` are from https://github.com/OpenPEPPOL/peppol-bis-invoice-3/tree/master/rules/examples, read on 2026-12-31.
+
+## Schemas
+
+The UBL and CII writers' files are checked in `ArgoBooks.Tests/EInvoicing/EInvoiceSchemaTests.cs` against the official schemas, copied unchanged into `ArgoBooks.Tests/Fixtures/EInvoicing/Schemas/`.
+
+| Folder | Title | Version | URL | Read |
+|---|---|---|---|---|
+| Ubl21 | OASIS Universal Business Language 2.1, runtime schemas (`xsdrt/common` and the Invoice and CreditNote schemas of `xsdrt/maindoc`) | 2.1 OASIS Standard, 4 November 2013 | http://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.zip | 2026-12-31 |
+| CiiD16B | UN/CEFACT Cross Industry Invoice D16B (SCRDM subset, uncoupled code lists), as published with the CEN/TC 434 EN 16931 validation artefacts | D16B | https://github.com/ConnectingEurope/eInvoicing-EN16931/tree/master/cii/schema/D16B%20SCRDM%20(Subset)/uncoupled%20clm/CII/uncefact/data/standard | 2026-12-31 |
+
+The Croatian HR extension (`hrextac`) has no published schema; UBL's extension content is checked laxly, and the HR rules in `NationalRules.cs` check it instead.

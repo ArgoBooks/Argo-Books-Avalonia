@@ -248,6 +248,7 @@ public sealed class MyDataReader : IEInvoiceReader
                 Id = Text(row, "lineNumber") ?? (document.Lines.Count + 1).ToString(CultureInfo.InvariantCulture),
                 Name = Text(row, "itemDescr") ?? Text(row, "lineComments") ?? "#" + (Text(row, "lineNumber") ?? string.Empty),
                 Quantity = quantity == 0 ? 1 : quantity,
+                UnitCode = GreekCodes.UnitCode(Text(row, "measurementUnit")),
                 NetAmount = net,
                 NetPrice = quantity == 0 ? net : Math.Round(net / quantity, 6, MidpointRounding.AwayFromZero),
                 VatCategory = EnCategory(category, exemption),

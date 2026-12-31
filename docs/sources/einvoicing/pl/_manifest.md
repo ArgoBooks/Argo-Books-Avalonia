@@ -47,3 +47,7 @@ What each settles:
 - kody-qr.md: an online invoice shows one code (KOD I) and an offline one two (KOD I and KOD II); under KOD I goes the KSeF number once known, else "OFFLINE" ("dotyczy faktur offline przed przesłaniem lub online oczekujących na numer"); KOD II is labelled "CERTYFIKAT". This is what `EInvoicePrint` prints.
 - Art. 106gb ust. 5 and art. 106nda: a structured invoice given to the buyer outside KSeF carries the verification codes that let the buyer reach it in KSeF.
 - Art. 106j: a corrective invoice refers to the invoice it corrects, which the printed corrective document shows with that invoice's KSeF number.
+
+## Test samples
+
+The files in `ArgoBooks.Tests/Fixtures/EInvoicing/Poland/Samples/` are the Ministry of Finance's 26 sample invoices for the FA(3) structure, "Przykładowe pliki dla struktury logicznej e-Faktury FA(3)", from https://ksef.podatki.gov.pl/media/e5cia0ey/przykladowe-pliki-dla-struktury-logicznej-e-faktury-fa-3.zip as listed on https://ksef.podatki.gov.pl/pliki-do-pobrania-ksef-20/, read on 2026-12-31. Each `FA_3_Przykład_N.xml` is saved unchanged as `FA3-Przyklad-NN.xml`; the zip's "Opisy przykładów dla struktury logicznej FA(3)" PDF describes what each one shows.

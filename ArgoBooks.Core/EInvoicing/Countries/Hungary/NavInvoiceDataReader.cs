@@ -17,8 +17,10 @@ public sealed class NavInvoiceDataReader : IEInvoiceReader
     {
         var root = EInvoiceXml.Load(content).Root ?? throw new FormatException("The file has no root element.");
         var main = root.Element(DataNs + "invoiceMain");
-        var invoice = main?.Element(DataNs + "invoice") ?? main?.Element(DataNs + "batchInvoice")?.Element(DataNs + "invoice")
-                      ?? throw new FormatException("The file holds no invoice.");
+        // One change document may modify several invoices, each in a part of its own with its own lines and summary.
+        List<XElement> parts = main?.Element(DataNs + "invoice") is { } single ? [single]
+            : [.. main?.Elements(DataNs + "batchInvoice").Select(b => b.Element(DataNs + "invoice")).OfType<XElement>() ?? []];
+        var invoice = parts.FirstOrDefault() ?? throw new FormatException("The file holds no invoice.");
         var head = invoice.Element(DataNs + "invoiceHead");
         var detail = head?.Element(DataNs + "invoiceDetail");
         var reference = invoice.Element(DataNs + "invoiceReference");
@@ -67,16 +69,21 @@ public sealed class NavInvoiceDataReader : IEInvoiceReader
         }
 
         if (reference != null)
-        {
             document.TypeCode = EInvoiceTypeCodes.Corrected;
-            document.PrecedingInvoices.Add(new EInvoicePrecedingInvoice { Number = reference.Element(DataNs + "originalInvoiceNumber").Value() ?? string.Empty });
+
+        var gross = 0m;
+        foreach (var part in parts)
+        {
+            if (part.Element(DataNs + "invoiceReference")?.Element(DataNs + "originalInvoiceNumber").Value() is { } original)
+                document.PrecedingInvoices.Add(new EInvoicePrecedingInvoice { Number = original });
+            foreach (var line in part.Element(DataNs + "invoiceLines")?.Elements(DataNs + "line") ?? [])
+                document.Lines.Add(Line(line));
+            gross += Summary(part.Element(DataNs + "invoiceSummary"), document);
         }
 
-        var lines = invoice.Element(DataNs + "invoiceLines")?.Elements(DataNs + "line") ?? [];
-        foreach (var line in lines)
-            document.Lines.Add(Line(line));
-
-        Summary(invoice.Element(DataNs + "invoiceSummary"), document);
+        document.Totals.LineNetTotal = document.Lines.Sum(l => l.NetAmount);
+        document.Totals.TaxInclusive = gross;
+        document.Totals.Payable = gross;
         return document;
     }
 
@@ -155,8 +162,10 @@ public sealed class NavInvoiceDataReader : IEInvoiceReader
         };
     }
 
-    private static void Summary(XElement? summary, EInvoiceDocument document)
+    /// <summary>Adds one part's VAT rows and totals to the document and returns that part's gross amount.</summary>
+    private static decimal Summary(XElement? summary, EInvoiceDocument document)
     {
+        decimal net, vat;
         var normal = summary?.Element(DataNs + "summaryNormal");
         if (normal != null)
         {
@@ -175,28 +184,30 @@ public sealed class NavInvoiceDataReader : IEInvoiceReader
                 });
             }
 
-            document.Totals.TaxExclusive = EInvoiceXml.ParseDecimal(normal.Element(DataNs + "invoiceNetAmount").Value()) ?? 0m;
-            document.Totals.TaxTotal = EInvoiceXml.ParseDecimal(normal.Element(DataNs + "invoiceVatAmount").Value()) ?? 0m;
-            document.Totals.TaxTotalInTaxCurrency = document.TaxCurrency == null ? null : EInvoiceXml.ParseDecimal(normal.Element(DataNs + "invoiceVatAmountHUF").Value());
+            net = EInvoiceXml.ParseDecimal(normal.Element(DataNs + "invoiceNetAmount").Value()) ?? 0m;
+            vat = EInvoiceXml.ParseDecimal(normal.Element(DataNs + "invoiceVatAmount").Value()) ?? 0m;
+            if (document.TaxCurrency != null && EInvoiceXml.ParseDecimal(normal.Element(DataNs + "invoiceVatAmountHUF").Value()) is { } forints)
+                document.Totals.TaxTotalInTaxCurrency = (document.Totals.TaxTotalInTaxCurrency ?? 0m) + forints;
         }
         else
         {
+            var rows = new List<EInvoiceVatBreakdown>();
             foreach (var group in summary?.Elements(DataNs + "summarySimplified") ?? [])
             {
                 var (category, rate) = Category(group.Element(DataNs + "vatRate"));
                 var gross = EInvoiceXml.ParseDecimal(group.Element(DataNs + "vatContentGrossAmount").Value()) ?? 0m;
-                var net = Math.Round(gross / (1m + (rate ?? 0m) / 100m), 2, MidpointRounding.AwayFromZero);
-                document.VatBreakdown.Add(new EInvoiceVatBreakdown { Category = category, Rate = rate ?? 0m, TaxableAmount = net, TaxAmount = gross - net });
+                var rowNet = Math.Round(gross / (1m + (rate ?? 0m) / 100m), 2, MidpointRounding.AwayFromZero);
+                rows.Add(new EInvoiceVatBreakdown { Category = category, Rate = rate ?? 0m, TaxableAmount = rowNet, TaxAmount = gross - rowNet });
             }
 
-            document.Totals.TaxExclusive = document.VatBreakdown.Sum(b => b.TaxableAmount);
-            document.Totals.TaxTotal = document.VatBreakdown.Sum(b => b.TaxAmount);
+            document.VatBreakdown.AddRange(rows);
+            net = rows.Sum(b => b.TaxableAmount);
+            vat = rows.Sum(b => b.TaxAmount);
         }
 
-        var grossTotal = EInvoiceXml.ParseDecimal(summary?.Element(DataNs + "summaryGrossData")?.Element(DataNs + "invoiceGrossAmount").Value());
-        document.Totals.LineNetTotal = document.Lines.Sum(l => l.NetAmount);
-        document.Totals.TaxInclusive = grossTotal ?? document.Totals.TaxExclusive + document.Totals.TaxTotal;
-        document.Totals.Payable = document.Totals.TaxInclusive;
+        document.Totals.TaxExclusive += net;
+        document.Totals.TaxTotal += vat;
+        return EInvoiceXml.ParseDecimal(summary?.Element(DataNs + "summaryGrossData")?.Element(DataNs + "invoiceGrossAmount").Value()) ?? net + vat;
     }
 
     /// <summary>The EN 16931 category and percentage for one of NAV's VAT rate choices.</summary>
@@ -250,8 +261,8 @@ public sealed class NavInvoiceDataReader : IEInvoiceReader
         "CUBIC_METER" => "MTQ",
         "METER" => "MTR",
         "LINEAR_METER" => "LM",
-        "CARTON" => "CT",
-        "PACK" => "PK",
+        "CARTON" => "XCT",
+        "PACK" => "XPK",
         _ => string.IsNullOrWhiteSpace(own) ? "C62" : own.Trim()
     };
 }

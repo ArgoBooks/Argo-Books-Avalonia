@@ -1,4 +1,5 @@
 using System.Globalization;
+using ArgoBooks.Core.EInvoicing.Codes;
 using ArgoBooks.Core.EInvoicing.Model;
 
 namespace ArgoBooks.Core.EInvoicing.Poland;
@@ -102,4 +103,26 @@ public static class Fa3Codes
         "SET" => "kpl.",
         var other => other
     };
+
+    /// <summary>The UN/ECE Recommendation 20 code for a P_8A unit, when a supplier's file is read: the reverse of <see cref="UnitName"/>, else one.</summary>
+    public static string UnitCodeOf(string? unit)
+    {
+        var text = unit?.Trim() ?? string.Empty;
+        return text.ToLowerInvariant() switch
+        {
+            "godz." => "HUR",
+            "dzień" => "DAY",
+            "mies." => "MON",
+            "kg" => "KGM",
+            "g" => "GRM",
+            "m" => "MTR",
+            "m2" => "MTK",
+            "m3" => "MTQ",
+            "l" => "LTR",
+            "kwh" => "KWH",
+            "t" => "TNE",
+            "kpl." => "SET",
+            _ => text.Length > 0 && text == text.ToUpperInvariant() && UnitCodes.IsRec20(text) ? text : UnitCodes.One
+        };
+    }
 }

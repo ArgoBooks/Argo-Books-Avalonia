@@ -43,7 +43,7 @@ public static partial class PdfEmbeddedFiles
             var pdf = new PdfObjects(content);
             if (pdf.IsEncrypted)
                 return [];
-            var documentLevel = pdf.Catalog?.Get("AF") is List<object?> af
+            var documentLevel = pdf.Resolve(pdf.Catalog?.Get("AF")) is List<object?> af
                 ? af.OfType<PdfRef>().Select(r => r.Number).ToHashSet()
                 : [];
 
