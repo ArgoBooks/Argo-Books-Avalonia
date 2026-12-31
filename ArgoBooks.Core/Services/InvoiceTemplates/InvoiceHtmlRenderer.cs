@@ -1077,6 +1077,7 @@ public partial class InvoiceHtmlRenderer(
         if (accounts.StripeConnected) providers.Add("Stripe");
         if (accounts.PaypalConnected) providers.Add("PayPal");
         if (accounts.SquareConnected) providers.Add("Square");
+        if (accounts.RazorpayConnected) providers.Add("Razorpay");
 
         var providerName = providers.Count > 0 ? string.Join(" / ", providers) : "Payment";
         return $"{providerName} processing fee";
@@ -1090,7 +1091,7 @@ public partial class InvoiceHtmlRenderer(
     private static bool IsPortalConfigured(CompanySettings companySettings)
     {
         var accounts = companySettings.PaymentPortal.ConnectedAccounts;
-        return accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected;
+        return accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected || accounts.RazorpayConnected;
     }
 
     [GeneratedRegex(@"\{\{#(\w+)\}\}([\s\S]*?)\{\{/\1\}\}", RegexOptions.Compiled)]

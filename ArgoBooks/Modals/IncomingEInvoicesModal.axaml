@@ -87,12 +87,21 @@
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
+        <Style Selector="ComboBox.form-combobox">
+            <Setter Property="ItemTemplate">
+                <DataTemplate x:DataType="x:Object">
+                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+            </Setter>
+        </Style>
     </UserControl.Styles>
 
     <Panel>
         <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
-                <Border x:Name="Card" Classes="modal-card" Width="1240" Height="820" DragDrop.AllowDrop="True">
+                <Border x:Name="Card" Classes="modal-card" Width="1240" Height="820" DragDrop.AllowDrop="True"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
                     <Grid RowDefinitions="Auto,Auto,*">
                         <controls:ModalHeader Grid.Row="0"
                                               Title="{loc:Loc 'Incoming invoices'}"
@@ -144,13 +153,15 @@
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <TextBox Classes="search-input" Width="300" Text="{Binding SearchText, Mode=TwoWay}"
-                                         PlaceholderText="{loc:Loc 'Search suppliers and numbers...'}">
-                                    <TextBox.InnerLeftContent>
-                                        <PathIcon Data="{x:Static icons:Icons.Search}" Width="14" Height="14" Margin="10,0,0,0"
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Width="300" MinHeight="34">
+                                    <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Search}" Width="14" Height="14" Margin="10,0,6,0"
                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
-                                    </TextBox.InnerLeftContent>
-                                </TextBox>
+                                        <TextBox Grid.Column="1" Classes="search-input" MinWidth="0" VerticalAlignment="Center"
+                                                 Text="{Binding SearchText, Mode=TwoWay}"
+                                                 PlaceholderText="{loc:Loc 'Search suppliers and numbers...'}" />
+                                    </Grid>
+                                </Border>
                                 <ItemsControl ItemsSource="{Binding Filters}" VerticalAlignment="Center">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>

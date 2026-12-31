@@ -740,100 +740,103 @@
                             <StackPanel Spacing="16">
                                 <controls:SampleCompanyNotice IsVisible="{Binding IsSampleCompany}" />
 
-                                <!-- Password - No password set. Plain row, not a status-panel: it sits above Biometric Login and Auto-Lock, which are plain, and the one boxed setting in the tab read as the odd one out. -->
-                                <Border Classes="settings-row last"
-                                        IsVisible="{Binding !HasPassword}"
-                                        IsEnabled="{Binding !IsSampleCompany}">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Grid.Column="0" Spacing="2">
-                                            <TextBlock Text="{loc:Loc Password}"
-                                                       FontSize="14"
-                                                       FontWeight="Medium"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <TextBlock Text="{loc:Loc 'Add a password to protect your company file'}"
-                                                       FontSize="12"
-                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
-                                        </StackPanel>
-                                        <Button Grid.Column="1"
-                                                Classes="primary-button"
-                                                Content="{loc:Loc 'Add Password'}"
-                                                Command="{Binding OpenAddPasswordCommand}"
-                                                IsEnabled="{Binding !IsSampleCompany}"
-                                                VerticalAlignment="Center"
-                                                MinWidth="140"
-                                                Padding="12,6"
-                                                MinHeight="0" />
-                                    </Grid>
-                                </Border>
+                                <!-- The rows share one panel, so the gap between them matches the gap above Auto-Lock. -->
+                                <StackPanel>
+                                    <!-- Password - No password set. A plain row, so it matches Biometric Login and Auto-Lock below it. -->
+                                    <Border Classes="settings-row last"
+                                            IsVisible="{Binding !HasPassword}"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="{loc:Loc Password}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Add a password to protect your company file'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Classes="primary-button"
+                                                    Content="{loc:Loc 'Add Password'}"
+                                                    Command="{Binding OpenAddPasswordCommand}"
+                                                    IsEnabled="{Binding !IsSampleCompany}"
+                                                    VerticalAlignment="Center"
+                                                    MinWidth="140"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                        </Grid>
+                                    </Border>
 
-                                <!-- Password - Has password set -->
-                                <Border Classes="settings-row last"
-                                        IsVisible="{Binding HasPassword}"
-                                        IsEnabled="{Binding !IsSampleCompany}">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Grid.Column="0" Spacing="2">
-                                            <TextBlock Text="{loc:Loc Password}"
-                                                       FontSize="14"
-                                                       FontWeight="Medium"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <TextBlock Text="{loc:Loc 'Your company file is password protected'}"
-                                                       FontSize="12"
-                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                            <Button Classes="secondary-button"
-                                                    Content="{loc:Loc Change}"
-                                                    Command="{Binding OpenChangePasswordCommand}"
-                                                    VerticalAlignment="Center" />
-                                            <Button Classes="danger-button"
-                                                    Content="{loc:Loc Remove}"
-                                                    Command="{Binding OpenRemovePasswordCommand}"
-                                                    VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
+                                    <!-- Password - Has password set -->
+                                    <Border Classes="settings-row last"
+                                            IsVisible="{Binding HasPassword}"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="{loc:Loc Password}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Your company file is password protected'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                                <Button Classes="secondary-button"
+                                                        Content="{loc:Loc Change}"
+                                                        Command="{Binding OpenChangePasswordCommand}"
+                                                        VerticalAlignment="Center" />
+                                                <Button Classes="danger-button"
+                                                        Content="{loc:Loc Remove}"
+                                                        Command="{Binding OpenRemovePasswordCommand}"
+                                                        VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
 
-                                <!-- Biometric Login -->
-                                <Border Classes="settings-row last">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Grid.Column="0" Spacing="2">
-                                            <TextBlock Text="{loc:Loc 'Biometric Login'}"
-                                                       FontSize="14"
-                                                       FontWeight="Medium"
-                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <!-- Show description when enabled (has both Standard and password) -->
-                                            <TextBlock Text="{loc:Loc 'Use fingerprint or face recognition to unlock'}"
-                                                       FontSize="12"
-                                                       Foreground="{DynamicResource TextTertiaryBrush}"
-                                                       IsVisible="{Binding CanEnableBiometricLogin}" />
-                                            <!-- Show "requires password" message when has Premium but no password -->
-                                            <TextBlock Text="{loc:Loc 'Requires a password to be set first'}"
-                                                       FontSize="12"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                                       IsVisible="{Binding NeedsPasswordForBiometricLogin}" />
-                                            <!-- Show "requires Premium" message when doesn't have Premium plan -->
-                                            <TextBlock Text="{loc:Loc 'Requires Premium plan'}"
-                                                       FontSize="12"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                                       IsVisible="{Binding !HasPremium}" />
-                                        </StackPanel>
-                                        <!-- Toggle when user has Premium AND password -->
-                                        <ToggleSwitch Grid.Column="1"
-                                                      IsChecked="{Binding BiometricLoginEnabled}"
-                                                      IsVisible="{Binding ShowBiometricLoginSwitch}"
-                                                      VerticalAlignment="Center" />
-                                        <!-- Upgrade button when user doesn't have Premium -->
-                                        <Button Grid.Column="1"
-                                                Classes="primary-button"
-                                                Content="{loc:Loc 'Upgrade Now'}"
-                                                Command="{Binding UpgradeNowCommand}"
-                                                IsVisible="{Binding ShowBiometricUpgrade}"
-                                                VerticalAlignment="Center"
-                                                MinWidth="140"
-                                                Padding="12,6"
-                                                MinHeight="0" />
-                                    </Grid>
-                                </Border>
+                                    <!-- Biometric Login -->
+                                    <Border Classes="settings-row last">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Biometric Login'}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <!-- Show description when enabled (has both Standard and password) -->
+                                                <TextBlock Text="{loc:Loc 'Use fingerprint or face recognition to unlock'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding CanEnableBiometricLogin}" />
+                                                <!-- Show "requires password" message when has Premium but no password -->
+                                                <TextBlock Text="{loc:Loc 'Requires a password to be set first'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           IsVisible="{Binding NeedsPasswordForBiometricLogin}" />
+                                                <!-- Show "requires Premium" message when doesn't have Premium plan -->
+                                                <TextBlock Text="{loc:Loc 'Requires Premium plan'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           IsVisible="{Binding !HasPremium}" />
+                                            </StackPanel>
+                                            <!-- Toggle when user has Premium AND password -->
+                                            <ToggleSwitch Grid.Column="1"
+                                                          IsChecked="{Binding BiometricLoginEnabled}"
+                                                          IsVisible="{Binding ShowBiometricLoginSwitch}"
+                                                          VerticalAlignment="Center" />
+                                            <!-- Upgrade button when user doesn't have Premium -->
+                                            <Button Grid.Column="1"
+                                                    Classes="primary-button"
+                                                    Content="{loc:Loc 'Upgrade Now'}"
+                                                    Command="{Binding UpgradeNowCommand}"
+                                                    IsVisible="{Binding ShowBiometricUpgrade}"
+                                                    VerticalAlignment="Center"
+                                                    MinWidth="140"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
 
                                 <!-- Auto-Lock -->
                                 <StackPanel Spacing="6" IsEnabled="{Binding !IsSampleCompany}">
@@ -1212,6 +1215,85 @@
                                                    FontSize="12"
                                                    TextWrapping="Wrap"
                                                    Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                    </Border>
+
+                                    <!-- Razorpay, first for an Indian company because it is the provider that takes UPI and netbanking -->
+                                    <Border Classes="status-panel" Classes.on="{Binding IsRazorpayConnected}"
+                                            IsVisible="{Binding ShowRazorpay}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Razorpay'}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Not connected'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding IsRazorpayNotConnected}" />
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6"
+                                                      IsVisible="{Binding IsRazorpayConnecting}">
+                                                    <controls:LoadingSpinner Grid.Column="0"
+                                                                             SizePreset="Small"
+                                                                             IsSpinning="{Binding IsRazorpayConnecting}"
+                                                                             SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                                             VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{loc:Loc 'Finish connecting in your browser'}"
+                                                               FontSize="12"
+                                                               TextWrapping="Wrap"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                                <TextBlock Text="{loc:Loc 'Connected'}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}"
+                                                           IsVisible="{Binding IsRazorpayConnected}" />
+                                                <TextBlock Text="{Binding RazorpayAccountId}"
+                                                           FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding IsRazorpayConnected}" />
+                                                <TextBlock Text="{Binding RazorpayError}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource ErrorBrush}"
+                                                           IsVisible="{Binding IsRazorpayFailed}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Classes="primary-button"
+                                                    Content="{loc:Loc Connect}"
+                                                    Command="{Binding ConnectRazorpayCommand}"
+                                                    IsVisible="{Binding IsRazorpayNotConnected}"
+                                                    IsEnabled="{Binding CanConnectProvider}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                            <Button Grid.Column="1"
+                                                    Classes="primary-button"
+                                                    Content="{loc:Loc 'Try Again'}"
+                                                    Command="{Binding ConnectRazorpayCommand}"
+                                                    IsVisible="{Binding IsRazorpayFailed}"
+                                                    IsEnabled="{Binding CanConnectProvider}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                            <Button Grid.Column="1"
+                                                    Classes="secondary-button"
+                                                    Content="{loc:Loc Cancel}"
+                                                    Command="{Binding CancelRazorpayConnectCommand}"
+                                                    IsVisible="{Binding IsRazorpayConnecting}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                            <Button Grid.Column="1"
+                                                    Classes="danger-outline-button"
+                                                    Content="{loc:Loc Disconnect}"
+                                                    Command="{Binding DisconnectRazorpayCommand}"
+                                                    IsVisible="{Binding IsRazorpayConnected}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="12,6"
+                                                    MinHeight="0" />
+                                        </Grid>
                                     </Border>
 
                                     <!-- Stripe -->
@@ -1852,7 +1934,7 @@
                                                           Margin="0,0,0,14" />
 
                             <!-- One tab per integration. They share no state, and each is long enough that stacking them meant scrolling past the whole of one to reach the other. -->
-                            <TabControl Grid.Row="1" Classes="sub-tabs">
+                            <TabControl Grid.Row="1" Classes="sub-tabs" Padding="0">
 
                                 <TabItem Header="{loc:Loc 'Stripe'}">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">

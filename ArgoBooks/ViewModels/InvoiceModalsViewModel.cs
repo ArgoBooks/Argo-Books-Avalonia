@@ -304,7 +304,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             var accounts = App.CompanyManager?.CompanyData?.Settings.PaymentPortal?.ConnectedAccounts;
             var portal = accounts != null &&
-                (accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected);
+                (accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected || accounts.RazorpayConnected);
             // So the live recompute can take it off the balance. Fixed for the life of the
             // dialog, since payments cannot be edited from this screen.
             decimal paid = string.IsNullOrEmpty(_editingInvoiceId)
@@ -2418,9 +2418,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             await App.ShowInfoDialogAsync(
                 "Processing Fees".Translate(),
-                ("When customers pay online, Stripe and Square deduct a processing fee " +
-                 "from each payment before depositing the rest into your account. Enabling this " +
-                 "adds the fee to the customer's payment so you receive the full invoiced amount.").Translate());
+                RazorpayRelease.IsOfferedTo(App.CompanyManager?.CompanyData)
+                    ? "When customers pay online, Razorpay, Stripe and Square deduct a processing fee from each payment before depositing the rest into your account. Enabling this adds the fee to the customer's payment so you receive the full invoiced amount.".Translate()
+                    : ("When customers pay online, Stripe and Square deduct a processing fee " +
+                       "from each payment before depositing the rest into your account. Enabling this " +
+                       "adds the fee to the customer's payment so you receive the full invoiced amount.").Translate());
         }
         finally
         {

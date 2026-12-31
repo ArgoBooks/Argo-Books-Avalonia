@@ -195,7 +195,7 @@ public record RefundDraft(
     string InvoiceId,
     string InvoiceNumber,
     string? CustomerName,
-    string Provider,           // "stripe" | "paypal" | "square"
+    string Provider,           // "stripe" | "paypal" | "square" | "razorpay"
     string ProviderPaymentId,
     long AmountCents,
     string Currency,

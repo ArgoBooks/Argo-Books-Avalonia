@@ -39,6 +39,13 @@
         <Style Selector="controls|SearchableDropdown.compact TextBox#SearchTextBox">
             <Setter Property="Padding" Value="8,4" />
         </Style>
+        <!-- While the box is empty it stops scrolling sideways, so a placeholder too long for a narrow column ends in an ellipsis rather than halfway through a letter. -->
+        <Style Selector="TextBox#SearchTextBox:empty">
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="TextBox#SearchTextBox /template/ TextBlock#PART_Placeholder">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
     </UserControl.Styles>
 
     <Panel>
