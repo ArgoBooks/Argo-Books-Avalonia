@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
@@ -304,13 +305,13 @@ public class PayrollPersistenceTests : IDisposable
         Assert.Null(again.SgPayrollFilings);
     }
 
-    // The file layout before South Africa and Singapore is the same contract with every property they added taken out.
+    // The file layout before South Africa, Singapore and Ireland is the same contract with every property they added taken out.
     private static readonly Dictionary<Type, string[]> AddedForSouthAfricaAndSingapore = new()
     {
-        [typeof(Employee)] = [nameof(Employee.Za), nameof(Employee.Sg)],
-        [typeof(PayRunLine)] = [nameof(PayRunLine.Za), nameof(PayRunLine.Sg), nameof(PayRunLine.ZaRemittance), nameof(PayRunLine.SgRemittance)],
-        [typeof(PayRun)] = [nameof(PayRun.ZaRemittanceExpenseIds), nameof(PayRun.SgRemittanceExpenseIds)],
-        [typeof(CompanyInfo)] = [nameof(CompanyInfo.ZaPayroll), nameof(CompanyInfo.SgPayroll)],
+        [typeof(Employee)] = [nameof(Employee.Za), nameof(Employee.Sg), nameof(Employee.Ie)],
+        [typeof(PayRunLine)] = [nameof(PayRunLine.Za), nameof(PayRunLine.Sg), nameof(PayRunLine.Ie), nameof(PayRunLine.ZaRemittance), nameof(PayRunLine.SgRemittance), nameof(PayRunLine.IeRemittance), nameof(PayRunLine.NotionalPay)],
+        [typeof(PayRun)] = [nameof(PayRun.ZaRemittanceExpenseIds), nameof(PayRun.SgRemittanceExpenseIds), nameof(PayRun.IeRemittanceExpenseIds)],
+        [typeof(CompanyInfo)] = [nameof(CompanyInfo.ZaPayroll), nameof(CompanyInfo.SgPayroll), nameof(CompanyInfo.IePayroll)],
     };
 
     private static JsonSerializerOptions OptionsBeforeSouthAfricaAndSingapore() => new(FileService.JsonOptions)
@@ -385,19 +386,20 @@ public class PayrollPersistenceTests : IDisposable
     public void TheEarlierLayoutLeavesOutEverySouthAfricanAndSingaporePart()
     {
         JsonSerializerOptions before = OptionsBeforeSouthAfricaAndSingapore();
-        var info = new CompanyInfo { ZaPayroll = new ZaPayrollSetup(), SgPayroll = new SgPayrollSetup() };
-        var employee = new Employee { Id = "EMP-001", Za = new ZaEmployee(), Sg = new SgEmployee() };
+        var info = new CompanyInfo { ZaPayroll = new ZaPayrollSetup(), SgPayroll = new SgPayrollSetup(), IePayroll = new IePayrollSetup() };
+        var employee = new Employee { Id = "EMP-001", Za = new ZaEmployee(), Sg = new SgEmployee(), Ie = new IeEmployee() };
         var run = new PayRun
         {
             Id = "PR-0001",
-            Lines = [new PayRunLine { EmployeeId = "EMP-001", Za = new ZaPayLine(), Sg = new SgPayLine() }],
+            Lines = [new PayRunLine { EmployeeId = "EMP-001", Za = new ZaPayLine(), Sg = new SgPayLine(), Ie = new IePayLine() }],
             ZaRemittanceExpenseIds = new Dictionary<string, string> { ["sars"] = "EXP-001" },
             SgRemittanceExpenseIds = new Dictionary<string, string> { ["cpf"] = "EXP-002" },
+            IeRemittanceExpenseIds = new Dictionary<string, string> { ["revenue"] = "EXP-003" },
         };
 
         string json = JsonSerializer.Serialize(info, before) + JsonSerializer.Serialize(employee, before) + JsonSerializer.Serialize(run, before);
 
-        foreach (string name in new[] { "\"za\"", "\"sg\"", "\"zaPayroll\"", "\"sgPayroll\"", "zaRemittance", "sgRemittance" })
+        foreach (string name in new[] { "\"za\"", "\"sg\"", "\"ie\"", "\"zaPayroll\"", "\"sgPayroll\"", "\"iePayroll\"", "zaRemittance", "sgRemittance", "ieRemittance" })
         {
             Assert.DoesNotContain(name, json, StringComparison.Ordinal);
         }
@@ -424,6 +426,7 @@ public class PayrollPersistenceTests : IDisposable
         Assert.Equal(JsonSerializer.SerializeToUtf8Bytes(data.PayRuns, before), File.ReadAllBytes(Path.Combine(temp, "payRuns.json")));
         Assert.False(File.Exists(Path.Combine(temp, "zaPayrollFilings.json")));
         Assert.False(File.Exists(Path.Combine(temp, "sgPayrollFilings.json")));
+        Assert.False(File.Exists(Path.Combine(temp, "iePayrollFilings.json")));
     }
 
     public void Dispose()

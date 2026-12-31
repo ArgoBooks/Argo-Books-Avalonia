@@ -101,7 +101,7 @@ public class RoeTests
     public void TheTwoWindows_AreNotTheSameLength()
     {
         // The single most likely way this gets "simplified" into a bug.
-        foreach (PayFrequency frequency in Enum.GetValues<PayFrequency>())
+        foreach (PayFrequency frequency in new[] { PayFrequency.Weekly, PayFrequency.Biweekly, PayFrequency.SemiMonthly, PayFrequency.Monthly })
         {
             Assert.True(RoeService.HoursPeriodCount(frequency) > RoeService.EarningsPeriodCount(frequency),
                 $"{frequency} should use a longer window for hours than for earnings");

@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Models.Transactions;
@@ -8,7 +9,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services;
 
-/// <summary>Renaming the expense for a South African or Singapore payroll payment, or for its interest, carries every record that points at it, so the payment still counts as paid.</summary>
+/// <summary>Renaming the expense for a South African, Singapore or Irish payroll payment, or for its interest, carries every record that points at it, so the payment still counts as paid.</summary>
 public class PayrollExpenseIdCascadeTests
 {
     private static CompanyData Company(out Expense payment, out Expense interest)
@@ -38,6 +39,22 @@ public class PayrollExpenseIdCascadeTests
         Assert.Equal(new Dictionary<string, string> { ["cpf"] = "CPF-2026-12", ["muis"] = "EXP-MUIS" }, data.PayRuns[0].SgRemittanceExpenseIds);
         Assert.Equal("CPF-2026-12", data.SgPayrollFilings.Payments[0].ExpenseId);
         Assert.Equal("CPF-2026-12-INT", data.SgPayrollFilings.Payments[0].InterestExpenseId);
+    }
+
+    [Fact]
+    public void RenamingIrishPayments_CarriesTheRunAndThePaymentRecord()
+    {
+        var data = Company(out var payment, out var interest);
+        data.PayRuns.Add(new PayRun { Id = "PR-0001", IeRemittanceExpenseIds = new() { ["revenue"] = "EXP-PAY", ["naersa"] = "EXP-NAERSA" } });
+        data.IePayrollFilings = new IePayrollFilingRecords { Payments = [Payment("revenue")] };
+        var manager = CompanyManager.CreateForTesting(data);
+
+        manager.ChangeExpenseId(payment, "ROS-2027-01");
+        manager.ChangeExpenseId(interest, "ROS-2027-01-INT");
+
+        Assert.Equal(new Dictionary<string, string> { ["revenue"] = "ROS-2027-01", ["naersa"] = "EXP-NAERSA" }, data.PayRuns[0].IeRemittanceExpenseIds);
+        Assert.Equal("ROS-2027-01", data.IePayrollFilings.Payments[0].ExpenseId);
+        Assert.Equal("ROS-2027-01-INT", data.IePayrollFilings.Payments[0].InterestExpenseId);
     }
 
     [Fact]

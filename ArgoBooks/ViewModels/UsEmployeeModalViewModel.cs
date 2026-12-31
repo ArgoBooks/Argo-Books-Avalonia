@@ -445,6 +445,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             PayFrequency.Weekly => paid.AddDays(7),
             PayFrequency.SemiMonthly => paid.AddDays(15),
             PayFrequency.Monthly => paid.AddMonths(1),
+            PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
             _ => paid.AddDays(14),
         };
         return next > Today ? next : Today;

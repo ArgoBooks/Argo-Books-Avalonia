@@ -862,8 +862,8 @@ public partial class AccountingReportDataService(CompanyData? companyData, Repor
         var payrollPending = false;
         foreach (var run in PayrollBooks.RecordedRuns(companyData).Where(r => IsInDateRange(r.PayDate)))
         {
-            // Card tips have their own category, and cash tips never passed through the business.
-            var gross = DisplayCurrency.FromNative(run.TotalGross - run.TotalCardTips - run.TotalCashTips, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
+            // Card tips have their own category, cash tips never passed through the business, and benefits in kind are never paid out.
+            var gross = DisplayCurrency.FromNative(run.TotalGross - run.TotalCardTips - run.TotalCashTips - run.TotalNotionalPay, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
             var share = DisplayCurrency.FromNative(run.TotalEmployerShare, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
             var mileage = DisplayCurrency.FromNative(run.TotalMileage, GetCurrencyCode(), DisplayCode, run.PayDate.Date);
             var tips = DisplayCurrency.FromNative(run.TotalCardTips, GetCurrencyCode(), DisplayCode, run.PayDate.Date);

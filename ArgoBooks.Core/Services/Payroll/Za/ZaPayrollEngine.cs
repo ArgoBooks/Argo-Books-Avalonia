@@ -143,6 +143,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
         {
             PayFrequency.Monthly => ZaBcea.HourlyRate(_fullSalary, HoursPerWeek),
             PayFrequency.Biweekly => ZaBcea.HourlyRateWeekly(_fullSalary / 2m, HoursPerWeek),
+            PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
             _ => ZaBcea.HourlyRateWeekly(_fullSalary, HoursPerWeek),
         };
 
@@ -551,6 +552,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             {
                 PayFrequency.Weekly => _input.PayDate.AddDays(7),
                 PayFrequency.Biweekly => _input.PayDate.AddDays(14),
+                PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
                 _ => _input.PayDate.AddMonths(1),
             };
             return ZaTaxYear.For(next) != _taxYear;

@@ -37,6 +37,7 @@ public class RoeService
         PayFrequency.Biweekly => 27,
         PayFrequency.SemiMonthly => 25,
         PayFrequency.Monthly => 13,
+        PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
         _ => 27,
     };
 
@@ -47,6 +48,7 @@ public class RoeService
         PayFrequency.Biweekly => 14,
         PayFrequency.SemiMonthly => 13,
         PayFrequency.Monthly => 7,
+        PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
         _ => 14,
     };
 
@@ -60,6 +62,7 @@ public class RoeService
         PayFrequency.Biweekly => weeklyHours * 2m,
         PayFrequency.SemiMonthly => Math.Round(weeklyHours * 52m / 24m, 2, MidpointRounding.AwayFromZero),
         PayFrequency.Monthly => Math.Round(weeklyHours * 52m / 12m, 2, MidpointRounding.AwayFromZero),
+        PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
         _ => weeklyHours * 2m,
     };
 
@@ -319,6 +322,9 @@ public class RoeService
                 int day = half % 2 == 0 ? firstDay : usual ? days : Math.Min(firstDay + 15, days);
                 return new DateTime(year, monthNumber, day);
             }
+
+            case PayFrequency.FourWeekly:
+                throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly);
 
             default:
                 return end.AddDays(14 * steps);

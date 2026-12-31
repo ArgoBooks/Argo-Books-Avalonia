@@ -570,6 +570,7 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
             PayFrequency.Biweekly => end.AddDays(-13),
             PayFrequency.SemiMonthly => end.AddDays(-14),
             PayFrequency.Monthly => end.AddMonths(-1).AddDays(1),
+            PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
             _ => end.AddDays(-13),
         };
 

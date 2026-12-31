@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
@@ -127,6 +128,63 @@ public class SnapshotBuilderV2PrivacyTests
             [
                 new PayRunLine { EmployeeId = "EMP-2", Za = new ZaPayLine { Statutory = [PlantedStatutoryLine()] } },
                 new PayRunLine { EmployeeId = "EMP-3", Sg = new SgPayLine { Statutory = [PlantedStatutoryLine()] } },
+            ]
+        });
+        return data;
+    }
+
+    private const string Ppsn = "7654321QW";
+    private const string PreviousPpsn = "8765432PA";
+    private const string Iban = "IE64IRCE92050112345678";
+    private const string Bic = "IRCEIE2DPLT";
+    private const string EmployerNumber = "7766554RH";
+    private const string AgentTain = "TAIN-PLANTED-55";
+    private const string RpnNumber = "RPN-PLANTED-9";
+    private const string AepnNumber = "AEPN-PLANTED-44";
+    private const string Eircode = "H91 PL4N";
+    private const string IrishEmail = "planted.irish@example.ie";
+    private const string IrishMobile = "+353 87 000 9999";
+    private const string LineItemId = "LINEITEM-PLANTED-17";
+
+    private static CompanyData PlantedIreland()
+    {
+        var data = PlantedCompany();
+        data.Settings.Company.IePayroll = new IePayrollSetup { EmployerRegistrationNumber = EmployerNumber, AgentTain = AgentTain, RosCertificatePath = "C:/planted/ros-cert.p12" };
+        var rpn = new IeRpn
+        {
+            RpnNumber = RpnNumber, Ppsn = Ppsn, PreviousPpsn = PreviousPpsn, YearlyTaxCredits = 4251.37m, LptToDeduct = 541.23m,
+            TaxRates = [new IeRateBand { Rate = 20m, YearlyCutOff = 46512.34m }], PayForIncomeTaxToDate = 13579.24m, IncomeTaxDeductedToDate = 2468.13m,
+        };
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-4", Name = "Aoife Planted", PayRate = 61234.56m,
+            Ie = new IeEmployee
+            {
+                FirstName = "Aoife", FamilyName = "Planted", Ppsn = Ppsn, EmploymentId = "EMPID-PLANTED-3", Iban = Iban, Bic = Bic,
+                Eircode = Eircode, Email = IrishEmail, Mobile = IrishMobile, AddressLines = ["9 Planted Quay"],
+                Salaries = [new IeSalary { From = new DateTime(2027, 1, 1), Amount = 61234.56m }],
+                Rpn = rpn,
+                Aepn = new IeAepnEntry { AepnNumber = AepnNumber, Ppsn = Ppsn, EmployeeRate = 1.5m, EmployerRate = 1.5m },
+                CompanyCar = new IeCompanyCar { OriginalMarketValue = 42987.65m },
+            }
+        });
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-PLANTED-IE", PayDate = DateTime.Today, PeriodStart = DateTime.Today.AddDays(-27), PeriodEnd = DateTime.Today,
+            Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeId = "EMP-4",
+                    Ie = new IePayLine
+                    {
+                        Statutory = [PlantedStatutoryLine()], CashPay = 5432.19m, PayForIncomeTax = 5769.77m, NetPay = 3642.91m,
+                        Rpn = rpn, LineItemId = LineItemId,
+                        Tax = new IeTaxWorking { CumulativeCredits = 354.19m, PayToDate = 5769.77m, Tax = 1005.87m },
+                        MyFutureFund = new IeMffLine { AepnNumber = AepnNumber, Gross = 5432.19m, Employee = 81.48m },
+                    }
+                },
             ]
         });
         return data;
@@ -260,6 +318,47 @@ public class SnapshotBuilderV2PrivacyTests
         Assert.Contains("\"Thandi Planted\"", json);
         Assert.Contains("\"Wei Planted\"", json);
         Assert.Contains("\"PR-PLANTED\"", json);
+        Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(Ppsn)]
+    [InlineData(PreviousPpsn)]
+    [InlineData(Iban)]
+    [InlineData(Bic)]
+    [InlineData(EmployerNumber)]
+    [InlineData(AgentTain)]
+    [InlineData(RpnNumber)]
+    [InlineData(AepnNumber)]
+    [InlineData(Eircode)]
+    [InlineData(IrishEmail)]
+    [InlineData(IrishMobile)]
+    [InlineData(LineItemId)]
+    [InlineData("EMPID-PLANTED-3")]
+    [InlineData("9 Planted Quay")]
+    [InlineData("ros-cert")]
+    [InlineData("61234.56")]
+    [InlineData("4251.37")]
+    [InlineData("541.23")]
+    [InlineData("46512.34")]
+    [InlineData("13579.24")]
+    [InlineData("2468.13")]
+    [InlineData("42987.65")]
+    [InlineData("5432.19")]
+    [InlineData("5769.77")]
+    [InlineData("3642.91")]
+    [InlineData("354.19")]
+    [InlineData("1005.87")]
+    [InlineData("81.48")]
+    [InlineData(StatutoryCode)]
+    [InlineData(StatutoryAgencyName)]
+    [InlineData("123456.78")]
+    public void Snapshot_NeverCarriesAnIrishIdentifierOrPayFigure(string value)
+    {
+        var json = Json(PlantedIreland());
+
+        Assert.Contains("\"Aoife Planted\"", json);
+        Assert.Contains("\"PR-PLANTED-IE\"", json);
         Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
     }
 

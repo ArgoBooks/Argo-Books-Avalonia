@@ -80,6 +80,8 @@ public static class PayrollBooks
                 ids.UnionWith(run.ZaRemittanceExpenseIds.Values);
             if (run.SgRemittanceExpenseIds != null)
                 ids.UnionWith(run.SgRemittanceExpenseIds.Values);
+            if (run.IeRemittanceExpenseIds != null)
+                ids.UnionWith(run.IeRemittanceExpenseIds.Values);
         }
         return ids;
     }
@@ -114,7 +116,8 @@ public static class PayrollBooks
         {
             var owing = UsOwing(data, run, date) + IndiaOwing(data, run, date)
                         + StatutoryOwing(data, run, l => l.Za?.Statutory, run.ZaRemittanceExpenseIds, date)
-                        + StatutoryOwing(data, run, l => l.Sg?.Statutory, run.SgRemittanceExpenseIds, date);
+                        + StatutoryOwing(data, run, l => l.Sg?.Statutory, run.SgRemittanceExpenseIds, date)
+                        + StatutoryOwing(data, run, l => l.Ie?.Statutory, run.IeRemittanceExpenseIds, date);
             foreach (var agency in new[] { Agency.Cra, Agency.Quebec })
             {
                 if (!IsRemitted(data, run, agency, date))
@@ -162,7 +165,7 @@ public static class PayrollBooks
                                && expense.Date.Date <= date.Date))
             .Sum(agency => agency.Sum(s => s.Employee + s.Employer));
 
-    /// <summary>What the run's South African or Singapore lines still owed at the end of <paramref name="date"/>: each body's amounts until <paramref name="paid"/> names an expense paying it.</summary>
+    /// <summary>What the run's South African, Singapore or Irish lines still owed at the end of <paramref name="date"/>: each body's amounts until <paramref name="paid"/> names an expense paying it.</summary>
     private static decimal StatutoryOwing(CompanyData data, PayRun run, Func<PayRunLine, List<PayrollStatutoryLine>?> lines,
         Dictionary<string, string>? paid, DateTime date) =>
         run.Lines
