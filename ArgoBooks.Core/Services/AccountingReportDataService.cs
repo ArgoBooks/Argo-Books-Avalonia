@@ -3243,6 +3243,8 @@ public partial class AccountingReportDataService(CompanyData? companyData, Repor
             return GetZaPayrollSummaryData();
         if (IsSgPayroll())
             return GetSgPayrollSummaryData();
+        if (IsIePayroll())
+            return GetIePayrollSummaryData();
         if (IsUsPayroll())
             return GetUsPayrollSummaryData();
 
@@ -4183,6 +4185,8 @@ public partial class AccountingReportDataService(CompanyData? companyData, Repor
             return GetZaPayrollRemittanceData();
         if (IsSgPayroll())
             return GetSgPayrollRemittanceData();
+        if (IsIePayroll())
+            return GetIePayrollRemittanceData();
         if (IsUsPayroll())
             return GetUsPayrollRemittanceData();
 
