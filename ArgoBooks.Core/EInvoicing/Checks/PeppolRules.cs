@@ -24,7 +24,8 @@ internal static partial class PeppolRules
             c.Check(d.Specification?.Trim().StartsWith(EInvoiceProfiles.PeppolId, StringComparison.Ordinal) == true, "PEPPOL-EN16931-R004");
         if (Has(d.BusinessProcess))
             c.Check(Process().IsMatch(d.BusinessProcess!.Trim()), "PEPPOL-EN16931-R007");
-        c.Check(d.Notes.Count <= 1 || c.SellerAndBuyerIn("DE"), "PEPPOL-EN16931-R002");
+        // The correction reason is written as a note of its own, so it counts towards R002's one note.
+        c.Check(d.Notes.Count + (Has(d.CorrectionReason) ? 1 : 0) <= 1 || c.SellerAndBuyerIn("DE"), "PEPPOL-EN16931-R002");
         c.Check(Has(d.BuyerReference) || Has(d.OrderReference), "PEPPOL-EN16931-R003");
 
         var type = d.TypeCode.Trim();
@@ -35,7 +36,7 @@ internal static partial class PeppolRules
         if (type is "326" or "389")
             c.Check(c.SellerAndBuyerIn("DE"), "PEPPOL-EN16931-P0112");
         if (type == "384")
-            c.Check(c.SellerAndBuyerIn("DE") || c.SellerAndBuyerIn("SK"), "PEPPOL-EN16931-P0112");
+            c.Check(c.SellerAndBuyerIn("DE") || (SupplierCountry(d) == "SK" && CustomerCountry(d) == "SK"), "PEPPOL-EN16931-P0112");
 
         foreach (var row in d.VatBreakdown.Where(r => Has(r.ExemptionReasonCode)))
         {
@@ -116,6 +117,15 @@ internal static partial class PeppolRules
                 c.Check(line.BaseQuantityUnitCode!.Trim() == line.UnitCode.Trim(), "PEPPOL-EN16931-R130", i);
         }
     }
+
+    /// <summary>The Schematron's supplierCountry: the VAT number's prefix, then the tax representative's, then the address.</summary>
+    private static string SupplierCountry(EInvoiceDocument d) =>
+        Prefix(d.Seller.VatId) ?? Prefix(d.SellerTaxRepresentative?.VatId) ?? d.Seller.Address.CountryCode.Trim().ToUpperInvariant();
+
+    /// <summary>The Schematron's customerCountry: the VAT number's prefix, then the address.</summary>
+    private static string CustomerCountry(EInvoiceDocument d) => Prefix(d.Buyer.VatId) ?? d.Buyer.Address.CountryCode.Trim().ToUpperInvariant();
+
+    private static string? Prefix(string? vatId) => vatId?.Trim() is { Length: >= 2 } vat ? vat[..2].ToUpperInvariant() : null;
 
     private static void Percentages(EInvoiceCheckContext c, EInvoiceAllowanceCharge ac, int? line)
     {
