@@ -327,36 +327,7 @@ public partial class IePayRunModalViewModel
     }
 
     /// <summary>When Revenue is paid for a pay month: the ROS payment day of the next month, Variable Direct Debit's collection day, or the ROS payment day after the quarter.</summary>
-    private DateTime RevenueDue(IePayRevenue paying, DateTime month)
-    {
-        DateTime next = MonthOf(month).AddMonths(1);
-        switch (paying)
-        {
-            case IePayRevenue.VariableDirectDebit:
-            {
-                IePayrollRateTable? rates = _rates.IsLoaded ? _rates.GetForDate(next) : null;
-                int fromEnd = rates?.Deadlines.DirectDebitWorkingDayFromEnd is > 0 and var d ? d : 3;
-                DateTime day = next.AddMonths(1).AddDays(-1);
-                for (int found = 0; ; day = day.AddDays(-1))
-                {
-                    if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || rates?.IsPublicHoliday(day) == true)
-                        continue;
-                    if (++found == fromEnd)
-                        return day;
-                }
-            }
-            case IePayRevenue.Quarterly:
-            {
-                DateTime after = new DateTime(month.Year, (month.Month - 1) / 3 * 3 + 3, 1).AddMonths(1);
-                return new DateTime(after.Year, after.Month, RosPaymentDay(after));
-            }
-            default:
-                return new DateTime(next.Year, next.Month, RosPaymentDay(next));
-        }
-    }
-
-    private int RosPaymentDay(DateTime month) =>
-        (_rates.IsLoaded ? _rates.GetForDate(month) : null)?.Deadlines.RosPaymentDay is > 0 and var day ? Math.Min(day, DateTime.DaysInMonth(month.Year, month.Month)) : 23;
+    private DateTime RevenueDue(IePayRevenue paying, DateTime month) => IeRemittances.RevenueDue(month, paying, _rates);
 
     /// <summary>Works the run out again once an employee, the setup, the RPNs or the AEPN change, since a PPSN or an employer number fixed there changes what blocks approving.</summary>
     public void EmployeeChanged()
