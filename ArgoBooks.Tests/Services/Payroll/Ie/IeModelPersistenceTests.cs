@@ -234,6 +234,11 @@ public class IeModelPersistenceTests : IDisposable
         SubmissionCount = 2,
         PreviousLineItemId = "FOURWEEKLY-2027-P01-R2-1-1",
         MffLineItemId = "MFF-FOURWEEKLY-2027-P01-1",
+        Reported = new IeReportedDetails
+        {
+            Ppsn = "0000001B", EmploymentId = "1", EmployerReference = "ARGO-1", FirstName = "Aoife", FamilyName = "Brennan",
+            StartDate = new DateTime(2027, 1, 4), LeaveDate = new DateTime(2027, 1, 29), Director = IeDirector.Proprietary, SendsDirector = true,
+        },
     };
 
     private static IePayrollSetup Setup() => new()
@@ -276,7 +281,16 @@ public class IeModelPersistenceTests : IDisposable
             },
         ],
         MffFiles = [new IeMffFile { RunId = "PR-0005", SubmissionId = "MFF-WEEKLY-2027-W05-1", FileName = "mff.json", MadeAt = new DateTime(2027, 1, 29, 9, 0, 0), UploadedAt = new DateTime(2027, 1, 29, 10, 0, 0) }],
-        ErrFiles = [new IeErrFile { Month = new DateTime(2027, 1, 1), PaymentDate = new DateTime(2027, 1, 29), SubmissionId = "ERR-2027-01-1", FileName = "err.json", MadeAt = new DateTime(2027, 2, 1), SentAt = new DateTime(2027, 2, 2) }],
+        ErrFiles = [new IeErrFile { Month = new DateTime(2027, 1, 1), PaymentDate = new DateTime(2027, 1, 29), SubmissionId = "ERR-2027-01-1", FileName = "err.json", MadeAt = new DateTime(2027, 2, 1), SentAt = new DateTime(2027, 2, 2),
+            Items =
+            [
+                new IeErrItem
+                {
+                    LineItemId = "ERR-2027-01-4-1-1", Key = "pay/PR-0005/EMP-001/0", EmployeeId = "EMP-001", Ppsn = "0000003F", EmploymentId = "4",
+                    Category = "TRAVEL_AND_SUBSISTENCE", SubCategory = "TRAVEL_UNVOUCHED", PaymentDate = new DateTime(2027, 1, 29), Days = 2, Amount = 45m,
+                },
+            ],
+            LineItemIdsToDelete = ["ERR-2027-01-4-1-0"] }],
         StatementsAccepted = [new IeStatementAccepted { Month = new DateTime(2027, 1, 1), AcceptedOn = new DateTime(2027, 2, 10) }],
     };
 

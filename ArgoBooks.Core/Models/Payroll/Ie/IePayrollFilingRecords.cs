@@ -242,6 +242,51 @@ public sealed record IeErrFile
     [JsonPropertyName("sentAt")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? SentAt { get; set; }
+
+    /// <summary>The items the file sent, which a later correction file compares against.</summary>
+    [JsonPropertyName("items")]
+    public List<IeErrItem> Items { get; set; } = [];
+
+    /// <summary>The line item ids the file asked Revenue to delete.</summary>
+    [JsonPropertyName("lineItemIdsToDelete")]
+    public List<string> LineItemIdsToDelete { get; set; } = [];
+}
+
+/// <summary>One expense or benefit an Enhanced Reporting file sent.</summary>
+public sealed record IeErrItem
+{
+    [JsonPropertyName("lineItemId")]
+    public string LineItemId { get; set; } = string.Empty;
+
+    /// <summary>What the item came from, such as a pay run line's Other pay or a small benefit, so a later file can tell it changed.</summary>
+    [JsonPropertyName("key")]
+    public string Key { get; set; } = string.Empty;
+
+    [JsonPropertyName("employeeId")]
+    public string EmployeeId { get; set; } = string.Empty;
+
+    [JsonPropertyName("ppsn")]
+    public string Ppsn { get; set; } = string.Empty;
+
+    [JsonPropertyName("employmentId")]
+    public string EmploymentId { get; set; } = string.Empty;
+
+    /// <summary>Revenue's category code, such as SMALL_BENEFITS_EXEMPTION.</summary>
+    [JsonPropertyName("category")]
+    public string Category { get; set; } = string.Empty;
+
+    [JsonPropertyName("subCategory")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SubCategory { get; set; }
+
+    [JsonPropertyName("paymentDate")]
+    public DateTime PaymentDate { get; set; }
+
+    [JsonPropertyName("days")]
+    public int Days { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
 }
 
 /// <summary>A monthly statement accepted in ROS, which fixes the month's return.</summary>

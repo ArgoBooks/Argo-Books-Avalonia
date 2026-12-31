@@ -217,6 +217,51 @@ public class IePayLine
         negated.NetPay = -NetPay;
         return negated;
     }
+
+    /// <summary>Who the payroll submission last reported the pay for, which a correction compares against; null until the file is made.</summary>
+    [JsonPropertyName("reported")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IeReportedDetails? Reported { get; set; }
+}
+
+/// <summary>The employee details a payslip went to Revenue with: what a correction can put right.</summary>
+public sealed record IeReportedDetails
+{
+    /// <summary>The PPSN as sent; empty for a payslip sent without one.</summary>
+    [JsonPropertyName("ppsn")]
+    public string Ppsn { get; init; } = string.Empty;
+
+    /// <summary>The Employment ID as sent; empty when the payslip had no PPSN.</summary>
+    [JsonPropertyName("employmentId")]
+    public string EmploymentId { get; init; } = string.Empty;
+
+    [JsonPropertyName("employerReference")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EmployerReference { get; init; }
+
+    [JsonPropertyName("firstName")]
+    public string FirstName { get; init; } = string.Empty;
+
+    [JsonPropertyName("familyName")]
+    public string FamilyName { get; init; } = string.Empty;
+
+    /// <summary>The start date the payslip carried; null when it carried none.</summary>
+    [JsonPropertyName("startDate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? StartDate { get; init; }
+
+    /// <summary>The leave date the payslip carried; null when it carried none.</summary>
+    [JsonPropertyName("leaveDate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? LeaveDate { get; init; }
+
+    /// <summary>Whether the employee was a director when paid, which the next payslip compares against.</summary>
+    [JsonPropertyName("director")]
+    public IeDirector Director { get; init; }
+
+    /// <summary>Whether the payslip carried the director marker.</summary>
+    [JsonPropertyName("sendsDirector")]
+    public bool SendsDirector { get; init; }
 }
 
 /// <summary>A one-off pay or deduction entered for one pay.</summary>
