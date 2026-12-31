@@ -17,18 +17,3 @@ public static class AccountantCopyMode
     /// <summary>The code an email refused in a copy fails with.</summary>
     public const string EmailOffCode = "ACCOUNTANT_COPY";
 }
-
-/// <summary>The GUID that names a company's books, made the first time something needs it.</summary>
-public static class CompanyIdentity
-{
-    /// <summary>The company's ID, made and stored in <paramref name="settings"/> when it has none yet.</summary>
-    public static string Ensure(CompanySettings settings)
-    {
-        if (string.IsNullOrEmpty(settings.CompanyId))
-        {
-            settings.CompanyId = Guid.NewGuid().ToString("D");
-            settings.ChangesMade = true;
-        }
-        return settings.CompanyId;
-    }
-}

@@ -1696,6 +1696,7 @@ public partial class AppShellViewModel : ViewModelBase
     /// </summary>
     public void SetPlanStatus(PlanTier tier)
     {
+        tier = App.ApplyAccountantPlan(this, tier);
         var hasPremium = tier != PlanTier.Free;
         var hasTrialFeatures = hasPremium || App.IsPremiumTrialActive;
 

@@ -126,4 +126,47 @@ public class LicenseServicePlanTests
     {
         Assert.Null(_licenseService.GetPartnerName());
     }
+
+    [Fact]
+    public async Task SaveAndLoad_KeepsTheAccountantLicence()
+    {
+        await _licenseService.SaveLicenseAsync(true, "KEY", PlanTiers.ToServer(PlanTier.Accountant));
+
+        Assert.Equal(PlanTier.Accountant, _licenseService.LoadPlanTier());
+        Assert.Equal("accountant", _licenseService.GetStoredPlan());
+    }
+
+    [Fact]
+    public void ValidateAnswer_ForAnAccountantKey_CarriesTheComputersAndTheMembershipCheck()
+    {
+        var result = LicenseService.ReadValidateResponse(
+            "{\"success\":true,\"status\":\"valid\",\"plan\":\"accountant\",\"devices_used\":2,\"device_limit\":3,\"accountant_status\":\"verified\"}");
+
+        Assert.Equal(LicenseValidationStatus.Valid, result.Status);
+        Assert.Equal(PlanTier.Accountant, PlanTiers.FromServer(result.Plan));
+        Assert.Equal(2, result.ComputersInUse);
+        Assert.Equal(3, result.ComputerLimit);
+        Assert.Equal("verified", result.AccountantStatus);
+    }
+
+    [Fact]
+    public void ValidateAnswer_OnAFourthComputer_IsTheWrongDevice_WithAllThreeInUse()
+    {
+        var result = LicenseService.ReadValidateResponse(
+            "{\"success\":false,\"status\":\"wrong_device\",\"devices_used\":3,\"device_limit\":3}");
+
+        Assert.Equal(LicenseValidationStatus.WrongDevice, result.Status);
+        Assert.Equal(3, result.ComputersInUse);
+        Assert.Equal(3, result.ComputerLimit);
+    }
+
+    [Fact]
+    public void ValidateAnswer_WithoutComputerCounts_LeavesThemUnknown()
+    {
+        var result = LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\"}");
+
+        Assert.Null(result.ComputersInUse);
+        Assert.Null(result.ComputerLimit);
+        Assert.Null(result.AccountantStatus);
+    }
 }

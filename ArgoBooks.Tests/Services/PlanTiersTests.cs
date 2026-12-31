@@ -11,6 +11,7 @@ public class PlanTiersTests
     [InlineData("premium_payroll", PlanTier.PremiumPayroll)]
     [InlineData("premium-payroll", PlanTier.PremiumPayroll)]
     [InlineData("premium_payroll_ca", PlanTier.PremiumPayrollCanada)]
+    [InlineData("accountant", PlanTier.Accountant)]
     [InlineData("unknown_plan", PlanTier.Premium)]
     // Callers never save the Shopify "free" handle, since it comes with no licence key.
     [InlineData("free", PlanTier.Premium)]
@@ -24,9 +25,21 @@ public class PlanTiersTests
     [InlineData(PlanTier.Premium)]
     [InlineData(PlanTier.PremiumPayroll)]
     [InlineData(PlanTier.PremiumPayrollCanada)]
+    [InlineData(PlanTier.Accountant)]
     public void ToServer_RoundTrips(PlanTier tier)
     {
         Assert.Equal(tier, PlanTiers.FromServer(PlanTiers.ToServer(tier)));
         Assert.Null(PlanTiers.ToServer(PlanTier.Free));
+    }
+
+    [Theory]
+    [InlineData(PlanTier.Free, 0)]
+    [InlineData(PlanTier.Premium, 1)]
+    [InlineData(PlanTier.PremiumPayroll, 1)]
+    [InlineData(PlanTier.PremiumPayrollCanada, 1)]
+    [InlineData(PlanTier.Accountant, 3)]
+    public void ComputerLimit_IsThreeForTheAccountantLicence_AndOneForEveryPaidPlan(PlanTier tier, int expected)
+    {
+        Assert.Equal(expected, PlanTiers.ComputerLimit(tier));
     }
 }

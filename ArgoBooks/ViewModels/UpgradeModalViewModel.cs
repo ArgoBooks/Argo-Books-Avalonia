@@ -196,6 +196,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     partial void OnIsYearlyBillingChanged(bool value)
     {
         OnPropertyChanged(nameof(IsMonthlyBilling));
+        OnOfferCycleChanged();
         RefreshCycleDisplay();
     }
 
@@ -304,7 +305,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     public string PayrollCtaText => CanadaOnlyHere
         ? CanadaOnlyButtonFor(CompanyCountry)
-        : Plan == PlanTier.Premium ? "Add payroll".Translate() : "Buy now".Translate();
+        : Plan == PlanTier.Premium ? "Add payroll".Translate() : PremiumCtaText;
 
     public string? PayrollCardNote => CanadaOnlyHere
         ? CanadaOnlyNoteFor(CompanyCountry)
@@ -495,6 +496,8 @@ public partial class UpgradeModalViewModel : ViewModelBase
     {
         if (!price.IsComplete)
             return (string.Empty, string.Empty);
+        if (OfferCycleText(price) is { } offer)
+            return offer;
 
         // The headline figure is the per-month equivalent so it compares with the monthly plan, but what is charged today has to be stated as well.
         return IsYearlyBilling
@@ -504,6 +507,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     private string PriceNote(UpgradePlanPrice price)
     {
+        if (OfferPriceNote() is { } offerNote)
+            return offerNote;
+
         // An estimate names the Canadian price that Stripe actually charges, as the website's cards do, and that sentence already covers the tax.
         if (price.Exact)
             return price.TaxNote?.Translate() ?? string.Empty;
@@ -671,6 +677,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         LicenseKey = string.Empty;
         VerificationError = null;
         SuccessMessage = null;
+        ClearAccountantCode();
     }
 
     /// <summary>
@@ -690,7 +697,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [RelayCommand]
     private void SelectPremium()
     {
-        UrlHelper.SafeOpenUrl($"{WebsiteUrls.Pricing}?source=app-{SafeSource()}");
+        UrlHelper.SafeOpenUrl($"{WebsiteUrls.Pricing}?source={CheckoutSource()}");
         Close();
     }
 
@@ -700,7 +707,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         // Someone already on Premium changes plan on their subscription page rather than buying again.
         UrlHelper.SafeOpenUrl(Plan == PlanTier.Premium || CanadaOnlyHere
             ? CancelSubscriptionUrl
-            : $"{WebsiteUrls.Pricing}?source=app-{SafeSource()}&plan=premium_payroll#premium-payroll");
+            : $"{WebsiteUrls.Pricing}?source={CheckoutSource()}&plan=premium_payroll#premium-payroll");
         Close();
     }
 
@@ -836,7 +843,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
                 // Save license securely
                 var licenseType = response.Type?.ToLowerInvariant() ?? "";
-                var hasPremium = licenseType.Contains("premium");
+                var hasPremium = licenseType.Contains("premium") || PlanTiers.FromServer(response.Plan ?? licenseType) == PlanTier.Accountant;
 
                 if (App.LicenseService != null)
                 {

@@ -389,7 +389,10 @@ public class LicenseService
                 Message = result.Message,
                 Plan = result.Plan,
                 IsAppSumo = result.AppSumo,
-                PartnerName = LicensePlanSync.NormalizePartnerName(result.PartnerName)
+                PartnerName = LicensePlanSync.NormalizePartnerName(result.PartnerName),
+                ComputersInUse = result.DevicesUsed,
+                ComputerLimit = result.DeviceLimit,
+                AccountantStatus = result.AccountantStatus
             };
         }
 
@@ -405,7 +408,9 @@ public class LicenseService
         return new LicenseValidationResult
         {
             Status = status,
-            Message = result.Message
+            Message = result.Message,
+            ComputersInUse = result.DevicesUsed,
+            ComputerLimit = result.DeviceLimit
         };
     }
 
@@ -449,6 +454,15 @@ public class LicenseService
 
         [JsonPropertyName("partner_name")]
         public string? PartnerName { get; init; }
+
+        [JsonPropertyName("devices_used")]
+        public int? DevicesUsed { get; init; }
+
+        [JsonPropertyName("device_limit")]
+        public int? DeviceLimit { get; init; }
+
+        [JsonPropertyName("accountant_status")]
+        public string? AccountantStatus { get; init; }
     }
 }
 
@@ -479,4 +493,13 @@ public class LicenseValidationResult
 
     /// <summary>The partner organisation the website says the Premium came through, or null.</summary>
     public string? PartnerName { get; init; }
+
+    /// <summary>How many computers the key is in use on, when the website says.</summary>
+    public int? ComputersInUse { get; init; }
+
+    /// <summary>How many computers the key may be in use on, when the website says.</summary>
+    public int? ComputerLimit { get; init; }
+
+    /// <summary>For an accountant's key, whether their membership is pending, verified or declined.</summary>
+    public string? AccountantStatus { get; init; }
 }

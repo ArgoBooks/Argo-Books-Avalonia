@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Services.Accountants;
 
 namespace ArgoBooks.Core.Services.Accountant;
 

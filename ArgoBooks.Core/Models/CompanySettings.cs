@@ -403,6 +403,21 @@ public class CompanyInfo
 
     [JsonPropertyName("accountantEmail")]
     public string? AccountantEmail { get; set; }
+
+    [JsonPropertyName("accountantFirm")]
+    public string? AccountantFirm { get; set; }
+
+    /// <summary>The linked accountant's referral code, which fills in the upgrade window's code field.</summary>
+    [JsonPropertyName("accountantCode")]
+    public string? AccountantCode { get; set; }
+
+    /// <summary>Whether the website has verified the linked accountant's professional membership.</summary>
+    [JsonPropertyName("accountantVerified")]
+    public bool AccountantVerified { get; set; }
+
+    /// <summary>When the accountant was invited from this company, or null when they were never invited.</summary>
+    [JsonPropertyName("accountantInvitedAt")]
+    public DateTime? AccountantInvitedAt { get; set; }
 }
 
 public class LocalizationSettings

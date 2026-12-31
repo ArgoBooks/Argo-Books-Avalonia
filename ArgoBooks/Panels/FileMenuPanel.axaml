@@ -185,6 +185,24 @@
                     </Grid>
                 </Button>
 
+                <!-- The accountant's client list, only with the accountant licence -->
+                <Button x:Name="ClientsMenuItem"
+                        Classes="menu-item"
+                        IsVisible="{Binding IsAccountant}"
+                        Command="{Binding ClientsCommand}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <PathIcon Grid.Column="0"
+                                  Data="{x:Static local:Icons.Customers}"
+                                  Width="18" Height="18"
+                                  Margin="0,0,12,0" />
+                        <TextBlock Grid.Column="1" Text="{loc:Loc 'Clients...'}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2"
+                                   Text="{loc:Loc 'Ctrl+Shift+L'}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                    </Grid>
+                </Button>
+
                 <!-- Divider -->
                 <Border Height="1"
                         Background="{DynamicResource BorderBrush}"

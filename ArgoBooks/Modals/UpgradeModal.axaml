@@ -142,6 +142,10 @@
 
                                         <!-- Price -->
                                         <StackPanel Classes="price-block">
+                                            <Border Classes="offer-pill" IsVisible="{Binding HasAccountantOffer}"
+                                                    Opacity="0" IsHitTestVisible="False">
+                                                <TextBlock Text="{Binding OfferLabel}" />
+                                            </Border>
                                             <!-- A price reads currency first in every language, like the app's other amounts. -->
                                             <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Left" FlowDirection="LeftToRight">
                                                 <TextBlock Classes="price-currency" Text="{Binding FreeCurrencyDisplay}"
@@ -229,6 +233,9 @@
 
                                         <!-- One price block for both cycles, since only the number and the line below change, and the struck-out line keeps its row so nothing shifts. -->
                                         <StackPanel Classes="price-block">
+                                            <Border Classes="offer-pill" IsVisible="{Binding HasAccountantOffer}">
+                                                <TextBlock Text="{Binding OfferLabel}" />
+                                            </Border>
                                             <!-- Only the figures slide on a cycle switch. The billing note
                                                  below sits outside this panel so it stays put. -->
                                             <StackPanel x:Name="PremiumPriceBlock" Spacing="2">
@@ -247,12 +254,12 @@
                                                 </StackPanel>
                                                 <TextBlock Classes="price-strike"
                                                            Text="{Binding PremiumStrikeText}"
-                                                           IsVisible="{Binding IsYearlyBilling}" />
+                                                           IsVisible="{Binding ShowPriceStrike}" />
                                                 <!-- Holds the strike line's row without showing it, so the
                                                      monthly view is exactly as tall as the annual one. -->
                                                 <TextBlock Classes="price-strike"
                                                            Text="{Binding PremiumStrikeText}"
-                                                           IsVisible="{Binding IsMonthlyBilling}"
+                                                           IsVisible="{Binding HidePriceStrike}"
                                                            Opacity="0"
                                                            IsHitTestVisible="False" />
                                             </StackPanel>
@@ -265,7 +272,7 @@
                                         <!-- CTA -->
                                         <Button Classes="primary-button plan-cta"
                                                 Command="{Binding SelectPremiumCommand}"
-                                                Content="{loc:Loc 'Buy now'}"
+                                                Content="{Binding PremiumCtaText}"
                                                 IsVisible="{Binding ShowSelectPremium}" />
                                         <Border Classes="plan-cta-static" IsVisible="{Binding ShowPremiumNotSold}">
                                             <TextBlock Text="{loc:Loc 'Premium isn\'t available to buy in your region.'}"
@@ -344,6 +351,9 @@
                                         <TextBlock Classes="plan-pitch" Text="{Binding PayrollPlanPitch}" />
 
                                         <StackPanel Classes="price-block">
+                                            <Border Classes="offer-pill" IsVisible="{Binding HasAccountantOffer}">
+                                                <TextBlock Text="{Binding OfferLabel}" />
+                                            </Border>
                                             <StackPanel x:Name="PayrollPriceBlock" Spacing="2">
                                                 <StackPanel.RenderTransform>
                                                     <TranslateTransform X="0" />
@@ -360,10 +370,10 @@
                                                 </StackPanel>
                                                 <TextBlock Classes="price-strike"
                                                            Text="{Binding PayrollStrikeText}"
-                                                           IsVisible="{Binding IsYearlyBilling}" />
+                                                           IsVisible="{Binding ShowPriceStrike}" />
                                                 <TextBlock Classes="price-strike"
                                                            Text="{Binding PayrollStrikeText}"
-                                                           IsVisible="{Binding IsMonthlyBilling}"
+                                                           IsVisible="{Binding HidePriceStrike}"
                                                            Opacity="0"
                                                            IsHitTestVisible="False" />
                                             </StackPanel>
@@ -429,16 +439,65 @@
                     <!-- Footer -->
                     <Border Classes="modal-footer" Grid.Row="2"
                             IsVisible="{Binding ShowPlans}">
-                        <Button Classes="primary-button"
-                                HorizontalAlignment="Right"
-                                HorizontalContentAlignment="Center"
-                                Command="{Binding OpenEnterKeyCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Data="{x:Static icons:Icons.Key}"
-                                          Width="16" Height="16" />
-                                <TextBlock Text="{loc:Loc 'Enter a Key'}" />
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="{loc:Loc 'Accountant\'s code'}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0" />
+                            <TextBox Grid.Column="1"
+                                     Classes="form-input accountant-code"
+                                     Text="{Binding AccountantCode}"
+                                     PlaceholderText="{loc:Loc 'Optional'}"
+                                     MaxLength="20"
+                                     Width="150"
+                                     IsReadOnly="{Binding IsAccountantCodeApplied}"
+                                     VerticalAlignment="Center" />
+                            <Button Grid.Column="2"
+                                    Classes="secondary-button"
+                                    Content="{loc:Loc Apply}"
+                                    Command="{Binding ApplyAccountantCodeCommand}"
+                                    IsVisible="{Binding ShowApplyAccountantCode}"
+                                    IsEnabled="{Binding !IsCheckingAccountantCode}"
+                                    VerticalAlignment="Center"
+                                    Margin="10,0,0,0" />
+                            <StackPanel Grid.Column="3"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center"
+                                        Margin="14,0,16,0"
+                                        IsVisible="{Binding IsAccountantCodeApplied}">
+                                <PathIcon Data="{x:Static local:Icons.Check}"
+                                          Width="16" Height="16"
+                                          Foreground="{DynamicResource SuccessBrush}" />
+                                <TextBlock Text="{Binding AccountantCodeConfirmation}"
+                                           FontSize="13"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center" />
                             </StackPanel>
-                        </Button>
+                            <TextBlock Grid.Column="3"
+                                       Text="{Binding AccountantCodeError}"
+                                       IsVisible="{Binding AccountantCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       Margin="14,0,16,0"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="4"
+                                    Classes="primary-button"
+                                    HorizontalAlignment="Right"
+                                    HorizontalContentAlignment="Center"
+                                    Command="{Binding OpenEnterKeyCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Data="{x:Static icons:Icons.Key}"
+                                              Width="16" Height="16" />
+                                    <TextBlock Text="{loc:Loc 'Enter a Key'}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                     </Border>
                 </Grid>
                 </Border>
@@ -776,6 +835,27 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <!-- An accountant's offer, above each paid price -->
+        <Style Selector="Border.offer-pill">
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style Selector="Border.offer-pill TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style Selector="TextBox.accountant-code">
+            <Setter Property="FontFamily" Value="Consolas, monospace" />
+            <Setter Property="LetterSpacing" Value="1" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="MinHeight" Value="0" />
         </Style>
 
         <!-- Full-width CTA above the feature list -->
