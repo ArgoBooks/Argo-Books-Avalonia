@@ -318,8 +318,13 @@ internal static class SpreadsheetRowReader
             return result;
         if (DateTime.TryParseExact(s, DayFirstDateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dayFirst))
             return dayFirst;
+        if (DateTime.TryParseExact(s.Trim(), CompactDateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var compact))
+            return compact;
         return DateTime.MinValue;
     }
+
+    // Dates written with no separators, as Absa (20250120) and Nedbank (01Mar2025) write them.
+    private static readonly string[] CompactDateFormats = ["yyyyMMdd", "ddMMMyyyy", "dMMMyyyy"];
 
     public static DateTime? GetNullableDateTime(List<object?> row, List<string> headers, string columnName)
         => GetNullableDateTime(row, headers, columnName, DateOrder.Unknown);
