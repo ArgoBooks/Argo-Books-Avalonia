@@ -56,6 +56,9 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
     private bool _includeReceipts = true;
 
     [ObservableProperty]
+    private bool _includeCompanyFile;
+
+    [ObservableProperty]
     private string _accountantName = string.Empty;
 
     [ObservableProperty]
@@ -122,6 +125,7 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         IncludeReports = true;
         IncludeTransactions = true;
         IncludeReceipts = true;
+        IncludeCompanyFile = false;
         AccountantName = data.Settings.Company.AccountantName ?? string.Empty;
         AccountantEmail = data.Settings.Company.AccountantEmail ?? string.Empty;
         Note = string.Empty;
@@ -227,7 +231,7 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
             RangeError = "Choose a start date on or before the end date.".Translate();
             return false;
         }
-        if (!IncludeReports && !IncludeTransactions && !IncludeReceipts)
+        if (!IncludeReports && !IncludeTransactions && !IncludeReceipts && !IncludeCompanyFile)
         {
             IncludeError = "Choose at least one thing to include.".Translate();
             return false;
@@ -275,11 +279,12 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
             {
                 BusyText = "Creating zip...".Translate();
                 var path = file.Path.LocalPath;
-                var readme = AccountantPack.Readme(pack.CompanyName, pack.Period, pack.HasReports, pack.HasTransactions, pack.Receipts.Count);
+                var readme = AccountantPack.Readme(pack.CompanyName, pack.Period, pack.HasReports, pack.HasTransactions,
+                    pack.Receipts.Count, pack.CompanyFile);
                 await Task.Run(() =>
                 {
                     using var stream = File.Create(path);
-                    AccountantPack.WriteZip(stream, pack.Files, pack.Receipts, readme);
+                    AccountantPack.WriteZip(stream, pack.Files, pack.Receipts, readme, pack.CompanyFile);
                 });
 
                 RememberAccountant();
@@ -331,6 +336,21 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
                     ErrorMessage = "The reports and spreadsheet come to {0}, over the {1} an email can carry. Use Save as Zip instead and share it another way."
                         .TranslateFormat(Utilities.FileSizeText.Format(total), Utilities.FileSizeText.Format(AccountantPack.MaxEmailBytes));
                     return;
+                }
+
+                if (pack.CompanyFile != null)
+                {
+                    using var companyZip = new MemoryStream();
+                    var note = AccountantPack.CompanyFileReadme(pack.CompanyName, pack.CompanyFile);
+                    await Task.Run(() => AccountantPack.WriteZip(companyZip, [], [], note, pack.CompanyFile));
+                    total += companyZip.Length;
+                    if (total > AccountantPack.MaxEmailBytes)
+                    {
+                        ErrorMessage = "With the company file the email comes to {0}, over the {1} an email can carry. Use Save as Zip instead and share it another way."
+                            .TranslateFormat(Utilities.FileSizeText.Format(total), Utilities.FileSizeText.Format(AccountantPack.MaxEmailBytes));
+                        return;
+                    }
+                    attachments.Add(Attachment(AccountantPack.CompanyFileZipName, companyZip.ToArray()));
                 }
 
                 // Receipts ride along as one zip when they fit, and are left out rather than failing the send when they don't.
@@ -385,7 +405,8 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         string CompanyName,
         string Period,
         List<(string EntryName, string FilePath)> Files,
-        List<(string EntryName, Receipt Receipt)> Receipts)
+        List<(string EntryName, Receipt Receipt)> Receipts,
+        AccountantPack.CompanyFileCopy? CompanyFile)
     {
         public bool HasReports => Files.Any(f => f.EntryName.StartsWith("Reports/", StringComparison.Ordinal));
         public bool HasTransactions => Files.Any(f => f.EntryName == AccountantPack.TransactionsFileName);
@@ -467,7 +488,14 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
             receipts = AccountantPack.ReceiptsInRange(data, start, end);
         }
 
-        return new Pack(staging, data.Settings.Company.Name, AccountantPack.PeriodLabel(start, end), files, receipts);
+        AccountantPack.CompanyFileCopy? companyFile = null;
+        if (IncludeCompanyFile)
+        {
+            BusyText = "Copying the company file...".Translate();
+            companyFile = await AccountantPack.WriteCompanyFileAsync(manager, staging);
+        }
+
+        return new Pack(staging, data.Settings.Company.Name, AccountantPack.PeriodLabel(start, end), files, receipts, companyFile);
     }
 
     private async Task RunAsync(Func<Task> work)
