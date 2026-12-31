@@ -121,7 +121,24 @@ public class InvoiceEmailRequest
     /// </summary>
     [JsonPropertyName("pdfFilename")]
     public string? PdfFilename { get; set; }
+
+    /// <summary>
+    /// Optional XML attachment as base64-encoded data, such as an XRechnung e-invoice.
+    /// </summary>
+    [JsonPropertyName("xmlAttachment")]
+    public string? XmlAttachment { get; set; }
+
+    /// <summary>
+    /// Filename for the XML attachment.
+    /// </summary>
+    [JsonPropertyName("xmlFilename")]
+    public string? XmlFilename { get; set; }
 }
+
+/// <summary>
+/// Files sent with an invoice email: a PDF, an XML e-invoice, or both.
+/// </summary>
+public sealed record InvoiceEmailFiles(byte[]? Pdf, string? PdfName, byte[]? Xml, string? XmlName);
 
 /// <summary>
 /// Response from the invoice email API.

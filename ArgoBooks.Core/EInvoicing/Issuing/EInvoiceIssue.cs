@@ -82,6 +82,8 @@ public sealed class EInvoiceIssue
             if (record.Status == EInvoiceStatus.Sending)
                 Data.EInvoiceOutbox!.Last().Action = EInvoiceOutboxAction.Poll;
         }
+        if (EInvoiceModules.For(Country) is IEInvoiceAfterIssue after)
+            after.Issued(Data, Invoice, Note, record);
         Data.MarkAsModified();
     }
 

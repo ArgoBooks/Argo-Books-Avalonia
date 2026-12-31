@@ -113,6 +113,15 @@ public static class EInvoiceBuilder
 
         if (document.Seller.Address.CountryCode == "IT")
             document.Country.Italy = ItalyData(details, customer);
+        if (document.Seller.Address.CountryCode == "DE")
+            document.Country.Germany = new EInvoiceGermanyData
+            {
+                Format = details?.GermanFormat ?? customer?.EInvoicing?.GermanFormat,
+                IssuedFormat = invoice.EInvoice is { Country: EInvoicing.EInvoiceCountry.Germany, Status: not Records.EInvoiceStatus.Rejected } issued ? issued.Format : null,
+                CustomerId = customer?.Id,
+                TemplateId = string.IsNullOrEmpty(invoice.TemplateId) ? null : invoice.TemplateId,
+                LogoId = invoice.LogoId
+            };
 
         if (customer == null)
             document.BuildProblems.Add(EInvoiceChecks.Problem(EInvoiceRules.CustomerMissing, null));
