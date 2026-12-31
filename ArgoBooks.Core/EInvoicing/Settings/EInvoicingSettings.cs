@@ -202,6 +202,14 @@ public class GreeceEInvoiceSettings : EInvoiceCountrySettings
     /// <summary>The Invopop plan the account is on, as Invopop reports it.</summary>
     [JsonPropertyName("planName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PlanName { get; set; }
+
+    /// <summary>The Invopop workflow that sends invoices to myDATA, found by Test connection.</summary>
+    [JsonPropertyName("workflowId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WorkflowId { get; set; }
+
+    /// <summary>The highest MARK fetched from myDATA, which the next fetch starts after.</summary>
+    [JsonPropertyName("lastIncomingMark")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastIncomingMark { get; set; }
 }
 
 public class RomaniaEInvoiceSettings : EInvoiceCountrySettings

@@ -472,22 +472,6 @@ public class SettingsEInvoicingTests
         Assert.Equal(Core.EInvoicing.Slovak.B2BrouterMessages.KeyMissing, vm.ConnectionMessage);
     }
 
-    [Theory]
-    [InlineData(EInvoiceCountry.Greece, "Greece", "Invopop")]
-    public async Task ACountryWithNoModuleYetSaysThereIsNoRoute(EInvoiceCountry country, string name, string service)
-    {
-        using var scope = new EInvoicingScope();
-        EInvoicingRelease.Set(country, true);
-        var vm = Loaded(CompanyIn(name));
-        vm.IsLiveRoute = true;
-
-        await vm.TestConnectionCommand.ExecuteAsync(null);
-
-        Assert.False(vm.ConnectionOk);
-        Assert.Equal($"Argo Books can't connect to {service} yet.", vm.ConnectionMessage);
-        Assert.Equal(EInvoicingStatus.NotConnected, vm.Status);
-    }
-
     [Fact]
     public async Task RomaniaSendingWithACertificateAsksForOneUntilItIsChosen()
     {

@@ -213,6 +213,14 @@ public class EInvoiceIdentifiers
     [JsonPropertyName("invopopId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? InvopopId { get; set; }
 
+    /// <summary>The Invopop job that sends the document, which Argo asks for the answer.</summary>
+    [JsonPropertyName("invopopJobId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InvopopJobId { get; set; }
+
+    /// <summary>The certified provider that sent the document, as Greek invoices print it, such as ILYDA's name and web address.</summary>
+    [JsonPropertyName("providerName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderName { get; set; }
+
     [JsonPropertyName("anafUploadIndex")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AnafUploadIndex { get; set; }
 

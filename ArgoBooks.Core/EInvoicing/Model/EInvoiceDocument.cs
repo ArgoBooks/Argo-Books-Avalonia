@@ -507,6 +507,9 @@ public sealed class EInvoiceLine
     /// <summary>The tax code the line came from.</summary>
     public string? TaxCodeId { get; set; }
 
+    /// <summary>True when the line's product is a service, false when it is goods, and null when the line has no product.</summary>
+    public bool? IsService { get; set; }
+
     /// <summary>On a corrective document, the line as it stood on the original invoice.</summary>
     public EInvoiceLine? Before { get; set; }
 }
@@ -663,6 +666,9 @@ public sealed class EInvoiceGreeceData
 
     /// <summary>The MARK of the invoice a credit note corrects.</summary>
     public string? CorrelatedMark { get; set; }
+
+    /// <summary>The document's own MARK, when it was read from myDATA.</summary>
+    public string? Mark { get; set; }
 }
 
 public sealed class EInvoiceRomaniaData

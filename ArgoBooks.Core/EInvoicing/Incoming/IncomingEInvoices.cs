@@ -77,7 +77,7 @@ public static class IncomingEInvoices
             DueDate = document.DueDate?.ToDateTime(TimeOnly.MinValue),
             Total = Payable(document),
             Currency = string.IsNullOrWhiteSpace(document.Currency) ? "EUR" : document.Currency,
-            SystemId = document.Country.Poland?.KsefNumber,
+            SystemId = document.Country.Poland?.KsefNumber ?? document.Country.Greece?.Mark,
             Format = document.Source?.Format ?? EInvoiceSourceFormat.Unknown,
             Profile = document.Source?.Profile ?? document.Specification,
             FileName = fileName,

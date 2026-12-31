@@ -125,6 +125,10 @@ public static class EInvoiceBuilder
                 LogoId = invoice.LogoId
             };
 
+        // An empty type lets the Greek module pick the myDATA type from the customer and the lines.
+        if (document.Seller.Address.CountryCode == "GR")
+            document.Country.Greece = new EInvoiceGreeceData { InvoiceType = Trimmed(details?.GreeceInvoiceType) ?? string.Empty };
+
         if (document.Seller.Address.CountryCode == "HR")
             document.Country.Croatia = new EInvoiceCroatiaData
             {
@@ -414,7 +418,8 @@ public static class EInvoiceBuilder
             VatCategory = tax.Category,
             VatRate = tax.Rate,
             VatCategoryName = tax.CategoryName,
-            TaxCodeId = item.TaxCodeId
+            TaxCodeId = item.TaxCodeId,
+            IsService = product == null ? null : product.ItemType == "Service"
         };
 
         if (discount > 0)
@@ -558,7 +563,7 @@ public static class EInvoiceBuilder
         GrossPrice = line.GrossPrice, BaseQuantity = line.BaseQuantity, BaseQuantityUnitCode = line.BaseQuantityUnitCode, VatCategory = line.VatCategory,
         VatRate = line.VatRate, VatCategoryName = line.VatCategoryName, Name = line.Name, Description = line.Description, SellerItemId = line.SellerItemId,
         BuyerItemId = line.BuyerItemId, StandardItemId = line.StandardItemId, Classifications = [.. line.Classifications], OriginCountry = line.OriginCountry,
-        Attributes = [.. line.Attributes], TaxCodeId = line.TaxCodeId
+        Attributes = [.. line.Attributes], TaxCodeId = line.TaxCodeId, IsService = line.IsService
     };
 
     private static EInvoiceAllowanceCharge Clone(EInvoiceAllowanceCharge a) => new()

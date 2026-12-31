@@ -100,6 +100,7 @@ public static class EInvoiceTexts
         Add("UID", ids.Uid);
         Add("Authentication code".Translate(), ids.AuthenticationCode);
         Add("Invopop ID".Translate(), ids.InvopopId);
+        Add("Provider".Translate(), ids.ProviderName);
         Add("ANAF upload index".Translate(), ids.AnafUploadIndex);
         Add("ANAF download ID".Translate(), ids.AnafDownloadId);
         Add("FINA electronic ID".Translate(), ids.FinaElectronicId);
