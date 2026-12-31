@@ -165,7 +165,7 @@
                                         <TextBlock Text="{loc:Loc 'Export your lists'}"
                                                    FontSize="14" FontWeight="Medium"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{loc:Loc 'Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.'}"
+                                        <TextBlock Text="{loc:Loc 'Choose File, then Utilities, then Export, then Lists to IIF Files, and tick every list. Reckon Accounts uses the same menu. Argo Books reads the IIF file as it is.'}"
                                                    FontSize="13" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextTertiaryBrush}" />
                                     </StackPanel>
@@ -211,7 +211,7 @@
                                                FontSize="15" FontWeight="Medium"
                                                HorizontalAlignment="Center"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Text="{loc:Loc 'Add as many as you have. Excel files read best, CSV works too, and Argo Books works out the rest, so the files do not need tidying first.'}"
+                                    <TextBlock Text="{loc:Loc 'Add as many as you have. Excel files read best, CSV and IIF work too, and Argo Books works out the rest, so the files do not need tidying first.'}"
                                                FontSize="13" TextWrapping="Wrap"
                                                TextAlignment="Center" MaxWidth="400"
                                                HorizontalAlignment="Center"

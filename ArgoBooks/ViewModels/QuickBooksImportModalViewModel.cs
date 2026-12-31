@@ -68,13 +68,17 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
 
     private static readonly string[] ReportExtensions = [".xlsx", ".xls", ".csv"];
 
-    /// <summary>QuickBooks company, backup and accountant's copy files, and IIF list exports, which people often pick first.</summary>
-    public static readonly string[] UnreadableExtensions = [".qbw", ".qbb", ".qbm", ".qbx", ".qba", ".qby", ".iif"];
+    /// <summary>QuickBooks company, backup and accountant's copy files, which people often pick first.</summary>
+    public static readonly string[] UnreadableExtensions = [".qbw", ".qbb", ".qbm", ".qbx", ".qba", ".qby"];
 
     public static bool IsAccepted(string? path) =>
         !string.IsNullOrWhiteSpace(path)
-        && (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+        && (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || IsIif(path)
             || ReportExtensions.Any(e => path.EndsWith(e, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>An IIF export from QuickBooks Desktop or Reckon Accounts, which is read as it is rather than as a report.</summary>
+    public static bool IsIif(string? path) =>
+        path?.EndsWith(".iif", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>Files the window takes so it can explain them, though they are never imported.</summary>
     public static bool IsExplained(string? path) =>
@@ -89,6 +93,7 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
         paths.OrderBy(path =>
         {
             var name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+            if (IsIif(path)) return -1;
             if (name.Contains("invoice")) return 2;
             string[] transactions = ["detail", "transaction", "profit", "sales", "expense"];
             string[] lists = ["customer", "vendor", "supplier", "employee", "item", "product", "list"];
@@ -151,13 +156,8 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
         Notice = notices.Count > 0 ? string.Join(Environment.NewLine, notices) : null;
     }
 
-    private static string Explain(string path)
-    {
-        var name = Path.GetFileName(path);
-        return path.EndsWith(".iif", StringComparison.OrdinalIgnoreCase)
-            ? "{0} is an IIF file, which Argo Books can't read. Export the reports in the steps above as Excel or CSV instead.".TranslateFormat(name)
-            : "{0} is a QuickBooks company file, which only QuickBooks can open. Open it in QuickBooks and export the reports in the steps above.".TranslateFormat(name);
-    }
+    private static string Explain(string path) =>
+        "{0} is a QuickBooks company file, which only QuickBooks can open. Open it in QuickBooks and export the reports in the steps above.".TranslateFormat(Path.GetFileName(path));
 
     /// <summary>
     /// Adds a chosen export, ignoring one that is already in the list. Picking the
@@ -243,6 +243,11 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
         {
             var caution = "An Excel export of this report reads more reliably".Translate();
             detail = detail.Length > 0 ? $"{detail} · {caution}" : caution;
+        }
+        else if (IsIif(path))
+        {
+            var note = "IIF file, shown to you before anything is saved".Translate();
+            detail = detail.Length > 0 ? $"{detail} · {note}" : note;
         }
 
         return detail;

@@ -155,6 +155,8 @@ public partial class AppShellViewModel : ViewModelBase
 
     public ImportResultDialogViewModel ImportResultDialogViewModel { get; }
 
+    public BooksImportPreviewModalViewModel BooksImportPreviewModalViewModel { get; } = new();
+
     public ImportMappingDialogViewModel ImportMappingDialogViewModel { get; }
 
     /// <summary>
