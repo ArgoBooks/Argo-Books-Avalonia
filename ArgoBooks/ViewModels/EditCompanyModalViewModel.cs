@@ -1117,7 +1117,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         Id = r.Id, Country = r.Country, AgencyId = r.AgencyId, Frequency = r.Frequency, YearStartMonth = r.YearStartMonth,
         FilingMethodId = r.FilingMethodId, CashBasis = r.CashBasis, SchemeOption = r.SchemeOption, SurchargeOption = r.SurchargeOption, SchemeStart = r.SchemeStart,
-        Number = r.Number, IsHome = r.IsHome, IsOss = r.IsOss, DueExtended = r.DueExtended, Options = r.Options?.ToList(), India = r.India?.Copy(),
+        Number = r.Number, IsHome = r.IsHome, IsOss = r.IsOss, FullReporting = r.FullReporting, DueExtended = r.DueExtended, Options = r.Options?.ToList(), India = r.India?.Copy(),
         Advances = r.Advances?.Select(a => new SalesTaxAdvance { Year = a.Year, Amount = a.Amount }).ToList()
     };
     partial void OnEmailChanged(string value) => OnPropertyChanged(nameof(HasChanges));

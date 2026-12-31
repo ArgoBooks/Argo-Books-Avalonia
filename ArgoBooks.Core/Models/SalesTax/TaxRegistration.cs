@@ -61,6 +61,11 @@ public class TaxRegistration
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsOss { get; set; }
 
+    /// <summary>True when an Australian business reports GST to the ATO by full reporting, with G2, G3, G10 and G11, rather than Simpler BAS.</summary>
+    [JsonPropertyName("fullReporting")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FullReporting { get; set; }
+
     /// <summary>True when the agency granted its longer time to file, such as Germany's Dauerfristverlängerung.</summary>
     [JsonPropertyName("dueExtended")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
