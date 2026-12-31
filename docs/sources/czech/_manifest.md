@@ -23,6 +23,8 @@ Read on 2026-12-31 for the Czech pack: invoice particulars, IČO and DIČ, the f
 | law/fs-metodicky-pokyn-zmena-dic-79651-20.txt | GFŘ Metodický pokyn ke změně DIČ na žádost daňového subjektu, č. j. 79651/20/7700-10123-010450 | Issued 2020 for the rule in force from 2021-01-01; still published 2026-12-31 | https://financnisprava.gov.cz/assets/cs/prilohy/d-sprava-dani-a-poplatku/79651_20_MP_ke_zmene_DIC_na_zadost_subjektu.pdf |
 | law/fs-informace-106-2026-76-vcp-identifikator.txt | GFŘ answer under zákon č. 106/1999 Sb. (76/26) on the number replacing the rodné číslo (VČP) | 2026 | https://financnisprava.gov.cz/assets/cs/prilohy/fs-generalni-financni-reditelstvi/Informace_106_2026_76.docx |
 | law/mf-ares-katalog-sluzeb-ico-excerpt.txt | Ministerstvo financí, ARES Technická dokumentace, Katalog veřejných služeb (IČO excerpts) | Verze 1.40 (file v08, dated 2023-08-01) | https://mf.gov.cz/assets/attachments/2023-08-01_ARES-Technicka-dokumentace-Katalog-verejnych-sluzeb_v08.pdf |
+| law/cz-holidays-act-245-2000-2026-05-13.txt | Zákon č. 245/2000 Sb., o státních svátcích, o ostatních svátcích, o významných dnech a o dnech pracovního klidu (whole act) | Consolidated, in force from 2026-05-13 (znění 12, last amended by 59/2026 Sb., which changed only § 4); § 1 to § 3 read the same in the 2025-01-01 version | https://e-sbirka.gov.cz/sb/2000/245/2026-05-13 |
+| law/cz-income-tax-act-586-1992-par24-25-excerpt-2027-01-01.txt | Zákon č. 586/1992 Sb., o daních z příjmů, § 24(1) and § 25(1) opening words with letters g), s) and u) | Consolidated, in force from 2027-01-01 | https://e-sbirka.gov.cz/sb/1992/586/2027-01-01 |
 
 ### Retrieval notes
 
@@ -145,6 +147,8 @@ Read on 2026-12-31 for the Czech pack: invoice particulars, IČO and DIČ, the f
   - "Kdo už v paušálním režimu je ... nemusí podávat žádné oznámení" (people already in the regime stay in it automatically).
   - The info page lists the expense flat rates: "80 % ... řemeslného", "60 % z příjmů z ostatního živnostenského podnikání", "30 % z příjmů z nájmu majetku zařazeného v obchodním majetku", "40 % z jiných příjmů ze samostatné činnosti".
   - It also gives the 2026 band-1 total (9 162 Kč) and the 2025 total (8 716 Kč) for comparison.
+- Holidays Act: settles the days off that move a flat tax due date under § 33(4) of the Tax Code: 1 January, Good Friday, Easter Monday, 1 May, 8 May, 5 July, 6 July, 28 September, 28 October, 17 November and 24 to 26 December. The significant days in § 4 (including the new 30 March) are working days and move nothing.
+- Income Tax Act § 24 and § 25: settles that the flat tax payment is not a business expense, since the self-employed owner's own social and health insurance (§ 25(1)(g)), personal income tax (§ 25(1)(s)) and personal needs (§ 25(1)(u)) are excluded, so Argo Books records each payment as owner money taken out.
 
 ## QR Platba, ISDOC, POHODA and bank statements
 
@@ -170,6 +174,12 @@ Read on 2026-12-31 for the Czech pack: invoice particulars, IČO and DIČ, the f
 | pohoda/pohoda-type.xsd (+ .txt) | POHODA XML schema version 2: type.xsd (shared types) | version 2.0 as served 2026-12-31 | https://www.stormware.cz/xml/schema/version_2/type.xsd |
 | pohoda/pohoda-bank.xsd (+ .txt) | POHODA XML schema version 2: bank.xsd | version 2.0 as served 2026-12-31 | https://www.stormware.cz/xml/schema/version_2/bank.xsd |
 | pohoda/pohoda-xml-samples.txt (+ pohoda-sample-*.xml) | POHODA XML import samples v2.0: invoice_01 to 08, response to invoice_01, Bank_01 to 03 | as served 2026-12-31 | https://www.stormware.cz/xml/samples/version_2/import/Faktury/ and .../import/Banka/ |
+| pohoda/pohoda-addressbook.xsd (+ .txt) | POHODA XML schema version 2: addressbook.xsd (Adresář) | version 2.0 as served 2026-12-31 | https://www.stormware.cz/xml/schema/version_2/addressbook.xsd |
+| pohoda/pohoda-data-package.xsd (+ .txt) | POHODA XML schema version 2: data-package.xsd (dataPack envelope only, item content skipped) | version 2.0 as served 2026-12-31 | https://www.stormware.cz/xml/schema/version_2/data-package.xsd |
+| pohoda/pohoda-filter.xsd (+ .txt) | POHODA XML schema version 2: filter.xsd | version 2.0 as served 2026-12-31 | https://www.stormware.cz/xml/schema/version_2/filter.xsd |
+| pohoda/pohoda-documentresponse.xsd (+ .txt) | POHODA XML schema version 2: documentresponse.xsd | version 2.0 as served 2026-12-31 | https://www.stormware.cz/xml/schema/version_2/documentresponse.xsd |
+| pohoda/pohoda-print.xsd (+ .txt) | POHODA XML schema version 2: print.xsd | version 2.0 as served 2026-12-31 | https://www.stormware.cz/xml/schema/version_2/print.xsd |
+| pohoda/pohoda-xml-samples-adresy.txt (+ pohoda-sample-address_01_v2.0.xml, pohoda-sample-address_05_v2.0.xml) | POHODA XML import samples v2.0: Adresy address_01 and address_05 | as served 2026-12-31 | https://www.stormware.cz/xml/samples/version_2/import/Adresy/ |
 | pohoda/stormware-pohoda-xsd-list.txt | XML schéma (XSD) systému POHODA | page last updated 16. 10. 2025 | https://www.stormware.cz/pohoda/xml/seznamschemat/ |
 | pohoda/stormware-pohoda-import-documents.txt | Seznam dokladů pro import | as served 2026-12-31 | https://www.stormware.cz/pohoda/xml/dokladyimport/ |
 | pohoda/stormware-pohoda-xml-change-history.txt | Historie změn (XML) | last updated 16. 6. 2026, newest entry release 14300 (Květen 2026) | https://www.stormware.cz/pohoda/xml/historiezmen/ |
@@ -252,6 +262,11 @@ Read on 2026-12-31 for the Czech pack: invoice particulars, IČO and DIČ, the f
 - **pohoda-type.xsd**: shared types, including address, the VAT rate names (none, high, low, third, plus historyHigh, historyLow and historyThird for past rates) and the home and foreign currency summaries.
 - **pohoda-bank.xsd**: the `bnk:bank` root with bankHeader (bankType receipt or expense, account, statementNumber, symVar, dateStatement, datePayment, text, paymentAccount and symbols) and bankSummary.
 - **pohoda-xml-samples.txt**: complete working dataPacks for issued invoices and bank movements, in Windows-1250, and the response format.
+- addressbook.xsd settles the Adresář record: `adb:actionType/adb:add` with an `ftr:filter` duplicate check ("Pokud bude nalezen alespoň jeden záznam, import nebude proveden"), `adb:identity` as a `typ:address`, and keys p1 = Dodavatel, p2 = Odběratel.
+- data-package.xsd settles the envelope: `dataPack` needs `version`, `id`, `application` and `note`, `ico` must match the company's IČO, and duplicates are checked by the pack id with each `dataPackItem` id; it skips item content, so the tests validate each record on its own against the agenda schemas.
+- filter.xsd settles `filterAdbsType` (duplicate check by IČ, Firma, DIČ and the rest) and is imported by type.xsd and addressbook.xsd.
+- documentresponse.xsd and print.xsd are imported by invoice.xsd, bank.xsd and addressbook.xsd; they complete the closed set the tests compile, so no schema is fetched from the network.
+- The Adresy samples settle the layout of an address book import (action, filter, identity, phone, email, web, p1) as Stormware writes it.
 - **stormware-pohoda-xsd-list.txt**, **stormware-pohoda-import-documents.txt**: the XSD URLs and which document types can be imported.
 - **stormware-pohoda-xml-change-history.txt**: the newest POHODA release (14300, Květen 2026) still uses schema version 2.0.
 - **stormware-pohoda-xml-processing.txt**, **stormware-pohoda-xml-response-codes.txt**: how POHODA runs an import and the response states and error codes.
