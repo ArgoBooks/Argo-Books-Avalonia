@@ -151,8 +151,7 @@ public partial class PayRunsPageViewModel
     internal static string SgDate(DateTime date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
 
     /// <summary>A wage month as the Singapore page names it, "December 2026".</summary>
-    internal static string SgMonth(DateTime month) =>
-        $"{CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month.Month).Translate()} {month.Year.ToString(CultureInfo.InvariantCulture)}";
+    internal static string SgMonth(DateTime month) => PayrollDateText.MonthYear(month);
 
     private static string SgShortDate(DateTime date) => SgEmployeeText.DayMonth(date);
 }

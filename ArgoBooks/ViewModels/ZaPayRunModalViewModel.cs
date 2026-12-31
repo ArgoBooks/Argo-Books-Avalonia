@@ -443,16 +443,14 @@ public partial class ZaPayRunModalViewModel : ViewModelBase, ICompanyWindow
     private static string MonthName(DateTime date) =>
         new DateTime(2000, date.Month, 1).ToString("MMMM", CultureInfo.InvariantCulture).Translate();
 
-    private static string DayName(DateTime date) => date.DayOfWeek.ToString().Translate();
-
     /// <summary>"Thursday 24 December".</summary>
-    private static string DayAndMonth(DateTime date) => $"{DayName(date)} {date.Day.ToString(CultureInfo.InvariantCulture)} {MonthName(date)}";
+    private static string DayAndMonth(DateTime date) => PayrollDateText.WithDay(date, ShortDate(date));
 
     /// <summary>"7 January".</summary>
-    private static string ShortDate(DateTime date) => $"{date.Day.ToString(CultureInfo.InvariantCulture)} {MonthName(date)}";
+    private static string ShortDate(DateTime date) => PayrollDateText.DayFullMonth(date);
 
     /// <summary>"24 December 2026".</summary>
-    private static string LongDate(DateTime date) => $"{ShortDate(date)} {date.Year.ToString(CultureInfo.InvariantCulture)}";
+    private static string LongDate(DateTime date) => PayrollDateText.LongDate(date);
 
     private static DateTime MonthOf(DateTime date) => new(date.Year, date.Month, 1);
 

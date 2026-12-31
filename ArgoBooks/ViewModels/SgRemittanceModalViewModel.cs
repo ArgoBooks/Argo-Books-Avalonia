@@ -390,8 +390,7 @@ public partial class SgRemittanceModalViewModel : ViewModelBase, ICompanyWindow
     internal static string LongDate(DateTime date) => date.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture);
 
     /// <summary>A month with its year: December 2026.</summary>
-    internal static string MonthText(DateTime month) =>
-        $"{month.ToString("MMMM", CultureInfo.InvariantCulture).Translate()} {month.Year}";
+    internal static string MonthText(DateTime month) => PayrollDateText.MonthYear(month);
 
     private sealed record SgCpfRatesText(string Percent, string Minimum);
 }

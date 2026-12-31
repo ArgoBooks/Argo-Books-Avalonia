@@ -294,6 +294,25 @@ public class SgEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ANewEmployeesPreviewsSayTheyUntilTheSexIsChosen()
+    {
+        using PayrollReleaseScope release = Singapore();
+        var window = new SgEmployeeModalViewModel(_rates, LastDayOf2026);
+        window.OpenAdd();
+        window.Workman = true;
+        window.StartDate = new DateTimeOffset(new DateTime(2026, 12, 1));
+
+        Assert.Equal("Part 4 of the Employment Act covers them: overtime, rest day and public holiday pay rules apply.", window.Part4Line);
+        Assert.EndsWith("days a year in their 1st year of service", window.LeaveHelp);
+        Assert.Equal("CPF, theirs", window.CpfEmployeeHeader);
+
+        window.SexIndex = (int)SgSex.Male;
+
+        Assert.Equal("Part 4 of the Employment Act covers him: overtime, rest day and public holiday pay rules apply.", window.Part4Line);
+        Assert.Equal("CPF, his", window.CpfEmployeeHeader);
+    }
+
+    [Fact]
     public void ANewEmployeeSavesWithTheirSingaporeDetailsAndFullName()
     {
         using PayrollReleaseScope release = Singapore();

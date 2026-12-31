@@ -258,7 +258,7 @@ public partial class ZaRemittanceModalViewModel : ViewModelBase, ICompanyWindow
     private ZaPaymentRow Row(CompanyData data, ZaAgencyOwed owed)
     {
         bool overdue = !owed.IsPaid && owed.Due.Date < Today;
-        string due = $"{ZaPayText.DueDay(owed.Due)} {owed.Due.Year}";
+        string due = PayrollDateText.WithShortDay(owed.Due, ZaPayText.ShortDate(owed.Due));
         return new ZaPaymentRow(owed, owed.IsPaid ? null : Select)
         {
             Title = Title(owed),
@@ -294,8 +294,7 @@ public partial class ZaRemittanceModalViewModel : ViewModelBase, ICompanyWindow
     }
 
     /// <summary>A month with its year: December 2026.</summary>
-    internal static string MonthText(DateTime month) =>
-        $"{new DateTime(2000, month.Month, 1).ToString("MMMM", CultureInfo.InvariantCulture).Translate()} {month.Year.ToString(CultureInfo.InvariantCulture)}";
+    internal static string MonthText(DateTime month) => PayrollDateText.MonthYear(month);
 
     private static string Amount(decimal amount) => MoneyFormat.Number(amount, "ZAR");
 
