@@ -37,10 +37,24 @@ public static partial class WhatsAppShare
         }
         if (!international && Countries.Find(companyCountry) is { } home)
         {
-            var national = digits.TrimStart('0');
-            // No calling code starts with 0, so a number that does is written for calls inside the company's country.
-            if (national.Length < digits.Length || national.Length == NationalLength(home))
-                digits = CallingCode(home) + national;
+            var code = CallingCode(home);
+            if (code == "1")
+            {
+                // Every number under +1 has ten digits after it, and 011 is how those countries dial abroad.
+                if (digits.StartsWith("011", StringComparison.Ordinal))
+                    digits = digits[3..];
+                else if (digits.Length == 10)
+                    digits = code + digits;
+                else if (digits.Length == 7)
+                    return null;
+            }
+            else
+            {
+                var national = KeepsLeadingZero.Contains(home.Code) ? digits : digits.TrimStart('0');
+                // No calling code starts with 0, so a number that does is written for calls inside the company's country.
+                if (digits.StartsWith('0') || national.Length == NationalLength(home))
+                    digits = code + national;
+            }
         }
         return digits.Length is >= 8 and <= 15 && digits[0] != '0' ? digits : null;
     }
@@ -56,6 +70,9 @@ public static partial class WhatsAppShare
         }
         return phone?.Trim() ?? string.Empty;
     }
+
+    // These countries keep a number's leading 0 when it is dialled from abroad, as in +39 06 for Rome.
+    private static readonly HashSet<string> KeepsLeadingZero = ["IT", "SM", "VA", "CI", "CG"];
 
     private static string CallingCode(CountryInfo country) => country.DialCode.TrimStart('+');
 

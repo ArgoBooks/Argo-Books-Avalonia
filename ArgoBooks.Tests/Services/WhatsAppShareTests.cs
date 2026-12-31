@@ -41,11 +41,19 @@ public class WhatsAppShareTests
     [InlineData("Canada", "416-555-0100", "14165550100", "+1 (416) 555-0100")]
     [InlineData("Canada", "1 416 555 0100", "14165550100", "+1 (416) 555-0100")]
     [InlineData("Germany", "0170 1234567", "491701234567", "0170 1234567")]
+    [InlineData("Italy", "06 1234 5678", "390612345678", "+39 061 234 5678")]
+    [InlineData("Italy", "333 123 4567", "393331234567", "+39 333 123 4567")]
+    [InlineData("Ivory Coast", "07 12 34 5678", "2250712345678", "+225 07 12 34 5678")]
+    [InlineData("Jamaica", "876-555-1234", "18765551234", "876-555-1234")]
+    [InlineData("Canada", "011 44 7911 123456", "447911123456", "011 44 7911 123456")]
     public void ANumberWithoutACountryCodeTakesTheCompanysOwn(string country, string phone, string chat, string shown)
     {
         Assert.Equal(chat, WhatsAppShare.ChatNumber(phone, country));
         Assert.Equal(shown, WhatsAppShare.DisplayNumber(phone, country));
     }
+
+    [Fact]
+    public void ANumberUnderPlusOneWithoutItsAreaCodeIsNone() => Assert.Null(WhatsAppShare.ChatNumber("555-1234", "Jamaica"));
 
     [Fact]
     public void WithNoCountryANumberNeedsItsCountryCode()
