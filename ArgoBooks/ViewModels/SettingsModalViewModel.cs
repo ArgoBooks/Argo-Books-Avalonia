@@ -3822,6 +3822,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         // Also outside the save/cancel cycle: each backup setting is written as it is changed, so
         // the schedule cannot end up different from what the tab shows.
         LoadBackupSettings();
+        Accountant.Refresh();
 
         SelectedTabIndex = tabIndex;
         IsOpen = true;

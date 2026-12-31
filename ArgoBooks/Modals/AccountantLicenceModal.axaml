@@ -1,0 +1,203 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.AccountantLicenceModal"
+             x:DataType="vm:AccountantLicenceModalViewModel">
+
+    <Design.DataContext>
+        <vm:AccountantLicenceModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-title">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-detail">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="860"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Argo accountants'}"
+                                              Subtitle="{Binding Who}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="18">
+
+                                <!-- Standing -->
+                                <Border Classes="status-panel" Classes.on="{Binding IsVerified}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.ShieldCheck}" Width="22" Height="22"
+                                                  VerticalAlignment="Center" Foreground="{DynamicResource SuccessBrush}"
+                                                  IsVisible="{Binding IsVerified}" />
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Clock}" Width="22" Height="22"
+                                                  VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                  IsVisible="{Binding !IsVerified}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Classes="row-title" Text="{Binding StandingTitle}" />
+                                            <TextBlock Classes="row-detail" Text="{Binding StandingDetail}" />
+                                        </StackPanel>
+                                        <controls:Badge Grid.Column="2" Text="{Binding Level}" Variant="Primary"
+                                                        IsVisible="{Binding IsVerified}" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Counts -->
+                                <ItemsControl ItemsSource="{Binding Counts}" Margin="0,0,-10,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AccountantCount">
+                                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8"
+                                                    Padding="14,12" Margin="0,0,10,0">
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Text="{Binding Number}" FontSize="22" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Label}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="row-detail" Text="{Binding EarnedDetail}" Margin="0,-8,0,0" />
+
+                                <!-- Level -->
+                                <StackPanel Spacing="8" IsVisible="{Binding IsVerified}">
+                                    <TextBlock Classes="section-label" Text="{loc:Loc 'Your level'}" />
+                                    <ProgressBar Minimum="0" Maximum="{Binding LevelTarget}" Value="{Binding LevelProgress}"
+                                                 Height="8" MinHeight="8" CornerRadius="4"
+                                                 Foreground="{DynamicResource PrimaryBrush}"
+                                                 Background="{DynamicResource SurfaceAltBrush}" />
+                                    <TextBlock Classes="row-detail" Text="{Binding LevelProgressText}" />
+                                </StackPanel>
+
+                                <!-- Referral link, code and reward -->
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-label" Text="{loc:Loc 'Referral link and code'}" />
+                                    <Grid ColumnDefinitions="*,12,Auto">
+                                        <Border Grid.Column="0" Classes="item-card">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Globe}" Width="16" Height="16"
+                                                          Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding ReferralLink}" FontSize="14" FontWeight="Medium"
+                                                           VerticalAlignment="Center" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <Button Grid.Column="2" Classes="link-button" Padding="4,0" MinHeight="0"
+                                                        Content="{loc:Loc 'Copy link'}" IsVisible="{Binding HasReferralCode}"
+                                                        Command="{Binding CopyLinkCommand}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Grid.Column="2" Classes="item-card" IsVisible="{Binding HasReferralCode}">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <TextBlock Text="{loc:Loc Code}" FontSize="13" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Text="{Binding ReferralCode}" FontSize="14" FontWeight="SemiBold"
+                                                           FontFamily="Consolas,Menlo,monospace" LetterSpacing="1"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <Button Classes="link-button" Padding="4,0" MinHeight="0" Content="{loc:Loc Copy}"
+                                                        Command="{Binding CopyCodeCommand}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <RadioButton GroupName="reward" IsChecked="{Binding PaysAccountant}" Margin="0,4,0,0">
+                                        <TextBlock Text="{loc:Loc 'Pay me 50% of what each client pays in their first year, to PayPal'}" TextWrapping="Wrap" />
+                                    </RadioButton>
+                                    <RadioButton GroupName="reward" IsChecked="{Binding GivesToClients}">
+                                        <TextBlock Text="{loc:Loc 'Give it to my clients: they pay half price for their first year, and I am paid nothing'}" TextWrapping="Wrap" />
+                                    </RadioButton>
+                                    <TextBlock Text="{Binding RewardError}" FontSize="12" TextWrapping="Wrap"
+                                               IsVisible="{Binding RewardError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource ErrorBrush}" />
+                                </StackPanel>
+
+                                <!-- Licence details -->
+                                <Border Classes="settings-group">
+                                    <StackPanel>
+                                        <Border Classes="settings-row">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Classes="row-title" Text="{loc:Loc Computers}" />
+                                                    <TextBlock Classes="row-detail" Text="{Binding Computers}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="secondary-button" Padding="12,6" MinHeight="0"
+                                                        Content="{loc:Loc Manage}" VerticalAlignment="Center"
+                                                        Command="{Binding OpenDashboardCommand}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Classes="settings-row">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Classes="row-title" Text="{loc:Loc 'Your practice','s books'}" />
+                                                    <TextBlock Classes="row-detail" Text="{Binding PracticeBooks}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="secondary-button" Padding="12,6" MinHeight="0"
+                                                        Content="{loc:Loc 'Use the open company'}" VerticalAlignment="Center"
+                                                        IsVisible="{Binding CanMarkPractice}"
+                                                        Command="{Binding MarkPracticeCommand}" />
+                                            </Grid>
+                                        </Border>
+                                        <Border Classes="settings-row last">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Classes="row-title" Text="{loc:Loc 'Listed in Find an Argo accountant'}" />
+                                                    <TextBlock Classes="row-detail" Text="{Binding Listing}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="secondary-button" Padding="12,6" MinHeight="0"
+                                                        VerticalAlignment="Center" Command="{Binding OpenDashboardCommand}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock Text="{loc:Loc 'Edit listing'}" VerticalAlignment="Center" />
+                                                        <PathIcon Data="{x:Static icons:Icons.OpenExternal}" Width="12" Height="12" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Button Grid.Column="0" Classes="link-button" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        Padding="0" MinHeight="0" Command="{Binding OpenDashboardCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Open the accountant dashboard'}" VerticalAlignment="Center" />
+                                        <PathIcon Data="{x:Static icons:Icons.OpenExternal}" Width="12" Height="12" />
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

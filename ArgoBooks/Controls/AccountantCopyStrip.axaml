@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="56"
+             x:Class="ArgoBooks.Controls.AccountantCopyStrip"
+             x:DataType="vm:AccountantCopyStripViewModel">
+
+    <Design.DataContext>
+        <vm:AccountantCopyStripViewModel />
+    </Design.DataContext>
+
+    <!-- Docked under the title bar like the sample company's banner, so it pushes the app down and stays while the books are out. -->
+    <Border Background="{DynamicResource SurfaceAltBrush}"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+        <Border Padding="14,9" BorderThickness="4,0,0,0"
+                Classes.accountant="{Binding IsAccountantSide}"
+                Classes.client="{Binding IsClientSide}">
+            <Border.Styles>
+                <Style Selector="Border.accountant">
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                </Style>
+                <Style Selector="Border.client">
+                    <Setter Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
+                </Style>
+            </Border.Styles>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Panel Grid.Column="0" VerticalAlignment="Center">
+                    <PathIcon Data="{x:Static icons:Icons.Book}" Width="18" Height="18"
+                              IsVisible="{Binding IsAccountantSide}"
+                              Foreground="{DynamicResource PrimaryBrush}" />
+                    <PathIcon Data="{x:Static icons:Icons.Lock}" Width="18" Height="18"
+                              IsVisible="{Binding IsClientSide}"
+                              Foreground="{DynamicResource InfoBrush}" />
+                </Panel>
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="link-button" Padding="8,5" MinHeight="0" FontSize="12"
+                            Content="{Binding TertiaryAction}" IsVisible="{Binding HasTertiaryAction}"
+                            Command="{Binding TertiaryCommand}" />
+                    <Button Classes="secondary-button" Padding="12,5" MinHeight="0" FontSize="12"
+                            Content="{Binding SecondaryAction}" IsVisible="{Binding HasSecondaryAction}"
+                            Command="{Binding SecondaryCommand}" />
+                    <Button Classes="primary-button" Padding="12,5" MinHeight="0" FontSize="12"
+                            Content="{Binding PrimaryAction}" IsVisible="{Binding HasPrimaryAction}"
+                            Command="{Binding PrimaryCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Border>
+</UserControl>

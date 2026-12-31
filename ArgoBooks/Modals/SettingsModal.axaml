@@ -9,6 +9,7 @@
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:tracking="using:ArgoBooks.Core.Models.Tracking"
+             xmlns:settings="using:ArgoBooks.Views.Settings"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="550"
              x:Class="ArgoBooks.Modals.SettingsModal"
              x:DataType="vm:SettingsModalViewModel">
@@ -1790,7 +1791,12 @@
                         </ScrollViewer>
                     </TabItem>
 
-                    <!-- E-invoicing Tab: tab index 9, shown only for a company whose country's e-invoicing is switched on -->
+                    <!-- Accountant Tab -->
+                    <TabItem Header="{loc:Loc Accountant}">
+                        <settings:AccountantSettingsTab DataContext="{Binding Accountant}" />
+                    </TabItem>
+
+                    <!-- E-invoicing Tab: tab index 10, shown only for a company whose country's e-invoicing is switched on -->
                     <TabItem Header="{loc:Loc E-invoicing}"
                              IsVisible="{Binding IsEInvoicingTabVisible}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Margin="24,20,16,20" Padding="0,0,8,0">

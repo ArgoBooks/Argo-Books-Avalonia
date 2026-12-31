@@ -1,0 +1,5 @@
+{}
+Co./Last Name	First Name	Addr 1 - Line 1	- Line 2	- Line 3	- Line 4	Inclusive	Invoice No.	Date	Customer PO	Ship Via	Delivery Status	Description	Account No.	Amount	Job	Comment	Journal Memo	Salesperson Last Name	Salesperson First Name	Promised Date	Referral Source	GST Code	GST Amount	Freight Amount	Freight GST Code	Freight GST Amount	Sale Status	Currency Code	Terms - Payment is Due	- Discount Days	- Balance Due Days	- % Discount	- % Monthly Charge	Amount Paid	Payment Method	Payment Notes	Name on Card	Card Number	Authorisation Code	BSB	Account Number	Drawer/Account Name	Cheque Number	Category	Card ID	Record ID
+Ponsonby Garden Club							00000301	4/11/2026				Hedge trimming	4-2000	$200.00								S15	$30.00	$0.00	S15	$0.00	I							$0.00											*None	
+Ponsonby Garden Club							00000301	4/11/2026				Plants for export client	4-1000	$80.00								Z	$0.00	$0.00	S15	$0.00	I							$0.00											*None	
+Ponsonby Garden Club							00000301	4/11/2026				Interest on overdue account	8-1000	$5.00								E	$0.00	$0.00	S15	$0.00	I							$0.00											*None	

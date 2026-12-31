@@ -80,7 +80,19 @@ public partial class HeaderViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ShowUpgrade));
         OnPropertyChanged(nameof(ShowTrial));
+        OnPropertyChanged(nameof(ShowPartner));
     }
+
+    /// <summary>The partner organisation the Premium came through, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PartnerText))]
+    [NotifyPropertyChangedFor(nameof(ShowPartner))]
+    private string? _partnerName;
+
+    /// <summary>The line naming the partner the Premium came through, shown where the upgrade button would be.</summary>
+    public string? PartnerText => PartnerName == null ? null : "Premium through {0}".TranslateFormat(PartnerName);
+
+    public bool ShowPartner => HasPremium && PartnerName != null;
 
     /// <summary>How long the Premium trial has left, shown beside the upgrade button while it runs.</summary>
     [ObservableProperty]
@@ -342,6 +354,8 @@ public partial class HeaderViewModel : ViewModelBase
 
         // Initialize with the current undo/redo state (should be at saved state initially)
         HasUnsavedChanges = App.HasUnsavedCompanyChanges;
+
+        Services.LanguageService.Instance.LanguageChanged += (_, _) => OnPropertyChanged(nameof(PartnerText));
     }
 
     #region Commands
@@ -371,6 +385,13 @@ public partial class HeaderViewModel : ViewModelBase
     private void OpenHelp()
     {
         OpenHelpRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Opens the Refer a friend window.</summary>
+    [RelayCommand]
+    private void OpenReferFriend()
+    {
+        OpenReferFriendRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -446,6 +467,9 @@ public partial class HeaderViewModel : ViewModelBase
     /// Event raised when upgrade modal should be opened.
     /// </summary>
     public event EventHandler? OpenUpgradeRequested;
+
+    /// <summary>Event raised when the Refer a friend window should be opened.</summary>
+    public event EventHandler? OpenReferFriendRequested;
 
     /// <summary>
     /// Event raised when settings modal should be opened.

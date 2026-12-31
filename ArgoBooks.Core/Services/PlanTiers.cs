@@ -12,6 +12,7 @@ public static class PlanTiers
     {
         "premium_payroll" or "premium-payroll" => PlanTier.PremiumPayroll,
         "premium_payroll_ca" => PlanTier.PremiumPayrollCanada,
+        "accountant" => PlanTier.Accountant,
         _ => PlanTier.Premium
     };
 
@@ -21,6 +22,15 @@ public static class PlanTiers
         PlanTier.Premium => "premium",
         PlanTier.PremiumPayroll => "premium_payroll",
         PlanTier.PremiumPayrollCanada => "premium_payroll_ca",
+        PlanTier.Accountant => "accountant",
         _ => null
+    };
+
+    /// <summary>How many computers a plan's key may be in use on at once, since accountants work from an office and a laptop.</summary>
+    public static int ComputerLimit(PlanTier tier) => tier switch
+    {
+        PlanTier.Free => 0,
+        PlanTier.Accountant => 3,
+        _ => 1
     };
 }

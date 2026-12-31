@@ -1,0 +1,9 @@
+{}
+Co./Last Name	First Name	Card ID	Card Status	Addr 1 - Line 1	- Line 2	- Line 3	- Line 4	- City	- State	- Postcode	- Country	- Phone No. 1	- Phone No. 2	- Phone No. 3	- Fax No.	- Email	- WWW	- Contact Name	- Salutation	Notes	Identifiers	Custom List 1	Custom List 2	Custom List 3	Custom Field 1	Custom Field 2	Custom Field 3	Billing Rate	Cost Per Hour	Terms - Payment is Due	- Discount Days	- Balance Due Days	- % Discount	Tax Code	Credit Limit	Tax ID No.	Payment Method	Payment Notes	Name on Card	Card Number	BSB	Account Number	Account Name	Statement Text	A.B.N. 	A.B.N. Branch	Volume Discount %	Sales/Purchase Layout	Account	Comment	Shipping Method	Printed Form	Freight Tax Code	Use Supplier's Tax Code	Report Taxable Payments	Payment Memo	Invoice/Purchase Order Delivery	Record ID
+Native Nursery Wholesale		SUP0001	N	210 Old Northern Road				Castle Hill	NSW	2154	Australia	02 9899 3000				orders@nativenursery.com.au	www.nativenursery.com.au	Daniel Ortiz												2		14		GST							082-001	987654321	Native Nursery Wholesale		33 102 417 032										N		P	21
+
+Sydney Signs Co		SUP0002	N	5 Factory Lane				Alexandria	NSW	2015	Australia					hello@sydneysigns.com.au														2		14		GST																					N		P	22
+
+Harbour Properties		SUP0003	N	Suite 4, 1 Macquarie Place				Sydney	NSW	2000	Australia																			2		14		GST																					N		P	23
+
+AGL Energy		SUP0004	N																											2		14		GST																					N		P	24

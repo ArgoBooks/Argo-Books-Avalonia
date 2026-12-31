@@ -281,6 +281,8 @@ public partial class App : Application
     public static Gstr9ModalViewModel? Gstr9ModalViewModel => _appShellViewModel?.Gstr9ModalViewModel;
     public static ShareOnWhatsAppViewModel? ShareOnWhatsAppViewModel => _appShellViewModel?.ShareOnWhatsAppViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
+    public static GifiExportModalViewModel? GifiExportModalViewModel => _appShellViewModel?.GifiExportModalViewModel;
+    public static DatevExportModalViewModel? DatevExportModalViewModel => _appShellViewModel?.DatevExportModalViewModel;
 
     /// <summary>
     /// Gets the stock adjustments modals view model for shared access.
@@ -1037,19 +1039,24 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Stores the plan and AppSumo flag from a passed licence check when either differs from what is stored, and applies a new plan.</summary>
+    /// <summary>Stores the plan, AppSumo flag and partner name from a passed licence check when any differs from what is stored, and shows the change.</summary>
     private static async Task ApplyValidatedPlanAsync(LicenseService licenseService, LicenseValidationResult result)
     {
         var storedPlan = licenseService.GetStoredPlan();
         var storedAppSumo = licenseService.IsAppSumoLicense();
+        var storedPartner = licenseService.GetPartnerName();
         var plan = LicensePlanSync.PlanToStore(storedPlan, result);
         var appSumo = LicensePlanSync.AppSumoToStore(storedAppSumo, result);
-        if (plan == null && appSumo == null)
+        var partnerChanged = LicensePlanSync.PartnerNameChanged(storedPartner, result);
+        if (plan == null && appSumo == null && !partnerChanged)
             return;
 
-        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan ?? storedPlan, appSumo ?? storedAppSumo);
+        var partner = partnerChanged ? result.PartnerName : storedPartner;
+        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan ?? storedPlan, appSumo ?? storedAppSumo, partner);
         if (plan != null)
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => SetPlanStatus(PlanTiers.FromServer(plan)));
+        else if (partnerChanged)
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => _appShellViewModel?.SetPartnerName(partner));
     }
 
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
@@ -1850,6 +1857,7 @@ public partial class App : Application
                 message => _ = ShowInfoDialogAsync("Filed period".Translate(), message),
                 ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Filed period guard"));
             CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
+            WireAccountantBooks(filedPeriodGuard.Rebaseline);
 
             WireEInvoiceOutbox();
 
@@ -1860,6 +1868,8 @@ public partial class App : Application
             WireWelcomeScreenEvents(desktop);
 
             WireCompanySwitcherEvents(desktop);
+
+            WireAccountantMode();
 
             WireSettingsModalEvents();
 
@@ -2242,7 +2252,10 @@ public partial class App : Application
                 var hasPremium = await licenseLoad;
                 if (hasPremium)
                 {
-                    _appShellViewModel.SetPlanStatus(LicenseService.LoadPlanTier());
+                    var tier = LicenseService.LoadPlanTier();
+                    await PrepareAccountantModeAsync(tier);
+                    _appShellViewModel.SetPlanStatus(tier);
+                    StartAccountantMode();
 
                     // Validate license online in the background
                     _ = ValidateLicenseOnStartupAsync();
@@ -2258,6 +2271,7 @@ public partial class App : Application
                     // Fetch plan details from API so the upgrade modal is ready
                     _ = _appShellViewModel.UpgradeModalViewModel.FetchPlansAsync();
                     _ = RefreshPremiumTrialAsync();
+                    _ = ReferFriendMonths.PickUpAsync();
                 }
             }
             _startupLicenseLoad = null;
@@ -2430,6 +2444,7 @@ public partial class App : Application
             {
                 case LicenseValidationStatus.Valid:
                     await ApplyValidatedPlanAsync(LicenseService, result);
+                    await RecordAccountantCheckAsync(result);
                     return;
 
                 case LicenseValidationStatus.NetworkError:
@@ -2452,19 +2467,24 @@ public partial class App : Application
                     break;
 
                 case LicenseValidationStatus.ExpiredSubscription:
+                    var freeMonthsEnded = ReferFriendMonths.HoldsFreeMonthsKey(LicenseService.GetLicenseKey());
                     await LicenseService.ClearLicenseAsync();
                     _appShellViewModel.SetPlanStatus(false);
+                    if (freeMonthsEnded)
+                    {
+                        await ReferFriendMonths.EndedAsync();
+                        break;
+                    }
                     await ShowErrorDialogAsync(
                         "Subscription Expired".Translate(),
                         "Your premium subscription has expired. Please renew your subscription to continue using premium features.".Translate());
                     break;
 
                 case LicenseValidationStatus.WrongDevice:
+                    var deactivatedTier = LicenseService.LoadPlanTier();
                     await LicenseService.ClearLicenseAsync();
                     _appShellViewModel.SetPlanStatus(false);
-                    await ShowErrorDialogAsync(
-                        "License Deactivated".Translate(),
-                        "Your license key has been activated on a different device. Premium features have been deactivated on this device. You can re-enter your key in the Upgrade menu to reactivate.".Translate());
+                    await ShowErrorDialogAsync("License Deactivated".Translate(), AccountantText.WrongComputerMessage(deactivatedTier, result.ComputersInUse, result.ComputerLimit));
                     break;
             }
         }
@@ -4731,9 +4751,11 @@ public partial class App : Application
             data.Employees,
             data.Assets,
             data.OwnerMoney,
+            data.CorrectionNotes,
             data.TaxCodes,
             data.PendingConversions,
-            data.Settings.DocumentSeries
+            data.Settings.DocumentSeries,
+            data.Settings.OpeningBalance
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
     }
@@ -4866,7 +4888,8 @@ public partial class App : Application
                || AnyNew("BankImportSessions", data.BankImportSessions.Select(r => r.Id))
                || AnyNew("Employees", data.Employees.Select(r => r.Id))
                || AnyNew("Assets", data.Assets.Select(r => r.Id))
-               || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id));
+               || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id))
+               || AnyNew("GstNotes", (data.CorrectionNotes ?? []).Select(r => r.Id));
     }
 
     /// <summary>The ids of the tax codes a snapshot holds, or null when there is no snapshot or it holds none.</summary>
@@ -4940,9 +4963,14 @@ public partial class App : Application
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
         RestoreList(data.OwnerMoney, "OwnerMoney");
+        if (root.TryGetProperty("GstNotes", out _))
+            RestoreList(data.CorrectionNotes ??= [], "GstNotes");
         // Numbering an imported invoice moves its series on, so the series goes back with the invoices or the next one skips their numbers.
         if (root.TryGetProperty("DocumentSeries", out var series))
             data.Settings.DocumentSeries = System.Text.Json.JsonSerializer.Deserialize<Core.Models.Invoices.DocumentSeriesSettings?>(series.GetRawText(), options);
+        // A move from Xero or MYOB can start the company's opening balance, which goes back with the rest of the import.
+        if (root.TryGetProperty("OpeningBalance", out var opening))
+            data.Settings.OpeningBalance = System.Text.Json.JsonSerializer.Deserialize<Core.Models.OpeningBalance?>(opening.GetRawText(), options);
         // Codes are made and deleted without undo steps, so only the codes the import itself made or took away change.
         if (root.TryGetProperty("TaxCodes", out _))
         {

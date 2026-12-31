@@ -64,6 +64,11 @@ public partial class VersionHistoryItem : ObservableObject
 
     public bool HasNote => !string.IsNullOrEmpty(Event.Note);
 
+    /// <summary>Who made the change when it came from someone else, such as the accountant whose changes were accepted.</summary>
+    public string? ByText => HasBy ? "By {0}".TranslateFormat(Event.By!) : null;
+
+    public bool HasBy => !string.IsNullOrEmpty(Event.By);
+
     // Action-kind flags that pick the timeline icon for this entry. Each entry matches exactly one.
     public bool IsAddedEntry => Action == AuditAction.Added;
     public bool IsDeletedEntry => Action == AuditAction.Deleted;

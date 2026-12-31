@@ -1,0 +1,326 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.AccountantClientsModal"
+             x:DataType="vm:AccountantClientsModalViewModel">
+
+    <Design.DataContext>
+        <vm:AccountantClientsModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.due-date">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.due-date.near">
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        </Style>
+        <Style Selector="TextBlock.due-date.soon">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="Button.filter-pill">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Button.filter-pill.selected">
+            <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.client-row:pointerover">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="1260" Height="836"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc Clients}" Subtitle="{Binding Practice}"
+                                              CloseCommand="{Binding CloseCommand}">
+                            <controls:ModalHeader.Actions>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Invite a client'}"
+                                            Command="{Binding InviteClientCommand}" />
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Add a client file...'}"
+                                            Command="{Binding AddClientFileCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Open an accountant','s copy...'}"
+                                            Command="{Binding OpenCopyCommand}" IsVisible="{Binding CanOpenCopy}" />
+                                </StackPanel>
+                            </controls:ModalHeader.Actions>
+                        </controls:ModalHeader>
+
+                        <!-- The four counts -->
+                        <ItemsControl Grid.Row="1" Margin="24,16,12,14" ItemsSource="{Binding Counts}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AccountantCount">
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8"
+                                            Padding="16,10" Margin="0,0,12,0">
+                                        <StackPanel Spacing="0">
+                                            <TextBlock Text="{Binding Number}" FontSize="20" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding Label}" FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Search and filters -->
+                        <Grid Grid.Row="2" Margin="24,0,24,14" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                            <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6"
+                                    Width="260" MinHeight="34">
+                                <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Search}" Width="14" Height="14"
+                                              Foreground="{DynamicResource TextTertiaryBrush}" Margin="10,0,6,0" />
+                                    <TextBox Grid.Column="1" Classes="search-input" MinWidth="0" VerticalAlignment="Center"
+                                             Text="{Binding SearchText}"
+                                             PlaceholderText="{loc:Loc 'Search clients...'}" />
+                                </Grid>
+                            </Border>
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Filters}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:AccountantFilterPill">
+                                        <Button Classes="filter-pill" Classes.selected="{Binding IsSelected}"
+                                                Content="{Binding Label}"
+                                                Command="{Binding $parent[ItemsControl].((vm:AccountantClientsModalViewModel)DataContext).SetFilterCommand}"
+                                                CommandParameter="{Binding Filter}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Grid.Column="2" Text="{loc:Loc 'Checking for new copies...'}" FontSize="12"
+                                       VerticalAlignment="Center" IsVisible="{Binding IsRefreshing}"
+                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                        </Grid>
+
+                        <!-- Column headings -->
+                        <Border Grid.Row="3" Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
+                                Padding="24,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <table:ArgoTableHeader Header="{loc:Loc Client}" ColumnName="Client" ColumnWidth="270"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'Books kept by'}" ColumnName="KeptBy" ColumnWidth="120"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'Who has the books'}" ColumnName="Holder" ColumnWidth="240"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'Next due'}" ColumnName="Due" ColumnWidth="210"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'Last change'}" ColumnName="Changed" ColumnWidth="130"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Plan}" ColumnName="Plan" ColumnWidth="120"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="" ColumnName="Open" ColumnWidth="130"
+                                                       IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                            </StackPanel>
+                        </Border>
+
+                        <Panel Grid.Row="4">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl Classes="table-rows" ItemsSource="{Binding Clients}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AccountantClientRow">
+                                            <Border Classes="client-row" Padding="24,0,0,0" MinHeight="54" Background="Transparent"
+                                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <table:ArgoTableCell ColumnWidth="270">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <Grid ColumnDefinitions="Auto,*" Margin="0,7">
+                                                                <controls:CompanyAvatar Grid.Column="0" Width="34" Height="34" CornerRadius="8"
+                                                                                        FontSize="14" Margin="0,0,12,0"
+                                                                                        Logo="{Binding Logo}"
+                                                                                        Initial="{Binding Initial}" />
+                                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                    <TextBlock Text="{Binding Owner}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="120">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <TextBlock Text="{Binding KeptBy}" FontSize="14"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="240">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <StackPanel Spacing="2" Margin="0,7">
+                                                                <controls:Badge Text="{Binding Holder}" Variant="{Binding HolderVariant}"
+                                                                                IsOutline="{Binding HolderIsNeutral}" Size="Small" />
+                                                                <TextBlock Text="{Binding HolderDetail}" FontSize="12" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            </StackPanel>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="210">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <StackPanel Spacing="1" Margin="0,7">
+                                                                <TextBlock Classes="due-date" Classes.near="{Binding IsDueNear}"
+                                                                           Classes.soon="{Binding IsDueSoon}"
+                                                                           Text="{Binding DueDate}" FontSize="14" FontWeight="Medium" />
+                                                                <TextBlock Text="{Binding DueWhat}" FontSize="12" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            </StackPanel>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="130">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <StackPanel Spacing="1" Margin="0,7">
+                                                                <TextBlock Text="{Binding LastChange}" FontSize="14"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Text="{Binding LastChangeBy}" FontSize="12"
+                                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            </StackPanel>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="120">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <StackPanel Spacing="2" Margin="0,7">
+                                                                <controls:Badge Text="{Binding PlanText}" Variant="{Binding PlanVariant}"
+                                                                                IsOutline="{Binding !IsPremium}" Size="Small" />
+                                                                <Button Classes="link-button" Padding="0" MinHeight="0" FontSize="12"
+                                                                        Content="{loc:Loc 'Invite to Premium'}"
+                                                                        IsVisible="{Binding !IsPremium}"
+                                                                        Command="{Binding List.InviteToPremiumCommand}"
+                                                                        CommandParameter="{Binding}" />
+                                                            </StackPanel>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="130" ShowSeparator="False">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                <Button Classes="secondary-button" Padding="14,5" MinHeight="0" FontSize="13"
+                                                                        Content="{Binding OpenText}"
+                                                                        IsEnabled="{Binding CanOpen}"
+                                                                        Command="{Binding List.OpenClientCommand}"
+                                                                        CommandParameter="{Binding}" />
+                                                                <Button Classes="icon-button" Width="28" Height="28" Padding="0"
+                                                                        ToolTip.Tip="{loc:Loc 'More'}">
+                                                                    <PathIcon Data="{x:Static icons:Icons.ChevronDown}" Width="12" Height="12" />
+                                                                    <Button.Flyout>
+                                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                                            <MenuItem Header="{loc:Loc 'Show file'}"
+                                                                                      IsEnabled="{Binding HasFile}"
+                                                                                      Command="{Binding List.ShowFileCommand}"
+                                                                                      CommandParameter="{Binding}" />
+                                                                            <MenuItem Header="{loc:Loc 'Attach Premium key'}"
+                                                                                      IsVisible="{Binding CanAttachKey}"
+                                                                                      Command="{Binding List.StartAttachKeyCommand}"
+                                                                                      CommandParameter="{Binding}" />
+                                                                            <MenuItem Header="{loc:Loc 'Remove from list'}"
+                                                                                      Command="{Binding List.RemoveClientCommand}"
+                                                                                      CommandParameter="{Binding}" />
+                                                                        </MenuFlyout>
+                                                                    </Button.Flyout>
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <!-- No clients yet -->
+                            <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Spacing="8" MaxWidth="460">
+                                <PathIcon Data="{x:Static icons:Icons.Customers}" Width="32" Height="32"
+                                          Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'No clients yet'}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Clients appear here when they send you their books or invite you, or when you add a company file you keep for them.'}"
+                                           FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock IsVisible="{Binding HasNoMatches}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Text="{loc:Loc 'No clients match.'}" FontSize="13"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Panel>
+
+                        <!-- Attaching a client's Premium key to a file the accountant keeps -->
+                        <Border Grid.Row="5" IsVisible="{Binding IsAttachOpen}" Padding="24,14"
+                                Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Text="{Binding AttachTitle}" FontSize="14" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'The key your client got when they subscribed. Their Premium then works in the file you keep for them.'}"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBox Classes="form-input" Text="{Binding AttachKey}" MaxWidth="420" HorizontalAlignment="Left"
+                                             Width="420" PlaceholderText="{loc:Loc 'Premium key'}" />
+                                    <TextBlock Text="{Binding AttachError}" FontSize="12" TextWrapping="Wrap"
+                                               IsVisible="{Binding AttachError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource ErrorBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CancelAttachKeyCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Attach key'}" Command="{Binding ConfirmAttachKeyCommand}"
+                                            IsEnabled="{Binding !IsAttaching}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Classes="modal-footer" Grid.Row="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasReferralLink}">
+                                        <PathIcon Data="{x:Static icons:Icons.Gift}" Width="16" Height="16"
+                                                  Foreground="{DynamicResource PrimaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Your referral link'}" FontSize="13" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding ReferralLink}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Button Classes="link-button" Padding="4,0" MinHeight="0" FontSize="13"
+                                                Content="{loc:Loc Copy}" VerticalAlignment="Center"
+                                                Command="{Binding CopyReferralLinkCommand}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding OfflineText}" FontSize="12" TextWrapping="Wrap"
+                                               IsVisible="{Binding OfflineText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Your licence'}" Command="{Binding OpenLicenceCommand}" />
+                                    <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

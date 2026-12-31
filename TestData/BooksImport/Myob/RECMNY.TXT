@@ -1,0 +1,7 @@
+{}
+Deposit Account	ID No.	Date	Inclusive	Co./Last Name	First Name	Memo	Allocation Account No.	Amount	Job No.	Tax Code	Tax Amount	Currency Code	Payment Method	Drawer/Account Name	BSB	Account Number	Cheque Number	Card Number	Name on Card	Authorisation Code	Notes	Allocation Memo	Category	Card ID	Record ID
+1-1120	CR000001	6/12/2026	X			Weekend market sales	4-1000	$660.00		GST	$60.00		Cash												
+
+1-1110	CR000002	31/12/2026				Interest December	8-1000	$4.20		ITS	$0.00														
+
+1-1110	CR000003	2/12/2026				Owner contribution	3-1000	$2,000.00		N-T	$0.00														

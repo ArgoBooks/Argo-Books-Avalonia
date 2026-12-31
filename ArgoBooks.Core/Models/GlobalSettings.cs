@@ -59,6 +59,12 @@ public class GlobalSettings
 
     /// <summary>What this computer did with Premium's features while the trial ran.</summary>
     public PremiumTrialUsage PremiumTrialUsage { get; set; } = new();
+
+    /// <summary>This copy's Refer a friend code, kept once the window has shown it, so a free copy knows to ask for free months at startup.</summary>
+    public string? ReferLinkCode { get; set; }
+
+    /// <summary>A fingerprint of the licence key that free months from Refer a friend switched on, so its end reads as the months running out.</summary>
+    public string? ReferFreeMonthsKey { get; set; }
 }
 
 /// <summary>

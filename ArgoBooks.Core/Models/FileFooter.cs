@@ -127,6 +127,16 @@ public class FileFooter
     /// </summary>
     [JsonPropertyName("logoThumbnail")]
     public string? LogoThumbnail { get; set; }
+
+    /// <summary>On an accountant's copy, who it is from and what it holds, readable before the password is typed.</summary>
+    [JsonPropertyName("accountantCopy")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CopyHeader? AccountantCopy { get; set; }
+
+    /// <summary>On a changes file, which company and copy it belongs to and how much it changes.</summary>
+    [JsonPropertyName("accountantChanges")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChangesHeader? AccountantChanges { get; set; }
 }
 
 /// <summary>
@@ -150,6 +160,9 @@ public static class FileFormatConstants
     /// </summary>
     public const int FormatVersion = 3;
 
+    /// <summary>The format version an accountant's copy is written at: the layout of <see cref="FormatVersion"/>, one higher so a build without accountant mode refuses a copy rather than opening it as the company's own books.</summary>
+    public const int AccountantCopyFormatVersion = 4;
+
     /// <summary>
     /// Oldest format version this build can still read. Files at any version between this
     /// and <see cref="FormatVersion"/> open normally.
@@ -165,4 +178,10 @@ public static class FileFormatConstants
     /// File extension for backup files.
     /// </summary>
     public const string BackupFileExtension = ".argobk";
+
+    /// <summary>File extension for an accountant's copy.</summary>
+    public const string AccountantCopyExtension = ".argocopy";
+
+    /// <summary>File extension for the changes an accountant sends back.</summary>
+    public const string AccountantChangesExtension = ".argochanges";
 }

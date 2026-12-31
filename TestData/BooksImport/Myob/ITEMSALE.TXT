@@ -1,0 +1,8 @@
+{}
+Co./Last Name	First Name	Addr 1 - Line 1	- Line 2	- Line 3	- Line 4	Inclusive	Invoice No.	Date	Customer PO	Ship Via	Delivery Status	Item Number	Quantity	Description	Price	Inc-Tax Price	Discount	Total	Inc-Tax Total	Job	Comment	Journal Memo	Salesperson Last Name	Salesperson First Name	Shipping Date	Referral Source	Tax Code	Non-GST Amount	Tax Amount	LCT Amount	Freight Amount	Inc-Tax Freight Amount	Freight Tax Code	Freight Non-GST Amount	Freight Tax Amount	Freight LCT Amount	Sale Status	Currency Code	Exchange Rate	Terms - Payment is Due	- Discount Days	- Balance Due Days	- % Discount	- % Monthly Charge	Amount Paid	Payment Method	Payment Notes	Name on Card	Card Number	Expiry Date	Authorisation Code	BSB	Account Number	Drawer/Account Name	Cheque Number	Category	Location ID	Card ID	Record ID
+Greenacre Primary School		40 Boronia Road					00000101	3/11/2026	GPS-2231		A	GUM-150	40	Eucalyptus seedling in a 150mm pot	$11.00	$12.10	0%	$440.00	$484.00			Sale; Greenacre Primary School					GST		$44.00		$20.00	$22.00	GST		$2.00		I			2		30			$935.00													*None	
+Greenacre Primary School		40 Boronia Road					00000101	3/11/2026	GPS-2231		A	LAND-HR	6	Landscaping labour per hour	$65.00	$71.50	0%	$390.00	$429.00			Sale; Greenacre Primary School					GST		$39.00		$20.00	$22.00	GST		$2.00		I			2		30			$935.00													*None	
+
+Thompson	Mary						00000102	10/12/2026				GUM-150	10	Eucalyptus seedling in a 150mm pot	$11.00	$12.10	0%	$110.00	$121.00								GST		$11.00		$0.00	$0.00	GST		$0.00		I			4		15			$0.00													CUS0002	
+
+Riverside Council							00000103	14/12/2026				GUM-150	200	Seedlings for street planting	$10.00	$11.00	0%	$2,000.00	$2,200.00								GST		$200.00		$0.00	$0.00	GST		$0.00		Q								$0.00													CUS0003	

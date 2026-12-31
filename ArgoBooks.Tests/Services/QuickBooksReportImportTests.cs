@@ -304,19 +304,19 @@ public class QuickBooksReportImportTests
     }
 
     [Fact]
-    public void QuickBooksCompanyAndIifFiles_AreExplainedRatherThanAdded()
+    public void QuickBooksCompanyFiles_AreExplained_AndIifFilesAreAdded()
     {
         var vm = new QuickBooksImportModalViewModel();
 
         vm.AddFiles([@"C:\Books\Company.QBW", @"C:\Books\lists.iif"]);
 
-        Assert.Empty(vm.Files);
+        Assert.Equal("lists.iif", Assert.Single(vm.Files).Name);
         Assert.Contains("Company.QBW", vm.Notice);
-        Assert.Contains("lists.iif", vm.Notice);
+        Assert.DoesNotContain("lists.iif", vm.Notice);
 
         vm.AddFiles([@"C:\Books\Open Invoices.xlsx"]);
 
-        Assert.Single(vm.Files);
+        Assert.Equal(2, vm.Files.Count);
         Assert.Null(vm.Notice);
     }
 
