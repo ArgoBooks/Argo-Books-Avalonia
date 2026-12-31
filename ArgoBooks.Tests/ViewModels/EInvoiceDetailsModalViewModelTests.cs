@@ -290,6 +290,8 @@ public sealed class EInvoiceDetailsModalViewModelTests : ModalViewModelTestBase,
         await window.RunCommand.ExecuteAsync(window.Actions.Single(a => a.Key == EInvoiceDetailsModalViewModel.SavePdf));
 
         Assert.Contains("5252870341-20270311-0A1B2C3D4E5F-11", printed);
-        Assert.Equal(("KOR-1.pdf", new byte[] { 1, 2, 3 }), _saved.Single());
+        var saved = Assert.Single(_saved);
+        Assert.Equal("KOR-1.pdf", saved.Name);
+        Assert.Equal([1, 2, 3], saved.Content);
     }
 }
