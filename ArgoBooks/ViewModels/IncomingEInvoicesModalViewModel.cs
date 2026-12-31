@@ -4,6 +4,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Greek;
 using ArgoBooks.Core.EInvoicing.Incoming;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Enums;
@@ -439,7 +440,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             EInvoiceSourceFormat.NavInvoiceData => "NAV",
             EInvoiceSourceFormat.FatturaPa => "FatturaPA",
             EInvoiceSourceFormat.MyData => "myDATA",
-            EInvoiceSourceFormat.Cfdi => "CFDI 4.0",
+            EInvoiceSourceFormat.Cfdi => string.IsNullOrWhiteSpace(item.Profile) ? "CFDI" : item.Profile,
             _ => string.Empty
         };
     }
@@ -485,13 +486,15 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         Lines.Clear();
         Totals.Clear();
         _document = null;
+        ShowSatStatus = false;
+        SatStatusText = null;
         if (SelectedRow?.Item is not { } item || _data() is not { } data)
             return;
 
         _document = IncomingEInvoices.Read(item);
         IsReadable = _document != null;
         PanelTitle = string.IsNullOrWhiteSpace(item.SupplierName) ? item.FileName : item.SupplierName;
-        var parts = new List<string> { "Invoice {0}".TranslateFormat(item.Number) };
+        var parts = new List<string> { NumberText(item) };
         if (item.IssueDate is { } issued)
             parts.Add(DateFormatService.Format(issued));
         if (FormatName(item) is { Length: > 0 } format)
@@ -508,7 +511,9 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             _ => null
         };
 
-        if (_document is { } document)
+        if (item.Format == EInvoiceSourceFormat.Cfdi)
+            FillCfdi(data, item, _document);
+        else if (_document is { } document)
             FillDocument(item, document);
 
         var pdf = Core.EInvoicing.German.PdfEmbeddedFiles.IsPdf(item.File);
@@ -536,8 +541,6 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         var currency = string.IsNullOrWhiteSpace(document.Currency) ? item.Currency : document.Currency;
         if (!string.IsNullOrWhiteSpace(item.SupplierTaxId))
             Facts.Add(new IncomingFact(TaxIdLabel(item.Country, item.SupplierTaxId), item.SupplierTaxId));
-        if (item.Format == EInvoiceSourceFormat.Cfdi && !string.IsNullOrWhiteSpace(item.SystemId))
-            Facts.Add(new IncomingFact("Folio fiscal (UUID)".Translate(), item.SystemId));
         if (document.Delivery?.Date is { } delivered)
             Facts.Add(new IncomingFact("Delivered".Translate(), DateFormatService.Format(delivered.ToDateTime(TimeOnly.MinValue))));
         if (document.DueDate is { } due)
@@ -556,14 +559,10 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             Lines.Add(new IncomingLineRow(name, $"{line.Quantity.ToString("0.###", CultureInfo.CurrentCulture)} {UnitSymbol(line.UnitCode)}".Trim(),
                 CurrencyInfo.FormatAmount(line.NetAmount, currency)));
         }
-        var cfdi = item.Format == EInvoiceSourceFormat.Cfdi;
-        Totals.Add(new IncomingTotalRow(cfdi ? "Subtotal" : "Net".Translate(), CurrencyInfo.FormatAmount(document.Totals.TaxExclusive, currency), false));
+        Totals.Add(new IncomingTotalRow("Net".Translate(), CurrencyInfo.FormatAmount(document.Totals.TaxExclusive, currency), false));
         foreach (var vat in document.VatBreakdown)
-        {
-            var rate = vat.Rate.ToString("0.##", CultureInfo.CurrentCulture);
-            Totals.Add(new IncomingTotalRow(cfdi ? $"IVA {rate}%" : "VAT {0}%".TranslateFormat(rate),
+            Totals.Add(new IncomingTotalRow("VAT {0}%".TranslateFormat(vat.Rate.ToString("0.##", CultureInfo.CurrentCulture)),
                 CurrencyInfo.FormatAmount(vat.TaxAmount, currency), false));
-        }
         Totals.Add(new IncomingTotalRow("Total".Translate(), CurrencyInfo.FormatAmount(IncomingEInvoices.Payable(document), currency), true));
     }
 
@@ -775,6 +774,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
     {
         if (_data() is not { } data)
             return;
+        var before = IncomingEInvoices.All(data).Select(i => i.Id).ToHashSet();
         var added = IncomingEInvoices.AddFiles(data, files.ToList(), Now().ToUniversalTime());
         if (added.Added > 0)
             MarkChanged(false);
@@ -787,6 +787,9 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             parts.Add(added.NotInvoices == 1 ? "1 file isn't an e-invoice.".Translate() : "{0} files aren't e-invoices.".TranslateFormat(added.NotInvoices));
         Message = string.Join(" ", parts);
         Refresh();
+        var fresh = IncomingEInvoices.All(data).Where(i => !before.Contains(i.Id)).ToList();
+        if (fresh.Any(MexicoIncoming.CanCheckStatus))
+            SatChecks = CheckWithTheSatAsync(data, fresh);
     }
 
     private void AfterChange()

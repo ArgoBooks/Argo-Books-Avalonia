@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xsi:schemaLocation="http://www.sat.gob.mx/cfd/4 http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd http://www.sat.gob.mx/TimbreFiscalDigital http://www.sat.gob.mx/sitio_internet/cfd/TimbreFiscalDigital/TimbreFiscalDigitalv11.xsd" Version="4.0" Serie="F" Folio="20931" Fecha="2026-12-28T10:15:42" Sello="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsrH8/bw==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="TUlJRmFrZUNlcnRpZmljYXRlRm9yVGVzdHNPbmx5" CondicionesDePago="Crédito 15 días" SubTotal="1450.00" Moneda="MXN" Total="1682.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="44100">
+  <cfdi:Emisor Rfc="FOC120115LM2" Nombre="Fibra Occidente, S.A. de C.V." RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" DomicilioFiscalReceptor="26015" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="81161700" NoIdentificacion="INT-200" Cantidad="1" ClaveUnidad="E48" Unidad="Unidad de servicio" Descripcion="Servicio de internet empresarial 200 Mbps, diciembre" ValorUnitario="1450.00" Importe="1450.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="1450.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="232.00"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="232.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="1450.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="232.00"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="9B2E4C71-3A5F-4D8E-B1C6-7F0A2E9D5C43" FechaTimbrado="2026-12-28T10:16:03" RfcProvCertif="SPR190613I52" SelloCFD="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsrH8/bw==" NoCertificadoSAT="30001000000500003456" SelloSAT="U2VsbG8gZGUgcHJ1ZWJhIGRlbCBTQVQgcXVlIG5vIGVzIHJlYWw="/>
+  </cfdi:Complemento>
+  <cfdi:Addenda>
+    <prov:Proveedor xmlns:prov="http://proveedor.example.test/addenda">
+      <prov:Conceptos>
+        <prov:Concepto Descripcion="Cargo que solo es de la addenda" Importe="999.00"/>
+      </prov:Conceptos>
+      <prov:Impuestos TotalImpuestosTrasladados="999.00"/>
+    </prov:Proveedor>
+  </cfdi:Addenda>
+</cfdi:Comprobante>

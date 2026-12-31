@@ -270,6 +270,16 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
 
+                                            <!-- Status with the SAT -->
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowSatStatus}">
+                                                <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                                                    <TextBlock Text="{loc:Loc 'Status with the SAT'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Text="{Binding SatStatusText}" FontSize="14" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="secondary-button" VerticalAlignment="Center" Content="{Binding SatCheckText}"
+                                                        Command="{Binding CheckSatStatusCommand}" IsEnabled="{Binding !IsCheckingSat}" />
+                                            </Grid>
+
                                             <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="16,12" IsVisible="{Binding IsReadable}">
                                                 <StackPanel Spacing="10">
                                                     <ItemsControl ItemsSource="{Binding Lines}">

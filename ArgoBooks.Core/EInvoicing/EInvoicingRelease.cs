@@ -30,7 +30,7 @@ public static class EInvoicingRelease
     public static bool Mexico { get; internal set; }
 
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
-    public static bool MexicoReceived { get; internal set; }
+    public static bool MexicoReceived { get; internal set; } = true;
 
     public static bool IsOn(EInvoiceCountry country) => country switch
     {

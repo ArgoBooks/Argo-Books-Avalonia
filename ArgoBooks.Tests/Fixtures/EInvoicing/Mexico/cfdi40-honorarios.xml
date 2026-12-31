@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Folio="57" Fecha="2027-01-20T16:45:00" Sello="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsHn57Rt==" FormaPago="03" NoCertificado="30001000000500003421" Certificado="TUlJRmFrZUNlcnRpZmljYXRlRm9yVGVzdHNPbmx5" SubTotal="10000.00" Moneda="MXN" Total="9533.33" TipoDeComprobante="I" Exportacion="01" MetodoPago="PPD" LugarExpedicion="64000">
+  <cfdi:Emisor Rfc="GORA800101AB1" Nombre="ANA GÓMEZ RUIZ" RegimenFiscal="612"/>
+  <cfdi:Receptor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" DomicilioFiscalReceptor="26015" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="80101500" Cantidad="1" ClaveUnidad="E48" Descripcion="Asesoría contable, enero" ValorUnitario="10000.00" Importe="10000.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="10000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1600.00"/>
+        </cfdi:Traslados>
+        <cfdi:Retenciones>
+          <cfdi:Retencion Base="10000.00" Impuesto="001" TipoFactor="Tasa" TasaOCuota="0.100000" Importe="1000.00"/>
+          <cfdi:Retencion Base="10000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.106667" Importe="1066.67"/>
+        </cfdi:Retenciones>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosRetenidos="2066.67" TotalImpuestosTrasladados="1600.00">
+    <cfdi:Retenciones>
+      <cfdi:Retencion Impuesto="001" Importe="1000.00"/>
+      <cfdi:Retencion Impuesto="002" Importe="1066.67"/>
+    </cfdi:Retenciones>
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="10000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1600.00"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="6A1E8F30-2C4B-4D7E-9A15-B8C0D2E4F611" FechaTimbrado="2027-01-20T16:45:52" RfcProvCertif="SPR190613I52" SelloCFD="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsrH8/bw==" NoCertificadoSAT="30001000000500003456" SelloSAT="U2VsbG8gZGUgcHJ1ZWJhIGRlbCBTQVQgcXVlIG5vIGVzIHJlYWw="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>
