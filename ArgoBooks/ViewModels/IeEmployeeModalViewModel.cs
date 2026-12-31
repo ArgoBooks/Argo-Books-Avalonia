@@ -663,7 +663,8 @@ public partial class IeEmployeeModalViewModel : ViewModelBase, ICompanyWindow
             Email = ie.Email;
             Mobile = ie.Mobile;
             PaymentMethodIndex = Math.Max(0, Array.IndexOf(PaymentMethods, ie.PaymentMethod));
-            Iban = ie.Iban;
+            // The IBAN is stored without spaces and shown in groups of four, as bank statements print it.
+            Iban = string.Join(' ', IeIds.Normalize(ie.Iban).Chunk(4).Select(group => new string(group)));
             Bic = ie.Bic;
 
             PayFrequency frequency = e?.PayFrequency ?? PayFrequency.Weekly;
