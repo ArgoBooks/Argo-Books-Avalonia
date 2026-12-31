@@ -63,7 +63,8 @@ public static class InvoicePdfService
         try
         {
             var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared)
-                .RenderInvoice(invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data, CurrencyInfo.GetSymbol(invoice.OriginalCurrency));
+                .RenderInvoice(invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data, CurrencyInfo.GetSymbol(invoice.OriginalCurrency),
+                    preparedInLine: !App.HasPremiumFeatures);
             await using var pdf = await Dispatcher.UIThread.InvokeAsync(() => PrintAsync(html));
             if (pdf == null)
                 return null;

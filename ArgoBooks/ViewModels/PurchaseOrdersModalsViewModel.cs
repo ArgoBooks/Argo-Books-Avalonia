@@ -1238,7 +1238,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             var companyData = App.CompanyManager?.CompanyData;
             if (companyData == null) return;
 
-            _sendPdfBytes ??= PurchaseOrderPdfRenderer.Render(SendingOrder, companyData);
+            _sendPdfBytes ??= PurchaseOrderPdfRenderer.Render(SendingOrder, companyData, preparedInLine: !App.HasPremiumFeatures);
 
             var topLevel = App.DesktopMainWindow;
 
@@ -1324,7 +1324,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         {
             try
             {
-                _sendPdfBytes = PurchaseOrderPdfRenderer.Render(SendingOrder, companyData);
+                _sendPdfBytes = PurchaseOrderPdfRenderer.Render(SendingOrder, companyData, preparedInLine: !App.HasPremiumFeatures);
             }
             catch (Exception ex)
             {
@@ -1431,7 +1431,8 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     {
         try
         {
-            var bytes = await Task.Run(() => PurchaseOrderPdfRenderer.Render(order, companyData));
+            var preparedInLine = !App.HasPremiumFeatures;
+            var bytes = await Task.Run(() => PurchaseOrderPdfRenderer.Render(order, companyData, preparedInLine));
             if (render != _sendRender) return;
             _sendPdfBytes = bytes;
 

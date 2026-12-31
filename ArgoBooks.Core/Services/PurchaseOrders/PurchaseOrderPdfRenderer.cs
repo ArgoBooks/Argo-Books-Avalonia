@@ -15,7 +15,8 @@ namespace ArgoBooks.Core.Services.PurchaseOrders;
 /// </summary>
 public static class PurchaseOrderPdfRenderer
 {
-    public static byte[] Render(PurchaseOrder order, CompanyData companyData, SalesTaxRulesService? rules = null)
+    /// <param name="preparedInLine">True on the free plan, which prints the "Prepared in Argo Books" link under the page number.</param>
+    public static byte[] Render(PurchaseOrder order, CompanyData companyData, bool preparedInLine, SalesTaxRulesService? rules = null)
     {
         QuestPdfSetup.Apply();
 
@@ -197,10 +198,11 @@ public static class PurchaseOrderPdfRenderer
                     });
 
                     // The supplier reading this keeps books of their own.
-                    footer.Item().PaddingTop(2).Text(t =>
-                        t.Hyperlink("Prepared in Argo Books", "https://argorobots.com/downloads/?source=loop-po-pdf")
-                            .FontSize(8)
-                            .FontColor(Colors.Grey.Medium));
+                    if (preparedInLine)
+                        footer.Item().PaddingTop(2).Text(t =>
+                            t.Hyperlink(PreparedInArgoBooks.Text, PreparedInArgoBooks.Url(PreparedInArgoBooks.PurchaseOrderSource))
+                                .FontSize(8)
+                                .FontColor(Colors.Grey.Medium));
                 });
             });
         }).GeneratePdf(ms);

@@ -1460,14 +1460,35 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     /// Renders what the web view is showing to a PDF stream, for saving the invoice as a file.
     /// Returns null when there is no web view, which is the case on Linux and before the first render.
     /// </summary>
-    public async Task<Stream?> RenderPdfAsync()
+    /// <param name="preparedInSource">The link's source on the free plan, which prints the "Prepared in Argo Books" line under the paper; null prints none.</param>
+    public async Task<Stream?> RenderPdfAsync(string? preparedInSource = null)
     {
         if (_webView == null || !_webViewReady)
             return null;
 
         await _webView.InvokeScript(PrintStyleScript);
-        return await _webView.PrintToPdfStreamAsync();
+        if (preparedInSource == null)
+            return await _webView.PrintToPdfStreamAsync();
+
+        // The line sits on the paper only while it prints, so the page being edited stays as the owner wrote it.
+        await _webView.InvokeScript(AddPreparedInScript(preparedInSource));
+        try
+        {
+            return await _webView.PrintToPdfStreamAsync();
+        }
+        finally
+        {
+            await _webView.InvokeScript(RemovePreparedInScript);
+        }
     }
+
+    private const string RemovePreparedInScript =
+        "(function(){var e=document.getElementById('" + Core.Services.PreparedInArgoBooks.ElementId + "');if(e)e.remove();})();";
+
+    private static string AddPreparedInScript(string source) =>
+        "(function(){var e=document.getElementById('" + Core.Services.PreparedInArgoBooks.ElementId + "');if(e)e.remove();"
+        + "(document.getElementById('__zoomWrapper')||document.body).insertAdjacentHTML('beforeend',"
+        + System.Text.Json.JsonSerializer.Serialize(Core.Services.PreparedInArgoBooks.Html(source)) + ");})();";
 
     // The paper on screen is scaled by the zoom transform and sits on a grey backdrop, and Chromium leaves background colours out of anything it prints, so a print-only stylesheet undoes all three before the PDF is taken.
     internal const string PrintStyleScript = """
