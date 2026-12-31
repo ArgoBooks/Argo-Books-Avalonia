@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Ie;
 using Xunit;
@@ -87,10 +88,11 @@ public class PayrollRegionTests
         Assert.Equal(expected, PayrollRegions.Resolve(country, southAfrica: false, singapore: false, ireland));
 
     [Fact]
-    public void IrelandsSwitch_StartsOff()
+    public void IrishPayrollIsReleased()
     {
-        Assert.False(IePayrollRelease.Ready);
-        Assert.Equal(PayrollRegion.Canada, PayrollRegions.For("Ireland"));
+        Assert.True(IePayrollRelease.Ready);
+        Assert.Equal(PayrollRegion.Ireland, PayrollRegions.For("Ireland"));
+        Assert.True(PayrollAccess.CoversCountry("Ireland"));
     }
 
     [Fact]
