@@ -6,6 +6,7 @@
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:icons="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:conv="using:ArgoBooks.Converters"
              mc:Ignorable="d" d:DesignWidth="1120" d:DesignHeight="760"
              x:Class="ArgoBooks.Modals.EInvoiceDetailsModal"
              x:DataType="vm:EInvoiceDetailsModalViewModel">
@@ -83,14 +84,15 @@
                                               CloseCommand="{Binding CloseWindowCommand}" />
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <Grid ColumnDefinitions="*,24,*" Margin="24,4,24,20">
+                            <Grid ColumnDefinitions="*,24,*" Margin="24,16,24,20">
 
                                 <!-- The document -->
                                 <StackPanel Grid.Column="0" Spacing="18">
                                     <ItemsControl ItemsSource="{Binding SummaryFields}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <UniformGrid Columns="2" />
+                                                <!-- Two columns whose rows each take their own height, so a value that wraps does not push every row apart. -->
+                                                <WrapPanel ItemWidth="{Binding $parent[ItemsControl].Bounds.Width, Converter={x:Static conv:Converters.Half}}" />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>

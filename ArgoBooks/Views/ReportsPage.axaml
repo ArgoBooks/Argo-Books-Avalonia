@@ -532,7 +532,8 @@
                             BorderThickness="1">
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Spacing="20" Margin="24">
+                            <!-- The smaller top margin puts this title level with the Reports title beside it, which sits centred against the search box. -->
+                            <StackPanel Spacing="20" Margin="24,17,24,24">
                                 <TextBlock Text="{loc:Loc 'Report Settings'}"
                                        FontSize="18"
                                        FontWeight="SemiBold"
