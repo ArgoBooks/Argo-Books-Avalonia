@@ -352,6 +352,14 @@ public class CompanyData
 
     #endregion
 
+    #region Accountant's Copy
+
+    /// <summary>Inside an accountant's copy, its records as the client made it, which the accountant's changes are found against (accountantBaseline.json).</summary>
+    [JsonPropertyName("accountantBaseline")]
+    public Services.Accountant.CopyBaseline? AccountantBaseline { get; set; }
+
+    #endregion
+
     #region State Tracking
 
     /// <summary>

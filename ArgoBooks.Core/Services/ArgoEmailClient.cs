@@ -31,6 +31,7 @@ public sealed class ArgoEmailClient : IDisposable
     public const string NoIdentityMessage = "Sending email needs a license key or a registered device.";
     public const string CancelledMessage = "Request was cancelled.";
     public const string SentMessage = "Email sent successfully.";
+    public const string AccountantCopyMessage = "Emails are off in an accountant's copy.";
 
     private static readonly JsonSerializerOptions SerializeOptions = new()
     {
@@ -75,6 +76,10 @@ public sealed class ArgoEmailClient : IDisposable
         CancellationToken cancellationToken = default)
         where TResponse : IEmailApiResponse, new()
     {
+        // A copy holds the client's customers, who must never hear from the accountant's computer.
+        if (Accountant.AccountantCopyMode.IsActive)
+            return Failure<TResponse>(AccountantCopyMessage, Accountant.AccountantCopyMode.EmailOffCode);
+
         var (licenseKey, deviceId) = _identity();
         var hasKey = !string.IsNullOrEmpty(licenseKey);
         if (auth == EmailAuth.LicenseKey ? !hasKey : !hasKey && string.IsNullOrEmpty(deviceId))

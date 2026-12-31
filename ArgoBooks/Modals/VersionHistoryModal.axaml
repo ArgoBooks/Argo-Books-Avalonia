@@ -286,6 +286,13 @@
                                                                                            TextWrapping="Wrap"
                                                                                            IsVisible="{Binding HasNote}"
                                                                                            Margin="0,2,0,0" />
+                                                                                <!-- Who made the change, such as the accountant whose changes were accepted -->
+                                                                                <TextBlock Text="{Binding ByText}"
+                                                                                           FontSize="12"
+                                                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                           TextWrapping="Wrap"
+                                                                                           IsVisible="{Binding HasBy}"
+                                                                                           Margin="0,2,0,0" />
                                                                             </StackPanel>
                                                                         </Grid>
                                                                     </Border>

@@ -1039,19 +1039,24 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Stores the plan and AppSumo flag from a passed licence check when either differs from what is stored, and applies a new plan.</summary>
+    /// <summary>Stores the plan, AppSumo flag and partner name from a passed licence check when any differs from what is stored, and shows the change.</summary>
     private static async Task ApplyValidatedPlanAsync(LicenseService licenseService, LicenseValidationResult result)
     {
         var storedPlan = licenseService.GetStoredPlan();
         var storedAppSumo = licenseService.IsAppSumoLicense();
+        var storedPartner = licenseService.GetPartnerName();
         var plan = LicensePlanSync.PlanToStore(storedPlan, result);
         var appSumo = LicensePlanSync.AppSumoToStore(storedAppSumo, result);
-        if (plan == null && appSumo == null)
+        var partnerChanged = LicensePlanSync.PartnerNameChanged(storedPartner, result);
+        if (plan == null && appSumo == null && !partnerChanged)
             return;
 
-        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan ?? storedPlan, appSumo ?? storedAppSumo);
+        var partner = partnerChanged ? result.PartnerName : storedPartner;
+        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan ?? storedPlan, appSumo ?? storedAppSumo, partner);
         if (plan != null)
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => SetPlanStatus(PlanTiers.FromServer(plan)));
+        else if (partnerChanged)
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => _appShellViewModel?.SetPartnerName(partner));
     }
 
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
@@ -1852,6 +1857,7 @@ public partial class App : Application
                 message => _ = ShowInfoDialogAsync("Filed period".Translate(), message),
                 ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Filed period guard"));
             CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
+            WireAccountantBooks(filedPeriodGuard.Rebaseline);
 
             WireFileMenuEvents(desktop);
 
@@ -1860,6 +1866,8 @@ public partial class App : Application
             WireWelcomeScreenEvents(desktop);
 
             WireCompanySwitcherEvents(desktop);
+
+            WireAccountantMode();
 
             WireSettingsModalEvents();
 
@@ -2242,7 +2250,10 @@ public partial class App : Application
                 var hasPremium = await licenseLoad;
                 if (hasPremium)
                 {
-                    _appShellViewModel.SetPlanStatus(LicenseService.LoadPlanTier());
+                    var tier = LicenseService.LoadPlanTier();
+                    await PrepareAccountantModeAsync(tier);
+                    _appShellViewModel.SetPlanStatus(tier);
+                    StartAccountantMode();
 
                     // Validate license online in the background
                     _ = ValidateLicenseOnStartupAsync();
@@ -2258,6 +2269,7 @@ public partial class App : Application
                     // Fetch plan details from API so the upgrade modal is ready
                     _ = _appShellViewModel.UpgradeModalViewModel.FetchPlansAsync();
                     _ = RefreshPremiumTrialAsync();
+                    _ = ReferFriendMonths.PickUpAsync();
                 }
             }
             _startupLicenseLoad = null;
@@ -2430,6 +2442,7 @@ public partial class App : Application
             {
                 case LicenseValidationStatus.Valid:
                     await ApplyValidatedPlanAsync(LicenseService, result);
+                    await RecordAccountantCheckAsync(result);
                     return;
 
                 case LicenseValidationStatus.NetworkError:
@@ -2452,19 +2465,24 @@ public partial class App : Application
                     break;
 
                 case LicenseValidationStatus.ExpiredSubscription:
+                    var freeMonthsEnded = ReferFriendMonths.HoldsFreeMonthsKey(LicenseService.GetLicenseKey());
                     await LicenseService.ClearLicenseAsync();
                     _appShellViewModel.SetPlanStatus(false);
+                    if (freeMonthsEnded)
+                    {
+                        await ReferFriendMonths.EndedAsync();
+                        break;
+                    }
                     await ShowErrorDialogAsync(
                         "Subscription Expired".Translate(),
                         "Your premium subscription has expired. Please renew your subscription to continue using premium features.".Translate());
                     break;
 
                 case LicenseValidationStatus.WrongDevice:
+                    var deactivatedTier = LicenseService.LoadPlanTier();
                     await LicenseService.ClearLicenseAsync();
                     _appShellViewModel.SetPlanStatus(false);
-                    await ShowErrorDialogAsync(
-                        "License Deactivated".Translate(),
-                        "Your license key has been activated on a different device. Premium features have been deactivated on this device. You can re-enter your key in the Upgrade menu to reactivate.".Translate());
+                    await ShowErrorDialogAsync("License Deactivated".Translate(), AccountantText.WrongComputerMessage(deactivatedTier));
                     break;
             }
         }

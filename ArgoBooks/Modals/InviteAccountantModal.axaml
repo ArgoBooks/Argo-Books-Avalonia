@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="540" d:DesignHeight="520"
+             x:Class="ArgoBooks.Modals.InviteAccountantModal"
+             x:DataType="vm:InviteAccountantModalViewModel">
+
+    <Design.DataContext>
+        <vm:InviteAccountantModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="540"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Invite your accountant'}"
+                                              Subtitle="{loc:Loc 'Argo Books is free for accountants and bookkeepers'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="14">
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Accountant name'}" FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Classes="form-input" Text="{Binding Name}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Accountant email'}" FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Classes="form-input" Text="{Binding Email}" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'Note (optional)'}" FontSize="12"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBox Classes="form-input" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap"
+                                             MinHeight="80" MaxLength="1000" />
+                                </StackPanel>
+                                <Border Classes="status-panel" BorderBrush="{DynamicResource InfoBrush}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Send}" Width="16" Height="16"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource InfoBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding AfterText}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="{Binding Error}" FontSize="13" TextWrapping="Wrap"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           Foreground="{DynamicResource ErrorBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'No accountant yet?'}" FontSize="13" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <Button Classes="link-button" Padding="0" MinHeight="0" FontSize="13" VerticalAlignment="Center"
+                                            Command="{Binding FindAccountantCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Find an Argo accountant near you'}" VerticalAlignment="Center" />
+                                            <PathIcon Data="{x:Static icons:Icons.OpenExternal}" Width="12" Height="12" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Send invite'}" Command="{Binding SendCommand}"
+                                        IsEnabled="{Binding !IsSending}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -19,6 +19,21 @@ public class CompanySettings
     [JsonPropertyName("createdAt")]
     public DateTime? CreatedAt { get; set; }
 
+    /// <summary>A GUID naming this company's books, which accountant's copies, changes files and plan passes carry to tell them apart from another company's.</summary>
+    [JsonPropertyName("companyId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CompanyId { get; set; }
+
+    /// <summary>The signed plan pass the licence check last returned for this company, which every accountant's copy carries.</summary>
+    [JsonPropertyName("planPass")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PlanPass { get; set; }
+
+    /// <summary>The copy out with the accountant, or inside a copy where it came from. Null until the first copy is made.</summary>
+    [JsonPropertyName("accountantBooks")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AccountantBooksSettings? AccountantBooks { get; set; }
+
     private bool _changesMade;
 
     /// <summary>
@@ -393,6 +408,21 @@ public class CompanyInfo
 
     [JsonPropertyName("accountantEmail")]
     public string? AccountantEmail { get; set; }
+
+    [JsonPropertyName("accountantFirm")]
+    public string? AccountantFirm { get; set; }
+
+    /// <summary>The linked accountant's referral code, which fills in the upgrade window's code field.</summary>
+    [JsonPropertyName("accountantCode")]
+    public string? AccountantCode { get; set; }
+
+    /// <summary>Whether the website has verified the linked accountant's professional membership.</summary>
+    [JsonPropertyName("accountantVerified")]
+    public bool AccountantVerified { get; set; }
+
+    /// <summary>When the accountant was invited from this company, or null when they were never invited.</summary>
+    [JsonPropertyName("accountantInvitedAt")]
+    public DateTime? AccountantInvitedAt { get; set; }
 }
 
 public class LocalizationSettings

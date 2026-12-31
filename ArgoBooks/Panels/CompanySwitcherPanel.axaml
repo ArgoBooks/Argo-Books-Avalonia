@@ -114,6 +114,28 @@
                                Margin="8,0,0,0"
                                Foreground="{DynamicResource TextTertiaryBrush}" />
 
+                    <!-- The accountant's client list comes first in accountant mode -->
+                    <Button Classes="company-item"
+                            IsVisible="{Binding ShowAllClients}"
+                            Command="{Binding AllClientsCommand}">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Margin="0,0,12,0"
+                                    Background="{DynamicResource PrimaryIconBgBrush}">
+                                <PathIcon Data="{x:Static local:Icons.Customers}" Width="18" Height="18"
+                                          Foreground="{DynamicResource PrimaryBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{loc:Loc 'All clients'}" FontSize="14"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Your client list'}" FontSize="12"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+                            <PathIcon Grid.Column="2" Data="{x:Static local:Icons.ChevronRight}" Width="12" Height="12"
+                                      Margin="8,0,4,0" VerticalAlignment="Center"
+                                      Foreground="{DynamicResource TextTertiaryBrush}" />
+                        </Grid>
+                    </Button>
+
                     <ItemsControl ItemsSource="{Binding FilteredRecentCompanies}"
                                   IsVisible="{Binding HasFilteredRecentCompanies}">
                         <ItemsControl.ItemTemplate>

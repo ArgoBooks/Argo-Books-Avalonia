@@ -59,6 +59,11 @@ public class AuditEvent : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Note { get; set; }
 
+    /// <summary>Who made the change when it was not the person using this computer, such as the accountant whose changes were accepted.</summary>
+    [JsonPropertyName("by")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? By { get; set; }
+
     /// <summary>
     /// If this event is itself an undo/redo of another event, the ID of that original event.
     /// </summary>

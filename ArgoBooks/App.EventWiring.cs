@@ -195,7 +195,8 @@ public partial class App
                     // every single time, and worse, called SaveCompanyAsync on a file the app
                     // treats as read-only everywhere else. This is the second notification path;
                     // CheckAndSendNotifications below is gated separately.
-                    if (CompanyManager.CompanyData != null && !CompanyManager.IsSampleCompany)
+                    if (CompanyManager.CompanyData != null && !CompanyManager.IsSampleCompany
+                        && !Core.Services.Accountant.AccountantLock.IsCopy(CompanyManager.CompanyData))
                     {
                         var generatedRecurring = RecurringInvoiceService
                             .GenerateDueInvoices(CompanyManager.CompanyData, DateTime.Today);

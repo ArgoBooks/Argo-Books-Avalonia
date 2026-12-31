@@ -169,6 +169,13 @@
                            VerticalAlignment="Center"
                            Margin="0,0,4,0" />
 
+                <TextBlock Text="{Binding PartnerText}"
+                           IsVisible="{Binding ShowPartner}"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,4,0" />
+
                 <!-- Upgrade Button (blue circle with up arrow) - hidden when user has Premium -->
                 <Button Classes="header-icon"
                         Command="{Binding OpenUpgradeCommand}"
@@ -182,6 +189,13 @@
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center" />
                     </Panel>
+                </Button>
+
+                <Button Classes="header-icon"
+                        Command="{Binding OpenReferFriendCommand}"
+                        ToolTip.Tip="{loc:Loc 'Refer a friend'}">
+                    <PathIcon Data="{x:Static local:Icons.Gift}"
+                              Width="20" Height="20" />
                 </Button>
 
                 <!-- Notifications -->
