@@ -80,15 +80,19 @@ public partial class App
             _accountantLockGuard.Rebaseline();
             manager.NotifyDataChanged();
         };
+        WireAccountantWindows(manager);
     }
 
     /// <summary>Asks the licence check for the open company's signed plan pass, so an accountant's copy made from it carries the client's plan.</summary>
     internal static async Task RefreshPlanPassAsync()
     {
-        if (LicenseService is not { } licence || CompanyManager?.CompanyData is not { } data || AccountantLock.IsCopy(data)
-            || data.Settings.CompanyId is not { Length: > 0 } companyId || licence.LoadPlanTier() is PlanTier.Free or PlanTier.Accountant)
+        if (LicenseService is not { } licence || CompanyManager is not { CompanyData: { } data } manager || AccountantLock.IsCopy(data)
+            || manager.IsSampleCompany || licence.LoadPlanTier() is PlanTier.Free or PlanTier.Accountant)
             return;
 
+        // The pass names the company, so the first copy can only carry the plan when the company has its ID before this check.
+        Services.AccountantMode.EnsureCompanyId(data);
+        var companyId = data.Settings.CompanyId!;
         var result = await licence.ValidateLicenseOnlineAsync(companyId: companyId, companyName: data.Settings.Company.Name);
         // The pass is saved with the company's next save, and making a copy saves the company.
         if (result is { Status: LicenseValidationStatus.Valid, PlanPass: { } pass } && CompanyManager?.CompanyData == data)
@@ -120,6 +124,8 @@ public partial class App
         {
             await copies.TakeBooksBackAsync();
             _accountantLockGuard?.Rebaseline();
+            _arrivedChanges = null;
+            RefreshAccountantStrip();
         }
         catch (AccountantFileException ex) when (ex.Error == AccountantFileError.NoSuchCopy)
         {
@@ -143,33 +149,20 @@ public partial class App
             await OpenAccountantCopyFileAsync(files[0].Path.LocalPath);
     }
 
-    /// <summary>Opens an accountant's copy through the usual password prompt, checks its inside against its header, and puts it on the client list.</summary>
+    /// <summary>Shows what an accountant's copy holds and asks for its password; a file that is not a copy this app reads goes through the usual open.</summary>
     private static async Task OpenAccountantCopyFileAsync(string path)
     {
-        CopyHeader? header = null;
+        if (_mainWindowViewModel?.OpenAccountantCopy is not { } window)
+            return;
         try
         {
-            header = await AccountantCopyService.ReadCopyHeaderAsync(path);
+            await window.ShowAsync(path);
         }
         catch (AccountantFileException ex)
         {
             // The usual open still runs: it opens a company file picked by mistake, and offers the update for a copy from a newer Argo Books.
             ErrorLogger?.LogWarning($"Not read as an accountant's copy: {ex.Message}", category: ErrorCategory.FileSystem);
-        }
-
-        if (!await OpenCompanyWithRetryAsync(path, "accountant-copy") || header == null || CompanyManager is not { CompanyData: { } data } manager)
-            return;
-
-        try
-        {
-            var manifest = await AccountantCopyService.CheckOpenedCopyAsync(manager, header);
-            if (AccountantMode is { IsActive: true } mode)
-                await mode.RecordCopyOpenedAsync(data, path, manifest.CopyId, manifest.DividingDate, manager.CurrentCompanyLogoPath);
-        }
-        catch (AccountantFileException ex)
-        {
-            ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Accountant's copy did not match its header");
-            await ShowErrorDialogAsync("Accountant's copy".Translate(), "Failed to open file: {0}".TranslateFormat(ex.Message));
+            await OpenCompanyWithRetryAsync(path, "accountant-copy");
         }
     }
 

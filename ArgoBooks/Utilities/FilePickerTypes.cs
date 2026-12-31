@@ -139,6 +139,11 @@ public static class FilePickerTypes
         Patterns = ["*" + Core.Models.FileFormatConstants.AccountantCopyExtension]
     };
 
+    public static readonly FilePickerFileType AccountantChangesFileType = new("Argo Books accountant's changes")
+    {
+        Patterns = ["*" + Core.Models.FileFormatConstants.AccountantChangesExtension]
+    };
+
     public static readonly FilePickerFileType BackupFileType = new("Argo Books Backup")
     {
         Patterns = ["*" + Core.Models.FileFormatConstants.BackupFileExtension]

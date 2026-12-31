@@ -19,9 +19,9 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>
-/// Send to accountant: the year's statements, transactions and receipts, emailed to the business's
-/// accountant or saved as a zip. Each pack carries a link to Argo Books, which is how accountants who
-/// receive one hear about the app.
+/// Send to accountant: books to work on, a locked copy the accountant changes and sends back, or a pack
+/// to read, the year's statements, transactions and receipts emailed or saved as a zip. Each pack carries
+/// a link to Argo Books, which is how accountants who receive one hear about the app.
 /// </summary>
 public partial class SendToAccountantModalViewModel : ViewModelBase
 {
@@ -31,6 +31,15 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _isOpen;
+
+    /// <summary>"Books to work on", which needs Premium.</summary>
+    public SendBooksToAccountantViewModel Books { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPackChosen))]
+    private bool _isBooksChosen;
+
+    public bool IsPackChosen => !IsBooksChosen;
 
     public ObservableCollection<string> Periods { get; } = [];
 
@@ -89,7 +98,7 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
     private string? _statusMessage;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(EmailToAccountantCommand), nameof(SaveAsZipCommand), nameof(CloseCommand))]
+    [NotifyCanExecuteChangedFor(nameof(EmailToAccountantCommand), nameof(SaveAsZipCommand), nameof(CloseCommand), nameof(SendBooksCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -106,6 +115,13 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
             return;
+
+        // An accountant's copy goes back as changes, not as another copy or pack.
+        if (Core.Services.Accountant.AccountantCopyMode.IsActive)
+        {
+            App.OpenSendChangesBack();
+            return;
+        }
 
         var thisYear = DateTime.Today.Year;
         var earliest = data.GetEarliestDate().Year;
@@ -136,6 +152,9 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         ErrorMessage = null;
         StatusMessage = null;
 
+        Books.Load(data, DateTime.Today);
+        IsBooksChosen = App.HasAccountantCopyPremium && App.CompanyManager?.IsSampleCompany != true;
+
         IsOpen = true;
         _ = LoadReceiptsAsync();
     }
@@ -143,7 +162,69 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
     private bool CanRun() => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private void Close() => IsOpen = false;
+    private void Close()
+    {
+        Books.ClearPasswords();
+        IsOpen = false;
+    }
+
+    /// <summary>Books to work on are Premium, so a free client is shown the upgrade, with their accountant's offer when one is linked.</summary>
+    [RelayCommand]
+    private void ChooseBooks()
+    {
+        ErrorMessage = null;
+        StatusMessage = null;
+        if (!App.HasAccountantCopyPremium)
+        {
+            Close();
+            App.OpenUpgradeModalForAccountant(App.CompanyManager?.CompanyData?.Settings.Company.AccountantCode);
+            return;
+        }
+        IsBooksChosen = true;
+    }
+
+    [RelayCommand]
+    private void ChoosePack()
+    {
+        ErrorMessage = null;
+        StatusMessage = null;
+        IsBooksChosen = false;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task SendBooksAsync()
+    {
+        ErrorMessage = null;
+        StatusMessage = null;
+        if (App.CompanyManager?.CompanyData is not { } data || Books.Collect(data.Settings.Company.AccountantEmail) is not { } request)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            if (await App.SendBooksToAccountantAsync(request, new Progress<string>(text => BusyText = text)))
+            {
+                Books.ClearPasswords();
+                IsOpen = false;
+            }
+        }
+        catch (Core.Services.Accountant.AccountantFileException ex)
+        {
+            ErrorMessage = ex.Error == Core.Services.Accountant.AccountantFileError.CannotCopy
+                ? "Only your own company's books can be sent to work on, not the sample company.".Translate()
+                : "The copy could not be made: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "SendToAccountant.Books");
+            ErrorMessage = "The copy could not be made: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+        finally
+        {
+            IsBusy = false;
+            BusyText = string.Empty;
+        }
+    }
 
     private async Task LoadReceiptsAsync()
     {
@@ -154,6 +235,11 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
             if (App.CompanyManager != null)
                 await App.CompanyManager.EnsureReceiptsLoadedAsync();
             _receiptsReady = true;
+            if (App.CompanyManager?.CompanyData is { } data)
+            {
+                var pictures = data.Receipts.Where(r => !string.IsNullOrEmpty(r.FileData)).ToList();
+                Books.ShowReceipts(pictures.Count, pictures.Sum(r => AccountantPack.DecodedSize(r.FileData!)));
+            }
         }
         catch (Exception ex)
         {

@@ -119,10 +119,22 @@ public class AccountantLicenceTests
     }
 
     [Fact]
-    public void WrongComputer_ForTheAccountantLicence_SaysThreeComputersAreInUse()
+    public void WrongComputer_ForTheAccountantLicence_SaysHowManyComputersTheCheckCounted()
     {
-        Assert.Contains("three other computers", AccountantText.WrongComputerMessage(PlanTier.Accountant));
-        Assert.StartsWith("Your license key has been activated on a different device.", AccountantText.WrongComputerMessage(PlanTier.Premium));
+        Assert.Contains("in use on 3 other computers, and it allows 3", AccountantText.WrongComputerMessage(PlanTier.Accountant, 3, 3));
+        Assert.Contains("as many computers as it allows", AccountantText.WrongComputerMessage(PlanTier.Accountant));
+        Assert.StartsWith("Your license key has been activated on a different device.", AccountantText.WrongComputerMessage(PlanTier.Premium, 1, 1));
+    }
+
+    [Fact]
+    public void WrongComputer_ReadsTheCountFromTheRefusal()
+    {
+        var result = LicenseService.ReadValidateResponse(
+            """{"success":false,"status":"wrong_device","message":"In use elsewhere","devices_used":3,"device_limit":3}""");
+
+        Assert.Equal(LicenseValidationStatus.WrongDevice, result.Status);
+        Assert.Equal(3, result.ComputersInUse);
+        Assert.Equal(3, result.ComputerLimit);
     }
 
     [Theory]

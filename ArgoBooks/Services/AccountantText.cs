@@ -107,10 +107,16 @@ public static class AccountantText
         };
     }
 
-    /// <summary>The message for a key turned away because it is in use on too many computers; the accountant licence allows three.</summary>
-    public static string WrongComputerMessage(PlanTier storedTier) => PlanTiers.ComputerLimit(storedTier) > 1
-        ? "Your accountant licence is in use on three other computers, the most it allows. Sign out on one of them in the accountant dashboard, then enter your key again in the Upgrade menu.".Translate()
-        : "Your license key has been activated on a different device. Premium features have been deactivated on this device. You can re-enter your key in the Upgrade menu to reactivate.".Translate();
+    /// <summary>The message for a key turned away because it is in use on too many computers, with the count the licence check gave.</summary>
+    public static string WrongComputerMessage(PlanTier storedTier, int? computersInUse = null, int? computerLimit = null)
+    {
+        var limit = computerLimit ?? PlanTiers.ComputerLimit(storedTier);
+        if (limit <= 1)
+            return "Your license key has been activated on a different device. Premium features have been deactivated on this device. You can re-enter your key in the Upgrade menu to reactivate.".Translate();
+        return computersInUse is { } inUse and > 0
+            ? "Your accountant licence is in use on {0} other computers, and it allows {1}. Sign out on one of them in the accountant dashboard, then enter your key again in the Upgrade menu.".TranslateFormat(inUse, limit)
+            : "Your accountant licence is in use on as many computers as it allows. Sign out on one of them in the accountant dashboard, then enter your key again in the Upgrade menu.".Translate();
+    }
 
     public static string Standing(AccountantStanding standing) => standing switch
     {

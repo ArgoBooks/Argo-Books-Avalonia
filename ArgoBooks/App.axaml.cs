@@ -2482,7 +2482,7 @@ public partial class App : Application
                     var deactivatedTier = LicenseService.LoadPlanTier();
                     await LicenseService.ClearLicenseAsync();
                     _appShellViewModel.SetPlanStatus(false);
-                    await ShowErrorDialogAsync("License Deactivated".Translate(), AccountantText.WrongComputerMessage(deactivatedTier));
+                    await ShowErrorDialogAsync("License Deactivated".Translate(), AccountantText.WrongComputerMessage(deactivatedTier, result.ComputersInUse, result.ComputerLimit));
                     break;
             }
         }

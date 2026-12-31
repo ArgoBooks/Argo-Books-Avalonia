@@ -10,4 +10,12 @@ public partial class MainWindowViewModel
     public AccountantSignUpModalViewModel AccountantSignUp { get; } = new();
 
     public InviteAccountantModalViewModel InviteAccountant { get; } = new();
+
+    public AccountantCopyStripViewModel AccountantCopyStrip { get; } = new();
+
+    public OpenAccountantCopyModalViewModel OpenAccountantCopy { get; } = new();
+
+    public SendChangesBackModalViewModel SendChangesBack { get; } = new();
+
+    public ReviewAccountantChangesModalViewModel ReviewAccountantChanges { get; } = new();
 }

@@ -198,6 +198,9 @@
                     </Grid>
                 </Border>
 
+                <controls:AccountantCopyStrip DockPanel.Dock="Top" DataContext="{Binding AccountantCopyStrip}"
+                                              IsVisible="{Binding IsVisible}" />
+
                 <!-- Main Content Area -->
                 <ContentControl x:Name="MainContent" Content="{Binding CurrentView}" />
             </DockPanel>
@@ -226,6 +229,18 @@
                                               HorizontalAlignment="Stretch"
                                               VerticalAlignment="Stretch"
                                               ZIndex="171" />
+                <modals:OpenAccountantCopyModal DataContext="{Binding OpenAccountantCopy}"
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Stretch"
+                                                ZIndex="172" />
+                <modals:SendChangesBackModal DataContext="{Binding SendChangesBack}"
+                                             HorizontalAlignment="Stretch"
+                                             VerticalAlignment="Stretch"
+                                             ZIndex="172" />
+                <modals:ReviewAccountantChangesModal DataContext="{Binding ReviewAccountantChanges}"
+                                                     HorizontalAlignment="Stretch"
+                                                     VerticalAlignment="Stretch"
+                                                     ZIndex="173" />
 
                 <!-- Password Prompt Modal (above WelcomeScreen so it can be shown when opening encrypted files) -->
                 <modals:PasswordPromptModal DataContext="{Binding PasswordPromptModalViewModel}"
