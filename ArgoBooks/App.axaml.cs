@@ -4510,7 +4510,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Reads a CSV, Excel or OFX statement. For CSV and Excel that is local column detection first,
+    /// Reads a CSV, Excel, OFX or QIF statement. For CSV and Excel that is local column detection first,
     /// which is instant, then the AI column mapping when the headers are not recognised, as in a
     /// statement in another language. Null when the user is out of bank imports and has just been told so.
     /// </summary>
@@ -4518,8 +4518,10 @@ public partial class App : Application
     {
         if (OfxStatementReader.IsOfxFile(filePath))
             return await Task.Run(() => OfxStatementReader.Read(filePath));
+        if (QifStatementReader.IsQifFile(filePath))
+            return await Task.Run(() => QifStatementReader.Read(filePath));
 
-        var parser = new BankStatementImportService(ErrorLogger);
+        var parser = new BankStatementImportService(ErrorLogger, LanguageServiceTranslationProvider.Instance);
         var isCsv = SpreadsheetFiles.IsDelimitedText(filePath);
         var lines = isCsv
             ? await parser.ParseCsvAsync(filePath)
