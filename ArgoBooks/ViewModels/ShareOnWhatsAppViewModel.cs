@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Platform;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -28,9 +29,6 @@ public partial class ShareOnWhatsAppViewModel : ViewModelBase
         _openLink = openLink;
     }
 
-    /// <summary>Whether the company is one whose invoices are shared on WhatsApp.</summary>
-    public static bool Offers(CompanyData? data) => IndiaCompany.Is(data);
-
     [ObservableProperty]
     private bool _isOpen;
 
@@ -53,7 +51,7 @@ public partial class ShareOnWhatsAppViewModel : ViewModelBase
             return;
 
         _invoiceId = invoice.Id;
-        Number = WhatsAppShare.DisplayNumber(data.GetCustomer(invoice.CustomerId)?.Phone);
+        Number = WhatsAppShare.DisplayNumber(data.GetCustomer(invoice.CustomerId)?.Phone, data.Settings.Company.Country);
         Message = WhatsAppShare.Message(data, invoice);
         NumberError = string.Empty;
         IsOpen = true;
@@ -72,10 +70,12 @@ public partial class ShareOnWhatsAppViewModel : ViewModelBase
         string? chatNumber = null;
         if (!string.IsNullOrWhiteSpace(Number))
         {
-            chatNumber = WhatsAppShare.ChatNumber(Number);
+            chatNumber = WhatsAppShare.ChatNumber(Number, data.Settings.Company.Country);
             if (chatNumber == null)
             {
-                NumberError = "Enter the customer's mobile number, with the country code for a number outside India.".Translate();
+                NumberError = IndiaCompany.Is(data)
+                    ? "Enter the customer's mobile number, with the country code for a number outside India.".Translate()
+                    : "Enter the customer's mobile number, with the country code for a number from another country.".Translate();
                 return;
             }
         }
@@ -120,7 +120,7 @@ public partial class ShareOnWhatsAppViewModel : ViewModelBase
             return;
 
         var before = customer.Phone;
-        var after = WhatsAppShare.DisplayNumber(Number);
+        var after = WhatsAppShare.DisplayNumber(Number, data.Settings.Company.Country);
         customer.Phone = after;
         HistoryFields.Note(HistoryFields.ForEach([(customer.Name, HistoryFields.OneChange("Phone", before, after))]));
         App.UndoRedoManager.RecordAction(new DelegateAction("Save customer's mobile number".Translate(),

@@ -5391,6 +5391,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp haiwezi kuambatisha PDF kwa niaba yako. Argo Books inaihifadhi kwenye folda yako ya Vipakuliwa ili uiburute kwenye gumzo.",
   "Save PDF and open WhatsApp": "Hifadhi PDF na ufungue WhatsApp",
   "Enter the customer's mobile number, with the country code for a number outside India.": "Andika nambari ya simu ya mteja, pamoja na msimbo wa nchi kwa nambari iliyo nje ya India.",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "Andika nambari ya simu ya mteja, pamoja na msimbo wa nchi kwa nambari ya nchi nyingine.",
   "PDF not saved": "PDF haijahifadhiwa",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "Fungua ankara na utumie Pakua PDF, kisha buruta faili kwenye gumzo.",
   "PDF saved to Downloads": "PDF imehifadhiwa kwenye Vipakuliwa",

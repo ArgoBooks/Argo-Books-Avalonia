@@ -1,10 +1,10 @@
-using ArgoBooks.Core.Services.India;
+using ArgoBooks.Core.Services;
 using Xunit;
 using static ArgoBooks.Tests.Services.India.IndiaSampleBooks;
 
-namespace ArgoBooks.Tests.Services.India;
+namespace ArgoBooks.Tests.Services;
 
-/// <summary>The S11 message, number and click-to-chat link for sharing INV/26-27/0438 with Café Mocha on WhatsApp.</summary>
+/// <summary>The S11 message, number and click-to-chat link for sharing an invoice on WhatsApp, with Café Mocha's INV/26-27/0438 as the Indian example.</summary>
 public class WhatsAppShareTests
 {
     private const string PortalLink = "https://argorobots.com/invoice/9c4e7a1b2d3f6a8e0b5c7d9f1a2e4b6c8d0f2a4c6e8b1d3f";
@@ -18,14 +18,14 @@ public class WhatsAppShareTests
     [InlineData("919822045123", "919822045123")]
     [InlineData("+1 (415) 555-0100", "14155550100")]
     public void TheNumberIsTheFullInternationalNumberInDigits(string phone, string expected) =>
-        Assert.Equal(expected, WhatsAppShare.ChatNumber(phone));
+        Assert.Equal(expected, WhatsAppShare.ChatNumber(phone, "India"));
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("12345")]
     [InlineData("call the office")]
-    public void ANumberTooShortToDialIsNone(string? phone) => Assert.Null(WhatsAppShare.ChatNumber(phone));
+    public void ANumberTooShortToDialIsNone(string? phone) => Assert.Null(WhatsAppShare.ChatNumber(phone, "India"));
 
     [Theory]
     [InlineData("9822045123", "+91 98220 45123")]
@@ -33,7 +33,26 @@ public class WhatsAppShareTests
     [InlineData("+1 (415) 555-0100", "+1 (415) 555-0100")]
     [InlineData("", "")]
     public void TheWindowShowsAnIndianMobileWithItsCountryCode(string phone, string expected) =>
-        Assert.Equal(expected, WhatsAppShare.DisplayNumber(phone));
+        Assert.Equal(expected, WhatsAppShare.DisplayNumber(phone, "India"));
+
+    [Theory]
+    [InlineData("United Kingdom", "07911 123456", "447911123456", "+44 7911 123456")]
+    [InlineData("United Kingdom", "+44 7911 123456", "447911123456", "+44 7911 123456")]
+    [InlineData("Canada", "416-555-0100", "14165550100", "+1 (416) 555-0100")]
+    [InlineData("Canada", "1 416 555 0100", "14165550100", "+1 (416) 555-0100")]
+    [InlineData("Germany", "0170 1234567", "491701234567", "0170 1234567")]
+    public void ANumberWithoutACountryCodeTakesTheCompanysOwn(string country, string phone, string chat, string shown)
+    {
+        Assert.Equal(chat, WhatsAppShare.ChatNumber(phone, country));
+        Assert.Equal(shown, WhatsAppShare.DisplayNumber(phone, country));
+    }
+
+    [Fact]
+    public void WithNoCountryANumberNeedsItsCountryCode()
+    {
+        Assert.Equal("447911123456", WhatsAppShare.ChatNumber("447911123456", null));
+        Assert.Null(WhatsAppShare.ChatNumber("07911 123456", null));
+    }
 
     [Fact]
     public void TheLinkIsWhatsAppsClickToChatLinkWithTheMessageEncoded() =>

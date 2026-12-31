@@ -4813,6 +4813,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "A WhatsApp nem tudja Ön helyett csatolni a PDF-et. Az Argo Books a Letöltések mappába menti, hogy behúzhassa a csevegésbe.",
   "Save PDF and open WhatsApp": "PDF mentése és WhatsApp megnyitása",
   "Enter the customer's mobile number, with the country code for a number outside India.": "Adja meg az ügyfél mobilszámát, Indián kívüli számnál országkóddal együtt.",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "Adja meg az ügyfél mobilszámát, más országbeli számnál országkóddal együtt.",
   "PDF not saved": "A PDF nincs elmentve",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "Nyissa meg a számlát, használja a PDF letöltése gombot, majd húzza a fájlt a csevegésbe.",
   "PDF saved to Downloads": "PDF elmentve a Letöltések mappába",

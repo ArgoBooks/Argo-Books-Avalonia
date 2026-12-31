@@ -4814,6 +4814,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp ei voi liittää PDF:ää puolestasi. Argo Books tallentaa sen Lataukset-kansioosi, jotta voit vetää sen keskusteluun.",
   "Save PDF and open WhatsApp": "Tallenna PDF ja avaa WhatsApp",
   "Enter the customer's mobile number, with the country code for a number outside India.": "Anna asiakkaan matkapuhelinnumero, Intian ulkopuolisessa numerossa maatunnuksen kanssa.",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "Anna asiakkaan matkapuhelinnumero, toisen maan numerossa maatunnuksen kanssa.",
   "PDF not saved": "PDF:ää ei tallennettu",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "Avaa lasku ja käytä Lataa PDF -toimintoa, vedä sitten tiedosto keskusteluun.",
   "PDF saved to Downloads": "PDF tallennettu Lataukset-kansioon",

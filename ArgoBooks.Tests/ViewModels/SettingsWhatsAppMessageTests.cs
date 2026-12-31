@@ -1,6 +1,5 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Services;
-using ArgoBooks.Core.Services.India;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -19,15 +18,17 @@ public class SettingsWhatsAppMessageTests : IDisposable
     }
 
     [Fact]
-    public void OnlyACompanyThatSharesOnWhatsAppHasTheTab()
+    public void OnlyAnIndianCompanyIsOfferedTheUpiPlaceholder()
     {
         var vm = new SettingsModalViewModel();
 
         vm.LoadInvoiceSettings(_company);
-        Assert.True(vm.IsInvoicesTabVisible);
+        Assert.Contains("{UpiId}", vm.WhatsAppPlaceholders);
 
-        vm.LoadInvoiceSettings(new CompanyData());
-        Assert.False(vm.IsInvoicesTabVisible);
+        _company.Settings.Company.Country = "Canada";
+        vm.LoadInvoiceSettings(_company);
+        Assert.DoesNotContain("{UpiId}", vm.WhatsAppPlaceholders);
+        Assert.Contains("{PaymentLink}", vm.WhatsAppPlaceholders);
     }
 
     [Fact]

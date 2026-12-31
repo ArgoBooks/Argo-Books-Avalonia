@@ -4805,6 +4805,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp-ek ezin du PDFa zure ordez erantsi. Argo Books-ek zure Deskargak karpetan gordetzen du, txatera arrasta dezazun.",
   "Save PDF and open WhatsApp": "Gorde PDFa eta ireki WhatsApp",
   "Enter the customer's mobile number, with the country code for a number outside India.": "Sartu bezeroaren mugikor-zenbakia, herrialde-kodearekin Indiatik kanpoko zenbakia bada.",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "Sartu bezeroaren mugikor-zenbakia, herrialde-kodearekin beste herrialde bateko zenbakia bada.",
   "PDF not saved": "PDFa ez da gorde",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "Ireki faktura eta erabili Deskargatu PDFa, gero arrastatu fitxategia txatera.",
   "PDF saved to Downloads": "PDFa Deskargak karpetan gorde da",

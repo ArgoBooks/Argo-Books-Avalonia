@@ -5380,6 +5380,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp แนบ PDF ให้คุณไม่ได้ Argo Books จะบันทึกไว้ในโฟลเดอร์ Downloads เพื่อให้คุณลากเข้าแชต",
   "Save PDF and open WhatsApp": "บันทึก PDF และเปิด WhatsApp",
   "Enter the customer's mobile number, with the country code for a number outside India.": "กรอกเบอร์มือถือลูกค้า พร้อมรหัสประเทศหากเป็นเบอร์นอกอินเดีย",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "กรอกเบอร์มือถือลูกค้า พร้อมรหัสประเทศหากเป็นเบอร์จากประเทศอื่น",
   "PDF not saved": "ยังไม่ได้บันทึก PDF",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "เปิดใบแจ้งหนี้และใช้ Download PDF แล้วลากไฟล์เข้าแชต",
   "PDF saved to Downloads": "บันทึก PDF ไว้ใน Downloads แล้ว",

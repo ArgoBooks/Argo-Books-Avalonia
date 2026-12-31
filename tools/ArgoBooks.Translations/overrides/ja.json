@@ -4811,6 +4811,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp には PDF を自動添付できません。Argo Books がダウンロードフォルダーに保存するので、チャットにドラッグしてください。",
   "Save PDF and open WhatsApp": "PDF を保存して WhatsApp を開く",
   "Enter the customer's mobile number, with the country code for a number outside India.": "顧客の携帯番号を入力してください。インド以外の番号は国番号を付けてください。",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "顧客の携帯番号を入力してください。他の国の番号は国番号を付けてください。",
   "PDF not saved": "PDF は保存されませんでした",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "請求書を開いて「PDF をダウンロード」を使い、ファイルをチャットにドラッグしてください。",
   "PDF saved to Downloads": "PDF をダウンロードに保存しました",

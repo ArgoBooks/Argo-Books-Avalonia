@@ -6,13 +6,12 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>S11 opens from the "Invoice Sent!" card and from an Invoices row, for an Indian company's sent invoices only.</summary>
+/// <summary>S11 opens from the "Invoice Sent!" card and from an Invoices row, for a sent invoice in any country.</summary>
 public class ShareOnWhatsAppEntryTests : ModalViewModelTestBase
 {
-    private void AddInvoices(bool india)
+    private void AddInvoices(string country)
     {
-        if (india)
-            Company.Settings.Company.Country = "India";
+        Company.Settings.Company.Country = country;
         Company.Customers.Add(new Customer { Id = "CUS-CAFE", Name = "Café Mocha Hospitality LLP" });
         foreach (var (id, status) in new[] { ("INV-SENT", InvoiceStatus.Sent), ("INV-DRAFT", InvoiceStatus.Draft) })
             Company.Invoices.Add(new Invoice
@@ -22,10 +21,13 @@ public class ShareOnWhatsAppEntryTests : ModalViewModelTestBase
             });
     }
 
-    [Fact]
-    public void TheSentCardOffersWhatsAppToAnIndianCompany()
+    [Theory]
+    [InlineData("India")]
+    [InlineData("Canada")]
+    [InlineData("United Kingdom")]
+    public void TheSentCardOffersWhatsApp(string country)
     {
-        AddInvoices(india: true);
+        AddInvoices(country);
         var vm = new InvoiceModalsViewModel();
 
         vm.ShowSentSuccess("Café Mocha Hospitality LLP", "accounts@cafemocha.in", "INV-SENT");
@@ -35,35 +37,17 @@ public class ShareOnWhatsAppEntryTests : ModalViewModelTestBase
         Assert.Null(vm.WhatsAppButtonText);
     }
 
-    [Fact]
-    public void OtherCompaniesSentCardsKeepJustDone()
+    [Theory]
+    [InlineData("India")]
+    [InlineData("Canada")]
+    [InlineData("United Kingdom")]
+    public void SentInvoicesHaveTheRowActionAndDraftsDoNot(string country)
     {
-        AddInvoices(india: false);
-        var vm = new InvoiceModalsViewModel();
-
-        vm.ShowSentSuccess("Café Mocha Hospitality LLP", "accounts@cafemocha.in", "INV-SENT");
-
-        Assert.Null(vm.WhatsAppButtonText);
-    }
-
-    [Fact]
-    public void AnIndianCompanysSentInvoicesHaveTheRowAction()
-    {
-        AddInvoices(india: true);
+        AddInvoices(country);
         var page = new InvoicesPageViewModel();
 
         Assert.True(page.Invoices.Single(i => i.Id == "INV-SENT").CanShareOnWhatsApp);
         Assert.False(page.Invoices.Single(i => i.Id == "INV-DRAFT").CanShareOnWhatsApp);
-        page.Cleanup();
-    }
-
-    [Fact]
-    public void OtherCompaniesInvoicesDoNot()
-    {
-        AddInvoices(india: false);
-        var page = new InvoicesPageViewModel();
-
-        Assert.False(page.Invoices.Single(i => i.Id == "INV-SENT").CanShareOnWhatsApp);
         page.Cleanup();
     }
 }

@@ -4811,6 +4811,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp za vás PDF nepripojí. Argo Books ho uloží do priečinka Stiahnuté súbory, aby ste ho mohli presunúť do četu.",
   "Save PDF and open WhatsApp": "Uložiť PDF a otvoriť WhatsApp",
   "Enter the customer's mobile number, with the country code for a number outside India.": "Zadajte číslo mobilu zákazníka, pri čísle mimo Indie s kódom krajiny.",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "Zadajte číslo mobilu zákazníka, pri čísle z inej krajiny s kódom krajiny.",
   "PDF not saved": "PDF sa neuložilo",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "Otvorte faktúru, použite Stiahnuť PDF a súbor presuňte do četu.",
   "PDF saved to Downloads": "PDF uložené do Stiahnutých súborov",

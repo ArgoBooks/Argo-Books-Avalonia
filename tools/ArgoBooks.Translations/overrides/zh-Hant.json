@@ -4809,6 +4809,7 @@
   "WhatsApp can't attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.": "WhatsApp 無法替你附加 PDF。Argo Books 會將它儲存到「下載」資料夾，讓你拖曳到聊天中。",
   "Save PDF and open WhatsApp": "儲存 PDF 並開啟 WhatsApp",
   "Enter the customer's mobile number, with the country code for a number outside India.": "請輸入客戶的手機號碼；印度以外的號碼請加國碼。",
+  "Enter the customer's mobile number, with the country code for a number from another country.": "請輸入客戶的手機號碼；其他國家的號碼請加國碼。",
   "PDF not saved": "PDF 未儲存",
   "Open the invoice and use Download PDF, then drag the file into the chat.": "開啟發票並使用「下載 PDF」，再將檔案拖曳到聊天中。",
   "PDF saved to Downloads": "PDF 已儲存到「下載」",
