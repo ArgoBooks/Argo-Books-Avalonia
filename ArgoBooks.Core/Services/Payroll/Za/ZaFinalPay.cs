@@ -144,8 +144,8 @@ public static class ZaFinalPay
     /// <summary>Takes back the last day and leaving a voided final pay recorded, so the employee is paid again and can be given a new final pay.</summary>
     internal static void TakeBackLeaving(CompanyData data, PayRun voided)
     {
-        // A final pay is a one-line run with the whole tax period's calculation, paid through the last day and followed by no other pay.
-        if (voided.Lines is not [{ Za.Tax.FinalPeriod: true } line]
+        // A final pay is a one-line run paid through the last day and followed by no other pay, whichever way the employee is taxed.
+        if (voided.Lines is not [{ Za: not null } line]
             || data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId) is not { Za.Leaving: { } leaving } employee
             || leaving.LastDay.Date > voided.PeriodEnd.Date
             || PaidThrough(data, employee.Id) > voided.PeriodEnd.Date)

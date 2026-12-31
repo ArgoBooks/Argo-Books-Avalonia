@@ -211,17 +211,59 @@ public class ZaFinalPayTests
     }
 
     [Fact]
-    public void VoidingJanuarysRunBeforeHerFinalPayKeepsHerLeaving()
+    public void VoidingHerOwnJanuaryRunBeforeHerFinalPayKeepsHerLeaving()
     {
+        // A run that pays her alone looks like a final pay, so only the final pay paid after it keeps her leaving.
         ZaPayrollService service = ZaPayrollService.Shared;
         PayRun january = service.CreateDraft(_data, PayFrequency.Monthly, new DateTime(2027, 1, 1), new DateTime(2027, 1, 31), new DateTime(2027, 1, 25));
+        january.Lines.RemoveAll(l => l.EmployeeId != Ayesha.Id);
         service.ApproveAndRecord(_data, january);
-        ZaFinalPay.Approve(_data, Draft().Run, Ayesha, ZaSampleYear.ResignedStatus, LastDay);
+        ZaFinalPayDraft draft = Draft();
+        ZaFinalPay.Approve(_data, draft.Run, Ayesha, ZaSampleYear.ResignedStatus, LastDay);
 
         service.Void(_data, january);
 
+        Assert.Equal((new DateTime(2027, 2, 1), new DateTime(2027, 2, 1)), (draft.Run.PeriodStart, draft.Run.PeriodEnd));
         Assert.Equal(LastDay, Ayesha.EndDate);
         Assert.Equal(LastDay, Ayesha.Za!.Leaving!.LastDay);
+    }
+
+    [Fact]
+    public void VoidingHerOwnRunThatEndsBeforeHerLastDayKeepsHerLeaving()
+    {
+        // Her leaving is recorded with nothing paid after December, so only the last day falling after the run keeps it.
+        ZaPayrollService service = ZaPayrollService.Shared;
+        Ayesha.EndDate = LastDay;
+        Ayesha.Za!.Leaving = new ZaLeaving { LastDay = LastDay, Status = ZaSampleYear.ResignedStatus };
+        PayRun extra = service.CreateDraft(_data, PayFrequency.Monthly, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), new DateTime(2026, 12, 31));
+        extra.Lines.RemoveAll(l => l.EmployeeId != Ayesha.Id);
+        service.ApproveAndRecord(_data, extra);
+
+        service.Void(_data, extra);
+
+        Assert.Equal(new DateTime(2026, 12, 31), ZaFinalPay.PaidThrough(_data, Ayesha.Id));
+        Assert.Equal(LastDay, Ayesha.EndDate);
+        Assert.Equal(LastDay, Ayesha.Za.Leaving!.LastDay);
+    }
+
+    [Theory]
+    [InlineData(ZaTaxMethod.DirectivePercent)]
+    [InlineData(ZaTaxMethod.Casual)]
+    [InlineData(ZaTaxMethod.NonResidentDirector)]
+    public void VoidingHerFinalPayTakesHerLeavingBackWhateverHerTaxMethod(ZaTaxMethod method)
+    {
+        Ayesha.Za!.Tax = Ayesha.Za.Tax with { Method = method, DirectivePercent = 20m, DirectiveNumber = "7012345", DirectiveTaxYear = 2027 };
+        ZaPayrollService service = ZaPayrollService.Shared;
+        service.ApproveAndRecord(_data, service.CreateDraft(_data, PayFrequency.Monthly, new DateTime(2027, 1, 1), new DateTime(2027, 1, 31), new DateTime(2027, 1, 25)));
+        ZaFinalPayDraft draft = Draft();
+        ZaFinalPay.Approve(_data, draft.Run, Ayesha, ZaSampleYear.ResignedStatus, LastDay);
+
+        service.Void(_data, draft.Run);
+
+        Assert.False(draft.Line.Za!.Tax.FinalPeriod);
+        Assert.Null(Ayesha.EndDate);
+        Assert.Null(Ayesha.Za.Leaving);
+        Assert.Equal(new DateTime(2027, 2, 1), Draft().Run.PeriodStart);
     }
 
     [Fact]
