@@ -63,6 +63,9 @@ public partial class App
     /// <summary>Books what the phones sent, saves it, acknowledges it and uploads a fresh snapshot; a run asked for during another follows it.</summary>
     internal static async Task AutoMobileSyncAsync(bool retryHeld = false)
     {
+        // The phones belong to the client, so a copy on the accountant's computer never syncs with them.
+        if (Core.Services.Accountant.AccountantCopyMode.IsActive)
+            return;
         if (retryHeld)
             Interlocked.Exchange(ref _mobileSyncRetryHeldRequested, 1);
         if (Interlocked.CompareExchange(ref _isMobileSyncing, 1, 0) != 0)

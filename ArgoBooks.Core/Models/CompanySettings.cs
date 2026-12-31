@@ -19,6 +19,21 @@ public class CompanySettings
     [JsonPropertyName("createdAt")]
     public DateTime? CreatedAt { get; set; }
 
+    /// <summary>A GUID naming this company's books, which accountant's copies, changes files and plan passes carry to tell them apart from another company's.</summary>
+    [JsonPropertyName("companyId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CompanyId { get; set; }
+
+    /// <summary>The signed plan pass the licence check last returned for this company, which every accountant's copy carries.</summary>
+    [JsonPropertyName("planPass")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PlanPass { get; set; }
+
+    /// <summary>The copy out with the accountant, or inside a copy where it came from. Null until the first copy is made.</summary>
+    [JsonPropertyName("accountantBooks")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AccountantBooksSettings? AccountantBooks { get; set; }
+
     private bool _changesMade;
 
     /// <summary>

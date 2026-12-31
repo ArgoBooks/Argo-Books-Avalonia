@@ -1855,6 +1855,7 @@ public partial class App : Application
                 message => _ = ShowInfoDialogAsync("Filed period".Translate(), message),
                 ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Filed period guard"));
             CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
+            WireAccountantBooks(filedPeriodGuard.Rebaseline);
 
             WireFileMenuEvents(desktop);
 

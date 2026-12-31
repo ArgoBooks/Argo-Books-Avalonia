@@ -35,6 +35,7 @@ public class FileService(
     private const string SgPayrollFilingsFile = "sgPayrollFilings.json";
     private const string GstNotesFile = "gstNotes.json";
     internal const string PhoneSyncFile = "phoneSync.json";
+    private const string AccountantBaselineFile = "accountantBaseline.json";
 
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -92,7 +93,7 @@ public class FileService(
             ?? throw new InvalidDataException("Invalid file format or corrupted file.");
 
         // Guard: a file written by a newer build may use an envelope layout this build doesn't understand.
-        if (footer.FormatVersion > FileFormatConstants.FormatVersion)
+        if (footer.FormatVersion > (footer.AccountantCopy != null ? FileFormatConstants.AccountantCopyFormatVersion : FileFormatConstants.FormatVersion))
             throw new CompanyFileTooNewException(footer.Version, AppInfo.VersionNumber);
 
         if (footer.FormatVersion < FileFormatConstants.MinimumSupportedFormatVersion)
@@ -230,6 +231,11 @@ public class FileService(
         if (!string.IsNullOrEmpty(password) && encryptionService == null)
             throw new InvalidOperationException("Encryption service not available.");
 
+        var cachedSettings = ReadSettingsFromDirectory(tempDirectory);
+        var copy = cachedSettings?.AccountantBooks?.Copy;
+        if (copy != null && string.IsNullOrEmpty(password))
+            throw new InvalidOperationException("An accountant's copy is always saved with its password.");
+
         if (!string.IsNullOrEmpty(password))
         {
             var saltBytes = KeyDerivation.GenerateSalt();
@@ -248,9 +254,8 @@ public class FileService(
                 keyWrapNonce = Convert.ToBase64String(wrapNonce);
                 wrappedKey = Convert.ToBase64String(KeyEnvelope.Wrap(dataKey, kek, wrapNonce));
 
-                // Null when no recovery key is configured for this build. The file is
-                // still valid, it just has no recovery path.
-                recoveryBlob = RecoveryKeyProvider.TryWrapDataKey(dataKey, recoveryPublicKeyPem);
+                // Null when this build has no recovery key, and always for an accountant's copy, which only its password opens.
+                recoveryBlob = copy != null ? null : RecoveryKeyProvider.TryWrapDataKey(dataKey, recoveryPublicKeyPem);
                 recoveryKeyId = recoveryBlob is null ? null : RecoveryKeyProvider.CurrentKeyId;
 
                 var plaintext = ReadAllBytes(compressedStream);
@@ -265,12 +270,10 @@ public class FileService(
             }
         }
 
-        // Create footer, read settings once and share across footer fields
-        var cachedSettings = ReadSettingsFromDirectory(tempDirectory);
         var footer = new FileFooter
         {
             Version = GetAppVersionFromDirectory(cachedSettings),
-            FormatVersion = FileFormatConstants.FormatVersion,
+            FormatVersion = copy != null ? FileFormatConstants.AccountantCopyFormatVersion : FileFormatConstants.FormatVersion,
             IsEncrypted = !string.IsNullOrEmpty(password),
             Salt = salt,
             Iv = iv,
@@ -285,7 +288,8 @@ public class FileService(
             ModifiedAt = DateTime.UtcNow,
             // Biometric unlock substitutes for typing the password, so it is meaningless without one.
             BiometricEnabled = !string.IsNullOrEmpty(password) && GetBiometricEnabledFromDirectory(cachedSettings),
-            LogoThumbnail = GenerateLogoThumbnail(tempDirectory, cachedSettings?.Company?.LogoFileName)
+            LogoThumbnail = GenerateLogoThumbnail(tempDirectory, cachedSettings?.Company?.LogoFileName),
+            AccountantCopy = copy == null ? null : CopyHeader.From(copy, Accountant.PlanPass.PlanOf(copy.PlanPass))
         };
 
         // Check if file exists to preserve created date
@@ -416,7 +420,7 @@ public class FileService(
     /// than the running app's version. Legacy files (stamped "1.0.0" before the version-check
     /// feature shipped) and files with unparseable versions are allowed to load.
     /// </summary>
-    private static void ValidateAppVersion(string? fileVersion)
+    internal static void ValidateAppVersion(string? fileVersion)
     {
         if (string.IsNullOrEmpty(fileVersion) || !Version.TryParse(fileVersion, out var fileVer))
         {
@@ -519,6 +523,7 @@ public class FileService(
         var zaPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Za.ZaPayrollFilingRecords>(tempDirectory, ZaPayrollFilingsFile, cancellationToken);
         var sgPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Sg.SgPayrollFilingRecords>(tempDirectory, SgPayrollFilingsFile, cancellationToken);
         var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.GstNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var accountantBaselineTask = ReadJsonAsync<Accountant.CopyBaseline>(tempDirectory, AccountantBaselineFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
         Task[] otherReads =
@@ -535,7 +540,7 @@ public class FileService(
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
-            zaPayrollFilingsTask, sgPayrollFilingsTask
+            zaPayrollFilingsTask, sgPayrollFilingsTask, accountantBaselineTask
         ];
 
         var settings = await settingsTask;
@@ -608,7 +613,8 @@ public class FileService(
             IndiaPayrollFilings = indiaPayrollFilingsTask.Result,
             ZaPayrollFilings = zaPayrollFilingsTask.Result,
             SgPayrollFilings = sgPayrollFilingsTask.Result,
-            GstNotes = gstNotesTask.Result
+            GstNotes = gstNotesTask.Result,
+            AccountantBaseline = accountantBaselineTask.Result
         };
     }
 
@@ -706,6 +712,8 @@ public class FileService(
             Add(SgPayrollFilingsFile, data.SgPayrollFilings);
         if (data.GstNotes != null)
             Add(GstNotesFile, data.GstNotes);
+        if (data.AccountantBaseline != null)
+            Add(AccountantBaselineFile, data.AccountantBaseline);
 
         // Write directly to the provided company directory - caller is responsible for providing the correct path
         await Task.Run(() =>
@@ -733,6 +741,8 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, SgPayrollFilingsFile));
             if (data.GstNotes == null)
                 File.Delete(Path.Combine(companyDirectory, GstNotesFile));
+            if (data.AccountantBaseline == null)
+                File.Delete(Path.Combine(companyDirectory, AccountantBaselineFile));
         }, cancellationToken);
 
         // Deliberately does not mark the data saved, because this only stages JSON into the temp directory and nothing is durable until the caller commits.
