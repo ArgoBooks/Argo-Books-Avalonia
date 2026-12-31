@@ -1,0 +1,70 @@
+{
+  "sources": [
+    {
+      "covers": "CO2 categories A1 (0 g/km) to E (over 179 g/km) in Table B; Table A's percents by business kilometres (0 to 26,000, 26,001 to 39,000, 39,001 to 48,000, 48,001 up); the reduction of 5,000 in 2027 for categories A1 to D, not E",
+      "url": "https://www.revenue.ie/en/employing-people/benefit-in-kind-for-employers/private-use-company-cars/calculate-value-benefit.aspx",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "A further reduction of 10,000 for electric cars made available in 2027; cars powered by electricity only, not hybrids",
+      "url": "https://www.revenue.ie/en/employing-people/benefit-in-kind-for-employers/private-use-company-cars/exemptions.aspx",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Low business kilometres: a further 20% off for up to 24,000 business km, with at least 8,000 business km, 20 hours a week on average and 70% of working time away",
+      "url": "https://www.revenue.ie/en/employing-people/benefit-in-kind-for-employers/private-use-company-cars/employees-low-business-kilometres.aspx",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Benefits are taxable when total pay including the benefit is 1,905 or more in a tax year, a director's regardless (3.4.1)",
+      "url": "https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-42/42-04-35a.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Up to five small benefits a year, not in cash, worth up to 1,500 together, tax free",
+      "url": "https://www.revenue.ie/en/employing-people/benefit-in-kind-for-employers/valuation-of-benefits/small-benefit-exemption.aspx",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Specified interest rates on preferential loans: 4% on qualifying home loans, 13.5% on all other loans",
+      "url": "https://www.revenue.ie/en/employing-people/benefit-in-kind-for-employers/other-benefits/preferential-loans.aspx",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Remote working: up to 3.20 a workday paid without PAYE, USC or PRSI (section 16)",
+      "url": "https://www.revenue.ie/en/employing-people/employers-notices/2026/employer-notice.pdf",
+      "checked": "2026-12-31"
+    }
+  ],
+  "car": {
+    "kmBands": [
+      { "from": 0, "upTo": 26000 },
+      { "from": 26001, "upTo": 39000 },
+      { "from": 39001, "upTo": 48000 },
+      { "from": 48001 }
+    ],
+    "categories": [
+      { "category": "A1", "co2UpTo": 0, "reductionApplies": true, "percents": [15, 12, 9, 6] },
+      { "category": "A", "co2UpTo": 59, "reductionApplies": true, "percents": [22.5, 18, 13.5, 9] },
+      { "category": "B", "co2UpTo": 99, "reductionApplies": true, "percents": [26.25, 21, 15.75, 10.5] },
+      { "category": "C", "co2UpTo": 139, "reductionApplies": true, "percents": [30, 24, 18, 12] },
+      { "category": "D", "co2UpTo": 179, "reductionApplies": true, "percents": [33.75, 27, 20.25, 13.5] },
+      { "category": "E", "reductionApplies": false, "percents": [37.5, 30, 22.5, 15] }
+    ],
+    "categoryReduction": 5000,
+    "electricReduction": 10000,
+    "lowKmRelief": {
+      "reductionPercent": 20,
+      "maxBusinessKm": 24000,
+      "minBusinessKm": 8000,
+      "minHoursPerWeek": 20,
+      "minTimeAwayPercent": 70
+    }
+  },
+  "taxableFromPay": 1905,
+  "smallBenefitsMaxCount": 5,
+  "smallBenefitsMaxTotal": 1500,
+  "qualifyingHomeLoanPercent": 4,
+  "otherLoanPercent": 13.5,
+  "remoteWorkingDailyTaxFree": 3.20
+}
