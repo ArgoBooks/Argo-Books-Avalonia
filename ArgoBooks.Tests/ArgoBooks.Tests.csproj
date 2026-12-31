@@ -38,6 +38,7 @@
         <None Include="Fixtures\Plans\*.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\Steam\*.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\SgPayroll\*.xlsx" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\EInvoicing\**" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Schemas\ServiceCanada\*.xsd" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>
