@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Details;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Core.Services.SalesTax;
@@ -134,6 +136,9 @@ public partial class TaxCodePickerViewModel : ViewModelBase
     public ObservableCollection<TaxCodePartRow> FormParts { get; } = [];
 
     public ObservableCollection<RegistrationChoice> AgencyOptions { get; } = [];
+
+    /// <summary>The e-invoice codes a new code carries in an e-invoicing country.</summary>
+    public TaxCodeEInvoiceFieldsViewModel EInvoice { get; } = new();
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
@@ -300,6 +305,7 @@ public partial class TaxCodePickerViewModel : ViewModelBase
         FormError = null;
         FormParts.Clear();
         FormParts.Add(NewRow(AgencyOptions[0], ShownPartName(start.Name), start.Percent));
+        EInvoice.Open(EInvoiceCountries.Of(data), start.Percent ?? 0m);
         IsFormOpen = true;
     }
 
@@ -370,7 +376,14 @@ public partial class TaxCodePickerViewModel : ViewModelBase
             parts.Add(new CustomPartInput(row.Agency.Id, row.Name, percent, claimable));
         }
 
+        if (!EInvoice.TryBuild(parts.Sum(p => p.Percent), out TaxCodeEInvoice? eInvoice, out string? eInvoiceError))
+        {
+            FormError = eInvoiceError;
+            return;
+        }
+
         TaxCode code = CustomTaxCodes.Add(data, _rules(), FormName, parts);
+        code.EInvoice = eInvoice;
         // The code belongs to the company, so it stays even if the document it was made from is closed unsaved.
         App.CompanyManager?.MarkChangedWithoutUndo();
 

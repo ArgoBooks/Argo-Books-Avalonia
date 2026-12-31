@@ -118,6 +118,35 @@
                                     </StackPanel>
                                 </Button>
 
+                                <StackPanel Spacing="12" DataContext="{Binding EInvoice}" x:DataType="vm:TaxCodeEInvoiceFieldsViewModel" IsVisible="{Binding IsShown}">
+                                    <TextBlock Text="{loc:Loc 'E-invoice codes'}" FontSize="14" FontWeight="SemiBold" />
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Category'}" />
+                                        <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6" IsVisible="{Binding ShowCountryCode}">
+                                        <TextBlock Classes="field-label" Text="{Binding CountryCodeLabel}" />
+                                        <ComboBox ItemsSource="{Binding CountryCodes}" SelectedItem="{Binding SelectedCountryCode}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6" IsVisible="{Binding ShowExemption}">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'myDATA exemption'}" />
+                                        <ComboBox ItemsSource="{Binding Exemptions}" SelectedItem="{Binding SelectedExemption}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6" IsVisible="{Binding ShowReason}">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Exemption code (VATEX)'}" />
+                                        <ComboBox ItemsSource="{Binding VatexChoices}" SelectedItem="{Binding SelectedVatex}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6" IsVisible="{Binding ShowReason}">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Reason printed on the invoice'}" />
+                                        <TextBox Classes="form-input" Text="{Binding Reason, Mode=TwoWay}" MaxLength="300"
+                                                 PlaceholderText="{loc:Loc 'Such as the law that exempts the sale'}" />
+                                    </StackPanel>
+                                </StackPanel>
+
                                 <TextBlock Text="{Binding FormError}"
                                            FontSize="12"
                                            TextWrapping="Wrap"
