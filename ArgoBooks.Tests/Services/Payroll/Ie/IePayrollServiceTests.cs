@@ -75,7 +75,7 @@ public class IePayrollServiceTests : IDisposable
         Assert.Equal((PayFrequency.Weekly, 5, IeSampleCompany.January29, "IE-2027"), (siobhan.Frequency, siobhan.PeriodNumber, siobhan.PayDate, siobhan.Rates.EditionId));
         Assert.Equal("1234567FA", siobhan.Setup.EmployerRegistrationNumber);
         Assert.Equal("2", siobhan.Rpn!.RpnNumber);
-        Assert.Equal("AE1000003", siobhan.Aepn!.AepnNumber);
+        Assert.Equal("1", siobhan.Aepn!.AepnNumber);
         Assert.Single(siobhan.EarlierThisYear);
         Assert.Equal(new DateTime(2027, 1, 22), Assert.Single(siobhan.EarlierLines).PayDate);
         Assert.False(siobhan.PayDayChanged);

@@ -157,7 +157,7 @@ public class IeEngineNotesTests : IDisposable
         Employee niamh = IeSampleCompany.Employee(data, IeSampleCompany.NiamhId);
         niamh.Ie!.Aepn = new IeAepnEntry
         {
-            AepnNumber = "AE1000008",
+            AepnNumber = "2",
             Ppsn = niamh.Ie.Ppsn,
             EmploymentId = niamh.Ie.EmploymentId,
             EnrolmentDate = new DateTime(2027, 1, 25),

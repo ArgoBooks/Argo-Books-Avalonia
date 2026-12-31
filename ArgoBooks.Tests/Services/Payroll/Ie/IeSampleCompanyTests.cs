@@ -270,7 +270,7 @@ public class IeSampleCompanyTests : IDisposable
         IePayLine siobhan = Ie(week5, IeSampleCompany.SiobhanId);
         Assert.Equal(("WEEKLY-2027-W05", 1, 1, "WEEKLY-2027-W05-4-1"), (siobhan.PayrollRunReference, siobhan.RunSequence, siobhan.SubmissionCount, siobhan.LineItemId));
         Assert.Equal(("2", IeSampleCompany.RpnImported), (siobhan.Rpn!.RpnNumber, siobhan.Rpn.ImportedAt));
-        Assert.Equal(("AE1000003", IeSampleCompany.AepnDownloaded), (siobhan.MyFutureFund!.AepnNumber, siobhan.MyFutureFund.AepnDownloadedAt));
+        Assert.Equal(("1", IeSampleCompany.AepnDownloaded), (siobhan.MyFutureFund!.AepnNumber, siobhan.MyFutureFund.AepnDownloadedAt));
         Assert.Equal("MONTHLY-2027-M01-8-1", Ie(january, IeSampleCompany.NiamhId).LineItemId);
         Assert.Null(Ie(january, IeSampleCompany.NiamhId).Rpn);
 

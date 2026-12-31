@@ -142,7 +142,7 @@ internal static class IeSampleCompany
         Identify(ie, "0000003F", "4");
         ie.JobTitle = "Baker";
         ie.Rpn = Rpn("2", ie.Ppsn, ie.EmploymentId);
-        ie.Aepn = Aepn("AE1000003", ie, new DateTime(2026, 1, 1));
+        ie.Aepn = Aepn("1", ie, new DateTime(2026, 1, 1));
         return siobhan;
     }
 
@@ -163,7 +163,7 @@ internal static class IeSampleCompany
         Identify(ie, "1234567T", "5");
         ie.JobTitle = "Delivery driver";
         ie.Rpn = Rpn("4", ie.Ppsn, ie.EmploymentId);
-        ie.Aepn = Aepn("AE1000005", ie, new DateTime(2026, 7, 1));
+        ie.Aepn = Aepn("1", ie, new DateTime(2026, 7, 1));
         return tomas;
     }
 
@@ -188,7 +188,7 @@ internal static class IeSampleCompany
         Ppsn = ie.Ppsn,
         EmploymentId = ie.EmploymentId,
         EnrolmentDate = enrolled,
-        Status = "ENROLLED",
+        Status = "Active",
         EmployeeRate = 1.5m,
         EmployerRate = 1.5m,
         DownloadedAt = AepnDownloaded,
