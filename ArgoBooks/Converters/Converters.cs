@@ -23,4 +23,7 @@ public static class Converters
     /// Formats an amount already in the company's currency, through <see cref="CurrencyService.Format(decimal, bool)"/>.
     /// </summary>
     public static readonly IValueConverter Money = new FuncValueConverter<decimal, string>(amount => CurrencyService.Format(amount));
+
+    /// <summary>Half a width, rounded down so two halves always fit side by side.</summary>
+    public static readonly IValueConverter Half = new FuncValueConverter<double, double>(width => Math.Floor(width / 2));
 }
