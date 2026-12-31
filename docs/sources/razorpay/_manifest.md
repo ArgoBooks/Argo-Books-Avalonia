@@ -56,6 +56,21 @@ Sources for taking invoice payments on the customer payment portal through a bus
 | razorpay-webhooks-validate-test.txt | Validate and Test Webhooks | https://razorpay.com/docs/webhooks/validate-test/ | 2026-12-31 |
 | razorpay-webhooks-best-practices.txt | Best Practices | https://razorpay.com/docs/webhooks/best-practices/ | 2026-12-31 |
 
+## Payments and refunds
+
+| File | Title | URL | Read |
+|---|---|---|---|
+| razorpay-payments-fetch-with-id.txt | Fetch a Payment With ID | https://razorpay.com/docs/api/payments/fetch-with-id/ | 2026-12-31 |
+| razorpay-payments-entity.txt | Payments Entity | https://razorpay.com/docs/api/payments/entity/ | 2026-12-31 |
+| razorpay-orders-fetch-payments.txt | Fetch Payments for an Order | https://razorpay.com/docs/api/orders/fetch-payments/ | 2026-12-31 |
+| razorpay-refunds-about.txt | About Refunds | https://razorpay.com/docs/payments/refunds/ | 2026-12-31 |
+| razorpay-refunds-about-api.txt | Refunds | https://razorpay.com/docs/api/refunds/ | 2026-12-31 |
+| razorpay-refunds-create-normal.txt | Create a Normal Refund | https://razorpay.com/docs/api/refunds/create-normal/ | 2026-12-31 |
+| razorpay-refunds-entity.txt | Refunds Entity | https://razorpay.com/docs/api/refunds/entity/ | 2026-12-31 |
+| razorpay-refunds-fetch-specific.txt | Fetch a Specific Refund for a Payment | https://razorpay.com/docs/api/refunds/fetch-specific-refund-payment/ | 2026-12-31 |
+| razorpay-webhooks-refunds.txt | Refunds Webhook Events | https://razorpay.com/docs/webhooks/refunds/ | 2026-12-31 |
+| razorpay-api-errors.txt | About Errors | https://razorpay.com/docs/errors/ | 2026-12-31 |
+
 ## Settlement
 
 | File | Title | URL | Read |
@@ -90,6 +105,9 @@ Sources for taking invoice payments on the customer payment portal through a bus
 - UPI collect by typed UPI ID is being withdrawn from 28 February 2026 outside a few exemptions, so UPI on the portal is a QR code on a computer and the UPI app on a phone: razorpay-upi-about.txt.
 - Netbanking sends the customer to their own bank's login and is on by default: razorpay-netbanking-about.txt.
 - Payment links are the alternative to Checkout on the portal page; the portal keeps Checkout so the customer never leaves the invoice: razorpay-payment-links-about.txt.
+- Before an invoice is marked paid the server fetches the payment with the access token and checks it is captured, belongs to the order it created, and is for the order's amount in rupees: razorpay-payments-fetch-with-id.txt, razorpay-payments-entity.txt, razorpay-orders-fetch-payments.txt.
+- A refund is a POST to the payment's refund endpoint with the amount in paise; it starts as pending and refund.processed or refund.failed reports the result: razorpay-refunds-create-normal.txt, razorpay-refunds-entity.txt, razorpay-webhooks-refunds.txt, razorpay-refunds-about.txt.
+- Failed API calls return an error object with code, description, source, step and reason: razorpay-api-errors.txt.
 - Settlement is in rupees, net of Razorpay's fee and the GST on that fee, to the business's bank account on its own schedule, only once its KYC is approved: razorpay-settlements-about.txt, razorpay-settlements-faqs.txt.
 - A business can generate a key id and secret itself, test keys at once and live keys only after its website is verified; it gets one key pair per account and Razorpay tells it never to share the secret: razorpay-api-keys.txt, razorpay-api-authentication.txt.
 - Test mode payments use the test UPI IDs and test cards: razorpay-test-upi-details.txt, razorpay-test-card-details.txt.
