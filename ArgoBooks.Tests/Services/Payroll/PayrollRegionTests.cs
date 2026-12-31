@@ -17,6 +17,7 @@ public class PayrollRegionTests
     {
         Assert.True(CraFormat.IsSouthAfrica(country));
         Assert.False(CraFormat.IsSingapore(country));
+        Assert.False(CraFormat.IsIreland(country));
     }
 
     [Theory]
@@ -28,6 +29,7 @@ public class PayrollRegionTests
     {
         Assert.True(CraFormat.IsSingapore(country));
         Assert.False(CraFormat.IsSouthAfrica(country));
+        Assert.False(CraFormat.IsIreland(country));
     }
 
     [Theory]
@@ -39,6 +41,7 @@ public class PayrollRegionTests
     {
         Assert.True(CraFormat.IsIreland(country));
         Assert.False(CraFormat.IsSingapore(country));
+        Assert.False(CraFormat.IsSouthAfrica(country));
     }
 
     [Theory]
@@ -59,6 +62,7 @@ public class PayrollRegionTests
     {
         Assert.False(CraFormat.IsSouthAfrica(country));
         Assert.False(CraFormat.IsSingapore(country));
+        Assert.False(CraFormat.IsIreland(country));
     }
 
     [Theory]
@@ -70,6 +74,7 @@ public class PayrollRegionTests
     [InlineData("India", true, true, PayrollRegion.India)]
     [InlineData("United States", true, true, PayrollRegion.UnitedStates)]
     [InlineData("Germany", true, true, PayrollRegion.Canada)]
+    [InlineData("Ireland", true, true, PayrollRegion.Canada)]
     public void ANewCountryGetsItsOwnPayrollOnlyOnceItIsReleased(string country, bool southAfrica, bool singapore, PayrollRegion expected) =>
         Assert.Equal(expected, PayrollRegions.Resolve(country, southAfrica, singapore));
 
@@ -89,12 +94,13 @@ public class PayrollRegionTests
     }
 
     [Fact]
-    public void WhileTheSwitchesAreOffBothCountriesGetCanadianPayroll()
+    public void WhileTheSwitchesAreOffEachCountryGetsCanadianPayroll()
     {
-        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false);
+        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: false);
 
         Assert.Equal(PayrollRegion.Canada, PayrollRegions.For("Singapore"));
         Assert.Equal(PayrollRegion.Canada, PayrollRegions.For("South Africa"));
+        Assert.Equal(PayrollRegion.Canada, PayrollRegions.For("Ireland"));
     }
 
     [Fact]

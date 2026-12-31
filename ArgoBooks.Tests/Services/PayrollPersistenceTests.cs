@@ -219,10 +219,10 @@ public class PayrollPersistenceTests : IDisposable
     private static string Json(object? value) => JsonSerializer.Serialize(value);
 
     [Fact]
-    public async Task SouthAfricaAndSingaporePartsSurviveSaveAndReopen()
+    public async Task SouthAfricanSingaporeAndIrishPartsSurviveSaveAndReopen()
     {
         FileService service = Service();
-        await service.CreateCompanyAsync(_file, "Two Countries Co");
+        await service.CreateCompanyAsync(_file, "Three Countries Co");
 
         string temp = await Open(service);
         CompanyData data = await service.LoadCompanyDataAsync(temp);
@@ -231,9 +231,16 @@ public class PayrollPersistenceTests : IDisposable
         var sg = new SgEmployee { IdNumber = "S1234567D", BankAccountNumber = "0123456789" };
         data.Employees.Add(new Employee { Id = "EMP-001", Name = "Thandi Nkosi", Za = za });
         data.Employees.Add(new Employee { Id = "EMP-002", Name = "Wei Ling Tan", Sg = sg });
+        var ie = new IeEmployee { FirstName = "Siobhán", FamilyName = "Ní Bhriain", Ppsn = "1234567TA", EmploymentId = "1", Iban = "IE29AIBK93115212345678" };
+        data.Employees.Add(new Employee { Id = "EMP-003", Name = "Siobhán Ní Bhriain", PayFrequency = PayFrequency.FourWeekly, Ie = ie });
 
         var zaLine = new ZaPayLine { Statutory = [Statutory("paye", "sars", 950m, 0m), Statutory("uif", "sars", 50m, 50m)] };
         var sgLine = new SgPayLine { Statutory = [Statutory("cpf", "cpf", 600m, 360m), Statutory("cdac", "cpf", 1m, 0m)] };
+        var ieLine = new IePayLine
+        {
+            Frequency = PayFrequency.FourWeekly, TaxYear = 2026, PeriodNumber = 13, PeriodsInYear = 13, CashPay = 6_000m, NetPay = 4_600m,
+            Statutory = [Statutory("income-tax", "revenue", 900m, 0m), Statutory("prsi", "revenue", 250m, 670m)],
+        };
         data.PayRuns.Add(new PayRun
         {
             Id = "PR-0001",
@@ -243,20 +250,26 @@ public class PayrollPersistenceTests : IDisposable
             [
                 new PayRunLine { EmployeeId = "EMP-001", GrossPay = 6_000m, NetPay = 5_000m, Za = zaLine },
                 new PayRunLine { EmployeeId = "EMP-002", GrossPay = 6_000m, NetPay = 5_399m, Sg = sgLine },
+                new PayRunLine { EmployeeId = "EMP-003", GrossPay = 6_000m, NetPay = 4_600m, Ie = ieLine },
             ],
             ZaRemittanceExpenseIds = new Dictionary<string, string> { ["sars"] = "EXP-sars" },
             SgRemittanceExpenseIds = new Dictionary<string, string> { ["cpf"] = "EXP-cpf" },
+            IeRemittanceExpenseIds = new Dictionary<string, string> { ["revenue"] = "EXP-revenue" },
         });
 
         var zaSetup = new ZaPayrollSetup { PayeReference = "7000123456", SdlReference = "L000123456", UifReference = "U000123456" };
         var sgSetup = new SgPayrollSetup { Uen = "201912345K", CpfSubmissionNumber = "201912345K-PTE-01" };
         data.Settings.Company.ZaPayroll = zaSetup;
         data.Settings.Company.SgPayroll = sgSetup;
+        var ieSetup = new IePayrollSetup { EmployerRegistrationNumber = "1234567TH" };
+        data.Settings.Company.IePayroll = ieSetup;
 
         var zaFilings = new ZaPayrollFilingRecords { Payments = [Payment("sars")], Returns = [Filed("emp201", "2026-12")] };
         var sgFilings = new SgPayrollFilingRecords { Payments = [Payment("cpf")], Returns = [Filed("ir8a", "2026|IR8A")] };
         data.ZaPayrollFilings = zaFilings;
         data.SgPayrollFilings = sgFilings;
+        var ieFilings = new IePayrollFilingRecords { Payments = [Payment("revenue")], Returns = [Filed("ie-statement", "2026-12")] };
+        data.IePayrollFilings = ieFilings;
 
         await service.SaveCompanyDataAsync(temp, data);
         await service.SaveCompanyAsync(_file, temp);
@@ -268,10 +281,17 @@ public class PayrollPersistenceTests : IDisposable
         Assert.Equal(Json(sg), Json(loaded.Employees.Single(e => e.Id == "EMP-002").Sg));
         Assert.Null(loaded.Employees.Single(e => e.Id == "EMP-001").Sg);
         Assert.Null(loaded.Employees.Single(e => e.Id == "EMP-002").Za);
+        Employee siobhan = loaded.Employees.Single(e => e.Id == "EMP-003");
+        Assert.Equal(Json(ie), Json(siobhan.Ie));
+        Assert.Equal(PayFrequency.FourWeekly, siobhan.PayFrequency);
+        Assert.Null(siobhan.Sg);
 
         PayRun run = Assert.Single(loaded.PayRuns);
         Assert.Equal(Json(zaLine), Json(run.Lines[0].Za));
         Assert.Equal(Json(sgLine), Json(run.Lines[1].Sg));
+        Assert.Equal(Json(ieLine), Json(run.Lines[2].Ie));
+        Assert.Equal(1_820m, run.Lines[2].IeRemittance);
+        Assert.Equal("EXP-revenue", run.IeRemittanceExpenseIds!["revenue"]);
         Assert.Equal(1_050m, run.Lines[0].ZaRemittance);
         Assert.Equal(961m, run.Lines[1].SgRemittance);
         Assert.Equal("EXP-sars", Assert.Single(run.ZaRemittanceExpenseIds!).Value);
@@ -279,6 +299,7 @@ public class PayrollPersistenceTests : IDisposable
 
         Assert.Equal(Json(zaSetup), Json(loaded.Settings.Company.ZaPayroll));
         Assert.Equal(Json(sgSetup), Json(loaded.Settings.Company.SgPayroll));
+        Assert.Equal(Json(ieSetup), Json(loaded.Settings.Company.IePayroll));
 
         Assert.Equal(zaFilings.Payments, loaded.ZaPayrollFilings!.Payments);
         Assert.Equal(zaFilings.Returns, loaded.ZaPayrollFilings.Returns);
@@ -286,23 +307,30 @@ public class PayrollPersistenceTests : IDisposable
         Assert.Equal(sgFilings.Returns, loaded.SgPayrollFilings.Returns);
         Assert.Equal(12.34m, loaded.SgPayrollFilings.Payments[0].Interest);
         Assert.Equal("EXP-INT-cpf", loaded.SgPayrollFilings.Payments[0].InterestExpenseId);
+        Assert.Equal(ieFilings.Payments, loaded.IePayrollFilings!.Payments);
+        Assert.Equal(ieFilings.Returns, loaded.IePayrollFilings.Returns);
 
         string zaPath = Path.Combine(temp, "zaPayrollFilings.json");
         string sgPath = Path.Combine(temp, "sgPayrollFilings.json");
+        string iePath = Path.Combine(temp, "iePayrollFilings.json");
         Assert.True(File.Exists(zaPath));
         Assert.True(File.Exists(sgPath));
+        Assert.True(File.Exists(iePath));
 
         data.ZaPayrollFilings = null;
         data.SgPayrollFilings = null;
+        data.IePayrollFilings = null;
         await service.SaveCompanyDataAsync(temp, data);
         await service.SaveCompanyAsync(_file, temp);
 
         Assert.False(File.Exists(zaPath));
         Assert.False(File.Exists(sgPath));
+        Assert.False(File.Exists(iePath));
         FileService third = Service();
         CompanyData again = await third.LoadCompanyDataAsync(await Open(third));
         Assert.Null(again.ZaPayrollFilings);
         Assert.Null(again.SgPayrollFilings);
+        Assert.Null(again.IePayrollFilings);
     }
 
     // The file layout before South Africa, Singapore and Ireland is the same contract with every property they added taken out.

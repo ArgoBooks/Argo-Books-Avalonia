@@ -61,10 +61,13 @@ public class CountryPayLineTotalsTests
         Assert.Equal(1_388.01m, line.TotalRemittance);
         Assert.Equal(0m, line.CraRemittance);
         Assert.Equal(0m, line.SgRemittance);
+        Assert.Equal(0m, line.ZaRemittance);
         Assert.Equal(50m, line.EmployerShare);
         Assert.Equal(337.50m, line.NotionalPay);
         Assert.Equal(337.50m, run.TotalNotionalPay);
         Assert.Equal(1_338.01m, run.TotalWithheld);
+        Assert.Equal(50m, run.TotalEmployerShare);
+        Assert.Equal(1_388.01m, run.TotalRemittance);
         Assert.Equal(0m, run.CraRemittance);
         Assert.Equal(Gross + 50m, run.TotalCost);
     }
@@ -131,20 +134,27 @@ public class CountryPayLineTotalsTests
     {
         var sg = new SgPayrollFilingRecords();
         var za = new ZaPayrollFilingRecords();
+        var ie = new IePayrollFilingRecords();
         Assert.True(sg.IsEmpty);
         Assert.True(za.IsEmpty);
+        Assert.True(ie.IsEmpty);
 
         sg.Payments.Add(new PayrollPayment { Id = "PAY-1", AgencyId = "cpf", Amount = 970m, ExpenseId = "EXP-1" });
         za.Returns.Add(new PayrollFiledReturn { Kind = "emp201", Key = "2026-12", FiledOn = new DateTime(2027, 1, 7) });
         Assert.False(sg.IsEmpty);
         Assert.False(za.IsEmpty);
+        ie.Payments.Add(new PayrollPayment { Id = "PAY-2", AgencyId = "revenue", Amount = 1_388.01m, ExpenseId = "EXP-2" });
+        Assert.False(ie.IsEmpty);
 
         SgPayrollFilingRecords sgCopy = sg.Copy();
         ZaPayrollFilingRecords zaCopy = za.Copy();
+        IePayrollFilingRecords ieCopy = ie.Copy();
         sgCopy.Payments[0].Amount = 1m;
         zaCopy.Returns.Clear();
+        ieCopy.Payments[0].Amount = 1m;
 
         Assert.Equal(970m, sg.Payments[0].Amount);
         Assert.Single(za.Returns);
+        Assert.Equal(1_388.01m, ie.Payments[0].Amount);
     }
 }

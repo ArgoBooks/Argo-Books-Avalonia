@@ -84,10 +84,11 @@ public class UpgradeModalPayrollWordingTests
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
+    [InlineData("Ireland")]
     [InlineData("Germany")]
-    public void UntilBothNewCountriesAreReleased_ThePitchStaysAsItWas(string country)
+    public void UntilTheNewCountriesAreReleased_ThePitchStaysAsItWas(string country)
     {
-        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false);
+        using var release = new PayrollReleaseScope(southAfrica: false, singapore: false, ireland: false);
 
         Assert.Equal(OldFallback, UpgradeModalViewModel.PayrollPitchFor(country));
     }

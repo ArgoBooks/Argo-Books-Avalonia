@@ -1,7 +1,9 @@
 using System.Reflection;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Ie;
 using ArgoBooks.Tests.Services.Payroll;
+using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -283,4 +285,16 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     [InlineData(PayrollRegion.Canada, "CA")]
     public void PayRunEventsNameTheCountry(PayrollRegion region, string code) =>
         Assert.Equal(code, PayRunModalsViewModel.TelemetryRegionFor(region));
+
+    [Fact]
+    public void FourWeeklyPayIsOfferedOnlyInTheIrishEmployeeWindow()
+    {
+        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true, ireland: true);
+
+        Assert.DoesNotContain(PayFrequency.FourWeekly, new PayrollModalsViewModel().Frequencies);
+        Assert.DoesNotContain(PayFrequency.FourWeekly, new UsEmployeeModalViewModel(UsTestPayroll.Areas()).Frequencies);
+        Assert.DoesNotContain(new ZaEmployeeModalViewModel().Frequencies, choice => choice.Value == PayFrequency.FourWeekly);
+        Assert.Contains(PayFrequency.FourWeekly, IeFrequencies.All);
+        Assert.Contains("Four-weekly", new IeEmployeeModalViewModel().Frequencies);
+    }
 }
