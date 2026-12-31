@@ -243,7 +243,9 @@ public static partial class CiiWriter
                 ? new XElement(Ram + "GrossPriceProductTradePrice",
                     new XElement(Ram + "ChargeAmount", Price(gross)),
                     l.BaseQuantity is { } grossBase ? new XElement(Ram + "BasisQuantity", Attribute("unitCode", l.BaseQuantityUnitCode ?? l.UnitCode), Quantity(grossBase)) : null,
-                    new XElement(Ram + "AppliedTradeAllowanceCharge", Indicator(false), new XElement(Ram + "ActualAmount", Price(l.PriceDiscount ?? gross - l.NetPrice))))
+                    l.PriceDiscount is { } discount
+                        ? new XElement(Ram + "AppliedTradeAllowanceCharge", Indicator(false), new XElement(Ram + "ActualAmount", Price(discount)))
+                        : null)
                 : null,
             new XElement(Ram + "NetPriceProductTradePrice",
                 new XElement(Ram + "ChargeAmount", Price(l.NetPrice)),

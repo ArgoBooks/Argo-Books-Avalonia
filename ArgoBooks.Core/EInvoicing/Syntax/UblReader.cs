@@ -217,12 +217,8 @@ public sealed class UblReader : IEInvoiceReader
             TaxRegistrationId = seller ? other?.Element(Cbc + "CompanyID").Value() : null,
             LegalRegistrationId = Id(legal?.Element(Cbc + "CompanyID")),
             AdditionalLegalInfo = seller ? legal?.Element(Cbc + "CompanyLegalForm").Value() : null,
-            Contact = contact == null ? null : new EInvoiceContact
-            {
-                Name = contact.Element(Cbc + "Name").Value(),
-                Phone = contact.Element(Cbc + "Telephone").Value(),
-                Email = contact.Element(Cbc + "ElectronicMail").Value()
-            }
+            Contact = contact == null ? null : EInvoiceXml.Contact(
+                contact.Element(Cbc + "Name").Value(), contact.Element(Cbc + "Telephone").Value(), contact.Element(Cbc + "ElectronicMail").Value())
         };
     }
 

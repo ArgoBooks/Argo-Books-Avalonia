@@ -200,12 +200,10 @@ public sealed class CiiReader : IEInvoiceReader
             Identifiers = Identifiers(p),
             LegalRegistrationId = Id(legal?.Element(Ram + "ID")),
             TradingName = legal?.Element(Ram + "TradingBusinessName").Value(),
-            Contact = contact == null ? null : new EInvoiceContact
-            {
-                Name = contact.Element(Ram + "PersonName").Value() ?? contact.Element(Ram + "DepartmentName").Value(),
-                Phone = contact.Element(Ram + "TelephoneUniversalCommunication")?.Element(Ram + "CompleteNumber").Value(),
-                Email = contact.Element(Ram + "EmailURIUniversalCommunication")?.Element(Ram + "URIID").Value()
-            },
+            Contact = contact == null ? null : EInvoiceXml.Contact(
+                contact.Element(Ram + "PersonName").Value() ?? contact.Element(Ram + "DepartmentName").Value(),
+                contact.Element(Ram + "TelephoneUniversalCommunication")?.Element(Ram + "CompleteNumber").Value(),
+                contact.Element(Ram + "EmailURIUniversalCommunication")?.Element(Ram + "URIID").Value()),
             Address = ReadAddress(p.Element(Ram + "PostalTradeAddress")) ?? new EInvoiceAddress(),
             ElectronicAddress = Id(p.Element(Ram + "URIUniversalCommunication")?.Element(Ram + "URIID")),
             VatId = registrations.FirstOrDefault(r => r.AttributeValue("schemeID") == "VA").Value(),

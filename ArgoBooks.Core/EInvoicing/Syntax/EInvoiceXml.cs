@@ -122,6 +122,10 @@ public static class EInvoiceXml
 
     internal static XAttribute? Attribute(XName name, string? value) => string.IsNullOrWhiteSpace(value) ? null : new XAttribute(name, value.Trim());
 
+    /// <summary>A contact read from a file, or null when the file's contact element is empty.</summary>
+    internal static Model.EInvoiceContact? Contact(string? name, string? phone, string? email) =>
+        name == null && phone == null && email == null ? null : new Model.EInvoiceContact { Name = name, Phone = phone, Email = email };
+
     internal static string? Value(this XElement? element) => element == null ? null : string.IsNullOrWhiteSpace(element.Value) ? null : element.Value.Trim();
 
     internal static string? AttributeValue(this XElement? element, string name) =>
