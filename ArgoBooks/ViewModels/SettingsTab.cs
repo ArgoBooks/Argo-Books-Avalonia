@@ -21,6 +21,7 @@ internal enum SettingsTab
     PaymentPortal,
     BankImportRules,
     MobileApp,
+    EInvoicing,
     Invoices,
     Integrations,
 }

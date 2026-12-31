@@ -1,0 +1,270 @@
+using ArgoBooks.Core.EInvoicing.Details;
+using ArgoBooks.Core.EInvoicing.Settings;
+using ArgoBooks.Localization;
+
+namespace ArgoBooks.ViewModels;
+
+/// <summary>The words on the tab: each country's introduction, status, first steps and where its secrets are kept.</summary>
+public partial class EInvoicingSettingsViewModel
+{
+    /// <summary>The service Argo connects to, as the owner knows it.</summary>
+    private string ServiceName => _country switch
+    {
+        Core.EInvoicing.EInvoiceCountry.Poland => "KSeF",
+        Core.EInvoicing.EInvoiceCountry.Hungary => "NAV Online Számla",
+        Core.EInvoicing.EInvoiceCountry.Italy => "SdI",
+        Core.EInvoicing.EInvoiceCountry.Greece => "Invopop",
+        Core.EInvoicing.EInvoiceCountry.Romania => "RO e-Factura",
+        Core.EInvoicing.EInvoiceCountry.Croatia => "FINA",
+        Core.EInvoicing.EInvoiceCountry.Slovakia => "B2Brouter",
+        _ => SystemName
+    };
+
+    /// <summary>One line on how the country's e-invoicing works.</summary>
+    public string Intro => _country switch
+    {
+        Core.EInvoicing.EInvoiceCountry.Poland => "Every invoice you issue goes to KSeF, Poland's national e-invoicing system, the moment you issue it. KSeF gives it a number, and from then on it can only be changed with a corrective invoice.".Translate(),
+        Core.EInvoicing.EInvoiceCountry.Hungary => "Hungary needs every invoice reported to NAV Online Számla as you issue it, consumers included. Argo reports each one by itself and shows NAV's answer on the invoice.".Translate(),
+        Core.EInvoicing.EInvoiceCountry.Italy => HasRouteChoice
+            ? "Italian invoices go to the Sistema di Interscambio (SdI), which checks each one and delivers it to your customer. Argo sends them from your own PEC mailbox, or saves the file for you to upload.".Translate()
+            : "Italian invoices go to the Sistema di Interscambio (SdI), which checks each one and delivers it to your customer. Argo saves each invoice as the XML file SdI takes, for you to upload.".Translate(),
+        Core.EInvoicing.EInvoiceCountry.Greece => "Greek invoices are issued through a licensed provider, which sends them to myDATA and gets their MARK. Argo uses Invopop, on an account you open yourself.".Translate(),
+        Core.EInvoicing.EInvoiceCountry.Romania => "Romanian invoices go to ANAF's RO e-Factura within 5 working days, consumer invoices included. For a business customer, ANAF's signed copy is the legal invoice.".Translate(),
+        Core.EInvoicing.EInvoiceCountry.Croatia => "Invoices to businesses go as eRačun through your FINA account, and Argo fiscalises every invoice with the Tax Administration. A consumer invoice gets its JIR before it prints.".Translate(),
+        Core.EInvoicing.EInvoiceCountry.Slovakia => "From 1 January 2027, Slovak invoices to businesses go through a certified Peppol provider, which delivers them and reports them to the Financial Administration. Argo uses B2Brouter, on an account you open yourself.".Translate(),
+        Core.EInvoicing.EInvoiceCountry.Germany => "Invoices to German businesses must be e-invoices: XRechnung, or ZUGFeRD, a PDF with the invoice data inside. Argo writes them in the format you choose and reads the ones you receive.".Translate(),
+        _ => string.Empty
+    };
+
+    public string StatusTitle => Status switch
+    {
+        EInvoicingStatus.NotConnected => "Not connected to {0}".TranslateFormat(ServiceName),
+        EInvoicingStatus.FileRouteOff => "E-invoicing is off".Translate(),
+        EInvoicingStatus.FileRoute => _country switch
+        {
+            Core.EInvoicing.EInvoiceCountry.Romania => "Saving invoices for you to upload in SPV".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Germany => "Issuing e-invoices".Translate(),
+            _ => "Saving invoices for you to upload".Translate()
+        },
+        EInvoicingStatus.TestEnvironment => _country switch
+        {
+            Core.EInvoicing.EInvoiceCountry.Poland => "Connected to the KSeF test environment".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Hungary => "Connected to NAV's test system".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Croatia => "Connected to FINA's demo and the CIS test environment".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Greece => "Connected to Invopop's sandbox".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Slovakia => "Connected to B2Brouter's sandbox".Translate(),
+            _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
+        },
+        _ => _country switch
+        {
+            Core.EInvoicing.EInvoiceCountry.Poland => "Connected to KSeF".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Hungary => "Reporting to NAV Online Számla".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Italy => "Sending to SdI from your PEC mailbox".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Romania => "Connected to RO e-Factura with your qualified certificate".Translate(),
+            Core.EInvoicing.EInvoiceCountry.Croatia => "Connected to FINA and the Tax Administration".Translate(),
+            _ => "Connected to {0}".TranslateFormat(ServiceName)
+        }
+    };
+
+    public string StatusDetail
+    {
+        get
+        {
+            var live = Live;
+            switch (Status)
+            {
+                case EInvoicingStatus.NotConnected:
+                    return Draft<Core.EInvoicing.Settings.PolandEInvoiceSettings>() is { Environment: Core.EInvoicing.Records.EInvoiceEnvironment.Production }
+                        || (_draft?.Environment == Core.EInvoicing.Records.EInvoiceEnvironment.Production && !IsItaly && !IsRomania)
+                        ? "Fill in the details you use for production, then press Test connection.".Translate()
+                        : "Fill in the details below, then press Test connection.".Translate();
+                case EInvoicingStatus.FileRouteOff:
+                    return "Turn it on to issue invoices as {0} files from the start date.".TranslateFormat(SystemName);
+                case EInvoicingStatus.FileRoute:
+                    return _country switch
+                    {
+                        Core.EInvoicing.EInvoiceCountry.Italy => "Upload each XML in Fatture e Corrispettivi, then add SdI's receipt.".Translate(),
+                        Core.EInvoicing.EInvoiceCountry.Romania => "Each file is checked with ANAF's validator first. Upload it within 5 working days.".Translate(),
+                        _ => "Each invoice is written as {0}.".TranslateFormat(SelectedGermanFormat?.Label ?? string.Empty)
+                    };
+                case EInvoicingStatus.TestEnvironment:
+                    return _country switch
+                    {
+                        Core.EInvoicing.EInvoiceCountry.Poland => (UsesKsefToken
+                            ? "Signed in with a KSeF token for NIP {0}. Test invoices don't count for tax."
+                            : "Signed in with your certificate for NIP {0}. Test invoices don't count for tax.").TranslateFormat(VatNumber ?? string.Empty),
+                        Core.EInvoicing.EInvoiceCountry.Hungary => "Technical user for tax number {0}. Test invoices don't count for tax.".TranslateFormat(HungaryTaxNumber ?? VatNumber ?? string.Empty),
+                        Core.EInvoicing.EInvoiceCountry.Croatia => "Signed with the DEMO certificate for OIB {0}.".TranslateFormat(VatNumber ?? string.Empty),
+                        Core.EInvoicing.EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get a test MARK.".Translate(), Plan),
+                        Core.EInvoicing.EInvoiceCountry.Slovakia => Join("Sandbox invoices aren't delivered.".Translate(), Plan),
+                        _ => "Test invoices don't count for tax.".Translate()
+                    };
+                default:
+                    var accepted = live?.LastAcceptedAt is { } at ? When(at) : null;
+                    return _country switch
+                    {
+                        Core.EInvoicing.EInvoiceCountry.Poland => "Signed in for NIP {0}. Invoices you issue now count for tax.".TranslateFormat(VatNumber ?? string.Empty),
+                        Core.EInvoicing.EInvoiceCountry.Hungary => Join("Technical user for tax number {0}.".TranslateFormat(HungaryTaxNumber ?? VatNumber ?? string.Empty),
+                            accepted != null ? "Last report accepted {0}.".TranslateFormat(accepted) : null),
+                        Core.EInvoicing.EInvoiceCountry.Italy => Live is ItalyEInvoiceSettings { SdiAddress: { } sdi } italy
+                            ? Join("SdI answers from {0}, which Argo now sends to.".TranslateFormat(sdi),
+                                italy.LastReceiptAt is { } receipt ? "Last receipt: {0}.".TranslateFormat(When(receipt)) : null)
+                            : "Argo sends your first invoice to {0}. SdI replies from the address to use from then on.".TranslateFormat(Core.EInvoicing.Italian.ItalyPecRoute.FirstSdiAddress),
+                        Core.EInvoicing.EInvoiceCountry.Romania => Join(OperatingSystem.IsWindows()
+                                ? "Windows asks for your token's PIN when Argo sends.".Translate()
+                                : "Your computer asks for your token's PIN when Argo sends.".Translate(),
+                            accepted != null ? "Last upload accepted {0}.".TranslateFormat(accepted) : null),
+                        Core.EInvoicing.EInvoiceCountry.Croatia => "Signed with the certificate for OIB {0}.".TranslateFormat(VatNumber ?? string.Empty),
+                        Core.EInvoicing.EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get their MARK from myDATA.".Translate(), Plan),
+                        Core.EInvoicing.EInvoiceCountry.Slovakia => Join("Invoices are delivered over Peppol and reported to the Financial Administration.".Translate(), Plan),
+                        _ => string.Empty
+                    };
+            }
+        }
+    }
+
+    private string? Plan => (Draft<GreeceEInvoiceSettings>()?.PlanName ?? Draft<SlovakiaEInvoiceSettings>()?.PlanName) is { Length: > 0 } plan
+        ? "Your plan: {0}.".TranslateFormat(plan)
+        : null;
+
+    private static string Join(string first, string? second) => second == null ? first : $"{first} {second}";
+
+    /// <summary>The numbered steps to take before the first connection, each with the site it happens on.</summary>
+    public IReadOnlyList<EInvoicingStep> Steps
+    {
+        get
+        {
+            if (_draft == null)
+                return [];
+            return (_country, UsesLiveRoute) switch
+            {
+                (Core.EInvoicing.EInvoiceCountry.Poland, _) =>
+                [
+                    new(1, "Log in to Aplikacja Podatnika KSeF with your trusted profile or qualified signature.".Translate(), "ksef.podatki.gov.pl", "https://ksef.podatki.gov.pl"),
+                    new(2, "Make a token with the InvoiceWrite and InvoiceRead permissions, and paste it above.".Translate())
+                ],
+                (Core.EInvoicing.EInvoiceCountry.Hungary, _) =>
+                [
+                    new(1, "Log in to Online Számla as the company's primary user and create a technical user.".Translate(), "onlineszamla.nav.gov.hu", "https://onlineszamla.nav.gov.hu"),
+                    new(2, "Make its signing and exchange keys, and paste all four above.".Translate())
+                ],
+                (Core.EInvoicing.EInvoiceCountry.Italy, true) =>
+                [
+                    new(1, "Ask your PEC provider for the mailbox's SMTP and IMAP settings.".Translate()),
+                    new(2, "Argo sends your first invoice to {0}. SdI replies from the address to use from then on.".TranslateFormat(Core.EInvoicing.Italian.ItalyPecRoute.FirstSdiAddress))
+                ],
+                (Core.EInvoicing.EInvoiceCountry.Italy, false) =>
+                [
+                    new(1, "Log in to Fatture e Corrispettivi with SPID, CIE or CNS.".Translate(), "ivaservizi.agenziaentrate.gov.it", "https://ivaservizi.agenziaentrate.gov.it"),
+                    new(2, "Upload each invoice's XML there, then add SdI's receipt to the invoice in Argo.".Translate())
+                ],
+                (Core.EInvoicing.EInvoiceCountry.Greece, _) =>
+                [
+                    new(1, "In TAXISnet, authorise ILYDA as your provider and declare it in myDATA.".Translate(), "aade.gr", "https://www.aade.gr"),
+                    new(2, "Sign ILYDA's agreement in Invopop, then make a myDATA REST API user in myAADE.".Translate())
+                ],
+                (Core.EInvoicing.EInvoiceCountry.Romania, true) =>
+                [
+                    new(1, "Register the company in SPV with its qualified certificate.".Translate(), "anaf.ro", "https://www.anaf.ro"),
+                    new(2, "Plug in the token, choose its certificate above and press Test connection.".Translate())
+                ],
+                (Core.EInvoicing.EInvoiceCountry.Romania, false) =>
+                [
+                    new(1, "Register the company in SPV with its qualified certificate.".Translate(), "anaf.ro", "https://www.anaf.ro"),
+                    new(2, "Upload each saved file in SPV within 5 working days, then add ANAF's answer to the invoice in Argo.".Translate())
+                ],
+                (Core.EInvoicing.EInvoiceCountry.Slovakia, _) =>
+                [
+                    new(1, "Open a B2Brouter account and make an API key.".Translate(), "b2brouter.net", "https://www.b2brouter.net"),
+                    new(2, "In the Financial Administration's portal, choose B2Brouter as your e-invoicing provider.".Translate())
+                ],
+                (Core.EInvoicing.EInvoiceCountry.Germany, _) =>
+                [
+                    new(1, "Ask your business customers which format they take. ZUGFeRD suits most, since it is also a PDF anyone can read.".Translate()),
+                    new(2, "For a public body, choose XRechnung and add the buyer reference it gives you to the customer.".Translate())
+                ],
+                _ => []
+            };
+        }
+    }
+
+    public bool HasSteps => Steps.Count > 0;
+
+    /// <summary>Where the country's secrets are kept and where they go.</summary>
+    public string? LockText
+    {
+        get
+        {
+            if (_draft == null || !ShowsSecrets && !(IsRomania && UsesLiveRoute))
+                return null;
+            return _country switch
+            {
+                Core.EInvoicing.EInvoiceCountry.Poland => UsesKsefToken
+                    ? "The token is kept in this company file, encrypted with its password, and is sent only to KSeF.".Translate()
+                    : "The certificate is kept in this company file, encrypted with its password, and is used only to sign in to KSeF.".Translate(),
+                Core.EInvoicing.EInvoiceCountry.Hungary => "The password and keys are kept in this company file, encrypted with its password, and are used only to sign requests to NAV.".Translate(),
+                Core.EInvoicing.EInvoiceCountry.Italy => "The mailbox password is kept in this company file, encrypted with its password, and is used only to reach your PEC provider.".Translate(),
+                Core.EInvoicing.EInvoiceCountry.Greece => "Keys are kept in this company file, encrypted with its password, and are sent only to Invopop and to AADE.".Translate(),
+                Core.EInvoicing.EInvoiceCountry.Romania => "Argo stores only the certificate's thumbprint. Its private key stays on your token and is used only to reach ANAF.".Translate(),
+                Core.EInvoicing.EInvoiceCountry.Croatia => "Certificates are kept in this company file, encrypted with its password. Argo sends only signed requests, to FINA and to the Tax Administration.".Translate(),
+                Core.EInvoicing.EInvoiceCountry.Slovakia => "The API key is kept in this company file, encrypted with its password, and is sent only to B2Brouter.".Translate(),
+                Core.EInvoicing.EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),
+                _ => null
+            };
+        }
+    }
+
+    #region Greek classifications
+
+    // Codes from myDATA's SimpleTypes schema (v2.0.2); the labels are plain English for the owner.
+    public IReadOnlyList<EInvoicingChoice<string>> IncomeCategoryChoices { get; } =
+    [
+        new("category1_1", "Sale of goods (category1_1)".Translate()),
+        new("category1_2", "Sale of own products (category1_2)".Translate()),
+        new("category1_3", "Services (category1_3)".Translate()),
+        new("category1_4", "Sale of fixed assets (category1_4)".Translate()),
+        new("category1_5", "Other income (category1_5)".Translate())
+    ];
+
+    public IReadOnlyList<EInvoicingChoice<string>> IncomeTypeChoices { get; } =
+    [
+        new("E3_561_001", "Wholesale to businesses (E3_561_001)".Translate()),
+        new("E3_561_002", "Wholesale under article 39a (E3_561_002)".Translate()),
+        new("E3_561_003", "Retail to consumers (E3_561_003)".Translate()),
+        new("E3_561_004", "Retail under article 39a (E3_561_004)".Translate()),
+        new("E3_561_005", "Sales to other EU countries (E3_561_005)".Translate()),
+        new("E3_561_006", "Sales outside the EU (E3_561_006)".Translate()),
+        new("E3_561_007", "Other sales (E3_561_007)".Translate()),
+        new("E3_562", "Other ordinary income (E3_562)".Translate())
+    ];
+
+    public IReadOnlyList<EInvoicingChoice<string>> ExpenseCategoryChoices { get; } =
+    [
+        new("category2_1", "Purchases of goods (category2_1)".Translate()),
+        new("category2_2", "Purchases of raw materials (category2_2)".Translate()),
+        new("category2_3", "Services received (category2_3)".Translate()),
+        new("category2_4", "General expenses with VAT deducted (category2_4)".Translate()),
+        new("category2_5", "General expenses without VAT deducted (category2_5)".Translate()),
+        new("category2_7", "Purchases of fixed assets (category2_7)".Translate())
+    ];
+
+    public IReadOnlyList<EInvoicingChoice<string>> ExpenseTypeChoices { get; } =
+    [
+        new("E3_102_001", "Goods bought wholesale (E3_102_001)".Translate()),
+        new("E3_102_002", "Goods bought retail (E3_102_002)".Translate()),
+        new("E3_102_004", "Goods bought from other EU countries (E3_102_004)".Translate()),
+        new("E3_102_005", "Goods bought outside the EU (E3_102_005)".Translate()),
+        new("E3_102_006", "Other goods bought (E3_102_006)".Translate()),
+        new("E3_202_001", "Raw materials bought wholesale (E3_202_001)".Translate()),
+        new("E3_585_009", "Other fees for services in Greece (E3_585_009)".Translate()),
+        new("E3_585_010", "Other fees for services abroad (E3_585_010)".Translate()),
+        new("E3_585_011", "Energy (E3_585_011)".Translate()),
+        new("E3_585_012", "Water (E3_585_012)".Translate()),
+        new("E3_585_013", "Telephone and internet (E3_585_013)".Translate()),
+        new("E3_585_014", "Rent (E3_585_014)".Translate()),
+        new("E3_585_015", "Advertising (E3_585_015)".Translate()),
+        new("E3_585_016", "Other expenses (E3_585_016)".Translate())
+    ];
+
+    #endregion
+}
