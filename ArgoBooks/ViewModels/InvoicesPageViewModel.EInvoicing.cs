@@ -112,11 +112,9 @@ public partial class InvoicesPageViewModel
             return;
         if (document.Kind == EInvoiceDocumentKind.Invoice && data.GetInvoice(document.DocumentId) is { } invoice)
             details.Open(invoice);
-        else if (CorrectionNotesOf(data).FirstOrDefault(n => n.Id == document.DocumentId) is { } note)
+        else if (Core.Services.CorrectionNotes.All(data).FirstOrDefault(n => n.Id == document.DocumentId) is { } note)
             details.Open(note);
     }
-
-    private static IEnumerable<Core.Models.Invoices.CorrectionNote> CorrectionNotesOf(CompanyData data) => Core.Services.CorrectionNotes.All(data);
 
     /// <summary>Opens what the tax system said about the invoice.</summary>
     [RelayCommand]

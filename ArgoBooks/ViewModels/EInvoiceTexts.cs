@@ -30,7 +30,7 @@ public static class EInvoiceTexts
         EInvoiceStatus.WaitingToSend => "Waiting to send".Translate(),
         EInvoiceStatus.Sending => "Sending".Translate(),
         EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) => "Fiscalised".Translate(),
-        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "Made".Translate(),
+        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "File made".Translate(),
         EInvoiceStatus.Accepted => "Accepted".Translate(),
         EInvoiceStatus.AcceptedNotDelivered => "Accepted, not delivered".Translate(),
         EInvoiceStatus.Rejected when EInvoiceAttention.StoppedByChecks(record) => "Needs fixing".Translate(),

@@ -549,6 +549,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         base.OnTaxChanged();
         UpdateTotals();
+        SyncItalyStampDuty();
     }
 
     // Format using the invoice's selected currency so modal totals match the picker.
@@ -648,6 +649,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (e.PropertyName == nameof(LineItemDisplayModel.Amount))
         {
             UpdateTotals();
+            SyncItalyStampDuty();
         }
     }
 
@@ -1940,6 +1942,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
+        SyncItalyStampDuty();
 
         // Start each attempt from a clean slate so a banner from a previous attempt never lingers.
         HasSendError = false;
@@ -1964,7 +1967,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (!IsFromExternalSource && LineItems.Any(li =>
                 li.SelectedProduct == null
                 && string.IsNullOrEmpty(li.RentalRecordId)
-                && string.IsNullOrEmpty(li.RevenueRecordId)))
+                && string.IsNullOrEmpty(li.RevenueRecordId)
+                && !Core.EInvoicing.Italian.ItalyStampDuty.IsStampLine(li.Description)))
         {
             await ShowSendErrorAsync("Please select a product for all line items.".Translate());
             return;
@@ -2586,6 +2590,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [RelayCommand]
     private async Task SaveAsDraft()
     {
+        SyncItalyStampDuty();
         // A draft goes to nobody, so a blank box is fine and the rest is checked on the send, but the customer and product boxes are pickers and text that matched nothing is about to be thrown away.
         HasCustomerError = false;
         ValidationMessage = string.Empty;

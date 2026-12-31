@@ -208,7 +208,6 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
 
     public bool HasMessage => !string.IsNullOrEmpty(Message);
 
-    // Hungary's technical annulment.
     [ObservableProperty]
     private bool _isAnnulPanelOpen;
 
@@ -226,7 +225,6 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _annulReason = string.Empty;
 
-    // Italy's file route: SdI's receipt, imported or typed in.
     [ObservableProperty]
     private bool _isReceiptPanelOpen;
 
@@ -620,7 +618,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
         }
 
-        Add(Close, "Close".Translate(), primary: !Actions.Any(a => a.IsPrimary));
+        if (!Actions.Any(a => a.IsPrimary))
+            Add(Close, "Close".Translate(), primary: true);
     }
 
     private static string DownloadText(EInvoiceRecord record)
