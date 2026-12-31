@@ -23,3 +23,11 @@ The Ministry of Finance technical page (mfinante.gov.ro/ro/web/efactura/informat
 - Relied on for: RO e-Factura upload deadline of 5 working days from the issue date, and no later than 5 working days from the issue deadline in Fiscal Code art. 319(16), for B2B (OUG 120/2021 art. 10(7)) and B2C (new art. 10^1(2^1)), in force 1 January 2026. The ordinance amends OUG 120/2021; it does not amend art. 319(16) itself, it only refers to it.
 - Saved as: oug-89-2025.txt
 - Key text: "(7) Termenul-limită pentru transmiterea facturilor în sistemul naţional privind factura electronică RO eFactura este de 5 zile lucrătoare de la data emiterii facturii, dar nu mai târziu de 5 zile lucrătoare de la data-limită pentru emiterea facturii prevăzută la art. 319 alin. (16) din Legea nr. 227/2015" (Art. X pct. 2); "Prevederile art. X pct. 1 - 3, art. XII şi art. XIII intră în vigoare la data de 1 ianuarie 2026." (Art. XIV (1))
+# Manifest: Romania CIUS-RO
+
+Sources for the CIUS-RO checks in `ArgoBooks.Core/EInvoicing/Checks/NationalRules.cs` (`CiusRoRules`, BR-RO rules) and the CIUS-RO specification identifier in `EInvoiceProfile.cs`. Each PDF was converted to text and saved unchanged.
+
+| File | Title | Version | URL | Read |
+|---|---|---|---|---|
+| omf-4092-2022-cius-ro-1.0.1.txt | Ordinul ministrului finanțelor nr. 4.092/2022, Anexa: specificația CIUS-RO and the national business rules BR-RO | CIUS-RO 1.0.1 | https://static.anaf.ro/static/10/Anaf/legislatie/OMF_4092_2022.pdf | 2026-12-31 |
+| anaf-ghid-cod-facturi-v2.9.txt | Ministerul Finanțelor, Ghid de utilizare a codurilor dedicate tipurilor de facturi, a diverselor categorii de TVA, precum și a altor reguli, în sistemul național privind factura electronică RO e-Factura | 2.9 | https://static.anaf.ro/static/10/Anaf/Informatii_R/Ghid%20cod%20facturi_final%20v2.9.pdf | 2026-12-31 |

@@ -24,3 +24,17 @@ The VAT Act already saved on disk (`Tax sources/Sales tax sources/HR/zpdv.txt`) 
 - Relied on for: invoice number in three parts (numeric number, business premises mark, issuing device number), gapless per premises or per device, rules fixed in an internal act (čl. 9, applied to eRačun issuers by čl. 48 st. 5); fiscalising an issued eRačun at the moment of issue, received ones within 5 working days (čl. 48 st. 3-4); 5 working days to catch up after a technical fault or internet outage (čl. 49 st. 1). eRačun articles 47 to 57 apply from 1 January 2026 (čl. 80).
 - Saved as: zakon-o-fiskalizaciji-nn-89-2025.txt
 - Key text: "Fiskalizaciju eRačuna za izdani eRačun izdavatelj eRačuna dužan je provoditi odvojeno od postupka razmjene eRačuna u trenutku izdavanja eRačuna" (čl. 48 st. 3); "ako zbog tehničkih razloga ili prekida internetskih veza nije moguća fiskalizacija eRačuna, obveznici fiskalizacije dužni su najkasnije u roku od pet radnih dana, računajući od dana kada je došlo do tehničke nemogućnosti ili prekida internetske veze, provesti postupak fiskalizacije eRačuna." (čl. 49 st. 1)
+# Manifest: Croatia HR-CIUS and HR extension
+
+Sources for the Croatian checks in `ArgoBooks.Core/EInvoicing/Checks/NationalRules.cs` (`HrCiusRules`, HR-BR rules and the OIB check), and for the HR-CIUS parts of the UBL writer and reader: the operator contact, IssueTime, the HR VAT category names and the HRFISK20Data extension. The specification PDF was converted to text; the Schematron files are saved unchanged.
+
+| File | Title | Version | URL | Read |
+|---|---|---|---|---|
+| hr-cius-specifikacija-1.8.txt | Ministarstvo financija, Specifikacija osnovne uporabe eRačuna s proširenjima (HR-CIUS 2025 with the HR extension) | 1.8 | https://porezna.gov.hr/fiskalizacija/api/dokumenti/196 | 2026-12-31 |
+| hr-ubl-schematron-21122026.sch | Porezna uprava, HR UBL Schematron, business rules HR-BR | 21 December 2026 | https://porezna.gov.hr/fiskalizacija/api/dokumenti/225 | 2026-12-31 |
+| hr-ubl-schematron-21122026-codes.sch | Porezna uprava, HR UBL Schematron, code lists | 21 December 2026 | https://porezna.gov.hr/fiskalizacija/api/dokumenti/225 | 2026-12-31 |
+| hr-ubl-schematron-21122026-izmjene.txt | Porezna uprava, change notes shipped with the 21 December 2026 Schematron | 21 December 2026 | https://porezna.gov.hr/fiskalizacija/api/dokumenti/225 | 2026-12-31 |
+
+## Test samples
+
+The files in `ArgoBooks.Tests/Fixtures/EInvoicing/Croatia/` are from Porezna uprava, Primjeri eRačuna, https://porezna.gov.hr/fiskalizacija/api/dokumenti/158, read on 2026-12-31, with spaces in the file names replaced by hyphens. They use the made-up OIB 12345678901, which fails the check digit (HR-BR-9, HR-BR-53), and issue dates before 2026 (HR-BR-40). The leasing sample, Racun-za-leasing-PDV-PPMV-aktivacija.xml, has no KPD code, which this Schematron requires (HR-BR-25).

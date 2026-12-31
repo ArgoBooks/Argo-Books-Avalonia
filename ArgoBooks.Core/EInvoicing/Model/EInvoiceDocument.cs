@@ -108,6 +108,12 @@ public sealed class EInvoiceDocument
     /// <summary>Set by a reader: the format the document came in and its original bytes.</summary>
     public EInvoiceSource? Source { get; set; }
 
+    /// <summary>Why a corrective document was issued, as printed on it.</summary>
+    public string? CorrectionReason { get; set; }
+
+    /// <summary>What the builder found on the invoice that the file can't carry, such as a flat tax amount; the checks report these first.</summary>
+    public List<Records.EInvoiceProblem> BuildProblems { get; set; } = [];
+
     public bool IsCorrection => TypeCode is EInvoiceTypeCodes.CreditNote or EInvoiceTypeCodes.DebitNote or EInvoiceTypeCodes.Corrected
                                 || PrecedingInvoices.Count > 0;
 }
@@ -311,6 +317,12 @@ public sealed class EInvoiceAllowanceCharge
 
     /// <summary>BT-98, BT-105, BT-140 or BT-145: UNTDID 5189 for allowances, 7161 for charges.</summary>
     public string? ReasonCode { get; set; }
+
+    /// <summary>The country's own name for the VAT category, such as Croatia's HR:PDV25.</summary>
+    public string? VatCategoryName { get; set; }
+
+    /// <summary>The tax code the amount was charged under.</summary>
+    public string? TaxCodeId { get; set; }
 }
 
 /// <summary>BG-22.</summary>
@@ -370,6 +382,9 @@ public sealed class EInvoiceVatBreakdown
 
     /// <summary>The tax code the row came from, so a country writer can read its own codes off it.</summary>
     public string? TaxCodeId { get; set; }
+
+    /// <summary>The country's own name for the category, such as Croatia's HR:PDV25.</summary>
+    public string? CategoryName { get; set; }
 }
 
 /// <summary>UNCL 5305 VAT category codes used by EN 16931.</summary>
@@ -458,6 +473,9 @@ public sealed class EInvoiceLine
 
     /// <summary>BT-152, as a percentage.</summary>
     public decimal? VatRate { get; set; }
+
+    /// <summary>The country's own name for the line's VAT category, such as Croatia's HR:PDV25 (HR-BT-12).</summary>
+    public string? VatCategoryName { get; set; }
 
     /// <summary>BT-153.</summary>
     public string Name { get; set; } = string.Empty;
@@ -650,6 +668,9 @@ public sealed class EInvoiceCroatiaData
     public string Device { get; set; } = string.Empty;
 
     public string OperatorOib { get; set; } = string.Empty;
+
+    /// <summary>The operator's mark printed on the invoice (HR-BT-4).</summary>
+    public string OperatorMark { get; set; } = string.Empty;
 
     /// <summary>P1 to P12 (HRFISK20 process type).</summary>
     public string ProcessType { get; set; } = "P1";
