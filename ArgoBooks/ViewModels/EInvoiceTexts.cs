@@ -34,6 +34,7 @@ public static class EInvoiceTexts
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "File made".Translate(),
         EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) != null => "Cancelled".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico => "Stamped".Translate(),
+        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Singapore => "Delivered".Translate(),
         EInvoiceStatus.Accepted => "Accepted".Translate(),
         EInvoiceStatus.AcceptedNotDelivered => "Accepted, not delivered".Translate(),
         EInvoiceStatus.Rejected when EInvoiceAttention.StoppedByChecks(record) => "Needs fixing".Translate(),
@@ -65,7 +66,7 @@ public static class EInvoiceTexts
     /// <summary>The identifier the tax system or provider gave the document, the one a corrective document quotes.</summary>
     public static string? MainId(EInvoiceIdentifiers ids) =>
         ids.KsefNumber ?? ids.NavTransactionId ?? ids.SdiIdentifier ?? ids.Mark ?? ids.AnafDownloadId ?? ids.AnafUploadIndex
-        ?? ids.FinaElectronicId ?? ids.Jir ?? ids.B2BrouterId ?? ids.InvopopId
+        ?? ids.FinaElectronicId ?? ids.Jir ?? ids.B2BrouterId ?? ids.InvopopId ?? ids.AccessPointId
         // Slovak and Croatian files carry a UUID too, but only a Mexican CFDI is known by it.
         ?? (ids.FacturapiId != null ? ids.Uuid : null);
 
@@ -114,6 +115,15 @@ public static class EInvoiceTexts
         Add("B2Brouter ID".Translate(), ids.B2BrouterId);
         if (record.Country is EInvoiceCountry.Slovakia or EInvoiceCountry.Croatia && ids.Jir == null)
             Add("UUID", ids.Uuid);
+        if (record.Country == EInvoiceCountry.Singapore)
+        {
+            Add("Sent from".Translate(), ids.ProviderName);
+            Add("Access point ID".Translate(), ids.AccessPointId);
+            Add("Invoice UUID".Translate(), ids.Uuid);
+            if (record.DecidedAt is { } delivered)
+                Add("Delivered on".Translate(), Stamp(delivered, seconds: true));
+            Add("Data to IRAS".Translate(), ids.IrasStatus is { } iras ? iras.Translate() : null);
+        }
         if (record.Country == EInvoiceCountry.Mexico)
         {
             Add("Folio fiscal (UUID)".Translate(), ids.Uuid);
@@ -164,6 +174,12 @@ public static class EInvoiceTexts
                 "Facturapi stamped this test CFDI on {0} at {1}. Test CFDIs never reach the SAT and don't count for tax.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico =>
                 "Facturapi stamped the CFDI on {0} at {1} and sent it to the SAT. Your customer can check it with the folio fiscal below.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Singapore && record.Environment == EInvoiceEnvironment.Test =>
+                "Your access point's sandbox delivered this test invoice on {0} at {1}. Sandbox invoices never reach IRAS.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Singapore && record.Ids.IrasStatus == "Successful" =>
+                "Delivered over InvoiceNow to your customer's access point on {0} at {1}. IRAS has the invoice's data for your GST return.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Singapore =>
+                "Delivered over InvoiceNow to your customer's access point on {0} at {1}. Its data is on its way to IRAS.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Romania && record.Receipts.Any(r => r.Kind == "ZIP") =>
                 "ANAF accepted the invoice on {0} at {1}. Its signed copy is saved with the invoice, and for a business customer that copy is the legal invoice.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted => "{0} accepted the invoice on {1} at {2}.".TranslateFormat(system, day, time),
@@ -216,6 +232,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Poland => "QR code I, printed with the KSeF number on every copy you give outside KSeF, so anyone can check the invoice.".Translate(),
         EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
         EInvoiceCountry.Mexico => "Printed on the invoice, so anyone can check it on the SAT's Verifica CFDI page.".Translate(),
+        EInvoiceCountry.Singapore => "Printed on the invoice.".Translate(),
         _ => "Printed on the invoice, so anyone can check it with {0}.".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
     };
 
@@ -230,6 +247,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "Račun",
         EInvoiceCountry.Slovakia => "Faktúra",
         EInvoiceCountry.Mexico => "Factura",
+        EInvoiceCountry.Singapore => "Tax Invoice",
         _ => "Rechnung"
     };
 
@@ -244,6 +262,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "OIB",
         EInvoiceCountry.Slovakia => "IČ DPH",
         EInvoiceCountry.Mexico => "RFC",
+        EInvoiceCountry.Singapore => "GST Reg No.",
         _ => "USt-IdNr."
     };
 
@@ -258,6 +277,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => ("Osnovica", "PDV", "Ukupno"),
         EInvoiceCountry.Slovakia => ("Základ dane", "DPH", "Spolu"),
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
+        EInvoiceCountry.Singapore => ("Subtotal", "GST", "Total"),
         _ => ("Netto", "USt.", "Brutto")
     };
 

@@ -26,7 +26,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     /// <summary>The company's e-invoicing country, which decides the country rows; null hides the section.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
-        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId))]
+        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId),
+        nameof(ShowSingapore), nameof(ShowSingaporeBusiness))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
@@ -36,10 +37,29 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     public bool ShowMexico => Country == EInvoiceCountry.Mexico;
     public bool ShowMexicoBusiness => ShowMexico && IsBusiness;
     public bool ShowMexicoConsumer => ShowMexico && !IsBusiness;
+    public bool ShowSingapore => Country == EInvoiceCountry.Singapore;
+    public bool ShowSingaporeBusiness => ShowSingapore && IsBusiness;
+
+    /// <summary>The customer's Peppol ID, written as scheme:identifier, such as 0195:SGUEN201912345C; a UEN alone is taken as the ID made from it.</summary>
+    public string SingaporePeppolId
+    {
+        get => string.IsNullOrEmpty(ElectronicAddress) ? "" : $"{SelectedScheme?.Value}:{ElectronicAddress}".TrimStart(':');
+        set
+        {
+            var parts = (value ?? "").Trim().Split(':', 2);
+            var id = (parts.Length == 2 ? parts[1] : parts[0]).Trim().ToUpperInvariant();
+            if (parts.Length == 1 && Core.EInvoicing.Singapore.SingaporeIds.Uen(id) is { } uen)
+                id = Core.EInvoicing.Singapore.SingaporeIds.PeppolValue(uen);
+            var scheme = parts.Length == 2 ? parts[0].Trim() : id.Length > 0 ? Core.EInvoicing.Singapore.SingaporeIds.PeppolScheme : null;
+            ElectronicAddress = id;
+            SelectedScheme = Schemes.FirstOrDefault(s => s.Value == scheme) ?? new EInvoicingChoice<string?>(scheme, scheme ?? "");
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>The registration number and electronic address rows, which a CFDI has no place for.</summary>
-    public bool ShowBusinessIds => IsBusiness && !ShowMexico;
-    public bool ShowNationalTaxId => !ShowMexico;
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowSingapore;
+    public bool ShowNationalTaxId => !ShowMexico && !ShowSingapore;
 
     public string SectionTitle => Country is { } country
         ? "E-invoicing ({0})".TranslateFormat(EInvoiceCountries.SystemName(country))
@@ -52,7 +72,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     private void Toggle() => IsOpen = !IsOpen;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConsumer), nameof(KindHelp), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds))]
+    [NotifyPropertyChangedFor(nameof(IsConsumer), nameof(KindHelp), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowSingaporeBusiness))]
     private bool _isBusiness = true;
 
     public bool IsConsumer
@@ -72,6 +92,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     private string _nationalTaxId = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SingaporePeppolId))]
     private string _electronicAddress = "";
 
     public IReadOnlyList<EInvoicingChoice<string?>> Schemes { get; } =

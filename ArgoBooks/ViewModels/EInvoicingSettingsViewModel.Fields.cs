@@ -5,6 +5,7 @@ using ArgoBooks.Core.EInvoicing.Details;
 using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Nav;
 using ArgoBooks.Core.EInvoicing.Settings;
+using ArgoBooks.Core.EInvoicing.Singapore;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -786,6 +787,86 @@ public partial class EInvoicingSettingsViewModel
         get => _credentials.B2BrouterApiKey;
         set => Edit(_credentials.B2BrouterApiKey, N(value), v => _credentials.B2BrouterApiKey = v);
     }
+
+    #endregion
+
+    #region Singapore
+
+    /// <summary>The company's UEN, which its Peppol ID and IRAS's records are made from.</summary>
+    public string? Uen
+    {
+        get => _identity.LegalRegistrationId;
+        set => Edit(_identity.LegalRegistrationId, N(value?.Trim().ToUpperInvariant()), v => _identity.LegalRegistrationId = v);
+    }
+
+    public string? UenProblem => !string.IsNullOrWhiteSpace(Uen) && SingaporeIds.Uen(Uen) == null
+        ? "A UEN is 9 or 10 characters: digits with a letter at the end, such as 202415877K.".Translate()
+        : null;
+
+    public bool HasUenProblem => UenProblem != null;
+
+    /// <summary>The Peppol ID other businesses send to, made from the UEN, such as 0195:SGUEN202415877K.</summary>
+    public string? SingaporePeppolId => SingaporeIds.Uen(Uen) is { } uen ? SingaporeIds.PeppolId(uen) : null;
+
+    public string SingaporePeppolStatus => Draft<SingaporeEInvoiceSettings>() is { PeppolIdActive: true }
+        ? "Registered and able to receive.".Translate()
+        : "Registered when you set up your access point account.".Translate();
+
+    public string? AccessPointApiKey
+    {
+        get => _credentials.AccessPointApiKey;
+        set => Edit(_credentials.AccessPointApiKey, N(value), v => _credentials.AccessPointApiKey = v);
+    }
+
+    public bool SendToIras
+    {
+        get => Draft<SingaporeEInvoiceSettings>()?.SendToIras ?? false;
+        set
+        {
+            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
+                Edit(singapore.SendToIras, value, v => singapore.SendToIras = v);
+        }
+    }
+
+    public bool SummariseDailySales
+    {
+        get => Draft<SingaporeEInvoiceSettings>()?.SummariseDailySales ?? true;
+        set
+        {
+            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
+                Edit(singapore.SummariseDailySales, value, v => singapore.SummariseDailySales = v);
+        }
+    }
+
+    /// <summary>When IRAS's GST InvoiceNow Requirement reaches the business, and what it asks.</summary>
+    public string IrasRequirementText => Draft<SingaporeEInvoiceSettings>()?.RequirementFrom is { } from
+        ? "The GST InvoiceNow Requirement applies to you from {0}. From then, the data of every sale and of every purchase you claim GST on goes to IRAS, by the day each GST return is filed or due, whichever is earlier."
+            .TranslateFormat(DateFormatService.Format(from))
+        : "The GST InvoiceNow Requirement reaches existing GST-registered businesses from 1 April 2028, starting with those whose 2025 supplies were S$200,000 or less. New voluntary registrants are covered from the day their registration takes effect.".Translate();
+
+    public string CorppassText => Draft<SingaporeEInvoiceSettings>()?.CorppassAuthorisedOn is { } on
+        ? "Your Corppass Admin authorised sending to IRAS on {0}.".TranslateFormat(DateFormatService.Format(on))
+        : "Your Corppass Admin authorises sending to IRAS once, at your access point.".Translate();
+
+    /// <summary>What has gone to IRAS for the current GST period.</summary>
+    public string? IrasDataText
+    {
+        get
+        {
+            if (_data == null || Core.Services.DueDates.SgGstDueDates.RegistrationOf(_data) is not { } reg)
+                return null;
+            // The latest period with data, so a new quarter's first day still shows what went to IRAS for the last one.
+            var latest = Core.Services.SalesTaxPeriods.Rows(_data, reg, DateTime.Today)
+                .Where(r => r.Period.Start <= DateTime.Today)
+                .Select(r => (r.Period, Summary: IrasDataSummary.For(_data, r.Period)))
+                .FirstOrDefault(p => p.Summary is { Total: > 0 });
+            return latest.Summary is { } summary
+                ? "{0}: {1}".TranslateFormat(SalesTaxFormModalViewModel.PeriodText(latest.Period), SalesTaxFormModalViewModel.IrasDataText(summary))
+                : null;
+        }
+    }
+
+    public bool HasIrasData => IrasDataText != null;
 
     #endregion
 

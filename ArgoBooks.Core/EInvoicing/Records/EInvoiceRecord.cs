@@ -248,6 +248,14 @@ public class EInvoiceIdentifiers
     /// <summary>The document's UUID, which Slovakia and Croatia carry in the file and which is a Mexican CFDI's folio fiscal.</summary>
     [JsonPropertyName("uuid")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Uuid { get; set; }
+
+    /// <summary>The access point's id for a Singapore invoice it sent over InvoiceNow.</summary>
+    [JsonPropertyName("accessPointId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessPointId { get; set; }
+
+    /// <summary>IRAS's answer to the invoice's data under the GST InvoiceNow Requirement: Received, Processing, Successful or Rejected.</summary>
+    [JsonPropertyName("irasStatus")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? IrasStatus { get; set; }
 }
 
 /// <summary>A file the tax system or provider sent back, such as KSeF's UPO, SdI's receipt or ANAF's signed ZIP.</summary>

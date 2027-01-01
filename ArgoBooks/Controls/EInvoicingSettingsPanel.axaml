@@ -234,6 +234,31 @@
                 </Grid>
             </StackPanel>
 
+            <!-- Singapore: UEN, GST registration number and the Peppol ID made from the UEN -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsSingapore}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="UEN" />
+                        <TextBox Classes="form-input" Text="{Binding Uen, Mode=TwoWay}" PlaceholderText="202415877K" MaxLength="10" />
+                        <TextBlock Text="{Binding UenProblem}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasUenProblem}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'GST registration number'}" />
+                        <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="20" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Peppol ID'}" />
+                    <Border Classes="box" Padding="12,9">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{Binding SingaporePeppolId}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Grid.Column="1" Text="{Binding SingaporePeppolStatus}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextTertiaryBrush}" />
+                        </Grid>
+                    </Border>
+                    <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'Made from your UEN. Other businesses find you by it in the SG Peppol Directory and send you invoices there.'}" />
+                </StackPanel>
+            </StackPanel>
+
             <!-- Mexico: RFC, régimen fiscal, name and postal code -->
             <StackPanel Spacing="12" IsVisible="{Binding IsMexico}">
                 <Grid ColumnDefinitions="*,16,*">
@@ -584,6 +609,71 @@
                 <TextBlock Classes="label" Text="{loc:Loc 'API key'}" />
                 <TextBox Classes="form-input" PasswordChar="•" Text="{Binding B2BrouterApiKey, Mode=TwoWay}" />
             </StackPanel>
+        </StackPanel>
+
+        <!-- Singapore: the access point account and the data IRAS gets -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsSingapore}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Access point'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Provider'}" />
+                    <Border Classes="box" Padding="12,9">
+                        <TextBlock Text="{Binding ServiceNameText}" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Border>
+                    <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'On IMDA's list of accredited InvoiceNow access points.'}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'API key'}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding AccessPointApiKey, Mode=TwoWay}" />
+                    <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'From your own account. The access point bills you, not Argo Books.'}" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Margin="0,8,0,0">
+                <TextBlock Classes="section" Text="{loc:Loc 'GST InvoiceNow Requirement'}" />
+                <Border Classes="status-panel" Margin="0,8,0,8">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <PathIcon Data="{x:Static icons:Icons.Info}" Width="16" Height="16" VerticalAlignment="Top" Foreground="{DynamicResource PrimaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding IrasRequirementText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Grid>
+                </Border>
+                <Border Classes="settings-row">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Send my invoice data to IRAS'}" />
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding CorppassText}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding SendToIras, Mode=TwoWay}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Classes="settings-row">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Send each day&#x27;s till sales as one summary'}" />
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'Sales to people without an invoice, such as counter takings, go to IRAS as one record for the day. Sales to businesses always go one invoice at a time.'}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding SummariseDailySales, Mode=TwoWay}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Classes="settings-row last">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Fetch invoices from suppliers'}" />
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'Brings in invoices suppliers send you over InvoiceNow, for you to check before their data goes to IRAS.'}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding FetchIncoming, Mode=TwoWay}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+            <Border Classes="status-panel" IsVisible="{Binding HasIrasData}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <PathIcon Data="{x:Static icons:Icons.Send}" Width="16" Height="16" VerticalAlignment="Top" Foreground="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding IrasDataText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </Grid>
+            </Border>
         </StackPanel>
 
         <!-- Mexico: Facturapi -->

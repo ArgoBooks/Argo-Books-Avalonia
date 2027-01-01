@@ -424,6 +424,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             EInvoiceCountry.Greece => "ΑΦΜ",
             EInvoiceCountry.Germany => id.StartsWith("DE", StringComparison.Ordinal) ? "USt-IdNr" : "Steuernummer",
             EInvoiceCountry.Mexico => "RFC",
+            EInvoiceCountry.Singapore => "GST Reg No.",
             _ => "VAT".Translate()
         };
     }
