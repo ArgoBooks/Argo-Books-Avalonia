@@ -23,13 +23,13 @@ internal static class PlansResponse
                 "premium": {
                     "features": [
                         {"label": "Unlimited invoices"},
-                        {"label": "No “Made with Argo Books” line"},
                         {"label": "Scan 500 receipts a month, no typing"},
                         {"label": "Import 500 spreadsheets a month"},
                         {"label": "Import 500 bank statements a month"},
                         {"label": "Connect your store and apps to the API"},
                         {"label": "Forecast revenue and spot trends early"},
                         {"label": "Sign in with your fingerprint or face"},
+                        {"label": "No “Made with Argo Books” line"},
                         {"label": "Priority support when you need it"}
                     ]
                 },
