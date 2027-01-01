@@ -47,6 +47,11 @@ public class SalesTaxFiling : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<FiledSurcharge>? Surcharges { get; set; }
 
+    /// <summary>What the return reported in each box of the government's form, by box number, for a return whose corrections are judged box by box, as Singapore's GST F5 is.</summary>
+    [JsonPropertyName("boxes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, decimal>? Boxes { get; set; }
+
     /// <summary>The day the payment was made, or the refund received.</summary>
     [JsonPropertyName("paidDate")]
     public DateTime PaidDate { get; set; }

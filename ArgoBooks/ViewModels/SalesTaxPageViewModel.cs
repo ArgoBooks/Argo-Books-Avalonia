@@ -475,7 +475,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     private void SeeForm(SalesTaxPeriodRow? row)
     {
         if (row != null && App.CompanyManager?.CompanyData is { } data)
-            App.SalesTaxModalsViewModel?.FormModal.Open(data, row.Registration, row.Period, row.CanFile ? row.FileTip : null);
+            App.SalesTaxModalsViewModel?.FormModal.Open(data, row.Registration, row.Period, row.CanFile ? row.FileTip : null, row.Filing);
     }
 
     [RelayCommand]
@@ -672,7 +672,9 @@ public class SalesTaxPeriodRow
 
     public bool HasChanged => ChangedBy != 0;
 
-    public string ChangedHint => ChangedBy > 0
+    public string ChangedHint => Registration.AgencyId == Core.Services.DueDates.SgGstDueDates.AgencyId && Math.Abs(ChangedBy) > SalesTaxForms.SingaporeNextReturnLimit
+        ? "The books for this period now differ from this return by {0}. That is more than S$3,000, so IRAS asks for a GST F7. Click See the form to prepare it.".TranslateFormat(Format(Math.Abs(ChangedBy)))
+        : ChangedBy > 0
         ? "The books for this period now owe {0} more than this return paid. Add it to your next return.".TranslateFormat(Format(ChangedBy))
         : "The books for this period now owe {0} less than this return paid. Take it off your next return.".TranslateFormat(Format(-ChangedBy));
 

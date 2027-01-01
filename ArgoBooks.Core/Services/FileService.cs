@@ -37,6 +37,7 @@ public class FileService(
     private const string GstNotesFile = "gstNotes.json";
     private const string EInvoiceOutboxFile = "eInvoiceOutbox.json";
     private const string IncomingEInvoicesFile = "incomingEInvoices.json";
+    private const string IrasDataFile = "irasInvoiceData.json";
     internal const string PhoneSyncFile = "phoneSync.json";
     private const string AccountantBaselineFile = "accountantBaseline.json";
 
@@ -529,6 +530,7 @@ public class FileService(
         var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.CorrectionNote>>(tempDirectory, GstNotesFile, cancellationToken);
         var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
         var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
+        var irasDataTask          = ReadJsonAsync<List<EInvoicing.Singapore.IrasDataSubmission>>(tempDirectory, IrasDataFile, cancellationToken);
         var accountantBaselineTask = ReadJsonAsync<Accountant.CopyBaseline>(tempDirectory, AccountantBaselineFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
@@ -546,7 +548,7 @@ public class FileService(
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
-            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, iePayrollFilingsTask, accountantBaselineTask
+            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, irasDataTask, iePayrollFilingsTask, accountantBaselineTask
         ];
 
         var settings = await settingsTask;
@@ -623,6 +625,7 @@ public class FileService(
             CorrectionNotes = gstNotesTask.Result,
             EInvoiceOutbox = eInvoiceOutboxTask.Result,
             IncomingEInvoices = incomingEInvoicesTask.Result,
+            IrasData = irasDataTask.Result,
             AccountantBaseline = accountantBaselineTask.Result
         };
     }
@@ -727,6 +730,8 @@ public class FileService(
             Add(EInvoiceOutboxFile, data.EInvoiceOutbox);
         if (data.IncomingEInvoices != null)
             Add(IncomingEInvoicesFile, data.IncomingEInvoices);
+        if (data.IrasData != null)
+            Add(IrasDataFile, data.IrasData);
         if (data.AccountantBaseline != null)
             Add(AccountantBaselineFile, data.AccountantBaseline);
 
@@ -762,6 +767,8 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, EInvoiceOutboxFile));
             if (data.IncomingEInvoices == null)
                 File.Delete(Path.Combine(companyDirectory, IncomingEInvoicesFile));
+            if (data.IrasData == null)
+                File.Delete(Path.Combine(companyDirectory, IrasDataFile));
             if (data.AccountantBaseline == null)
                 File.Delete(Path.Combine(companyDirectory, AccountantBaselineFile));
         }, cancellationToken);

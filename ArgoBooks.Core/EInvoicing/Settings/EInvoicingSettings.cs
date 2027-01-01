@@ -33,6 +33,9 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("singapore")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SingaporeEInvoiceSettings? Singapore { get; set; }
+
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
     public EInvoiceCredentials Credentials { get; set; } = new();
@@ -47,6 +50,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Singapore => Singapore,
         _ => Germany
     };
 
@@ -61,6 +65,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.Singapore => Singapore ??= new SingaporeEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
 }
@@ -371,6 +376,37 @@ public class MexicoEInvoiceSettings : EInvoiceCountrySettings
     public List<string> PendingSteps { get; set; } = [];
 }
 
+/// <summary>Singapore's InvoiceNow through the business's own account at an IMDA-accredited access point, which also passes the business's invoice data to IRAS.</summary>
+public class SingaporeEInvoiceSettings : EInvoiceCountrySettings
+{
+    /// <summary>The access point the business has its account with, as IMDA's list names it.</summary>
+    [JsonPropertyName("accessPoint")]
+    public string AccessPoint { get; set; } = "Storecove";
+
+    /// <summary>The access point's id for the business, found by Test connection.</summary>
+    [JsonPropertyName("legalEntityId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegalEntityId { get; set; }
+
+    /// <summary>True once the access point reports the business's Peppol ID registered and able to receive.</summary>
+    [JsonPropertyName("peppolIdActive")]
+    public bool PeppolIdActive { get; set; }
+
+    /// <summary>Whether invoice data goes to IRAS under the GST InvoiceNow Requirement, which a Corppass Admin authorises once at the access point.</summary>
+    [JsonPropertyName("sendToIras")]
+    public bool SendToIras { get; set; }
+
+    [JsonPropertyName("corppassAuthorisedOn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CorppassAuthorisedOn { get; set; }
+
+    /// <summary>The first day the GST InvoiceNow Requirement applies to the business, from the date IRAS gave it.</summary>
+    [JsonPropertyName("requirementFrom")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? RequirementFrom { get; set; }
+
+    /// <summary>Whether a day's sales without an invoice, such as till takings, go to IRAS as one summary for the day.</summary>
+    [JsonPropertyName("summariseDailySales")]
+    public bool SummariseDailySales { get; set; } = true;
+}
+
 /// <summary>
 /// Every e-invoicing secret. They are kept in the company file, which the file's password encrypts, and are left out of the phone
 /// snapshot, accountant copies and exports.
@@ -436,11 +472,15 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The API key of the business's own account at its InvoiceNow access point.</summary>
+    [JsonPropertyName("accessPointApiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessPointApiKey { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && AccessPointApiKey == null;
 }

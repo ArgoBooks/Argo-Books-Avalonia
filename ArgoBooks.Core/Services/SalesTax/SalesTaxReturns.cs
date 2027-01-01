@@ -288,6 +288,9 @@ public static class SalesTaxReturns
             Owed = amounts.Owed + loose.Net,
             Surcharges = amounts.Surcharges.Count > 0
                 ? amounts.Surcharges.Select(s => new FiledSurcharge { Id = s.Id, Name = s.Name, Amount = s.Amount }).ToList()
+                : null,
+            Boxes = SalesTaxForms.KindFor(reg) == SalesTaxFormKind.SingaporeGstF5 && SalesTaxForms.For(data, reg, period, rules) is { } form
+                ? SalesTaxForms.Boxes(form)
                 : null
         };
     }

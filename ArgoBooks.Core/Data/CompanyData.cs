@@ -109,6 +109,10 @@ public class CompanyData
     [JsonPropertyName("incomingEInvoices")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<EInvoicing.Incoming.IncomingEInvoice>? IncomingEInvoices { get; set; }
+    /// <summary>A Singapore business's sales and purchase data passed to IRAS under the GST InvoiceNow Requirement, saved as irasInvoiceData.json. Null until the first is.</summary>
+    [JsonPropertyName("irasInvoiceData")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Singapore.IrasDataSubmission>? IrasData { get; set; }
 
     /// <summary>
     /// All categories (revenue, expense, rental).
