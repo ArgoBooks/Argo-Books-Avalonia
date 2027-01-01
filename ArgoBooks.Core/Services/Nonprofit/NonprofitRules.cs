@@ -24,8 +24,6 @@ public abstract class NonprofitRules
     /// <summary>False where the document states only what was given, so the page, the gift card and the Issue window leave out the advantage and the eligible amount.</summary>
     public virtual bool HasEligibleAmount => true;
 
-    // ---- Setup
-
     /// <summary>The registration details the setup window's Organization tab asks for, in order.</summary>
     public abstract IReadOnlyList<RegistrationField> RegistrationFields(ITranslationProvider t);
 
@@ -55,8 +53,6 @@ public abstract class NonprofitRules
         string.Format(t.Translate("Your {0} donation receipt from {1}"), year, organization),
         string.Format(t.Translate("Thank you for your support of {0} in {1}. Your receipt is attached."), organization, year));
 
-    // ---- Which gifts get a document
-
     /// <summary>The documents a donor's gifts not yet receipted would be issued as, each row that can't go out yet carrying its <see cref="ReceiptProblem"/>.</summary>
     public abstract IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, ITranslationProvider t);
 
@@ -70,8 +66,6 @@ public abstract class NonprofitRules
     /// <summary>The line under the count in the Issue window, such as the range of numbers the receipts will take.</summary>
     public virtual string IssueCountDetail(string firstNumber, string lastNumber, int count, ITranslationProvider t) =>
         string.Format(t.Translate("Numbered {0} to {1}"), firstNumber, lastNumber);
-
-    // ---- What prints
 
     /// <summary>The donor document as a PDF, in the language the country's rules or the organization's choice call for.</summary>
     public abstract byte[] Print(ReceiptPrint print);
@@ -296,4 +290,7 @@ public sealed record StatementStyle
 
     /// <summary>True to write dates as 31 December 2026, false for December 31, 2026.</summary>
     public bool DayFirst { get; init; }
+
+    /// <summary>True to write dates in the company's date setting, for translated wording that English month names would not suit.</summary>
+    public bool NumericDates { get; init; }
 }

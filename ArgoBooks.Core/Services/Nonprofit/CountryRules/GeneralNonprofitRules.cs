@@ -55,6 +55,7 @@ public class GeneralNonprofitRules : NonprofitRules
         OtherExpenses = t.Translate("Other expenses"),
         YearEnded = t.Translate("For the year ended {0}"),
         PeriodFromTo = t.Translate("For the period from {0} to {1}"),
-        DayFirst = true
+        DayFirst = true,
+        NumericDates = true
     };
 }

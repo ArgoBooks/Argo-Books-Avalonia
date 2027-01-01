@@ -69,8 +69,8 @@
         <Border Grid.Row="1" Margin="0,0,0,16" Padding="16,12" CornerRadius="8" IsVisible="{Binding HasYearlyReport}"
                 Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
             <Grid ColumnDefinitions="Auto,12,*,Auto">
-                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource InfoLightBrush}" VerticalAlignment="Center">
-                    <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="18" Height="18" Foreground="{DynamicResource InfoTextBrush}" />
+                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource InfoIconBgBrush}" VerticalAlignment="Center">
+                    <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="18" Height="18" Foreground="{DynamicResource InfoBrush}" />
                 </Border>
                 <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding YearlyReportTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />

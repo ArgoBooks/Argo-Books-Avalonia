@@ -1,4 +1,5 @@
 using System.Globalization;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using QuestPDF.Fluent;
@@ -40,11 +41,7 @@ public sealed record ReceiptIssuer(
         var lines = new List<string>();
         if (!string.IsNullOrWhiteSpace(company.Address))
             lines.Add(company.Address);
-        var cityLine = string.Join(" ", new[]
-        {
-            string.Join(", ", new[] { company.City, company.ProvinceState }.Where(s => !string.IsNullOrWhiteSpace(s))),
-            company.PostalCode
-        }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var cityLine = NonprofitPdf.CityLine(company.Country, company.City, company.ProvinceState, company.PostalCode);
         if (cityLine.Length > 0)
             lines.Add(cityLine);
         return lines;
@@ -69,13 +66,20 @@ internal static class NonprofitPdf
     {
         if (!string.IsNullOrWhiteSpace(address.Street))
             yield return address.Street;
-        var cityLine = string.Join(" ", new[]
-        {
-            string.Join(", ", new[] { address.City, address.State }.Where(s => !string.IsNullOrWhiteSpace(s))),
-            address.ZipCode
-        }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var cityLine = CityLine(address.Country, address.City, address.State, address.ZipCode);
         if (cityLine.Length > 0)
             yield return cityLine;
+    }
+
+    // Countries whose addresses put the postal code before the town, such as 1073 VN Amsterdam.
+    private static readonly HashSet<string> PostcodeFirst =
+        ["AR", "AT", "BE", "CH", "CZ", "DE", "DK", "ES", "FI", "FR", "GR", "HR", "HU", "IS", "IT", "LI", "LU", "MC", "MX", "NL", "NO", "PL", "PT", "SE", "SI", "SK"];
+
+    public static string CityLine(string? country, string? city, string? region, string? postalCode)
+    {
+        var town = string.Join(", ", new[] { city, region }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var parts = Countries.Find(country)?.Code is { } code && PostcodeFirst.Contains(code) ? new[] { postalCode, town } : [town, postalCode];
+        return string.Join(" ", parts.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 
     public static void Letterhead(ColumnDescriptor col, ReceiptIssuer issuer, string? registrationLine)

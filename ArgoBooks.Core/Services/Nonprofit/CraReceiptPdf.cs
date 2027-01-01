@@ -119,7 +119,7 @@ public sealed record CraWording
         SplitsAdvantage = true,
         Eligible = "Montant admissible du don",
         Signature = "Signature autorisée",
-        CraLine = "Agence du revenu du Canada\u00A0: canada.ca/organismes-bienfaisance-dons",
+        CraLine = "Agence du revenu du Canada\u00A0:\ncanada.ca/organismes-bienfaisance-dons",
         ReplacesFormat = "Remplace le reçu nº {0}, qui est annulé.",
         GiftsIncluded = "Dons inclus dans ce reçu",
         DateHeader = "Date",
@@ -173,12 +173,16 @@ public static class CraReceiptPdf
             {
                 col.Item().Row(row =>
                 {
-                    row.RelativeItem().Column(c => Letterhead(c, issuer,
-                        issuer.RegistrationNumber == null ? null : string.Format(w.RegistrationFormat, issuer.RegistrationNumber)));
+                    row.RelativeItem().Column(c =>
+                    {
+                        Letterhead(c, issuer, issuer.RegistrationNumber == null ? null : string.Format(w.RegistrationFormat, issuer.RegistrationNumber));
+                        if (also != null && issuer.RegistrationNumber != null)
+                            c.Item().Text(string.Format(also.RegistrationFormat, issuer.RegistrationNumber)).FontSize(8.5f).FontColor(Muted);
+                    });
                     if (also == null)
                         row.ConstantItem(190).AlignRight().AlignMiddle().Text(w.Title.ToUpper(w.Culture)).FontSize(11).SemiBold().FontColor(Accent);
                     else
-                        row.ConstantItem(190).AlignRight().AlignMiddle().Column(c =>
+                        row.ConstantItem(236).AlignRight().AlignMiddle().Column(c =>
                         {
                             c.Item().AlignRight().Text(w.Title.ToUpper(w.Culture)).FontSize(11).SemiBold().FontColor(Accent);
                             c.Item().PaddingTop(4).AlignRight().Text(also.Title.ToUpperInvariant()).FontSize(8).SemiBold().FontColor(Muted);

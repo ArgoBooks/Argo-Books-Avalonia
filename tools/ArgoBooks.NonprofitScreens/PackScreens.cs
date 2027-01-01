@@ -161,8 +161,8 @@ internal static class PackScreens
         return document.SavePdfAsync(NonprofitDocuments.Receipt(data, row, 2026, sample.SignaturePng(), LanguageServiceTranslationProvider.Instance));
     }
 
-    /// <summary>Issues every 2026 receipt that is ready, numbered from 2026-0142 on 15 January, as the Issue receipts window would.</summary>
-    private static List<(DonationReceipt Receipt, ReceiptRow Row)> IssueAll(CompanyData data)
+    /// <summary>Issues every 2026 receipt that is ready, numbered on from the setup's next number on 15 January, as the Issue receipts window would.</summary>
+    public static List<(DonationReceipt Receipt, ReceiptRow Row)> IssueAll(CompanyData data)
     {
         var setup = data.Settings.Company.Nonprofit!;
         var issued = new List<(DonationReceipt, ReceiptRow)>();

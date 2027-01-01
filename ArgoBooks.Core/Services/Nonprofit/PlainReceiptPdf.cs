@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using static ArgoBooks.Core.Services.Nonprofit.NonprofitPdf;
@@ -13,6 +14,8 @@ public static class PlainReceiptPdf
         var t = print.T;
         var issuer = print.Issuer;
         var receipt = print.Receipt;
+        // Month names would print in English whatever the app's language, so dates follow the company's own date setting.
+        string Day(DateTime date) => DateFormats.Format(date, print.Data.Settings.Localization.DateFormat);
 
         QuestPdfSetup.Apply();
         using var ms = new MemoryStream();
@@ -40,7 +43,7 @@ public static class PlainReceiptPdf
                     row.RelativeItem().Column(c =>
                     {
                         Field(c, t.Translate("Receipt number"), receipt.Number);
-                        Field(c, t.Translate("Date issued"), DayMonthYear(receipt.IssuedOn));
+                        Field(c, t.Translate("Date issued"), Day(receipt.IssuedOn));
                         Field(c, t.Translate("Gifts received in"), print.Year.ToString(System.Globalization.CultureInfo.InvariantCulture));
                     });
                     row.ConstantItem(20);
@@ -69,7 +72,7 @@ public static class PlainReceiptPdf
                     });
                     foreach (var gift in print.Gifts.OrderBy(g => g.Date))
                     {
-                        table.Cell().Element(BodyCell).Text(DayMonthYear(gift.Date));
+                        table.Cell().Element(BodyCell).Text(Day(gift.Date));
                         table.Cell().Element(BodyCell).Text(gift.Gift?.IsNonCash == true && gift.Gift.PropertyDescription != null
                             ? gift.Gift.PropertyDescription : gift.Description);
                         table.Cell().Element(BodyCell).AlignRight().Text(Money(issuer, NonprofitLedger.AmountOf(gift)));

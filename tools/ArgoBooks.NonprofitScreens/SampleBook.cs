@@ -30,11 +30,11 @@ internal sealed record Sample(string Name, Action<CompanyData> Fill, string Sign
     /// <summary>The signatory's name written in a script face, as the signature picture a treasurer would upload.</summary>
     public byte[] SignaturePng()
     {
-        var info = new SKImageInfo(900, 240, SKColorType.Rgba8888, SKAlphaType.Premul);
-        using var surface = SKSurface.Create(info);
-        surface.Canvas.Clear(SKColors.Transparent);
         using var typeface = SKTypeface.FromFamilyName("Segoe Script") ?? SKTypeface.Default;
         using var font = new SKFont(typeface, 96);
+        var info = new SKImageInfo(Math.Max(900, (int)Math.Ceiling(font.MeasureText(Signatory)) + 48), 240, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var surface = SKSurface.Create(info);
+        surface.Canvas.Clear(SKColors.Transparent);
         using var paint = new SKPaint { Color = new SKColor(0x1B, 0x2B, 0x5E), IsAntialias = true };
         surface.Canvas.DrawText(Signatory, 24, 150, font, paint);
         using var image = surface.Snapshot();

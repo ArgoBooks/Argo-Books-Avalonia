@@ -41,10 +41,11 @@ public static class NonprofitStatement
             : ByFundKind(ledger, from, to, style);
     }
 
-    public static string PeriodText(DateTime from, DateTime to, StatementStyle style)
+    public static string PeriodText(DateTime from, DateTime to, StatementStyle style, string? dateSetting = null)
     {
         var culture = CultureInfo.GetCultureInfo("en-US");
-        string Day(DateTime d) => style.DayFirst ? d.ToString("d MMMM yyyy", culture) : d.ToString("MMMM d, yyyy", culture);
+        string Day(DateTime d) => style.NumericDates ? DateFormats.Format(d, dateSetting)
+            : style.DayFirst ? d.ToString("d MMMM yyyy", culture) : d.ToString("MMMM d, yyyy", culture);
         return to.Date == from.Date.AddYears(1).AddDays(-1)
             ? string.Format(style.YearEnded, Day(to))
             : string.Format(style.PeriodFromTo, Day(from), Day(to));
@@ -55,7 +56,7 @@ public static class NonprofitStatement
         var table = new NonprofitStatementTable
         {
             Title = style.Title,
-            Period = PeriodText(from, to, style),
+            Period = PeriodText(from, to, style, ledger.Data.Settings.Localization.DateFormat),
             Columns = [.. style.Columns]
         };
         int Column(Fund? fund) => fund?.Kind switch { FundKind.Restricted => 1, FundKind.Endowment => 2, _ => 0 };
@@ -81,7 +82,7 @@ public static class NonprofitStatement
         var table = new NonprofitStatementTable
         {
             Title = style.Title,
-            Period = PeriodText(from, to, style),
+            Period = PeriodText(from, to, style, ledger.Data.Settings.Localization.DateFormat),
             Columns = [.. style.Columns]
         };
         int Column(Fund? fund) => fund?.Kind is FundKind.Restricted or FundKind.Endowment ? 1 : 0;
