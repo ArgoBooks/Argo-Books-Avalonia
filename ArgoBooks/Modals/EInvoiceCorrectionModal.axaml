@@ -44,10 +44,10 @@
             <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
         </Style>
         <Style Selector="Border.line-row.changed">
-            <Setter Property="Background" Value="{DynamicResource WarningLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource WarningNoticeBgBrush}" />
         </Style>
         <Style Selector="TextBlock.difference.lower">
-            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorNoticeTextBrush}" />
         </Style>
         <Style Selector="Button.link">
             <Setter Property="Background" Value="Transparent" />
@@ -75,12 +75,12 @@
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24,16,24,20" Spacing="18">
-                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="12,10">
+                                <Border Background="{DynamicResource InfoNoticeBgBrush}" CornerRadius="8" Padding="12,10">
                                     <Grid ColumnDefinitions="Auto,*">
                                         <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Lock}" Width="14" Height="14"
-                                                  Foreground="{DynamicResource InfoTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                  Foreground="{DynamicResource InfoNoticeTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
                                         <TextBlock Grid.Column="1" Text="{Binding LockInfo}" TextWrapping="Wrap" FontSize="13"
-                                                   Foreground="{DynamicResource InfoTextBrush}" />
+                                                   Foreground="{DynamicResource InfoNoticeTextBrush}" />
                                     </Grid>
                                 </Border>
 

@@ -78,6 +78,8 @@
     <Color x:Key="WarningNoticeTextColor">#FCD34D</Color>
     <Color x:Key="ErrorNoticeBgColor">#3B1719</Color>
     <Color x:Key="ErrorNoticeTextColor">#FCA5A5</Color>
+    <Color x:Key="InfoNoticeBgColor">#0C2A3B</Color>
+    <Color x:Key="InfoNoticeTextColor">#BAE6FD</Color>
 
     <!-- Customer tag chip text: light tints, so small text stays readable on the deep chip backgrounds. -->
     <Color x:Key="TagChipRedTextColor">#FCA5A5</Color>
@@ -150,6 +152,8 @@
     <SolidColorBrush x:Key="WarningNoticeTextBrush" Color="{StaticResource WarningNoticeTextColor}" />
     <SolidColorBrush x:Key="ErrorNoticeBgBrush" Color="{StaticResource ErrorNoticeBgColor}" />
     <SolidColorBrush x:Key="ErrorNoticeTextBrush" Color="{StaticResource ErrorNoticeTextColor}" />
+    <SolidColorBrush x:Key="InfoNoticeBgBrush" Color="{StaticResource InfoNoticeBgColor}" />
+    <SolidColorBrush x:Key="InfoNoticeTextBrush" Color="{StaticResource InfoNoticeTextColor}" />
     <SolidColorBrush x:Key="InfoIconBgBrush" Color="{StaticResource InfoIconBgColor}" />
     <SolidColorBrush x:Key="TagChipRedTextBrush" Color="{StaticResource TagChipRedTextColor}" />
     <SolidColorBrush x:Key="TagChipYellowTextBrush" Color="{StaticResource TagChipYellowTextColor}" />
