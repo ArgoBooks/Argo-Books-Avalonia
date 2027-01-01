@@ -33,6 +33,9 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("brazil")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BrazilEInvoiceSettings? Brazil { get; set; }
+
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
     public EInvoiceCredentials Credentials { get; set; } = new();
@@ -47,6 +50,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Brazil => Brazil,
         _ => Germany
     };
 
@@ -61,6 +65,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.Brazil => Brazil ??= new BrazilEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
 }
@@ -371,6 +376,62 @@ public class MexicoEInvoiceSettings : EInvoiceCountrySettings
     public List<string> PendingSteps { get; set; } = [];
 }
 
+/// <summary>How a Brazilian company stands with the Simples Nacional, sent in every DPS as opSimpNac.</summary>
+public enum BrazilSimplesOption
+{
+    NotOptant = 1,
+    Mei = 2,
+    MeEpp = 3
+}
+
+/// <summary>Where a Simples Nacional company pays IBS and CBS from March 2027, sent as regApIBSCBSSN.</summary>
+public enum BrazilIbsCbsRegime
+{
+    /// <summary>Inside the DAS with the company's other Simples taxes, which is the default.</summary>
+    InDas = 1,
+    /// <summary>Outside the DAS under the regular IBS and CBS rules, after the company opted for it in the March or September window.</summary>
+    Regular = 3
+}
+
+public class BrazilEInvoiceSettings : EInvoiceCountrySettings
+{
+    // Supplier NFS-e reach the business through the ADN's distribution, which the build adds once issuing works.
+    public BrazilEInvoiceSettings() => FetchIncoming = false;
+
+    /// <summary>The company's name exactly as its CNPJ card (cartão CNPJ) gives it.</summary>
+    [JsonPropertyName("legalName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegalName { get; set; }
+
+    /// <summary>The company's registration with its city (inscrição municipal, in São Paulo the CCM).</summary>
+    [JsonPropertyName("municipalRegistration")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MunicipalRegistration { get; set; }
+
+    /// <summary>The IBGE code of the city the company is established in, which every DPS and access key starts with.</summary>
+    [JsonPropertyName("municipalityCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MunicipalityCode { get; set; }
+
+    [JsonPropertyName("simples")]
+    public BrazilSimplesOption Simples { get; set; } = BrazilSimplesOption.MeEpp;
+
+    [JsonPropertyName("ibsCbs")]
+    public BrazilIbsCbsRegime IbsCbs { get; set; } = BrazilIbsCbsRegime.InDas;
+
+    /// <summary>The DPS series this copy of Argo numbers in; 00001 to 49999 belong to the company's own software. The invoice's number is the DPS number.</summary>
+    [JsonPropertyName("dpsSeries")]
+    public string DpsSeries { get; set; } = "00001";
+
+    /// <summary>The national service code (cTribNac) a new invoice starts with.</summary>
+    [JsonPropertyName("mainServiceCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MainServiceCode { get; set; }
+
+    /// <summary>The name on the e-CNPJ certificate, kept so the tab can show it without the password.</summary>
+    [JsonPropertyName("certificateName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CertificateName { get; set; }
+
+    [JsonPropertyName("certificateValidTo")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CertificateValidTo { get; set; }
+}
+
 /// <summary>
 /// Every e-invoicing secret. They are kept in the company file, which the file's password encrypts, and are left out of the phone
 /// snapshot, accountant copies and exports.
@@ -436,11 +497,19 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The company's ICP-Brasil e-CNPJ certificate (A1, PKCS#12), which signs each DPS and opens the connection to the Sefin Nacional.</summary>
+    [JsonPropertyName("icpCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? IcpCertificate { get; set; }
+
+    [JsonPropertyName("icpCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? IcpCertificatePassword { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && IcpCertificate == null
+        && IcpCertificatePassword == null;
 }

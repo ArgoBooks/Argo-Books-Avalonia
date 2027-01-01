@@ -314,6 +314,11 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Czech.CompanyCzech? Czech { get; set; }
 
+    /// <summary>A Brazilian company's Simples Nacional facts. Null outside Brazil until set.</summary>
+    [JsonPropertyName("brazil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Brazil.CompanyBrazil? Brazil { get; set; }
+
     /// <summary>The identifiers e-invoices need beyond the name, address and VAT number. Null until set.</summary>
     [JsonPropertyName("eInvoicing")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

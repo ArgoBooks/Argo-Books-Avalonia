@@ -154,8 +154,11 @@ public partial class InvoiceHtmlRenderer(
         IReadOnlyList<LineItem>? taxLines = null,
         IndiaInvoiceDetails? india = null,
         bool preparedInLine = false) =>
-        Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, preparedInLine,
-            editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
+        // A Brazilian invoice is its NFS-e, so it prints as the DANFSe, and the editor shows the DANFSe it will issue.
+        labels?.IsQuote != true && Brazil.BrazilCompany.Is(companyData) && EInvoicing.EInvoicingRelease.Brazil
+            ? Brazil.DanfseHtml.Render(companyData, invoice)
+            : Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, preparedInLine,
+                editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
 
     private string Render(Invoice invoice, InvoiceTemplate template, CompanyData companyData, string currencySymbol, bool editable,
         DocumentLabels? labels, IReadOnlyList<LineItem>? taxLines, IndiaInvoiceDetails? india, bool preparedInLine, EInvoicePrintout? marks,

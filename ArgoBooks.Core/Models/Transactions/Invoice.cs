@@ -102,6 +102,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Invoices.InvoiceIndia? India { get; set; }
 
+    /// <summary>A Brazilian company's NFS-e facts: the service code, where ISS is due and what the customer withholds. Null for any other company.</summary>
+    [JsonPropertyName("brazil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Brazil.InvoiceBrazil? Brazil { get; set; }
+
     /// <summary>Where the invoice stands with its country's e-invoicing system, or null for an invoice that doesn't go through one.</summary>
     [JsonPropertyName("eInvoice")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -337,7 +342,9 @@ public partial class Invoice : ObservableObject, IRecord
         {
             if (Total <= 0) return false;
             var places = CurrencyInfo.GetByCode(OriginalCurrency).DecimalPlaces;
-            return Math.Round(AmountPaid + AmountCredited, places, MidpointRounding.AwayFromZero)
+            // ISS the customer withholds is paid to the city for the business, so it counts toward the invoice.
+            var withheld = Brazil is { IssWithheld: true } brazil ? brazil.IssAmount : 0m;
+            return Math.Round(AmountPaid + AmountCredited + withheld, places, MidpointRounding.AwayFromZero)
                    >= Math.Round(Total, places, MidpointRounding.AwayFromZero);
         }
     }

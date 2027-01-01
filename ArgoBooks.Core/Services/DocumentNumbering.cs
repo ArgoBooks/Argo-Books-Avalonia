@@ -88,6 +88,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
             EInvoiceCountry.Slovakia => "FA/{YYYY}/{0000}",
             EInvoiceCountry.Germany => "RE-{YYYY}-{0000}",
             EInvoiceCountry.Mexico => "A-{0000}",
+            // The DPS number is numeric only, so a Brazilian invoice's number is the plain running count.
+            EInvoiceCountry.Brazil => "{0}",
             _ => "INV/{YYYY}/{0000}"
         };
     }
