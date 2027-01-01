@@ -11,10 +11,10 @@ using Xunit;
 namespace ArgoBooks.Tests.Services;
 
 /// <summary>
-/// On the free plan an invoice, quote or purchase order PDF carries a small link back to Argo Books,
-/// each with its own source so the website can tell which document brought a visitor. Premium prints none.
+/// On the free plan an invoice, quote or purchase order PDF carries a small "Made with Argo Books" link
+/// to the home page, with one source for every document. Premium prints none.
 /// </summary>
-public class PreparedInArgoBooksTests
+public class MadeWithArgoBooksTests
 {
     private static CompanyData Company()
     {
@@ -46,69 +46,67 @@ public class PreparedInArgoBooksTests
         Subtotal = 10m, Total = 10m, OriginalCurrency = "CAD"
     };
 
-    private static string PurchaseOrderPdf(bool preparedInLine)
+    private static string PurchaseOrderPdf(bool madeWithLine)
     {
-        var pdf = PurchaseOrderPdfRenderer.Render(SampleOrder(), Company(), preparedInLine);
+        var pdf = PurchaseOrderPdfRenderer.Render(SampleOrder(), Company(), madeWithLine);
         var text = Encoding.Latin1.GetString(pdf);
         Assert.StartsWith("%PDF", text);
         return text;
     }
 
     [Fact]
-    public void AnInvoice_OnTheFreePlan_EndsWithTheLinkForInvoices()
+    public void AnInvoice_OnTheFreePlan_EndsWithTheLink()
     {
         var html = new InvoiceHtmlRenderer().RenderInvoice(SampleInvoice(), InvoiceTemplateFactory.CreateProfessionalTemplate(), Company(),
-            preparedInLine: true);
+            madeWithLine: true);
 
-        var link = html.IndexOf("https://argorobots.com/downloads/?source=loop-invoice-pdf", StringComparison.Ordinal);
+        var link = html.IndexOf("https://argorobots.com/?source=made-with-argo", StringComparison.Ordinal);
         Assert.True(link >= 0);
         Assert.True(link < html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(PreparedInArgoBooks.Text, html);
-        Assert.DoesNotContain("loop-quote-pdf", html);
+        Assert.Contains(MadeWithArgoBooks.Text, html);
     }
 
     [Fact]
     public void AnInvoice_OnPremium_HasNoLink()
     {
         var html = new InvoiceHtmlRenderer().RenderInvoice(SampleInvoice(), InvoiceTemplateFactory.CreateProfessionalTemplate(), Company(),
-            preparedInLine: false);
+            madeWithLine: false);
 
-        Assert.DoesNotContain(PreparedInArgoBooks.Text, html);
-        Assert.DoesNotContain("argorobots.com/downloads", html);
+        Assert.DoesNotContain(MadeWithArgoBooks.Text, html);
+        Assert.DoesNotContain(MadeWithArgoBooks.Source, html);
     }
 
     [Fact]
-    public void AQuote_OnTheFreePlan_EndsWithTheLinkForQuotes()
+    public void AQuote_OnTheFreePlan_EndsWithTheLinkOnce()
     {
         var html = new InvoiceHtmlRenderer().RenderQuote(SampleQuote(), InvoiceTemplateFactory.CreateProfessionalTemplate(), Company(),
-            preparedInLine: true);
+            madeWithLine: true);
 
-        var link = html.IndexOf("https://argorobots.com/downloads/?source=loop-quote-pdf", StringComparison.Ordinal);
+        var link = html.IndexOf(MadeWithArgoBooks.Url, StringComparison.Ordinal);
         Assert.True(link >= 0);
+        Assert.Equal(link, html.LastIndexOf(MadeWithArgoBooks.Url, StringComparison.Ordinal));
         Assert.True(link < html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(PreparedInArgoBooks.Text, html);
-        Assert.DoesNotContain("loop-invoice-pdf", html);
     }
 
     [Fact]
     public void AQuote_OnPremium_HasNoLink()
     {
         var html = new InvoiceHtmlRenderer().RenderQuote(SampleQuote(), InvoiceTemplateFactory.CreateProfessionalTemplate(), Company(),
-            preparedInLine: false);
+            madeWithLine: false);
 
-        Assert.DoesNotContain(PreparedInArgoBooks.Text, html);
-        Assert.DoesNotContain("argorobots.com/downloads", html);
+        Assert.DoesNotContain(MadeWithArgoBooks.Text, html);
+        Assert.DoesNotContain(MadeWithArgoBooks.Source, html);
     }
 
     [Fact]
-    public void APurchaseOrder_OnTheFreePlan_LinksWithTheSourceForPurchaseOrders()
+    public void APurchaseOrder_OnTheFreePlan_LinksToTheHomePage()
     {
-        Assert.Contains("argorobots.com/downloads/?source=loop-po-pdf", PurchaseOrderPdf(preparedInLine: true));
+        Assert.Contains("argorobots.com/?source=made-with-argo", PurchaseOrderPdf(madeWithLine: true));
     }
 
     [Fact]
     public void APurchaseOrder_OnPremium_HasNoLink()
     {
-        Assert.DoesNotContain("argorobots.com/downloads", PurchaseOrderPdf(preparedInLine: false));
+        Assert.DoesNotContain("argorobots.com", PurchaseOrderPdf(madeWithLine: false));
     }
 }

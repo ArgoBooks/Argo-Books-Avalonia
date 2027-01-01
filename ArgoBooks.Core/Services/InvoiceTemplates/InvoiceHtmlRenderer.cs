@@ -142,7 +142,7 @@ public partial class InvoiceHtmlRenderer(
     /// <param name="labels">The wording to print around the figures. Defaults to the invoice wording.</param>
     /// <param name="taxLines">The lines the tax is worked out from, when the editor prints rows a save leaves out. Defaults to every line.</param>
     /// <param name="india">The Indian document's particulars. Defaults to those an Indian company's invoice has.</param>
-    /// <param name="preparedInLine">True when the page is printed to a PDF on the free plan, which adds the "Prepared in Argo Books" link at its foot.</param>
+    /// <param name="madeWithLine">True when the page is printed or opened for printing on the free plan, which adds the "Made with Argo Books" link at its foot.</param>
     /// <returns>The rendered HTML string.</returns>
     public string RenderInvoice(
         Invoice invoice,
@@ -153,12 +153,12 @@ public partial class InvoiceHtmlRenderer(
         DocumentLabels? labels = null,
         IReadOnlyList<LineItem>? taxLines = null,
         IndiaInvoiceDetails? india = null,
-        bool preparedInLine = false) =>
-        Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, preparedInLine,
+        bool madeWithLine = false) =>
+        Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, madeWithLine,
             editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
 
     private string Render(Invoice invoice, InvoiceTemplate template, CompanyData companyData, string currencySymbol, bool editable,
-        DocumentLabels? labels, IReadOnlyList<LineItem>? taxLines, IndiaInvoiceDetails? india, bool preparedInLine, EInvoicePrintout? marks,
+        DocumentLabels? labels, IReadOnlyList<LineItem>? taxLines, IndiaInvoiceDetails? india, bool madeWithLine, EInvoicePrintout? marks,
         Models.Entities.Customer? sampleCustomer = null)
     {
         var customer = sampleCustomer ?? companyData.GetCustomer(invoice.CustomerId);
@@ -194,7 +194,7 @@ public partial class InvoiceHtmlRenderer(
         }).ToList();
         return Finish(JoinCopies(copies));
 
-        string Finish(string page) => preparedInLine ? PreparedInArgoBooks.AddTo(page, PreparedInArgoBooks.InvoiceSource) : page;
+        string Finish(string page) => madeWithLine ? MadeWithArgoBooks.AddTo(page) : page;
     }
 
     private static string JoinCopies(IReadOnlyList<string> copies)
@@ -216,18 +216,15 @@ public partial class InvoiceHtmlRenderer(
     /// layout the business already chose. The quote is mapped onto a throwaway invoice because the
     /// templates take one; nothing about it is stored.
     /// </summary>
-    /// <param name="preparedInLine">True when the page is printed to a PDF on the free plan, which adds the "Prepared in Argo Books" link at its foot.</param>
+    /// <param name="madeWithLine">True when the page is printed or opened for printing on the free plan, which adds the "Made with Argo Books" link at its foot.</param>
     public string RenderQuote(
         Quote quote,
         InvoiceTemplate template,
         CompanyData companyData,
         string currencySymbol = "$",
-        bool preparedInLine = false)
-    {
-        var html = RenderInvoice(quote.ToRenderableInvoice(), template, companyData, currencySymbol,
-            editable: false, DocumentLabels.ForQuote(template.HeaderText));
-        return preparedInLine ? PreparedInArgoBooks.AddTo(html, PreparedInArgoBooks.QuoteSource) : html;
-    }
+        bool madeWithLine = false) =>
+        RenderInvoice(quote.ToRenderableInvoice(), template, companyData, currencySymbol,
+            editable: false, DocumentLabels.ForQuote(template.HeaderText), madeWithLine: madeWithLine);
 
     /// <summary>
     /// Renders a preview invoice (for template designer) with sample data.
@@ -355,7 +352,7 @@ public partial class InvoiceHtmlRenderer(
 
         var (invoice, customer) = Czech.CzechInvoiceHtml.PreviewSample(template, companyData, _rules);
         return Render(invoice, template, companyData, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), editable: false, labels: null, taxLines: null,
-            india: null, preparedInLine: false, marks: null, customer);
+            india: null, madeWithLine: false, marks: null, customer);
     }
 
     /// <summary>

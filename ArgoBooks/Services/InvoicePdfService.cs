@@ -64,7 +64,7 @@ public static class InvoicePdfService
         {
             var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared)
                 .RenderInvoice(invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data, CurrencyInfo.GetSymbol(invoice.OriginalCurrency),
-                    preparedInLine: !App.HasPremiumFeatures);
+                    madeWithLine: !App.HasPremiumFeatures);
             await using var pdf = await Dispatcher.UIThread.InvokeAsync(() => PrintAsync(html));
             if (pdf == null)
                 return null;
@@ -144,16 +144,9 @@ public static class InvoicePdfService
 
             await webView.InvokeScript(WrapScript);
             await webView.InvokeScript(InvoicePreviewControl.PrintStyleScript);
-            var pdf = await webView.PrintToPdfStreamAsync();
-            if (pdf == null)
-                return null;
-
-            // The web view's stream is read after the window closes, so it is copied out first.
-            var copy = new MemoryStream();
-            await pdf.CopyToAsync(copy);
-            await pdf.DisposeAsync();
-            copy.Position = 0;
-            return copy;
+            return html.Contains(MadeWithArgoBooks.ElementId, StringComparison.Ordinal)
+                ? await PrintWithLineAsync(webView)
+                : await CopyAsync(await webView.PrintToPdfStreamAsync());
         }
         finally
         {
@@ -161,5 +154,36 @@ public static class InvoicePdfService
             WebViewEnvironment.Failed -= OnFailed;
             window.Close();
         }
+    }
+
+    /// <summary>Prints a page that carries the "Made with Argo Books" line, moving the line into the bottom margin when under the content it would start a page of its own.</summary>
+    internal static async Task<Stream?> PrintWithLineAsync(NativeWebView webView)
+    {
+        var underContent = await CopyAsync(await webView.PrintToPdfStreamAsync());
+        if (underContent == null)
+            return null;
+
+        await webView.InvokeScript(MadeWithArgoBooks.MoveToMarginScript);
+        var inMargin = await CopyAsync(await webView.PrintToPdfStreamAsync());
+        if (inMargin == null || MadeWithArgoBooks.PageCount(underContent.ToArray()) <= MadeWithArgoBooks.PageCount(inMargin.ToArray()))
+        {
+            inMargin?.Dispose();
+            return underContent;
+        }
+
+        await underContent.DisposeAsync();
+        return inMargin;
+    }
+
+    // The web view's stream is read after its window closes, so it is copied out first.
+    private static async Task<MemoryStream?> CopyAsync(Stream? pdf)
+    {
+        if (pdf == null)
+            return null;
+        var copy = new MemoryStream();
+        await using (pdf)
+            await pdf.CopyToAsync(copy);
+        copy.Position = 0;
+        return copy;
     }
 }

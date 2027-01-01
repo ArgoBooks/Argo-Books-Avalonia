@@ -1460,35 +1460,32 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     /// Renders what the web view is showing to a PDF stream, for saving the invoice as a file.
     /// Returns null when there is no web view, which is the case on Linux and before the first render.
     /// </summary>
-    /// <param name="preparedInSource">The link's source on the free plan, which prints the "Prepared in Argo Books" line under the paper; null prints none.</param>
-    public async Task<Stream?> RenderPdfAsync(string? preparedInSource = null)
+    /// <param name="madeWithLine">True on the free plan, which prints the "Made with Argo Books" line under the paper.</param>
+    public async Task<Stream?> RenderPdfAsync(bool madeWithLine = false)
     {
         if (_webView == null || !_webViewReady)
             return null;
 
         await _webView.InvokeScript(PrintStyleScript);
-        if (preparedInSource == null)
+        if (!madeWithLine)
             return await _webView.PrintToPdfStreamAsync();
 
         // The line sits on the paper only while it prints, so the page being edited stays as the owner wrote it.
-        await _webView.InvokeScript(AddPreparedInScript(preparedInSource));
+        await _webView.InvokeScript(AddMadeWithScript);
         try
         {
-            return await _webView.PrintToPdfStreamAsync();
+            return await Services.InvoicePdfService.PrintWithLineAsync(_webView);
         }
         finally
         {
-            await _webView.InvokeScript(RemovePreparedInScript);
+            await _webView.InvokeScript(Core.Services.MadeWithArgoBooks.RemoveScript);
         }
     }
 
-    private const string RemovePreparedInScript =
-        "(function(){var e=document.getElementById('" + Core.Services.PreparedInArgoBooks.ElementId + "');if(e)e.remove();})();";
-
-    private static string AddPreparedInScript(string source) =>
-        "(function(){var e=document.getElementById('" + Core.Services.PreparedInArgoBooks.ElementId + "');if(e)e.remove();"
+    private static readonly string AddMadeWithScript =
+        "(function(){var e=document.getElementById('" + Core.Services.MadeWithArgoBooks.ElementId + "');if(e)e.remove();"
         + "(document.getElementById('__zoomWrapper')||document.body).insertAdjacentHTML('beforeend',"
-        + System.Text.Json.JsonSerializer.Serialize(Core.Services.PreparedInArgoBooks.Html(source)) + ");})();";
+        + System.Text.Json.JsonSerializer.Serialize(Core.Services.MadeWithArgoBooks.Html()) + ");})();";
 
     // The paper on screen is scaled by the zoom transform and sits on a grey backdrop, and Chromium leaves background colours out of anything it prints, so a print-only stylesheet undoes all three before the PDF is taken.
     internal const string PrintStyleScript = """
@@ -1505,6 +1502,8 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         '#__zoomWrapper { transform: none !important; min-height: 0 !important; will-change: auto !important; }',
         '#__zoomWrapper > table[role=presentation] { background: #fff !important; }',
         '#__zoomWrapper > table[role=presentation] > tbody > tr > td { padding: 0 !important; }',
+        // The sales receipt's sheet is drawn taller than a printed page and with a drop shadow, so on paper it takes only the height its content needs.
+        '#__zoomWrapper > div { min-height: 0 !important; box-shadow: none !important; }',
         'table { box-shadow: none !important; }',
         'tr, td { page-break-inside: avoid; }',
         '[data-editor-chrome], #__prodDrop, #__dateInput { display: none !important; }',
