@@ -157,7 +157,10 @@ public static class SpanishInvoiceHtml
                 part["PartAmount"] = "-" + part["PartAmount"];
         if (context["LineItems"] is List<Dictionary<string, object?>> lines)
             foreach (var line in lines)
+            {
+                line["UnitPrice"] = "-" + line["UnitPrice"];
                 line["Amount"] = "-" + line["Amount"];
+            }
     }
 
     /// <summary>Orden HAC/1177/2024 article 21: the QR code, 30 to 40 mm wide (30 here, to leave room for the invoice), centred at the start of the invoice, with "QR tributario:" above it and "VERI*FACTU" below in type no smaller than the rest of the invoice.</summary>

@@ -260,7 +260,11 @@ internal static class SpanishScreens
         };
         Data.BankImportSessions.Add(session);
         context.OnDone(() => Data.BankImportSessions.Remove(session));
-        Page<BankMatchingPageViewModel>("_bankMatchingPageViewModel").Reload();
+        var page = Page<BankMatchingPageViewModel>("_bankMatchingPageViewModel");
+        // Oldest first, so the customers' transfers matched by their invoice numbers are in view.
+        page.SortDirection = SortDirection.Ascending;
+        context.OnDone(() => page.SortDirection = SortDirection.Descending);
+        page.Reload();
         await context.WaitAsync(900);
     }
 }
