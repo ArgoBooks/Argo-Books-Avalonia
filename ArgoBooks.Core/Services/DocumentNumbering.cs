@@ -75,6 +75,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
             {
                 EInvoiceCountry.Poland => "KOR/{YYYY}/{0000}",
                 EInvoiceCountry.Mexico => "NC-{0000}",
+                EInvoiceCountry.Pakistan => "DN-{YYYY}-{0000}",
                 _ => "CN/{YYYY}/{0000}"
             };
         if (kind == DocumentKind.SelfInvoice)
@@ -88,6 +89,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
             EInvoiceCountry.Slovakia => "FA/{YYYY}/{0000}",
             EInvoiceCountry.Germany => "RE-{YYYY}-{0000}",
             EInvoiceCountry.Mexico => "A-{0000}",
+            EInvoiceCountry.Pakistan => "STI-{YYYY}-{0000}",
             _ => "INV/{YYYY}/{0000}"
         };
     }

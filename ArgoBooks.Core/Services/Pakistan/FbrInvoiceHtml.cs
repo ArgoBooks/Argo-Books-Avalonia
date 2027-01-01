@@ -1,0 +1,249 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Pakistan;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+
+namespace ArgoBooks.Core.Services.Pakistan;
+
+/// <summary>
+/// A Pakistani sales tax invoice or debit note as it prints: the section 23 particulars and those of rule 150R(13), with FBR's Digital
+/// Invoicing logo and a QR code of the FBR invoice number. English is enough, as section 23(1) allows Urdu or English.
+/// </summary>
+public static class FbrInvoiceHtml
+{
+    private static readonly CultureInfo Pk = CultureInfo.GetCultureInfo("en-PK");
+
+    public static string Money(decimal value) => "Rs " + value.ToString("N2", Pk);
+
+    private static string Number(decimal value) => value.ToString("N2", Pk);
+
+    private static string Quantity(decimal value) => value.ToString(value == decimal.Truncate(value) ? "N0" : "N2", Pk);
+
+    private static string E(string? text) => WebUtility.HtmlEncode(text ?? string.Empty);
+
+    private static string Date(DateTime date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    public static string Render(CompanyData data, Invoice invoice)
+    {
+        var customer = data.GetCustomer(invoice.CustomerId);
+        var buyer = FbrDigitalInvoicing.BuyerTypeOf(invoice, customer);
+        var posted = invoice.EInvoice is { Status: EInvoiceStatus.Accepted } record ? record : null;
+        var lines = FbrDigitalInvoicing.Lines(invoice, buyer);
+        var html = Start(posted == null ? "Sales tax invoice (preview)" : "Sales tax invoice");
+        if (posted?.Ids.FbrCancelledInIrisAt != null)
+            html.Append("<div class=\"mark\">CANCELLED IN IRIS</div>");
+        Header(html, data, posted, "SALES TAX INVOICE");
+        Facts(html,
+            ("Invoice no.", posted == null && string.IsNullOrEmpty(invoice.InvoiceNumber) ? "Given when posted" : invoice.InvoiceNumber),
+            ("Date of issue", Date(invoice.IssueDate)),
+            ("Tax period", invoice.IssueDate.ToString("MMMM yyyy", CultureInfo.InvariantCulture)),
+            ("Sale type", invoice.Pakistan?.SaleType ?? FbrDigitalInvoicing.StandardSaleType));
+        Parties(html, data, customer, invoice.Pakistan?.BuyerProvince ?? customer?.Pakistan?.Province, buyer);
+        Items(html, lines, buyer);
+        Totals(html, lines, buyer, invoice.Pakistan?.Withheld ?? 0m, "Value including tax");
+        Footer(html, data, invoice, posted);
+        return End(html);
+    }
+
+    /// <summary>A debit note that takes value off a posted invoice, printed with the invoice it cites.</summary>
+    public static string RenderDebitNote(CompanyData data, CorrectionNote note, Invoice original)
+    {
+        var customer = data.GetCustomer(original.CustomerId);
+        var buyer = FbrDigitalInvoicing.BuyerTypeOf(original, customer);
+        var posted = note.EInvoice is { Status: EInvoiceStatus.Accepted } record ? record : null;
+        var before = note.Before ?? original.LineItems;
+        var after = note.After ?? [];
+        var taken = before.Select((line, i) =>
+        {
+            var now = i < after.Count ? after[i] : null;
+            var quantity = now == null ? line.Quantity : line.Quantity - now.Quantity;
+            var price = now != null && now.Quantity == line.Quantity ? line.UnitPrice - now.UnitPrice : line.UnitPrice;
+            return new LineItem
+            {
+                Description = line.Description, HsnCode = line.HsnCode, Unit = line.Unit, TaxCodeId = line.TaxCodeId,
+                Quantity = now != null && now.Quantity == line.Quantity ? line.Quantity : quantity, UnitPrice = price
+            };
+        }).Where(l => l.Quantity * l.UnitPrice != 0).ToList();
+        var lines = FbrDigitalInvoicing.Lines(original, buyer, taken);
+
+        var html = Start("Debit note");
+        Header(html, data, posted, "DEBIT NOTE");
+        Facts(html,
+            ("Debit note no.", note.Number),
+            ("Date of issue", Date(note.Date)),
+            ("Tax period", note.Date.ToString("MMMM yyyy", CultureInfo.InvariantCulture)),
+            ("Reason", note.FbrReason ?? "Others"));
+        html.Append("<table class=\"box ref\"><tr>");
+        Cell(html, "Against sales tax invoice", $"{original.InvoiceNumber} of {Date(original.IssueDate)}");
+        Cell(html, "FBR invoice no. of that invoice", note.OriginalSystemId ?? original.EInvoice?.Ids.FbrInvoiceNumber ?? "-", mono: true);
+        html.Append("</tr>");
+        if (!string.IsNullOrWhiteSpace(note.ReasonText))
+            html.Append($"<tr><td colspan=\"2\"><span class=\"l\">Remarks</span>{E(note.ReasonText)}</td></tr>");
+        html.Append("</table>");
+        Parties(html, data, customer, original.Pakistan?.BuyerProvince ?? customer?.Pakistan?.Province, buyer);
+        Items(html, lines, buyer);
+        Totals(html, lines, buyer, 0m, "Taken off the invoice");
+        Footer(html, data, null, posted);
+        return End(html);
+    }
+
+    private static StringBuilder Start(string title)
+    {
+        var html = new StringBuilder();
+        html.Append($$"""
+            <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{{E(title)}}</title><style>
+            @page { size: A4; margin: 9mm; }
+            * { box-sizing: border-box; }
+            body { margin: 0; background: #fff; color: #1a1a1a; font-family: 'Segoe UI', Arial, sans-serif; font-size: 8.4pt; line-height: 1.3; }
+            .page { position: relative; width: 192mm; max-width: 100%; margin: 0 auto; background: #fff; }
+            table { width: 100%; border-collapse: collapse; }
+            .top td { vertical-align: top; }
+            .seller { font-size: 14pt; font-weight: 700; color: #0f2f57; letter-spacing: -0.2pt; }
+            .muted { color: #555; }
+            .title { margin: 4mm 0 3mm; text-align: center; font-size: 13pt; font-weight: 700; letter-spacing: 2pt; border-top: 1.4pt solid #0f2f57; border-bottom: 1.4pt solid #0f2f57; padding: 1.6mm 0; }
+            .di { display: inline-block; width: 30mm; height: 25.4mm; background: #0b4a8f; color: #fff; border-radius: 2mm; text-align: center; padding-top: 3.4mm; vertical-align: top; }
+            .di b { display: block; font-size: 17pt; letter-spacing: 1pt; }
+            .di span { display: block; font-size: 6.2pt; font-weight: 700; letter-spacing: 0.4pt; margin-top: 1.4mm; line-height: 1.25; }
+            .qr { display: inline-block; width: 25.4mm; height: 25.4mm; margin-left: 2.5mm; vertical-align: top; }
+            .qr img { width: 25.4mm; height: 25.4mm; display: block; }
+            .qr .wait { width: 25.4mm; height: 25.4mm; border: 0.8pt dashed #999; color: #777; font-size: 6.6pt; text-align: center; padding-top: 8mm; }
+            .fbrno { font-family: Consolas, 'Courier New', monospace; font-size: 8.6pt; font-weight: 700; margin-top: 1.2mm; text-align: right; }
+            .box td { border: 0.6pt solid #9aa5b1; padding: 1.2mm 1.8mm; vertical-align: top; }
+            .box + .box, .ref { margin-top: 2mm; }
+            .l { display: block; font-size: 6.4pt; color: #5b6673; text-transform: uppercase; letter-spacing: 0.3pt; margin-bottom: 0.3mm; }
+            .v { font-weight: 600; }
+            .mono { font-family: Consolas, 'Courier New', monospace; font-weight: 700; }
+            .party { width: 50%; }
+            .party .name { font-size: 10pt; font-weight: 700; }
+            .items { margin-top: 3mm; }
+            .items th { background: #e8eef5; color: #0f2f57; font-size: 6.6pt; text-transform: uppercase; letter-spacing: 0.2pt; font-weight: 700; border: 0.6pt solid #9aa5b1; padding: 1.2mm 1mm; text-align: left; vertical-align: bottom; }
+            .items td { border: 0.6pt solid #c3cbd4; padding: 1.2mm 1mm; vertical-align: top; }
+            .items .r { text-align: right; white-space: nowrap; }
+            .items .c { text-align: center; }
+            .sum { width: 86mm; margin: 2.5mm 0 0 auto; }
+            .sum td { padding: 0.9mm 1.8mm; }
+            .sum .r { text-align: right; white-space: nowrap; }
+            .sum .grand td { border-top: 1.2pt solid #0f2f57; font-size: 10pt; font-weight: 700; padding-top: 1.6mm; }
+            .words { margin-top: 2mm; font-style: italic; }
+            .foot { margin-top: 5mm; border-top: 0.6pt solid #9aa5b1; padding-top: 2mm; font-size: 7.4pt; color: #333; }
+            .foot p { margin: 0 0 1.2mm; }
+            .preview { color: #b45309; font-weight: 700; }
+            .mark { position: absolute; left: 0; right: 0; top: 110mm; text-align: center; font-size: 46pt; font-weight: 700; color: rgba(190, 0, 0, 0.15); transform: rotate(-24deg); }
+            </style></head><body><div class="page">
+            """);
+        return html;
+    }
+
+    private static string End(StringBuilder html) => html.Append("</div></body></html>").ToString();
+
+    private static void Header(StringBuilder html, CompanyData data, EInvoiceRecord? posted, string title)
+    {
+        var company = data.Settings.Company;
+        var fbr = FbrDigitalInvoicing.SettingsOf(data);
+        html.Append("<table class=\"top\"><tr><td>");
+        html.Append($"<div class=\"seller\">{E(fbr?.RegisteredName ?? company.Name)}</div>");
+        html.Append($"<div>{E(company.Address)}, {E(company.City)}, {E(FbrDigitalInvoicing.ProvinceName(fbr?.Province ?? company.ProvinceState))}</div>");
+        html.Append($"<div class=\"muted\">Phone {E(company.Phone)} · {E(company.Email)}</div>");
+        html.Append($"<div style=\"margin-top:1.4mm;\"><span class=\"v\">NTN / sales tax registration no.</span> {E(fbr?.Ntn)}</div>");
+        html.Append("</td><td style=\"width:60mm;text-align:right;\">");
+        html.Append("<div class=\"di\"><b>FBR</b><span>DIGITAL INVOICING<br>SYSTEM</span></div>");
+        html.Append("<div class=\"qr\">");
+        html.Append(posted?.Ids.FbrInvoiceNumber is { } number
+            ? $"<img src=\"data:image/png;base64,{Convert.ToBase64String(QrCodes.Png(number, 8))}\" alt=\"QR\">"
+            : "<div class=\"wait\">QR code once<br>FBR accepts it</div>");
+        html.Append("</div>");
+        html.Append(posted?.Ids.FbrInvoiceNumber is { } printed
+            ? $"<div class=\"l\" style=\"margin-top:1.4mm;text-align:right;\">FBR invoice no.</div><div class=\"fbrno\" style=\"margin-top:0;\">{E(printed)}</div>"
+            : "<div class=\"preview\" style=\"margin-top:1.4mm;text-align:right;\">PREVIEW · not yet posted to FBR</div>");
+        html.Append("</td></tr></table>");
+        html.Append($"<div class=\"title\">{E(title)}</div>");
+    }
+
+    private static void Facts(StringBuilder html, params (string Label, string Value)[] facts)
+    {
+        html.Append("<table class=\"box\"><tr>");
+        foreach (var (label, value) in facts)
+            Cell(html, label, value);
+        html.Append("</tr></table>");
+    }
+
+    private static void Cell(StringBuilder html, string label, string value, bool mono = false) =>
+        html.Append($"<td><span class=\"l\">{E(label)}</span><span class=\"{(mono ? "mono" : "v")}\">{E(value)}</span></td>");
+
+    private static void Parties(StringBuilder html, CompanyData data, Customer? customer, string? buyerProvince, FbrBuyerType buyer)
+    {
+        var fbr = FbrDigitalInvoicing.SettingsOf(data);
+        var name = customer == null ? "-" : string.IsNullOrWhiteSpace(customer.CompanyName) ? customer.Name : customer.CompanyName!;
+        var number = customer?.TaxNumber;
+        var isCnic = number != null && number.Count(char.IsDigit) == 13;
+        html.Append("<table class=\"box\"><tr><td class=\"party\"><span class=\"l\">Buyer</span>");
+        html.Append($"<div class=\"name\">{E(name)}</div>");
+        html.Append($"<div>{E(customer?.Address.Street)}, {E(customer?.Address.City)}</div>");
+        html.Append($"<div style=\"margin-top:1mm;\"><span class=\"v\">{(isCnic ? "CNIC" : "NTN")}</span> {E(string.IsNullOrWhiteSpace(number) ? "not given" : number)}");
+        html.Append($" · <span class=\"v\">{(buyer == FbrBuyerType.Registered ? "Registered" : "Unregistered")}</span></div>");
+        html.Append("</td><td><span class=\"l\">Supply</span>");
+        html.Append($"<div>From <span class=\"v\">{E(FbrDigitalInvoicing.ProvinceName(fbr?.Province))}</span> to <span class=\"v\">{E(FbrDigitalInvoicing.ProvinceName(buyerProvince))}</span></div>");
+        html.Append(buyer == FbrBuyerType.Unregistered
+            ? $"<div class=\"muted\" style=\"margin-top:1mm;\">Further tax of {FbrDigitalInvoicing.FurtherTaxRate:0}% is charged because the buyer is not registered for sales tax (section 3(1A)).</div>"
+            : "<div class=\"muted\" style=\"margin-top:1mm;\">The buyer is registered for sales tax and may claim the sales tax as input tax.</div>");
+        html.Append("</td></tr></table>");
+    }
+
+    private static void Items(StringBuilder html, IReadOnlyList<FbrLine> lines, FbrBuyerType buyer)
+    {
+        var further = buyer == FbrBuyerType.Unregistered;
+        html.Append("<table class=\"items\"><tr><th class=\"c\" style=\"width:5mm;\">#</th><th>Description, count and construction</th><th style=\"width:16mm;\">HS code</th>"
+                    + "<th class=\"r\" style=\"width:14mm;\">Quantity</th><th style=\"width:10mm;\">Unit</th><th class=\"r\" style=\"width:15mm;\">Rate (Rs)</th>"
+                    + "<th class=\"r\" style=\"width:21mm;\">Value excl. sales tax</th><th class=\"r\" style=\"width:18mm;\">Sales tax 18%</th>");
+        if (further)
+            html.Append("<th class=\"r\" style=\"width:16mm;\">Further tax 4%</th>");
+        html.Append("<th class=\"r\" style=\"width:22mm;\">Value incl. tax</th></tr>");
+        var n = 0;
+        foreach (var line in lines)
+        {
+            html.Append($"<tr><td class=\"c\">{++n}</td><td>{E(line.Item.Description)}</td><td>{E(line.Item.HsnCode)}</td>"
+                        + $"<td class=\"r\">{Quantity(line.Item.Quantity)}</td><td>{E(line.Item.Unit)}</td><td class=\"r\">{Number(line.Item.UnitPrice)}</td>"
+                        + $"<td class=\"r\">{Number(line.Value)}</td><td class=\"r\">{Number(line.SalesTax)}</td>");
+            if (further)
+                html.Append($"<td class=\"r\">{Number(line.FurtherTax)}</td>");
+            html.Append($"<td class=\"r\">{Number(line.Total)}</td></tr>");
+        }
+        html.Append("</table>");
+    }
+
+    private static void Totals(StringBuilder html, IReadOnlyList<FbrLine> lines, FbrBuyerType buyer, decimal withheld, string totalLabel)
+    {
+        var value = lines.Sum(l => l.Value);
+        var tax = lines.Sum(l => l.SalesTax);
+        var further = lines.Sum(l => l.FurtherTax);
+        var total = value + tax + further;
+        html.Append("<table class=\"sum\">");
+        html.Append($"<tr><td>Value excluding sales tax</td><td class=\"r\">{Money(value)}</td></tr>");
+        html.Append($"<tr><td>Sales tax at {FbrDigitalInvoicing.StandardRate:0}%</td><td class=\"r\">{Money(tax)}</td></tr>");
+        if (buyer == FbrBuyerType.Unregistered)
+            html.Append($"<tr><td>Further tax at {FbrDigitalInvoicing.FurtherTaxRate:0}%</td><td class=\"r\">{Money(further)}</td></tr>");
+        html.Append($"<tr><td>Sales tax withheld at source</td><td class=\"r\">{(withheld == 0 ? "Nil" : Money(withheld))}</td></tr>");
+        html.Append($"<tr class=\"grand\"><td>{E(totalLabel)}</td><td class=\"r\">{Money(total)}</td></tr>");
+        html.Append("</table>");
+        html.Append($"<div class=\"words\">{E(IndiaInvoiceHtml.InWords(total, "PKR"))}</div>");
+    }
+
+    private static void Footer(StringBuilder html, CompanyData data, Invoice? invoice, EInvoiceRecord? posted)
+    {
+        html.Append("<div class=\"foot\">");
+        if (invoice != null && invoice.DueDate != default && posted?.Ids.FbrCancelledInIrisAt == null)
+            html.Append($"<p><b>Payment due {Date(invoice.DueDate)}.</b> {E(data.InvoiceTemplates.FirstOrDefault()?.PaymentInstructions)}</p>");
+        html.Append(posted?.DecidedAt is { } at
+            ? $"<p>Posted to FBR Digital Invoicing through PRAL on {Date(at)} at {at.ToString("HH:mm", CultureInfo.InvariantCulture)}. Scan the QR code or enter the FBR invoice number to check it with FBR.</p>"
+            : "<p class=\"preview\">This is a preview. FBR gives the invoice its number and QR code when it is posted.</p>");
+        html.Append("<p class=\"muted\">Computer-generated document. No signature is required.</p>");
+        html.Append("</div>");
+    }
+}

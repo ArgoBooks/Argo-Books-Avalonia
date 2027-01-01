@@ -154,8 +154,11 @@ public partial class InvoiceHtmlRenderer(
         IReadOnlyList<LineItem>? taxLines = null,
         IndiaInvoiceDetails? india = null,
         bool preparedInLine = false) =>
-        Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, preparedInLine,
-            editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
+        // A Pakistani sales tax invoice prints FBR's particulars, logo and QR code, and the editor shows the invoice it will post.
+        labels?.IsQuote != true && Pakistan.FbrDigitalInvoicing.Is(companyData) && EInvoicing.EInvoicingRelease.Pakistan
+            ? Pakistan.FbrInvoiceHtml.Render(companyData, invoice)
+            : Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, preparedInLine,
+                editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
 
     private string Render(Invoice invoice, InvoiceTemplate template, CompanyData companyData, string currencySymbol, bool editable,
         DocumentLabels? labels, IReadOnlyList<LineItem>? taxLines, IndiaInvoiceDetails? india, bool preparedInLine, EInvoicePrintout? marks,

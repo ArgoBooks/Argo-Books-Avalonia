@@ -33,6 +33,8 @@ public static class CorrectionDocuments
     public const string MexicanDebitName = "Debit note (CFDI de ingreso)";
     public const string MexicanCancelName = "Cancellation with the SAT";
     public const string MexicanReplacementName = "Replacement CFDI";
+    public const string FbrDebitNoteName = "Debit note posted to FBR";
+    public const string FbrNewInvoiceName = "New sales tax invoice";
 
     private static readonly CorrectionDocument Kor = new(EInvoiceTypeCodes.CreditNote, "KOR", KorName);
     private static readonly CorrectionDocument KorMore = new(EInvoiceTypeCodes.Corrected, "KOR", KorName);
@@ -65,6 +67,11 @@ public static class CorrectionDocuments
         (EInvoiceCountry.Mexico, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "I", MexicanDebitName),
         (EInvoiceCountry.Mexico, CorrectionKind.CancelInFull) => new(EInvoiceTypeCodes.CreditNote, "02", MexicanCancelName),
         (EInvoiceCountry.Mexico, _) => new(EInvoiceTypeCodes.CreditNote, "01", MexicanReplacementName, FollowedByNewInvoice: true),
+
+        // FBR's only note type is the debit note, which takes value off the invoice it cites; more value goes on a new invoice.
+        (EInvoiceCountry.Pakistan, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.Invoice, "4", FbrNewInvoiceName, CitesOriginal: false),
+        (EInvoiceCountry.Pakistan, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.CreditNote, "9", FbrDebitNoteName, FollowedByNewInvoice: true),
+        (EInvoiceCountry.Pakistan, _) => new(EInvoiceTypeCodes.CreditNote, "9", FbrDebitNoteName),
 
         (_, CorrectionKind.CreditPart or CorrectionKind.CancelInFull) => Credit381,
         _ => Corrected384

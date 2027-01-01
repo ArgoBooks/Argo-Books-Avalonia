@@ -190,6 +190,11 @@ public class CorrectionNote : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SatMotive { get; set; }
 
+    /// <summary>FBR's reason for a Pakistani debit note, such as "Goods returned", with the remarks in <see cref="ReasonText"/>.</summary>
+    [JsonPropertyName("fbrReason")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrReason { get; set; }
+
     /// <summary>The tax system's id for the corrected invoice, such as its KSeF number, SdI identifier or MARK, which the corrective document cites.</summary>
     [JsonPropertyName("originalSystemId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -238,6 +243,7 @@ public class CorrectionNote : IRecord
         After = from.After?.Select(l => l.Clone()).ToList();
         ReasonText = from.ReasonText;
         SatMotive = from.SatMotive;
+        FbrReason = from.FbrReason;
         Tax = from.Tax;
         RoundOff = from.RoundOff;
         Total = from.Total;

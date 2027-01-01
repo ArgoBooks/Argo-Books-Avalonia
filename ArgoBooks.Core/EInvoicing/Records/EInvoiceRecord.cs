@@ -31,7 +31,9 @@ public enum EInvoiceFormat
     /// <summary>Croatia's CIS RacunZahtjev, which fiscalises a sale to a consumer that has no e-invoice.</summary>
     CisRacun,
     /// <summary>Mexico's CFDI 4.0, stamped by an authorised provider.</summary>
-    Cfdi40
+    Cfdi40,
+    /// <summary>Pakistan's Digital Invoicing JSON, posted to FBR through PRAL.</summary>
+    FbrDigitalInvoice
 }
 
 /// <summary>How a document reaches the tax system.</summary>
@@ -248,6 +250,18 @@ public class EInvoiceIdentifiers
     /// <summary>The document's UUID, which Slovakia and Croatia carry in the file and which is a Mexican CFDI's folio fiscal.</summary>
     [JsonPropertyName("uuid")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Uuid { get; set; }
+
+    /// <summary>The number FBR gave a Pakistani invoice or debit note, such as 4821736DI1738127405132, which its QR code carries.</summary>
+    [JsonPropertyName("fbrInvoiceNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrInvoiceNumber { get; set; }
+
+    /// <summary>The number FBR gave each line, in the invoice's line order.</summary>
+    [JsonPropertyName("fbrItemNumbers")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FbrItemNumbers { get; set; }
+
+    /// <summary>When the business says it cancelled the invoice in IRIS, the only place FBR lets an invoice be cancelled.</summary>
+    [JsonPropertyName("fbrCancelledInIrisAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? FbrCancelledInIrisAt { get; set; }
 }
 
 /// <summary>A file the tax system or provider sent back, such as KSeF's UPO, SdI's receipt or ANAF's signed ZIP.</summary>

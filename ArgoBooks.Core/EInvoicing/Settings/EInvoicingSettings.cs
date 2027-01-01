@@ -33,6 +33,9 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("pakistan")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PakistanEInvoiceSettings? Pakistan { get; set; }
+
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
     public EInvoiceCredentials Credentials { get; set; } = new();
@@ -47,6 +50,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Pakistan => Pakistan,
         _ => Germany
     };
 
@@ -61,6 +65,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.Pakistan => Pakistan ??= new PakistanEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
 }
@@ -371,6 +376,44 @@ public class MexicoEInvoiceSettings : EInvoiceCountrySettings
     public List<string> PendingSteps { get; set; } = [];
 }
 
+public class PakistanEInvoiceSettings : EInvoiceCountrySettings
+{
+    // FBR Digital Invoicing carries only the seller's own sales; purchases reach Annex-A from the suppliers' invoices.
+    public PakistanEInvoiceSettings() => FetchIncoming = false;
+
+    /// <summary>The business's name exactly as its FBR registration gives it, sent as sellerBusinessName.</summary>
+    [JsonPropertyName("registeredName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RegisteredName { get; set; }
+
+    /// <summary>The 7-digit NTN, or the 13-digit CNIC of an individual, sent as sellerNTNCNIC.</summary>
+    [JsonPropertyName("ntn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Ntn { get; set; }
+
+    /// <summary>The province the business is registered in, as FBR's province list names it (PUNJAB, SINDH and so on).</summary>
+    [JsonPropertyName("province")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Province { get; set; }
+
+    /// <summary>The business activity chosen in IRIS, such as Wholesaler, which decides the sandbox scenarios.</summary>
+    [JsonPropertyName("activity")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Activity { get; set; }
+
+    /// <summary>The sector chosen in IRIS, such as Wholesale / Retails.</summary>
+    [JsonPropertyName("sector")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Sector { get; set; }
+
+    /// <summary>The fixed internet address PRAL whitelisted for the business, the only one the token works from.</summary>
+    [JsonPropertyName("whitelistedIp")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WhitelistedIp { get; set; }
+
+    /// <summary>The last day the production token works, five years from when IRIS issued it.</summary>
+    [JsonPropertyName("tokenValidTo")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? TokenValidTo { get; set; }
+
+    /// <summary>The sandbox scenarios (SN001 and so on) the business has passed, with the day each passed.</summary>
+    [JsonPropertyName("scenariosPassed")]
+    public Dictionary<string, DateTime> ScenariosPassed { get; set; } = [];
+}
+
 /// <summary>
 /// Every e-invoicing secret. They are kept in the company file, which the file's password encrypts, and are left out of the phone
 /// snapshot, accountant copies and exports.
@@ -436,11 +479,20 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The business's sandbox token from IRIS, used while it passes its scenarios.</summary>
+    [JsonPropertyName("fbrSandboxToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrSandboxToken { get; set; }
+
+    /// <summary>The business's production token from IRIS, which posts invoices that count for sales tax.</summary>
+    [JsonPropertyName("fbrProductionToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrProductionToken { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && FbrSandboxToken == null
+        && FbrProductionToken == null;
 }
