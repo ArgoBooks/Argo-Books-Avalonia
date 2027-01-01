@@ -39,7 +39,8 @@ The figures add up: the café's six days come to its four payouts, and each conn
 In `FeedScreens.cs`:
 
 ```csharp
-list.Add("05-square-sync-status", "Square sync status", context => SettingsAsync(context, Cafe(SquareStage.Synced), "Square", scrollTo: "Sync status"));
+list.Add("05-square-sync-status", "Square tab: sync status", c =>
+    SettingsAsync(c, Cafe(SquareStage.Synced), CafeNow, "Square", s => s.SquareFeed, scrollTo: "Sync status"));
 ```
 
 - The name is the design's number, an optional letter, and a few words in lower case, joined by hyphens.
