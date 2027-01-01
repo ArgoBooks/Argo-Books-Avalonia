@@ -611,6 +611,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                     Add(Correct, "Cancel or correct".Translate(), primary: true);
                 break;
 
+            case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Spain:
+                AddSpainActions(record, Add);
+                break;
+
             case EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered:
                 if (record.Receipts.Any(r => r.Kind == "UPO"))
                     Add(DownloadUpo, "Download UPO".Translate());
@@ -747,6 +751,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
             default:
                 await RunRomaniaAction(action.Key, record);
+                RunSpainAction(action.Key, record);
                 break;
         }
     }

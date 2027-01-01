@@ -81,6 +81,11 @@ public sealed record InvoiceSpain
 
     [JsonPropertyName("irpfAmount")]
     public decimal IrpfAmount { get; set; }
+
+    /// <summary>The cancellation record (RegistroAnulacion) sent when the invoice was issued by mistake, which follows its own record in the chain.</summary>
+    [JsonPropertyName("cancellation")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Records.EInvoiceRecord? Cancellation { get; set; }
 }
 
 /// <summary>What a Spanish business withholds from a bill it pays.</summary>

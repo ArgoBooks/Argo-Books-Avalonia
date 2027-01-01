@@ -555,7 +555,7 @@ public static class SpainReturns
         yield return string.Format(t.Translate("In the AEAT's Sede electrónica, open Modelo {0} for {1} and sign in with your electronic certificate or Cl@ve."), period.Code, period.PeriodText);
         if (period.Model is SpainModel.M347 or SpainModel.M190 or SpainModel.M180)
         {
-            yield return t.Translate("Choose to import a file, and pick the file Argo saves from this window.");
+            yield return t.Translate("Add each row below with its NIF, name, province, key and amounts.");
             yield return t.Translate("Check the totals the AEAT shows against these, then sign and send.");
         }
         else

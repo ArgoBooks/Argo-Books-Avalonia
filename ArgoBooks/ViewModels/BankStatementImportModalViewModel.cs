@@ -136,7 +136,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             try
             {
                 var recognized = CzechPack.IsOn(App.CompanyManager?.CompanyData) ? (Action<CzechStatement>)(s => RecognizedFormat = Banner(s)) : null;
-                if (await App.ReadStatementFileAsync(filePath, recognized) is not { } read) return;
+                if (await App.ReadStatementFileAsync(filePath, recognized, s => RecognizedFormat = Banner(s)) is not { } read) return;
                 lines = read;
             }
             catch (UnreadableStatementFileException)
@@ -178,6 +178,13 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         ({ } bank, null) => "{0} statement ({1})".TranslateFormat(bank, statement.FormatName),
         _ => "Bank statement ({0})".TranslateFormat(statement.FormatName)
     };
+
+    /// <summary>The banner line for a Norma 43 statement: the account, the dates it covers and whether its balances agree.</summary>
+    internal static string Banner(Core.Services.Spain.Norma43Statement statement) =>
+        (statement.Balances
+            ? "Norma 43 statement, account {0}, {1} to {2}. The balances at both ends match the movements."
+            : "Norma 43 statement, account {0}, {1} to {2}. The closing balance doesn't match the movements, so a line may be missing.")
+        .TranslateFormat(statement.AccountText, DateFormatService.Format(statement.From), DateFormatService.Format(statement.To));
 
     /// <summary>Opens the review with the sample's statement of purchases and sales it doesn't have yet, whose lines name its own products, suppliers and customers so the AI is never asked.</summary>
     public async Task OpenSampleAsync(List<BankStatementLine> lines)
