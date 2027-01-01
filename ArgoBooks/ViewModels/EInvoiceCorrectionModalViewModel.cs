@@ -260,11 +260,13 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         BuildRows();
         Recalculate();
         ShowMexico(customer);
+        ShowGulf();
         IsOpen = true;
     }
 
     private static string IdName(EInvoiceRecord record) => record.Ids switch
     {
+        _ when record.Country is EInvoiceCountry.SaudiArabia or EInvoiceCountry.UnitedArabEmirates => "UUID",
         { KsefNumber: not null } => "KSeF number".Translate(),
         { NavTransactionId: not null } => "NAV transaction ID".Translate(),
         { SdiIdentifier: not null } => "Identificativo SdI",
@@ -442,7 +444,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         if (SatBlockText is { } blocked)
             return blocked;
         // A cancellation with the SAT carries its motive instead of a printed reason.
-        if (string.IsNullOrWhiteSpace(ReasonText) && !ShowsSatCancellation)
+        if (string.IsNullOrWhiteSpace(ReasonText) && !ShowsSatCancellation && GulfReason == null)
             return "Give the reason, which is printed on the document.".Translate();
 
         var rows = Rows.Where(r => r.Before != null).ToList();

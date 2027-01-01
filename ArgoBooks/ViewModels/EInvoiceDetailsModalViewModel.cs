@@ -87,6 +87,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     public const string AddReceipt = "AddReceipt";
     public const string MarkSent = "MarkSent";
     public const string GermanFile = "GermanFile";
+    public const string UaeSend = "UaeSend";
     public const string SavePdf = "SavePdf";
     public const string Close = "Close";
 
@@ -648,6 +649,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case EInvoiceStatus.WaitingToSend:
                 if (DownloadOf(record) != null)
                     Add(DownloadFile, DownloadText(record));
+                if (record.Country == EInvoiceCountry.UnitedArabEmirates && _note == null && _invoice != null)
+                    Add(UaeSend, "Check and send".Translate(), primary: true);
                 break;
         }
 
@@ -744,6 +747,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case GermanFile when _invoice != null:
                 CloseWindow();
                 App.GermanEInvoiceModalViewModel?.Open(_invoice);
+                break;
+            case UaeSend when _invoice != null:
+                CloseWindow();
+                App.UaeSendModalViewModel?.Open(_data, _invoice);
                 break;
             default:
                 await RunRomaniaAction(action.Key, record);

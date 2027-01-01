@@ -96,6 +96,7 @@
                         <Button Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowStatusTestConnection}" />
                         <Button Classes="secondary-button" Content="{loc:Loc 'Check mailbox'}" Command="{Binding CheckMailboxCommand}" IsVisible="{Binding ShowCheckMailbox}" />
                         <Button Classes="primary-button" Content="{loc:Loc 'Turn on'}" Command="{Binding TurnOnCommand}" IsVisible="{Binding ShowTurnOn}" />
+                        <Button Classes="primary-button" Content="{loc:Loc 'Connect with ZATCA'}" Command="{Binding ConnectZatcaCommand}" IsVisible="{Binding ShowConnectZatca}" />
                         <Button Classes="secondary-button" Content="{loc:Loc 'Turn off'}" Command="{Binding TurnOffCommand}" IsVisible="{Binding ShowTurnOff}" />
                     </StackPanel>
                 </Grid>
@@ -262,6 +263,89 @@
                     <TextBox Classes="form-input" Text="{Binding MexicoLegalName, Mode=TwoWay}" MaxLength="254" />
                     <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'As on your Constancia de Situación Fiscal, without S.A. de C.V.'}" />
                 </StackPanel>
+            </StackPanel>
+
+            <!-- Saudi Arabia: VAT number, CR, the Arabic name and the national address ZATCA checks -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsSaudi}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'VAT registration number'}" />
+                        <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="15" />
+                        <TextBlock Classes="hint" Text="{Binding SaudiVatHint}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Commercial registration (CR) number'}" />
+                        <TextBox Classes="form-input" Text="{Binding CrNumber, Mode=TwoWay}" MaxLength="10" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Printed on every tax invoice with your VAT number.'}" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Legal name in Arabic'}" />
+                    <TextBox Classes="form-input" Text="{Binding ArabicName, Mode=TwoWay}" MaxLength="200" FlowDirection="RightToLeft" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'As on your commercial registration. Invoices print it beside the English name.'}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,16,*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Building number'}" />
+                        <TextBox Classes="form-input" Text="{Binding BuildingNumber, Mode=TwoWay}" PlaceholderText="7421" MaxLength="4" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'District'}" />
+                        <TextBox Classes="form-input" Text="{Binding District, Mode=TwoWay}" MaxLength="60" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Additional number'}" />
+                        <TextBox Classes="form-input" Text="{Binding AdditionalNumber, Mode=TwoWay}" PlaceholderText="3188" MaxLength="4" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Classes="hint" Text="{loc:Loc 'Your national address, with the street, city and postal code from Company details. ZATCA checks it on every tax invoice.'}" />
+            </StackPanel>
+
+            <!-- UAE: TRN, TIN, licence, emirate, IBAN and size -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsUae}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Tax registration number (TRN)'}" />
+                        <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="15" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Tax identification number (TIN)'}" />
+                        <TextBox Classes="form-input" Text="{Binding UaeTin, Mode=OneWay}" IsReadOnly="True" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'The first ten digits of your TRN.'}" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Legal registration'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding UaeRegistrationChoices}" SelectedItem="{Binding SelectedUaeRegistration, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Number'}" />
+                        <TextBox Classes="form-input" Text="{Binding TradeLicence, Mode=TwoWay}" MaxLength="40" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Issued by'}" />
+                        <TextBox Classes="form-input" Text="{Binding UaeIssuingAuthority, Mode=TwoWay}" MaxLength="120" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Emirate'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding EmirateChoices}" SelectedItem="{Binding SelectedEmirate, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="IBAN" />
+                        <TextBox Classes="form-input" Text="{Binding UaeIban, Mode=TwoWay}" MaxLength="34" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Every invoice paid by bank transfer carries it.'}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Size of business'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding UaeSizeChoices}" SelectedItem="{Binding SelectedUaeSize, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TextBlock Classes="hint" Text="{Binding UaeSizeHint}" />
+                    </StackPanel>
+                </Grid>
             </StackPanel>
 
             <!-- Every other country: the start date on its own row -->
@@ -602,6 +686,120 @@
                     <PathIcon Data="{x:Static icons:Icons.Warning}" Width="16" Height="16" VerticalAlignment="Top" Foreground="{DynamicResource WarningBrush}" />
                     <TextBlock Grid.Column="1" Text="{Binding MexicoPendingText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                 </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- Saudi Arabia: the unit Argo signs with, and ZATCA's certificate for it -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsSaudi}">
+            <TextBlock Classes="section" Text="{loc:Loc 'This computer with ZATCA'}" />
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Unit name'}" />
+                    <TextBox Classes="form-input" Text="{Binding UnitName, Mode=TwoWay}" MaxLength="60" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'How the Fatoora portal lists this computer.'}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc Branch}" />
+                    <TextBox Classes="form-input" Text="{Binding BranchName, Mode=TwoWay}" MaxLength="60" />
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Invoices this unit issues'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding ZatcaTypeChoices}" SelectedItem="{Binding SelectedZatcaTypes, Mode=TwoWay}"
+                              IsEnabled="{Binding CanChangeZatcaTypes}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Line of business'}" />
+                    <TextBox Classes="form-input" Text="{Binding SaudiIndustry, Mode=TwoWay}" MaxLength="60" />
+                </StackPanel>
+            </Grid>
+            <Border Classes="box" IsVisible="{Binding HasZatcaCertificate}">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.ShieldCheck}" Width="16" Height="16" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{Binding ZatcaCertificateTitle}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Classes="hint" Text="{Binding ZatcaCertificateText}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Renew'}" Command="{Binding ConnectZatcaCommand}" VerticalAlignment="Center" />
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.Lock}" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap">
+                                <Run Text="{loc:Loc 'Serial'}" />
+                                <Run Text="  " />
+                                <Run Text="{Binding ZatcaUnitSerial}" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+                            </TextBlock>
+                            <TextBlock Classes="hint" Text="{Binding ZatcaCounterText}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border Classes="status-panel" IsVisible="{Binding HasZatcaQueue}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <PathIcon Data="{x:Static icons:Icons.Clock}" Width="16" Height="16" VerticalAlignment="Center" Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding ZatcaQueueText}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Report now'}" Command="{Binding ReportNowCommand}" />
+                </Grid>
+            </Border>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Connect by'}" />
+                <DatePicker Classes="form-datepicker" SelectedDate="{Binding ZatcaConnectBy, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Left" Width="300" />
+                <TextBlock Classes="hint" Text="{Binding ZatcaWaveHint}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- UAE: the accredited service provider and the company's address on the network -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsUae}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Your accredited service provider'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc Provider}" />
+                <ComboBox Classes="form-combobox" ItemsSource="{Binding UaeProviderChoices}" SelectedItem="{Binding SelectedUaeProvider, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                <TextBlock Classes="hint" Text="{Binding UaeProviderHint}" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Sub-account email'}" />
+                    <TextBox Classes="form-input" Text="{Binding UaeAccountEmail, Mode=TwoWay}" MaxLength="120" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc Password}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding UaeProviderPassword, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+            <Border Classes="box" IsVisible="{Binding HasUaeEntity}">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.EditCompany}" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{Binding UaeLegalName}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding UaeLegalNameArabic}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Left" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Your legal name as the FTA holds it'}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                            <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsUaeActive}" />
+                            <TextBlock Text="{Binding UaeEntityText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.Inbox}" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}">
+                                <Run Text="{loc:Loc 'Receiving address'}" />
+                                <Run Text="  " />
+                                <Run Text="{Binding UaeParticipantId}" FontFamily="Consolas,Menlo,monospace" />
+                            </TextBlock>
+                            <TextBlock Classes="hint" Text="{Binding UaeReceivingText}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
             </Border>
         </StackPanel>
 

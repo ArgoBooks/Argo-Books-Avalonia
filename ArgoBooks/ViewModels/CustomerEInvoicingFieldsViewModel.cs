@@ -38,8 +38,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     public bool ShowMexicoConsumer => ShowMexico && !IsBusiness;
 
     /// <summary>The registration number and electronic address rows, which a CFDI has no place for.</summary>
-    public bool ShowBusinessIds => IsBusiness && !ShowMexico;
-    public bool ShowNationalTaxId => !ShowMexico;
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !IsGulf;
+    public bool ShowNationalTaxId => !ShowMexico && !IsGulf;
 
     public string SectionTitle => Country is { } country
         ? "E-invoicing ({0})".TranslateFormat(EInvoiceCountries.SystemName(country))
@@ -218,6 +218,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         PickMexicoChoices(details);
         MexicoPostalCode = details?.MexicoPostalCode ?? "";
         MexicoPostalCodeError = null;
+        LoadGulf(details);
         CodiceError = null;
         LookUpMessage = null;
         LookUpFailed = false;
@@ -230,6 +231,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     public void FollowTaxNumber(string? taxNumber)
     {
         _taxNumber = taxNumber;
+        OnPropertyChanged(nameof(UaeAddressText));
         if (ShowMexico)
             PickMexicoChoices(new CustomerEInvoiceDetails { MexicoRegimenFiscal = SelectedMexicoRegimen?.Value, MexicoUsoCfdi = SelectedMexicoUse?.Value });
         if (_savedIsConsumer == null)
@@ -264,6 +266,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
             MexicoPostalCode = Trimmed(MexicoPostalCode),
             CzechFile = _savedCzechFile
         };
+        SaveGulf(details);
         return Json(details) == Json(new CustomerEInvoiceDetails()) ? null : details;
     }
 

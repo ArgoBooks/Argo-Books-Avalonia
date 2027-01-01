@@ -1475,6 +1475,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
 
         LoadStripeIntegrationState();
         LoadShopifyState();
+        LoadSallaState();
         LoadSteamIntegrationState();
         LoadArgoApiState();
 

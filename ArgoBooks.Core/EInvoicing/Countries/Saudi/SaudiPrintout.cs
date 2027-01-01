@@ -60,7 +60,7 @@ public static class SaudiPrintout
         var simplified = original.EInvoice?.Zatca?.Flow == ZatcaFlow.Reporting;
         var lines = note.Lines.Select(l => Line(data, l.ProductId, l.Description, l.Quantity,
             l.Quantity == 0 ? l.Taxable : Math.Round(l.Taxable / l.Quantity, 2), l.Taxable, l.GstRate / 100m)).ToList();
-        var reason = ZatcaFacts.Reason(track?.Reason);
+        var reason = ZatcaFacts.Reason(track?.Reason ?? note.ReasonCode);
         var issued = note.EInvoice?.IssuedAt ?? note.Date;
         var english = credit ? "Credit Note" : "Debit Note";
         var arabic = credit ? "إشعار دائن" : "إشعار مدين";

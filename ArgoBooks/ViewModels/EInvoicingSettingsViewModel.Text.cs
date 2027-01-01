@@ -1,8 +1,11 @@
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Emirati;
 using ArgoBooks.Core.EInvoicing.Italian;
+using ArgoBooks.Core.EInvoicing.Saudi;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 
 namespace ArgoBooks.ViewModels;
 
@@ -20,6 +23,8 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Croatia => "FINA",
         EInvoiceCountry.Slovakia => "B2Brouter",
         EInvoiceCountry.Mexico => "Facturapi",
+        EInvoiceCountry.SaudiArabia => "ZATCA",
+        EInvoiceCountry.UnitedArabEmirates => UaeProviderName,
         _ => SystemName
     };
 
@@ -37,6 +42,9 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Slovakia => "From 1 January 2027, Slovak invoices to businesses go through a certified Peppol provider, which delivers them and reports them to the Financial Administration. Argo uses B2Brouter, on an account you open yourself.".Translate(),
         EInvoiceCountry.Germany => "Invoices to German businesses must be e-invoices: XRechnung, or ZUGFeRD, a PDF with the invoice data inside. Argo writes them in the format you choose and reads the ones you receive.".Translate(),
         EInvoiceCountry.Mexico => "Every invoice in Mexico is a CFDI, stamped by a provider the SAT authorises before your customer gets it. Argo stamps yours through Facturapi, on an account you open and pay for yourself.".Translate(),
+        EInvoiceCountry.SaudiArabia => "Argo signs every Saudi invoice and sends it to ZATCA's Fatoora platform. A tax invoice to a business is cleared by ZATCA before your customer gets it. A simplified invoice to a consumer is given straight away and reported within 24 hours.".Translate(),
+        EInvoiceCountry.UnitedArabEmirates => "From {0}, invoices to UAE businesses and the government go through an accredited service provider, which checks each one, delivers it over Peppol and reports it to the FTA. Argo uses {1}, on an account you open yourself.".TranslateFormat(
+            DateFormatService.Format(UaeFacts.Dates(Uae?.Size ?? UaeBusinessSize.Under50Million).StartsOn), UaeProviderName),
         _ => string.Empty
     };
 
@@ -58,6 +66,8 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Greece => "Connected to Invopop's sandbox".Translate(),
             EInvoiceCountry.Slovakia => "Connected to B2Brouter's sandbox".Translate(),
             EInvoiceCountry.Mexico => "Connected to Facturapi in test mode".Translate(),
+            EInvoiceCountry.SaudiArabia => "Connected to ZATCA's simulation".Translate(),
+            EInvoiceCountry.UnitedArabEmirates => "Connected to {0}'s sandbox".TranslateFormat(UaeProviderName),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
         },
         _ => _country switch
@@ -78,6 +88,8 @@ public partial class EInvoicingSettingsViewModel
             var live = Live;
             switch (Status)
             {
+                case EInvoicingStatus.NotConnected when IsSaudi:
+                    return "Get a one-time code from the Fatoora portal, then press Connect with ZATCA.".Translate();
                 case EInvoicingStatus.NotConnected:
                     return _draft?.Environment == EInvoiceEnvironment.Production && !IsItaly && !IsRomania
                         ? "Fill in the details you use for production, then press Test connection.".Translate()
@@ -102,6 +114,8 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get a test MARK.".Translate(), Plan),
                         EInvoiceCountry.Slovakia => Join("Sandbox invoices aren't delivered.".Translate(), Plan),
                         EInvoiceCountry.Mexico => Join(Organization, "Test invoices never reach the SAT and don't count for tax.".Translate()),
+                        EInvoiceCountry.SaudiArabia => "Simulation invoices don't count for tax. Connect this unit to production when you are ready.".Translate(),
+                        EInvoiceCountry.UnitedArabEmirates => "Sandbox invoices aren't delivered and never reach the FTA.".Translate(),
                         _ => "Test invoices don't count for tax.".Translate()
                     };
                 default:
@@ -124,6 +138,10 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Slovakia => Join("Invoices are delivered over Peppol and reported to the Financial Administration.".Translate(), Plan),
                         EInvoiceCountry.Mexico => Join(Join(Organization, "Each invoice is stamped and sent to the SAT as you issue it.".Translate()),
                             accepted != null ? "Last invoice stamped {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.SaudiArabia => Join("Unit {0}, VAT number {1}.".TranslateFormat(UnitName ?? string.Empty, VatNumber ?? string.Empty),
+                            accepted != null ? "Last answer from ZATCA {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.UnitedArabEmirates => Join("TIN {0}. Invoices are delivered over Peppol and reported to the FTA.".TranslateFormat(UaeTin),
+                            accepted != null ? "Last invoice delivered {0}.".TranslateFormat(accepted) : null),
                         _ => string.Empty
                     };
             }
@@ -195,6 +213,19 @@ public partial class EInvoicingSettingsViewModel
                     new(2, "There, upload your CSD certificate and sign the Carta Manifiesto with your e.firma.".Translate()),
                     new(3, "Paste the organization's test key above. When Facturapi says you are ready, paste the live key.".Translate())
                 ],
+                (EInvoiceCountry.SaudiArabia, _) =>
+                [
+                    new(1, "Log in to the Fatoora portal with your ERAD account.".Translate(), "fatoora.zatca.gov.sa", ZatcaFacts.PortalUrl),
+                    new(2, "Choose Onboard new solution unit or device, and ask for one code. It lasts an hour.".Translate()),
+                    new(3, "Press Connect with ZATCA above and type the code. Argo runs ZATCA's checks and gets the unit its certificate.".Translate())
+                ],
+                (EInvoiceCountry.UnitedArabEmirates, _) =>
+                [
+                    new(1, "Open an account with {0} and make a sub-account for this company.".TranslateFormat(UaeProviderName), "ae.acubeapi.com", UaeFacts.Provider(Uae?.Provider ?? UaeProvider.ACube).SignUpUrl),
+                    new(2, "Enter the sub-account above and press Test connection. Argo adds your TIN to {0}.".TranslateFormat(UaeProviderName)),
+                    new(3, "In EmaraTax, choose {0} as your service provider by {1}.".TranslateFormat(UaeProviderName,
+                        DateFormatService.Format(UaeFacts.Dates(Uae?.Size ?? UaeBusinessSize.Under50Million).AppointBy)), "eservices.tax.gov.ae", UaeFacts.EmaraTaxUrl)
+                ],
                 (EInvoiceCountry.Germany, _) =>
                 [
                     new(1, "Ask your business customers which format they take. ZUGFeRD suits most, since it is also a PDF anyone can read.".Translate()),
@@ -226,6 +257,8 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Croatia => "Certificates are kept in this company file, encrypted with its password. Argo sends only signed requests, to FINA and to the Tax Administration.".Translate(),
                 EInvoiceCountry.Slovakia => "The API key is kept in this company file, encrypted with its password, and is sent only to B2Brouter.".Translate(),
                 EInvoiceCountry.Mexico => "The key is kept in this company file, encrypted with its password, and is sent only to Facturapi.".Translate(),
+                EInvoiceCountry.SaudiArabia => "The unit's private key is kept in this company file, encrypted with its password, and never leaves it. Only signatures and the certificate's secret go to ZATCA.".Translate(),
+                EInvoiceCountry.UnitedArabEmirates => "The password is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(UaeProviderName),
                 EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),
                 _ => null
             };

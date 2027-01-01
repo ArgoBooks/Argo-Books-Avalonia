@@ -19,6 +19,10 @@ public static class WebsiteUrls
 
     public const string ShopifyAppStore = "https://apps.shopify.com/argo-books";
 
+    public const string SallaGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/salla-integration.php";
+
+    public const string SallaAppStore = "https://apps.salla.sa/en";
+
     /// <summary>The page's real path: these pages link their assets relatively, so a shorter alias loads unstyled.</summary>
     public const string ApiDocs = ApiConfig.BaseUrl + "/documentation/pages/api/overview.php";
 }

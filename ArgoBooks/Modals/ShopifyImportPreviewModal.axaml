@@ -53,7 +53,7 @@
 
                 <Grid RowDefinitions="Auto,*,Auto">
                     <controls:ModalHeader Grid.Row="0"
-                                          Title="{loc:Loc 'Bring in from Shopify'}"
+                                          Title="{Binding Title}"
                                           Subtitle="{Binding Subtitle}"
                                           CloseCommand="{Binding CancelCommand}" />
 

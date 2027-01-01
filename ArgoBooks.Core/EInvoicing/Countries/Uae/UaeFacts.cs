@@ -47,7 +47,9 @@ public static class UaeFacts
     public const string Scheme = "0235";
 
     /// <summary>Where an invoice goes when the buyer isn't on the system: reported to the FTA only, with a regular tax invoice for the buyer.</summary>
-    public const string NotOnSystem = "0235:9900000098";
+    public const string NotOnSystem = Scheme + ":" + NotOnSystemId;
+
+    public const string NotOnSystemId = "9900000098";
 
     /// <summary>Where an export to a buyer who isn't on Peppol goes: reported to the FTA only.</summary>
     public const string ExportNotOnPeppol = "0235:9900000099";

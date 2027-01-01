@@ -16,12 +16,19 @@ public partial class ShopifyImportPreviewViewModel : ViewModelBase, ICompanyWind
     [ObservableProperty]
     private string _subtitle = string.Empty;
 
+    [ObservableProperty]
+    private string _title = string.Empty;
+
     public ObservableCollection<ShopifyPreviewRow> Rows { get; } = [];
 
     private TaskCompletionSource<bool>? _completionSource;
 
     /// <summary>Shows the rows and returns true when the merchant chooses Import.</summary>
-    public Task<bool> ShowAsync(IReadOnlyList<ShopifyPreviewRow> rows, string subtitle)
+    public Task<bool> ShowAsync(IReadOnlyList<ShopifyPreviewRow> rows, string subtitle) =>
+        ShowAsync(rows, subtitle, "Bring in from Shopify".Translate());
+
+    /// <summary>Shows the rows under another store's title, such as Salla's, and returns true when the merchant chooses Import.</summary>
+    public Task<bool> ShowAsync(IReadOnlyList<ShopifyPreviewRow> rows, string subtitle, string title)
     {
         _completionSource?.TrySetResult(false);
 
@@ -29,6 +36,7 @@ public partial class ShopifyImportPreviewViewModel : ViewModelBase, ICompanyWind
         foreach (var row in rows)
             Rows.Add(row);
         Subtitle = subtitle;
+        Title = title;
 
         _completionSource = new TaskCompletionSource<bool>();
         IsOpen = true;

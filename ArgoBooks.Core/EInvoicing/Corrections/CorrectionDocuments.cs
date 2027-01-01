@@ -28,6 +28,7 @@ public static class CorrectionDocuments
     public const string GreekNewInvoiceName = "New invoice citing the MARK";
     public const string CreditNoteName = "Credit note (381)";
     public const string CorrectedInvoiceName = "Corrected invoice (384)";
+    public const string DebitNoteName = "Debit note (383)";
     public const string NewInvoiceName = "New invoice (380)";
     public const string MexicanCreditName = "Credit note (CFDI de egreso)";
     public const string MexicanDebitName = "Debit note (CFDI de ingreso)";
@@ -65,6 +66,10 @@ public static class CorrectionDocuments
         (EInvoiceCountry.Mexico, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "I", MexicanDebitName),
         (EInvoiceCountry.Mexico, CorrectionKind.CancelInFull) => new(EInvoiceTypeCodes.CreditNote, "02", MexicanCancelName),
         (EInvoiceCountry.Mexico, _) => new(EInvoiceTypeCodes.CreditNote, "01", MexicanReplacementName, FollowedByNewInvoice: true),
+
+        (EInvoiceCountry.SaudiArabia, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, EInvoiceTypeCodes.DebitNote, DebitNoteName),
+        (EInvoiceCountry.SaudiArabia or EInvoiceCountry.UnitedArabEmirates, CorrectionKind.FixDetails) => Credit381 with { FollowedByNewInvoice = true },
+        (EInvoiceCountry.UnitedArabEmirates, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.Invoice, EInvoiceTypeCodes.Invoice, NewInvoiceName, CitesOriginal: false),
 
         (_, CorrectionKind.CreditPart or CorrectionKind.CancelInFull) => Credit381,
         _ => Corrected384

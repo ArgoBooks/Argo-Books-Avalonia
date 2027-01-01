@@ -185,6 +185,11 @@ public class CorrectionNote : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ReasonText { get; set; }
 
+    /// <summary>The code of the tax authority's reason for the document, such as ZATCA's "returned" or PINT AE's DL8.61.1.D.</summary>
+    [JsonPropertyName("reasonCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReasonCode { get; set; }
+
     /// <summary>The SAT's cancellation motive for a Mexican CFDI cancelled in full: 01 to 04.</summary>
     [JsonPropertyName("satMotive")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -237,6 +242,7 @@ public class CorrectionNote : IRecord
         Before = from.Before?.Select(l => l.Clone()).ToList();
         After = from.After?.Select(l => l.Clone()).ToList();
         ReasonText = from.ReasonText;
+        ReasonCode = from.ReasonCode;
         SatMotive = from.SatMotive;
         Tax = from.Tax;
         RoundOff = from.RoundOff;

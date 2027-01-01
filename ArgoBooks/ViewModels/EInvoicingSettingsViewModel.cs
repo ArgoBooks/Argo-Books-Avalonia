@@ -242,11 +242,11 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
 
     public bool ShowSwitchEnvironment => Status == EInvoicingStatus.TestEnvironment;
     public string SwitchEnvironmentText => IsGreece || IsSlovakia || IsMexico ? "Switch to live".Translate() : "Switch to production".Translate();
-    public bool ShowStatusTestConnection => Status == EInvoicingStatus.Connected && !IsItaly;
+    public bool ShowStatusTestConnection => Status == EInvoicingStatus.Connected && !IsItaly && !IsSaudi;
     public bool ShowCheckMailbox => Status == EInvoicingStatus.Connected && IsItaly;
     public bool ShowTurnOn => Status == EInvoicingStatus.FileRouteOff;
     public bool ShowTurnOff => Status == EInvoicingStatus.FileRoute;
-    public bool ShowSectionTestConnection => UsesLiveRoute && !ShowStatusTestConnection;
+    public bool ShowSectionTestConnection => UsesLiveRoute && !ShowStatusTestConnection && !IsSaudi;
 
     /// <summary>True when invoices go to the tax system from Argo, false when Argo saves files for the owner to upload, as Germany always does and Italy and Romania do until sending from Argo is switched on.</summary>
     private bool UsesLiveRoute => _draft != null && !IsGermany && (!(IsItaly || IsRomania) || (HasRouteChoice && _draft.Route == EInvoiceRouteChoice.Live));
@@ -383,7 +383,9 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         _draft.Enabled = false;
         _draft.LastConnectedAt = null;
         ConnectionOk = false;
-        ConnectionMessage = "Enter the details you use for production, then press Test connection.".Translate();
+        ConnectionMessage = IsSaudi
+            ? "Get a code for production from the Fatoora portal, then press Connect with ZATCA.".Translate()
+            : "Enter the details you use for production, then press Test connection.".Translate();
         Refresh();
     }
 

@@ -221,6 +221,14 @@ public class InvoiceEInvoiceDetails
     /// <summary>PUE when the invoice is paid in one payment by the end of its month, PPD when it is paid later or in instalments.</summary>
     [JsonPropertyName("mexicoMetodoPago")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MexicoMetodoPago { get; set; }
+
+    /// <summary>A UAE invoice's eight transaction facts (BTAE-02), as PINT AE writes them, such as 00000001 for an export.</summary>
+    [JsonPropertyName("uaeTransactionFlags")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UaeTransactionFlags { get; set; }
+
+    /// <summary>Each line's UAE item type (BTAE-13) where it differs from its product: G goods, S services or B both.</summary>
+    [JsonPropertyName("uaeItemTypes")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? UaeItemTypes { get; set; }
 }
 
 /// <summary>A tax code's e-invoice codes: the EN 16931 category and every code a country's file needs for it.</summary>

@@ -295,6 +295,7 @@ public RevenuePageViewModel()
             {
                 _ = CheckStripePendingAsync();
                 _ = CheckShopifyPendingAsync();
+                _ = CheckSallaPendingAsync();
                 _ = CheckSteamPendingAsync();
                 _ = CheckArgoApiPendingAsync();
             });

@@ -2181,6 +2181,149 @@
                                     </ScrollViewer>
                                 </TabItem>
 
+                                <TabItem Header="{loc:Loc 'Salla'}" IsVisible="{Binding IsSallaTabVisible}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Salla'}" FontSize="18" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Bring your Salla orders, refunds and Salla Payments fees into your books.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                    <TextBlock Text="{Binding SallaEndedText}" FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding SallaEndedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                    <!-- Not-connected state: code input + guidance -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding !SallaConnected}">
+                                        <Border Background="{DynamicResource InfoLightBrush}"
+                                                BorderBrush="{DynamicResource InfoBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="14,12">
+                                            <StackPanel Spacing="8">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <PathIcon Data="{x:Static icons:Icons.Help}"
+                                                              Width="16" Height="16"
+                                                              Foreground="{DynamicResource InfoTextBrush}"
+                                                              VerticalAlignment="Center" />
+                                                    <TextBlock Text="{loc:Loc 'How to get the code'}"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '1. Install Argo Books from the Salla App Store, as the store owner.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '2. Open it from Installed Apps in your Salla dashboard and copy the code.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '3. Type the code here.'}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                                    <Button Classes="link" Content="{loc:Loc 'Open the Salla App Store'}"
+                                                            FontSize="12" Padding="0" MinHeight="0"
+                                                            Command="{Binding OpenSallaAppStoreCommand}" />
+                                                    <Button Classes="link" Content="{loc:Loc 'Open the Salla guide'}"
+                                                            FontSize="12" Padding="0" MinHeight="0"
+                                                            Command="{Binding OpenSallaGuideCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBox Text="{Binding SallaCodeInput, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="K7Q-4PX"
+                                                 behaviors:PairingCodeBehavior.IsPairingCode="True"
+                                                 AcceptsReturn="False"
+                                                 MaxLength="16"
+                                                 Width="200"
+                                                 HorizontalAlignment="Left"
+                                                 IsEnabled="{Binding !IsSampleCompany}" />
+
+                                        <TextBlock Text="{Binding SallaError}" Foreground="{DynamicResource ErrorBrush}" FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding SallaError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <Button Content="{loc:Loc Connect}"
+                                                Classes="primary-button"
+                                                HorizontalAlignment="Left"
+                                                IsEnabled="{Binding CanConnectSalla}"
+                                                Command="{Binding ConnectSallaCommand}"
+                                                Padding="12,6" MinHeight="0" />
+                                    </StackPanel>
+
+                                    <!-- Connected state -->
+                                    <Border Classes="status-panel on"
+                                            IsVisible="{Binding SallaConnected}"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Connected'}" FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}" />
+                                                <TextBlock Text="{Binding SallaStoreName}" FontSize="13"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding SallaStoreDomain}"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding SallaLastSyncText}" FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding SallaLastSyncText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                                                VerticalAlignment="Center"
+                                                                IsVisible="{Binding IsSyncingSalla}">
+                                                        <controls:LoadingSpinner SizePreset="Small"
+                                                                                 IsSpinning="{Binding IsSyncingSalla}"
+                                                                                 SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                                                 VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding SallaSyncStatus}" FontSize="12"
+                                                                   VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                <Button Classes="primary-button" Content="{loc:Loc 'Sync now'}"
+                                                        Command="{Binding SyncSallaCommand}"
+                                                        IsEnabled="{Binding !IsSyncingSalla}"
+                                                        Padding="12,6" MinHeight="0" />
+                                                <Button Classes="danger-outline-button" Content="{loc:Loc Disconnect}"
+                                                        Command="{Binding DisconnectSallaCommand}"
+                                                        Padding="12,6" MinHeight="0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- What a sync brings in, and where each part goes -->
+                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,8,0,0">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'What Sync now brings in'}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                                                <PathIcon Grid.Row="0" Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                                <TextBlock Grid.Row="0" Grid.Column="1" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{loc:Loc 'Each order as a sale in Revenue, with its 15% VAT and the number of the ZATCA invoice Salla issued for it.'}" />
+                                                <PathIcon Grid.Row="1" Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                                <TextBlock Grid.Row="1" Grid.Column="1" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{loc:Loc 'Refunds, linked to their orders, with the credit note Salla issued.'}" />
+                                                <PathIcon Grid.Row="2" Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                                <TextBlock Grid.Row="2" Grid.Column="1" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{loc:Loc 'Salla Payments fees in Expenses, with the VAT on them, worked out from Salla\'s published rates.'}" />
+                                                <PathIcon Grid.Row="3" Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                                                <TextBlock Grid.Row="3" Grid.Column="1" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{loc:Loc 'Card, mada, Apple Pay and STC Pay takings in a Salla balance, matched to each payout when your bank statement comes in.'}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding SallaImportFromText}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                       IsVisible="{Binding SallaImportFromText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
                                 <TabItem Header="{loc:Loc 'Steam'}" IsVisible="{Binding IsSteamTabVisible}">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
                                 <!-- IsEnabled sits on the inputs below, not here, so the sample

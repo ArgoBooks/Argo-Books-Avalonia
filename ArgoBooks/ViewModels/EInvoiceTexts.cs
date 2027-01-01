@@ -23,11 +23,12 @@ public enum EInvoiceChip
 public sealed record EInvoiceField(string Label, string Value);
 
 /// <summary>The words the Invoices page and the e-invoice windows use for a document's place with its tax system.</summary>
-public static class EInvoiceTexts
+public static partial class EInvoiceTexts
 {
     /// <summary>The short status a chip shows.</summary>
     public static string Status(EInvoiceRecord record, Customer? customer = null) => record.Status switch
     {
+        _ when GulfStatus(record) is { } gulf => gulf,
         EInvoiceStatus.WaitingToSend => "Waiting to send".Translate(),
         EInvoiceStatus.Sending => "Sending".Translate(),
         EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) => "Fiscalised".Translate(),
@@ -54,6 +55,8 @@ public static class EInvoiceTexts
     /// <summary>The line under the chip in the invoices list: the tax system's number once it has one, or what went wrong.</summary>
     public static string? ListLine(EInvoiceRecord record)
     {
+        if (GulfListLine(record) is { } gulf)
+            return gulf;
         if (record.Status is EInvoiceStatus.Rejected or EInvoiceStatus.RejectedByCustomer && record.Problems.FirstOrDefault() is { } problem)
         {
             var meaning = string.IsNullOrWhiteSpace(problem.Meaning) ? problem.SystemText ?? string.Empty : problem.Meaning.Translate();
@@ -114,6 +117,7 @@ public static class EInvoiceTexts
         Add("B2Brouter ID".Translate(), ids.B2BrouterId);
         if (record.Country is EInvoiceCountry.Slovakia or EInvoiceCountry.Croatia && ids.Jir == null)
             Add("UUID", ids.Uuid);
+        AddGulfIdentifiers(record, Add);
         if (record.Country == EInvoiceCountry.Mexico)
         {
             Add("Folio fiscal (UUID)".Translate(), ids.Uuid);
@@ -135,6 +139,8 @@ public static class EInvoiceTexts
         var day = decided is { } d ? DateFormatService.Format(Local(d)) : string.Empty;
         var time = decided is { } t ? Local(t).ToString("HH:mm", CultureInfo.InvariantCulture) : string.Empty;
 
+        if (GulfSentence(record, day, time) is { } gulf)
+            return gulf;
         return record.Status switch
         {
             EInvoiceStatus.WaitingToSend when record.Offline =>
@@ -190,6 +196,8 @@ public static class EInvoiceTexts
     public static string? LockLine(EInvoiceRecord record, Customer? customer)
     {
         var system = EInvoiceCountries.SystemName(record.Country);
+        if (GulfLockLine(record) is { } gulf)
+            return gulf;
         return record.Status switch
         {
             EInvoiceStatus.Sending =>
@@ -216,6 +224,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Poland => "QR code I, printed with the KSeF number on every copy you give outside KSeF, so anyone can check the invoice.".Translate(),
         EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
         EInvoiceCountry.Mexico => "Printed on the invoice, so anyone can check it on the SAT's Verifica CFDI page.".Translate(),
+        EInvoiceCountry.SaudiArabia => "Printed on the invoice. Anyone can scan it with ZATCA's app to see the seller, the VAT and the total.".Translate(),
         _ => "Printed on the invoice, so anyone can check it with {0}.".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
     };
 
@@ -230,6 +239,8 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "Račun",
         EInvoiceCountry.Slovakia => "Faktúra",
         EInvoiceCountry.Mexico => "Factura",
+        EInvoiceCountry.SaudiArabia => "فاتورة",
+        EInvoiceCountry.UnitedArabEmirates => "Tax invoice".Translate(),
         _ => "Rechnung"
     };
 
@@ -244,6 +255,8 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "OIB",
         EInvoiceCountry.Slovakia => "IČ DPH",
         EInvoiceCountry.Mexico => "RFC",
+        EInvoiceCountry.SaudiArabia => "VAT number".Translate(),
+        EInvoiceCountry.UnitedArabEmirates => "TRN",
         _ => "USt-IdNr."
     };
 
@@ -258,6 +271,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => ("Osnovica", "PDV", "Ukupno"),
         EInvoiceCountry.Slovakia => ("Základ dane", "DPH", "Spolu"),
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
+        EInvoiceCountry.SaudiArabia or EInvoiceCountry.UnitedArabEmirates => ("Total excluding VAT".Translate(), "VAT".Translate(), "Total".Translate()),
         _ => ("Netto", "USt.", "Brutto")
     };
 

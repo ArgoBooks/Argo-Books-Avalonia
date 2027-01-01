@@ -139,6 +139,75 @@
             <TextBlock IsVisible="{Binding ShowMexicoConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
                        Text="{loc:Loc 'Their invoices are made out to the general public (público en general), RFC XAXX010101000, unless they give you their own RFC.'}" />
 
+            <!-- Saudi Arabia: the buyer's national address and Arabic name, which a tax invoice carries -->
+            <StackPanel Spacing="16" IsVisible="{Binding ShowSaudiBusiness}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Legal name in Arabic'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding ArabicName, Mode=TwoWay}" MaxLength="200" FlowDirection="RightToLeft" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,16,2*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Building number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding BuildingNumber, Mode=TwoWay}" MaxLength="4" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc District}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding District, Mode=TwoWay}" MaxLength="100" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Additional number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding AdditionalNumber, Mode=TwoWay}" MaxLength="4" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{loc:Loc 'A tax invoice carries the buyer\'s national address: these and the street, city and postal code above.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'ID when they have no VAT number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding SaudiIdSchemes}" SelectedItem="{Binding SelectedSaudiIdScheme}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc Number}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="50" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+            <TextBlock IsVisible="{Binding ShowSaudiConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                       Text="{loc:Loc 'Sales to them get a simplified tax invoice, which Argo reports to ZATCA within 24 hours.'}" />
+
+            <!-- UAE: the licence, emirate and network address PINT AE carries -->
+            <StackPanel Spacing="16" IsVisible="{Binding ShowUaeBusiness}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Legal registration'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding UaeRegistrationTypes}" SelectedItem="{Binding SelectedUaeRegistrationType}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc Number}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="50" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Issued by'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding UaeIssuingAuthority, Mode=TwoWay}" MaxLength="100" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc Emirate}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding Emirates}" SelectedItem="{Binding SelectedEmirate}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6">
+                    <CheckBox IsChecked="{Binding UaeOnNetwork, Mode=TwoWay}" Content="{loc:Loc 'On the UAE e-invoicing network'}" />
+                    <TextBlock Text="{Binding UaeAddressText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+            <TextBlock IsVisible="{Binding ShowUaeConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                       Text="{loc:Loc 'Sales to consumers stay outside UAE e-invoicing. Argo prints a tax invoice for them as it does today.'}" />
+
             <StackPanel Spacing="6" IsVisible="{Binding ShowRomania}">
                 <TextBlock Text="{loc:Loc County}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <ComboBox ItemsSource="{Binding Counties}" SelectedItem="{Binding SelectedCounty}"

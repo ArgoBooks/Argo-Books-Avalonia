@@ -193,8 +193,22 @@
                                     </StackPanel>
                                 </Border>
 
+                                <!-- Saudi Arabia and the UAE: the reason from the tax authority's list -->
+                                <Grid ColumnDefinitions="*,20,*" IsVisible="{Binding ShowsReasonChoice}">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="label" Text="{Binding ReasonChoiceLabel}" />
+                                        <ComboBox Classes="form-combobox" ItemsSource="{Binding GulfReasons}" SelectedItem="{Binding GulfReason}" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <Grid Grid.Column="2" ColumnDefinitions="Auto,*" VerticalAlignment="Bottom" Margin="0,0,0,4">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                  Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding ReasonChoiceHelp}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                </Grid>
+
                                 <StackPanel Spacing="6">
-                                    <TextBlock Classes="label" Text="{loc:Loc 'Reason, printed on the document'}" />
+                                    <TextBlock Classes="label" Text="{Binding ReasonTextLabel}" />
                                     <TextBox Classes="form-input" Text="{Binding ReasonText}" MaxLength="256" />
                                 </StackPanel>
 
