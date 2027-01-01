@@ -163,7 +163,7 @@
                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                 <Grid ColumnDefinitions="*,16,*">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Text="{loc:Loc 'ID when they have no VAT number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc 'Other ID'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <ComboBox ItemsSource="{Binding SaudiIdSchemes}" SelectedItem="{Binding SelectedSaudiIdScheme}"
                                   Classes="form-combobox" HorizontalAlignment="Stretch" />
                     </StackPanel>
@@ -172,6 +172,8 @@
                         <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="50" />
                     </StackPanel>
                 </Grid>
+                <TextBlock Text="{loc:Loc 'Printed on the invoice. A customer with no VAT number needs one.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
             </StackPanel>
             <TextBlock IsVisible="{Binding ShowSaudiConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
                        Text="{loc:Loc 'Sales to them get a simplified tax invoice, which Argo reports to ZATCA within 24 hours.'}" />

@@ -1,9 +1,12 @@
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Corrections;
 using ArgoBooks.Core.EInvoicing.Emirati;
+using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Saudi;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.ViewModels;
@@ -64,6 +67,65 @@ public partial class EInvoiceCorrectionModalViewModel
         GulfReason = GulfReasons.FirstOrDefault(r => r.Value == _note?.ReasonCode)
             ?? GulfReasons.FirstOrDefault(r => r.Value == DefaultReason(Kind))
             ?? GulfReasons.FirstOrDefault();
+    }
+
+    /// <summary>Words the heading the way each authority works: ZATCA clears or takes reports, and in the UAE the provider delivers and reports.</summary>
+    private void ShowGulfHeading(EInvoiceRecord record, string customer, string invoice)
+    {
+        var decided = record.DecidedAt ?? record.SentAt ?? record.IssuedAt;
+        var day = decided is { } at ? DateFormatService.Format(at) : string.Empty;
+        var accepted = record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered;
+        if (record.Zatca is { } zatca)
+        {
+            var cleared = zatca.Flow == ZatcaFlow.Clearance;
+            if (accepted)
+                Subtitle = cleared
+                    ? "{0} · cleared by ZATCA on {1}".TranslateFormat(customer, day)
+                    : "{0} · reported to ZATCA on {1}".TranslateFormat(customer, day);
+            LockInfo = cleared
+                ? "ZATCA cleared this invoice, so it stays as it is. The change is a credit or debit note that quotes invoice {0}, and ZATCA clears it the same way.".TranslateFormat(invoice)
+                : "This invoice was reported to ZATCA, so it stays as it is. The change is a credit or debit note that quotes invoice {0}, reported to ZATCA the same way.".TranslateFormat(invoice);
+            DeliveryText = cleared ? "Email, once ZATCA clears it".Translate() : "Email or print, when you issue it".Translate();
+            IssueButtonText = cleared ? "Issue and send to ZATCA".Translate() : "Issue and report to ZATCA".Translate();
+            return;
+        }
+        if (record.Uae is not { } uae)
+            return;
+        var provider = record.Ids.ProviderName ?? UaeFacts.Provider(UaeProvider.ACube).Name;
+        var reportedOnly = uae.Delivery == UaeDelivery.ReportedOnly;
+        if (accepted)
+            Subtitle = reportedOnly
+                ? "{0} · reported to the FTA on {1}".TranslateFormat(customer, day)
+                : "{0} · delivered on {1}".TranslateFormat(customer, day);
+        LockInfo = reportedOnly
+            ? "This invoice was reported to the FTA, so it stays as it is. The change goes through {0} as a credit note that quotes invoice {1}.".TranslateFormat(provider, invoice)
+            : "{0} delivered this invoice, so it stays as it is. The change goes through {0} as a credit note that quotes invoice {1}.".TranslateFormat(provider, invoice);
+        DeliveryText = reportedOnly ? "Email, as it isn't on the network".Translate() : "{0}, over Peppol".TranslateFormat(provider);
+        IssueButtonText = "Issue and send through {0}".TranslateFormat(provider);
+    }
+
+    private string? GulfInfo(CorrectionDocument document, string number, decimal difference, string currency)
+    {
+        var record = _invoice!.EInvoice!;
+        var invoice = _invoice.InvoiceNumber;
+        var amount = CurrencyInfo.FormatAmount(Math.Abs(difference), currency);
+        string first;
+        if (record.Zatca is { } zatca)
+            first = zatca.Flow == ZatcaFlow.Clearance
+                ? "Argo signs {0} and sends it to ZATCA to clear.".TranslateFormat(number)
+                : "Argo signs {0} and reports it to ZATCA within 24 hours.".TranslateFormat(number);
+        else if (record.Uae != null)
+            first = "Argo issues {0} and sends it through {1}, which reports it to the FTA.".TranslateFormat(number, record.Ids.ProviderName ?? UaeFacts.Provider(UaeProvider.ACube).Name);
+        else
+            return null;
+        var then = document.FollowedByNewInvoice
+            ? "It credits {0} in full, and Argo drafts a new invoice with the right details for you to check and send.".TranslateFormat(invoice)
+            : difference < 0
+                ? "The customer then owes {0} less, recorded as a credit on {1}.".TranslateFormat(amount, invoice)
+                : difference > 0
+                    ? "The customer then owes {0} more on {1}.".TranslateFormat(amount, invoice)
+                    : "The amounts stay as they are.".Translate();
+        return first + " " + then;
     }
 
     private string DefaultReason(CorrectionKind kind) => (IsSaudiNote, kind) switch

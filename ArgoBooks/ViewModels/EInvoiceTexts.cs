@@ -229,7 +229,7 @@ public static partial class EInvoiceTexts
     };
 
     /// <summary>The word the country's invoices are titled with, which the details window heads its summary with.</summary>
-    public static string InvoiceWord(EInvoiceCountry country) => country switch
+    public static string InvoiceWord(EInvoiceRecord record) => record.Country switch
     {
         EInvoiceCountry.Poland => "Faktura",
         EInvoiceCountry.Hungary => "Számla",
@@ -239,8 +239,8 @@ public static partial class EInvoiceTexts
         EInvoiceCountry.Croatia => "Račun",
         EInvoiceCountry.Slovakia => "Faktúra",
         EInvoiceCountry.Mexico => "Factura",
-        EInvoiceCountry.SaudiArabia => "فاتورة",
-        EInvoiceCountry.UnitedArabEmirates => "Tax invoice".Translate(),
+        EInvoiceCountry.SaudiArabia when record.Zatca?.Flow == Core.EInvoicing.Saudi.ZatcaFlow.Reporting => "Simplified tax invoice".Translate(),
+        EInvoiceCountry.SaudiArabia or EInvoiceCountry.UnitedArabEmirates => "Tax invoice".Translate(),
         _ => "Rechnung"
     };
 

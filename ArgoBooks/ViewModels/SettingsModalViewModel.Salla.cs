@@ -12,11 +12,9 @@ namespace ArgoBooks.ViewModels;
 /// <summary>The Integrations tab's Salla page: pairing the store with a code from the Argo Books app in Salla, and syncing its orders, refunds and fees.</summary>
 public partial class SettingsModalViewModel
 {
-    private static readonly string[] SallaCountries = ["SA", "AE", "KW", "BH", "QA", "OM"];
-
-    /// <summary>Salla sells to stores in the Gulf, so the tab shows for a company there.</summary>
+    /// <summary>Salla publishes its payment fees for Saudi stores only, and the sync works them out from those rates, so the tab shows for a Saudi company.</summary>
     public bool IsSallaTabVisible =>
-        Core.Data.Countries.Find(App.CompanyManager?.CompanyData?.Settings.Company.Country)?.Code is { } code && SallaCountries.Contains(code);
+        Core.Data.Countries.Find(App.CompanyManager?.CompanyData?.Settings.Company.Country)?.Code == "SA";
 
     [ObservableProperty]
     private bool _sallaConnected;

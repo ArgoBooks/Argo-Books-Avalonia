@@ -371,7 +371,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
 
         var invoice = _invoice!;
-        Title = EInvoiceTexts.InvoiceWord(record.Country) + " " + invoice.InvoiceNumber;
+        Title = EInvoiceTexts.InvoiceWord(record) + " " + invoice.InvoiceNumber;
         var total = CurrencyInfo.FormatAmount(invoice.Total, currency);
         if (EInvoiceTexts.IsFiscalisedReceipt(record, _customer))
         {
@@ -595,7 +595,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 if (DownloadOf(record) != null)
                     Add(DownloadFile, DownloadText(record));
                 if (_note == null)
-                    Add(Correct, "Make a corrective invoice".Translate(), primary: true);
+                    Add(Correct, CorrectText(record), primary: true);
                 break;
 
             case EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered when _note == null && EInvoiceTexts.IsFiscalisedReceipt(record, _customer):
@@ -625,7 +625,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                         Add(Annul, "Annul in NAV".Translate());
                 }
                 if (_note == null)
-                    Add(Correct, "Make a corrective invoice".Translate(), primary: true);
+                    Add(Correct, CorrectText(record), primary: true);
                 break;
 
             case EInvoiceStatus.Sending:
@@ -663,6 +663,13 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         if (!Actions.Any(a => a.IsPrimary))
             Add(Close, "Close".Translate(), primary: true);
     }
+
+    private static string CorrectText(EInvoiceRecord record) => record.Country switch
+    {
+        EInvoiceCountry.SaudiArabia => "Issue a credit or debit note".Translate(),
+        EInvoiceCountry.UnitedArabEmirates => "Issue a credit note".Translate(),
+        _ => "Make a corrective invoice".Translate()
+    };
 
     private static string DownloadText(EInvoiceRecord record)
     {

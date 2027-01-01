@@ -85,9 +85,9 @@ public partial class EInvoicingSettingsViewModel
 
     public IReadOnlyList<EInvoicingChoice<ZatcaInvoiceTypes>> ZatcaTypeChoices { get; } =
     [
-        new(ZatcaInvoiceTypes.Both, "Tax invoices and simplified invoices".Translate()),
-        new(ZatcaInvoiceTypes.StandardOnly, "Tax invoices to businesses only".Translate()),
-        new(ZatcaInvoiceTypes.SimplifiedOnly, "Simplified invoices to consumers only".Translate())
+        new(ZatcaInvoiceTypes.Both, "Tax and simplified invoices".Translate()),
+        new(ZatcaInvoiceTypes.StandardOnly, "Tax invoices only".Translate()),
+        new(ZatcaInvoiceTypes.SimplifiedOnly, "Simplified invoices only".Translate())
     ];
 
     public EInvoicingChoice<ZatcaInvoiceTypes>? SelectedZatcaTypes

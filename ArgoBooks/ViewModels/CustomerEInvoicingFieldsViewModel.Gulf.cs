@@ -31,13 +31,13 @@ public partial class CustomerEInvoicingFieldsViewModel
     /// <summary>The IDs ZATCA takes for a buyer with no VAT number.</summary>
     public IReadOnlyList<EInvoicingChoice<string?>> SaudiIdSchemes { get; } =
     [
-        new(null, "None, they have a VAT number".Translate()),
-        new("CRN", "Commercial registration".Translate()),
+        new(null, "None".Translate()),
+        new("CRN", "Commercial registration (CR)".Translate()),
         new("MOM", "MOMRAH licence".Translate()),
         new("MLS", "MHRSD licence".Translate()),
         new("700", "700 number".Translate()),
         new("SAG", "MISA licence".Translate()),
-        new("OTH", "Other ID".Translate())
+        new("OTH", "Other".Translate())
     ];
 
     [ObservableProperty]

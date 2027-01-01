@@ -44,19 +44,20 @@ public static partial class EInvoiceTexts
         if (record.Zatca is { } zatca)
         {
             if (record.Status == EInvoiceStatus.WaitingToSend && zatca.ReportBy is { } by)
-                return "Report by {0}".TranslateFormat(Stamp(by));
+                return "Report by {0}".TranslateFormat(HistoryTime(by));
             if (record.Status == EInvoiceStatus.Accepted && zatca.Warnings.Count > 0)
                 return zatca.Warnings.Count == 1 ? "1 warning, nothing to resend".Translate() : "{0} warnings, nothing to resend".TranslateFormat(zatca.Warnings.Count);
             if (record.Status == EInvoiceStatus.Accepted && record.DecidedAt is { } at)
                 return zatca.Flow == ZatcaFlow.Clearance
-                    ? "Cleared {0}".TranslateFormat(Stamp(at))
-                    : "Reported {0}".TranslateFormat(Stamp(at));
+                    ? "Cleared {0}".TranslateFormat(HistoryTime(at))
+                    : "Reported {0}".TranslateFormat(HistoryTime(at));
             return null;
         }
         if (record.Uae is { } uae && record.Status == EInvoiceStatus.Accepted)
         {
             return uae.Reporting switch
             {
+                UaeReporting.Accepted when uae.BuyerEndpoint == UaeFacts.ExportNotOnPeppol => "Export, PDF sent".Translate(),
                 UaeReporting.Accepted => uae.Delivery == UaeDelivery.ReportedOnly
                     ? "Buyer not on the system, PDF sent".Translate()
                     : "Reported to the FTA".Translate(),

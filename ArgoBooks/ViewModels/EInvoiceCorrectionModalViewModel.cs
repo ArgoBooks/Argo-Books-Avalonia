@@ -253,6 +253,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
             ? "Issue and save the file".Translate()
             : "Issue and send to {0}".TranslateFormat(system);
 
+        ShowGulfHeading(record, customer?.Name ?? string.Empty, invoice.InvoiceNumber);
+
         ReasonText = _note!.ReasonText ?? string.Empty;
         ErrorMessage = null;
         ShowProblems(_note.EInvoice);
@@ -420,6 +422,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (IsMexico)
             return MexicoInfo(number, difference, currency);
+        if (GulfInfo(document, number, difference, currency) is { } gulf)
+            return gulf;
         var record = _invoice!.EInvoice!;
         var system = EInvoiceCountries.SystemName(record.Country);
         var first = record.Route == EInvoiceRouteKind.FileExport
