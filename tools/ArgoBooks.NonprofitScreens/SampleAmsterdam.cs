@@ -6,10 +6,7 @@ using ArgoBooks.Core.Models.Nonprofit;
 
 namespace ArgoBooks.NonprofitScreens;
 
-/// <summary>
-/// Stichting Buurtkeuken De Pijp, a small ANBI in Amsterdam on the fallback rules, whose 2026 income of €91,432.50
-/// against €91,176 of expenses leaves €256.50, with a winter meals fund, a kitchen equipment fund and a legacy fund.
-/// </summary>
+/// <summary>Stichting Buurtkeuken De Pijp, a small ANBI in Amsterdam on the general rules, whose 2026 income of €91,432.50 less €91,176.00 of expenses leaves €256.50.</summary>
 internal static class SampleAmsterdam
 {
     public const string Name = "Stichting Buurtkeuken De Pijp";
