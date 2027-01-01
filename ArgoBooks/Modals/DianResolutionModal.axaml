@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.DianResolutionModal"
+             x:DataType="vm:DianResolutionModalViewModel">
+
+    <Design.DataContext>
+        <vm:DianResolutionModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-name">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.column">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.quiet">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.strong">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="640" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+                                <TextBlock Classes="field-help" FontSize="13"
+                                           Text="{loc:Loc 'DIAN authorises each range of numbers with a resolution, asked for on formulario 1302 in the MUISCA portal. Copy the figures from the resolution as DIAN issued it.'}" />
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Numbers}" />
+                                    <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding DocumentChoices}" SelectedIndex="{Binding DocumentIndex, Mode=TwoWay}" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Resolution number'}" />
+                                        <TextBox Classes="form-input" Text="{Binding Number, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Resolution date'}" />
+                                        <DatePicker SelectedDate="{Binding Date, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,16,*,16,*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Prefix}" />
+                                        <TextBox Classes="form-input" Text="{Binding Prefix, Mode=TwoWay}" MaxLength="4" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc From}" />
+                                        <TextBox Classes="form-input" Text="{Binding From, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc To}" />
+                                        <TextBox Classes="form-input" Text="{Binding To, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Next to use'}" />
+                                        <TextBox Classes="form-input" Text="{Binding Next, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Valid from'}" />
+                                        <DatePicker SelectedDate="{Binding ValidFrom, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Valid until'}" />
+                                        <DatePicker SelectedDate="{Binding ValidTo, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Classes="field-help" FontSize="13" Text="{Binding RangeLine}"
+                                           IsVisible="{Binding RangeLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <StackPanel Spacing="6" IsVisible="{Binding IsInvoice}">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Technical key (clave técnica)'}" />
+                                    <TextBox Classes="form-input" Text="{Binding TechnicalKey, Mode=TwoWay}" />
+                                    <TextBlock Classes="field-help"
+                                               Text="{loc:Loc 'Part of every invoice\'s CUFE. Your proveedor tecnológico reads it from DIAN once the range is linked to its software, so you can leave it empty.'}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Error}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

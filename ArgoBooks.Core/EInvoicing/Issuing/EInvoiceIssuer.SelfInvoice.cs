@@ -28,7 +28,7 @@ public static partial class EInvoiceIssuer
 
     /// <summary>Whether the expense is from a supplier abroad and dated when the company's Italian e-invoicing is on, so a self-invoice belongs to it.</summary>
     public static bool SelfInvoiceShows(CompanyData data, Expense expense) =>
-        expense.SelfInvoice != null || (CountryFor(data, expense.Date) == EInvoiceCountry.Italy && SupplierCountry(data, expense) is { } code && code != "IT");
+        expense.SelfInvoice is { Record.Country: not EInvoiceCountry.Colombia } || (CountryFor(data, expense.Date) == EInvoiceCountry.Italy && SupplierCountry(data, expense) is { } code && code != "IT");
 
     /// <summary>Whether a self-invoice can be issued for the expense now: none has gone yet, or the one that did was rejected.</summary>
     public static bool SelfInvoiceApplies(CompanyData data, Expense expense) =>

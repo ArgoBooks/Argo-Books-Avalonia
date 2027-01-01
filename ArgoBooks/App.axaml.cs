@@ -259,6 +259,8 @@ public partial class App : Application
     public static IePayrollHubViewModel? IePayrollHub => _appShellViewModel?.IePayrollHub;
 
     public static CoPayrollHubViewModel? CoPayrollHub => _appShellViewModel?.CoPayrollHub;
+
+    public static DianResolutionModalViewModel? DianResolutionModal => _appShellViewModel?.DianResolutionModalViewModel;
     public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;
     public static UsRemittanceModalViewModel? UsRemittanceModalViewModel => _appShellViewModel?.UsRemittanceModalViewModel;
     public static UsYearEndModalViewModel? UsYearEndModalViewModel => _appShellViewModel?.UsYearEndModalViewModel;

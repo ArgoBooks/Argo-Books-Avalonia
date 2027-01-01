@@ -69,6 +69,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         IndiaExpense = new IndiaExpenseViewModel(FormExpense);
         PropertyChanged += OnIndiaFieldsChanged;
         ItalySelfInvoice = new ItalySelfInvoiceViewModel(() => App.CompanyManager?.CompanyData, () => EditingExpense, FormExpense, () => HasEditModalChanges);
+        ColombiaSupportDocument = new ColombiaSupportDocumentViewModel(() => App.CompanyManager?.CompanyData, () => EditingExpense, FormExpense, () => HasEditModalChanges);
         PropertyChanged += OnSelfInvoiceFieldsChanged;
         PropertyChanged += (_, e) =>
         {

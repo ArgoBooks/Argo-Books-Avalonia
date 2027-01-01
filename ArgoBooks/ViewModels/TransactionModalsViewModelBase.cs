@@ -519,6 +519,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// <summary>The Italian self-invoice card of the expense form. Null on the revenue form.</summary>
     public virtual ItalySelfInvoiceViewModel? ItalySelfInvoice => null;
 
+    /// <summary>The Colombian documento soporte card of the expense form. Null on the revenue form.</summary>
+    public virtual ColombiaSupportDocumentViewModel? ColombiaSupportDocument => null;
+
     /// <summary>
     /// Captures the current form state as original values for change detection.
     /// </summary>

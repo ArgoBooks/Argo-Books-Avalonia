@@ -34,6 +34,7 @@ public partial class AppShellViewModel : ViewModelBase
     private RefundModalsViewModel? _refundModalsViewModel;
     private GstNoteModalViewModel? _gstNoteModalViewModel;
     private EInvoiceDetailsModalViewModel? _eInvoiceDetailsModalViewModel;
+    private DianResolutionModalViewModel? _dianResolutionModalViewModel;
     private EInvoiceCorrectionModalViewModel? _eInvoiceCorrectionModalViewModel;
     private InvoiceTemplateDesignerViewModel? _invoiceTemplateDesignerViewModel;
     private ExpenseModalsViewModel? _expenseModalsViewModel;
@@ -358,6 +359,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _gstNoteModalViewModel;
+        }
+    }
+
+    /// <summary>A DIAN numbering resolution, opened from Settings, E-invoicing.</summary>
+    public DianResolutionModalViewModel DianResolutionModalViewModel
+    {
+        get
+        {
+            if (_dianResolutionModalViewModel == null)
+            {
+                _dianResolutionModalViewModel = new DianResolutionModalViewModel();
+                OnPropertyChanged();
+            }
+            return _dianResolutionModalViewModel;
         }
     }
 

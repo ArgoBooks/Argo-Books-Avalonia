@@ -97,6 +97,7 @@ public interface ITransactionModalsViewModel
     /// <summary>The supplier's invoice number and reverse-charge card of an Indian company's expense, or null.</summary>
     IndiaExpenseViewModel? IndiaExpense { get; }
     ItalySelfInvoiceViewModel? ItalySelfInvoice { get; }
+    ColombiaSupportDocumentViewModel? ColombiaSupportDocument { get; }
 
     string SubtotalFormatted { get; }
     string TaxAmountFormatted { get; }

@@ -378,6 +378,10 @@
                                 <controls:ItalySelfInvoiceCard DataContext="{Binding ItalySelfInvoice}" />
                             </Panel>
 
+                            <Panel IsVisible="{Binding ColombiaSupportDocument.IsShown, FallbackValue=False}">
+                                <controls:ColombiaSupportDocumentCard DataContext="{Binding ColombiaSupportDocument}" />
+                            </Panel>
+
                             <!-- Shipping, Discount, Fee Row -->
                             <Grid ColumnDefinitions="*,16,*,16,*">
                                 <!-- Shipping -->

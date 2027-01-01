@@ -53,6 +53,7 @@ public static partial class EInvoicePrint
     {
         var printout = new EInvoicePrintout();
         ColombianStatus(printout, record);
+        printout.Field("Tipo de documento", "Documento soporte en adquisiciones efectuadas a no obligados a facturar");
         printout.Field("Forma de pago", "Contado");
         printout.Field("Medio de pago", DianCodes.Named(DianCodes.PaymentMeans, paymentMeans));
         ColombianTimes(printout, record);

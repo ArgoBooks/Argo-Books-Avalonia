@@ -150,7 +150,9 @@ public sealed class DianResolutionRow
         return new DianResolutionRow
         {
             Resolution = r,
-            Title = (r.Document == DianResolutionKind.Invoice ? "Invoices, prefix {0}" : "Support documents, prefix {0}").TranslateFormat(r.Prefix),
+            Title = r.Document == DianResolutionKind.Invoice
+                ? "Invoices, prefix {0}".TranslateFormat(r.Prefix)
+                : "Support documents, prefix {0}".TranslateFormat(r.Prefix),
             Range = "Resolution {0} of {1}: {2}{3} to {2}{4}".TranslateFormat(r.Number, r.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 r.Prefix, r.From.ToString(CultureInfo.InvariantCulture), r.To.ToString(CultureInfo.InvariantCulture)),
             Validity = "Valid until {0}".TranslateFormat(r.ValidTo.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
