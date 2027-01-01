@@ -91,7 +91,8 @@ public static class GulfInvoicePdf
             {
                 column.Spacing(12);
                 column.Item().Element(Parties);
-                column.Item().Element(Details);
+                if (p.Buyer != null)
+                    column.Item().Element(c => Details(c, 2));
                 if (p.Reference != null)
                     column.Item().Element(c => Reference(c, p.Reference));
                 column.Item().Element(Lines);
@@ -106,12 +107,12 @@ public static class GulfInvoicePdf
             {
                 c.Item().Text(p.Seller.Name).FontSize(13).SemiBold();
                 if (p.Seller.NameArabic != null)
-                    c.Item().Text(p.Seller.NameArabic).FontSize(12).SemiBold();
+                    c.Item().AlignLeft().ContentFromRightToLeft().Text(p.Seller.NameArabic).FontSize(12).SemiBold();
             });
             row.RelativeItem().AlignRight().Column(c =>
             {
                 if (p.Bilingual && p.TitleArabic != null)
-                    c.Item().AlignRight().Text(p.TitleArabic).FontSize(18).Bold().FontColor(Accent);
+                    c.Item().AlignRight().ContentFromRightToLeft().Text(p.TitleArabic).FontSize(18).Bold().FontColor(Accent);
                 c.Item().AlignRight().Text(p.Title).FontSize(p.Bilingual ? 13 : 18).SemiBold().FontColor(Accent);
             });
         });
@@ -120,10 +121,11 @@ public static class GulfInvoicePdf
         {
             row.RelativeItem().Element(c => Party(c, p.Seller));
             row.ConstantItem(14);
+            // A simplified invoice names no buyer, so its details take the buyer's place beside the seller.
             if (p.Buyer != null)
                 row.RelativeItem().Element(c => Party(c, p.Buyer));
             else
-                row.RelativeItem();
+                row.RelativeItem().AlignTop().Element(c => Details(c, 1));
         });
 
         private void Party(IContainer container, GulfParty party) => container.Border(0.75f).BorderColor(Rule).Column(c =>
@@ -132,7 +134,7 @@ public static class GulfInvoicePdf
             {
                 r.RelativeItem().Text(party.Heading).SemiBold();
                 if (p.Bilingual && party.HeadingArabic != null)
-                    r.RelativeItem().AlignRight().Text(party.HeadingArabic).SemiBold();
+                    r.RelativeItem().AlignRight().ContentFromRightToLeft().Text(party.HeadingArabic).SemiBold();
             });
             c.Item().PaddingHorizontal(8).PaddingVertical(6).Column(inner =>
             {
@@ -151,18 +153,23 @@ public static class GulfInvoicePdf
             {
                 v.Item().AlignCenter().Text(field.Value);
                 if (valueArabic != null)
-                    v.Item().AlignCenter().Text(valueArabic);
+                    v.Item().AlignCenter().ContentFromRightToLeft().Text(valueArabic);
             });
             if (p.Bilingual)
-                r.ConstantItem(84).AlignRight().Text(field.Arabic ?? string.Empty).FontColor(Muted);
+                r.ConstantItem(84).AlignRight().ContentFromRightToLeft().Text(field.Arabic ?? string.Empty).FontColor(Muted);
         });
 
-        private void Details(IContainer container) => container.Border(0.75f).BorderColor(Rule).Padding(8).Column(c =>
+        private void Details(IContainer container, int perRow) => container.Border(0.75f).BorderColor(Rule).Padding(8).Column(c =>
         {
             c.Spacing(3);
-            var pairs = p.Details.Chunk(2).ToList();
+            var pairs = p.Details.Chunk(perRow).ToList();
             foreach (var pair in pairs)
             {
+                if (perRow == 1)
+                {
+                    c.Item().Element(x => Labelled(x, pair[0], null));
+                    continue;
+                }
                 c.Item().Row(r =>
                 {
                     r.RelativeItem().Element(x => Labelled(x, pair[0], null));
@@ -179,7 +186,7 @@ public static class GulfInvoicePdf
         {
             c.Item().Text(reference.English + " " + reference.Value).SemiBold();
             if (p.Bilingual && reference.Arabic != null)
-                c.Item().AlignRight().Text(reference.Arabic).SemiBold();
+                c.Item().AlignRight().ContentFromRightToLeft().Text(reference.Arabic).SemiBold();
         });
 
         private void Lines(IContainer container) => container.Table(table =>
@@ -217,7 +224,7 @@ public static class GulfInvoicePdf
                 table.Cell().Element(Cell).Column(c =>
                 {
                     if (p.Bilingual && line.DescriptionArabic != null)
-                        c.Item().AlignRight().Text(line.DescriptionArabic);
+                        c.Item().AlignRight().ContentFromRightToLeft().Text(line.DescriptionArabic);
                     c.Item().Text(line.Description);
                 });
                 var unit = p.LinesWithVatOnly && line.Quantity != 0 ? Math.Round(line.Total / line.Quantity, 2) : line.UnitPrice;
@@ -255,13 +262,13 @@ public static class GulfInvoicePdf
                     {
                         c.Item().PaddingTop(2).Text(caption.English).FontSize(7).FontColor(Muted);
                         if (p.Bilingual && caption.Arabic != null)
-                            c.Item().AlignRight().Text(caption.Arabic).FontSize(7).FontColor(Muted);
+                            c.Item().AlignRight().ContentFromRightToLeft().Text(caption.Arabic).FontSize(7).FontColor(Muted);
                     }
                 });
                 row.ConstantItem(10);
             }
             row.RelativeItem();
-            row.ConstantItem(p.Bilingual ? 330 : 250).Border(0.75f).BorderColor(Rule).Column(c =>
+            row.ConstantItem(p.Bilingual ? 330 : 250).AlignTop().Border(0.75f).BorderColor(Rule).Column(c =>
             {
                 foreach (var total in p.Totals)
                 {
@@ -271,7 +278,7 @@ public static class GulfInvoicePdf
                             r.RelativeItem(1.4f).Text(total.English).FontColor(total.Strong ? Ink : Muted).SemiBold();
                             r.RelativeItem().AlignRight().Text(Money(total.Amount) + " " + p.Currency).SemiBold();
                             if (p.Bilingual)
-                                r.RelativeItem(1.6f).PaddingLeft(6).AlignRight().Text(total.Arabic ?? string.Empty).FontColor(total.Strong ? Ink : Muted).SemiBold();
+                                r.RelativeItem(1.6f).PaddingLeft(6).AlignRight().ContentFromRightToLeft().Text(total.Arabic ?? string.Empty).FontColor(total.Strong ? Ink : Muted).SemiBold();
                         });
                 }
             });
@@ -285,7 +292,7 @@ public static class GulfInvoicePdf
                 {
                     r.RelativeItem().Text(line.English + (line.Value.Length > 0 ? " " + line.Value : string.Empty)).FontSize(7).FontColor(Muted);
                     if (p.Bilingual && line.Arabic != null)
-                        r.RelativeItem().AlignRight().Text(line.Arabic).FontSize(7).FontColor(Muted);
+                        r.RelativeItem().AlignRight().ContentFromRightToLeft().Text(line.Arabic).FontSize(7).FontColor(Muted);
                 });
             }
         });

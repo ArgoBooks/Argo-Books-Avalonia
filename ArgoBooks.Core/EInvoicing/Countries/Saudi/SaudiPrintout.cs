@@ -74,7 +74,7 @@ public static class SaudiPrintout
             Buyer = simplified ? null : Buyer(data.GetCustomer(note.CustomerId)),
             Details =
             [
-                new(english + " number", "رقم " + arabic, note.Number),
+                new("Note number", "رقم الإشعار", note.Number),
                 new("Issue date", "تاريخ الإصدار", Day(issued)),
                 new("Time of issue", "وقت الإصدار", issued.ToString("HH:mm:ss", CultureInfo.InvariantCulture)),
                 new("Reason", "السبب", reason?.English ?? note.ReasonText ?? string.Empty),
