@@ -1038,6 +1038,33 @@ public RevenuePageViewModel()
 
     #endregion
 
+    #region Square sync banner
+
+    [ObservableProperty]
+    private bool _squareBannerVisible;
+
+    [ObservableProperty]
+    private string _squareBannerText = string.Empty;
+
+    /// <summary>Says what Square has waiting, or hides the banner when there is nothing.</summary>
+    public void ShowSquareBanner(int days, int payouts)
+    {
+        SquareBannerVisible = days + payouts > 0;
+        SquareBannerText = payouts == 0
+            ? "Square has {0} ready to bring in.".TranslateFormat(days == 1 ? "1 day of sales".Translate() : "{0} days of sales".TranslateFormat(days))
+            : "Square has {0} and {1} ready to bring in.".TranslateFormat(
+                days == 1 ? "1 day of sales".Translate() : "{0} days of sales".TranslateFormat(days),
+                payouts == 1 ? "1 payout".Translate() : "{0} payouts".TranslateFormat(payouts));
+    }
+
+    [RelayCommand]
+    private void ReviewSquareFromBanner() { }
+
+    [RelayCommand]
+    private void DismissSquareBanner() => SquareBannerVisible = false;
+
+    #endregion
+
     #region Steam sync banner
 
     [ObservableProperty]

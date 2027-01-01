@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="300"
+             x:Class="ArgoBooks.Controls.FeedSyncStatus"
+             x:DataType="vm:FeedConnectionViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.head">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.head TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.row TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="8">
+        <TextBlock Text="{loc:Loc 'Sync status'}" FontSize="15" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="{Binding ScheduleText}" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextTertiaryBrush}" />
+        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+            <StackPanel>
+                <Border Classes="head">
+                    <Grid ColumnDefinitions="170,*,120" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="{loc:Loc When}" />
+                        <TextBlock Grid.Column="1" Text="{loc:Loc 'What came in'}" />
+                        <TextBlock Grid.Column="2" Text="{loc:Loc Result}" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding SyncHistory}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FeedSyncRow">
+                            <Border Classes="row">
+                                <Grid ColumnDefinitions="170,*,120" ColumnSpacing="12">
+                                    <TextBlock Grid.Column="0" Text="{Binding When}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding WhatCameIn}" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="12" Height="12"
+                                                  Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding !IsProblem}" />
+                                        <PathIcon Data="{x:Static icons:Icons.Warning}" Width="12" Height="12"
+                                                  Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding IsProblem}" />
+                                        <TextBlock Text="{Binding Result}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+        <TextBlock Text="{Binding SyncFootnote}" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   IsVisible="{Binding SyncFootnote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+</UserControl>

@@ -24,4 +24,16 @@ public class IntegrationsSettings
     /// <summary>The user's Steamworks partner account, read with a Financial API group key.</summary>
     [JsonPropertyName("steam")]
     public SteamIntegrationSettings Steam { get; set; } = new();
+
+    /// <summary>The seller's Square account: daily sales, tips, refunds, card fees and payouts.</summary>
+    [JsonPropertyName("square")]
+    public SquareIntegrationSettings Square { get; set; } = new();
+
+    /// <summary>The business's Wise account: each currency balance comes into Bank Matching.</summary>
+    [JsonPropertyName("wise")]
+    public BankFeedSettings Wise { get; set; } = new();
+
+    /// <summary>The business's Qonto accounts, with the receipts added in Qonto.</summary>
+    [JsonPropertyName("qonto")]
+    public BankFeedSettings Qonto { get; set; } = new() { ConversionsAsTransfers = false };
 }

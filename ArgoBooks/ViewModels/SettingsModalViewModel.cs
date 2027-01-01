@@ -3807,6 +3807,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
 
         LoadInvoiceSettings(App.CompanyManager?.CompanyData);
         LoadEInvoicingSettings(App.CompanyManager?.CompanyData);
+        LoadFeeds(App.CompanyManager?.CompanyData, DateTime.Now);
 
         // Load mobile sync state (paired devices)
         LoadMobileSync();

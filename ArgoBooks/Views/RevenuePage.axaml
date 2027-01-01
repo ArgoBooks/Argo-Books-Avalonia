@@ -283,6 +283,39 @@
                             CornerRadius="8"
                             Padding="14,10"
                             Margin="0,0,0,4"
+                            IsVisible="{Binding SquareBannerVisible}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <PathIcon Grid.Column="0"
+                                      Data="{x:Static icons:Icons.Download}"
+                                      Width="16" Height="16"
+                                      Foreground="{DynamicResource PrimaryBrush}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding SquareBannerText}"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Button Grid.Column="2"
+                                    Classes="primary-button"
+                                    Padding="10,4"
+                                    Content="{loc:Loc Review}"
+                                    Command="{Binding ReviewSquareFromBannerCommand}"
+                                    Margin="8,0,6,0" />
+                            <Button Grid.Column="3"
+                                    Classes="secondary-button"
+                                    Padding="10,4"
+                                    Content="{loc:Loc Later}"
+                                    Command="{Binding DismissSquareBannerCommand}" />
+                        </Grid>
+                    </Border>
+
+                    <Border HorizontalAlignment="Center"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            BorderBrush="{DynamicResource PrimaryBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,0,0,4"
                             IsVisible="{Binding SteamBannerVisible}">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                             <PathIcon Grid.Column="0"

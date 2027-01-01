@@ -39,14 +39,24 @@
         <Grid IsVisible="{Binding HasSession}" RowDefinitions="Auto,Auto,Auto,*" Margin="24">
 
             <!-- Top bar -->
-            <StackPanel Grid.Row="0" Margin="0,0,0,16" Spacing="2">
-                <TextBlock Text="{loc:Loc 'Bank Matching'}" FontSize="20" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="{Binding ImportedUpToText}"
-                           IsVisible="{Binding ImportedUpToText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                           FontSize="13"
-                           Foreground="{DynamicResource TextSecondaryBrush}" />
-            </StackPanel>
+            <Grid Grid.Row="0" Margin="0,0,0,16" ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{loc:Loc 'Bank Matching'}" FontSize="20" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding ImportedUpToText}"
+                               IsVisible="{Binding ImportedUpToText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <!-- Each connected bank account is matched on its own, in its own currency. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center"
+                            IsVisible="{Binding HasAccounts}">
+                    <TextBlock Text="{loc:Loc Account}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                              Classes="form-combobox" Width="240" />
+                </StackPanel>
+            </Grid>
 
             <!-- Summary cards -->
             <controls:StatCardsRow Grid.Row="1" Margin="0,0,0,20">
@@ -160,8 +170,13 @@
                                                                  ColumnWidth="{Binding $parent[ItemsControl].((vm:BankMatchingPageViewModel)DataContext).BankLineColumns.DateColumnWidth}" />
                                             <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:BankMatchingPageViewModel)DataContext).BankLineColumns.DescriptionColumnWidth}">
                                                 <table:ArgoTableCell.CellContent>
-                                                    <TextBlock Text="{Binding Description}" VerticalAlignment="Center" FontSize="13"
-                                                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Receipts}" Width="14" Height="14"
+                                                                  Margin="0,0,8,0" Foreground="{DynamicResource PrimaryBrush}"
+                                                                  IsVisible="{Binding HasReceipt}" ToolTip.Tip="{Binding ReceiptTip}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Description}" VerticalAlignment="Center" FontSize="13"
+                                                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </Grid>
                                                 </table:ArgoTableCell.CellContent>
                                             </table:ArgoTableCell>
                                             <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:BankMatchingPageViewModel)DataContext).BankLineColumns.AmountColumnWidth}">

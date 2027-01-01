@@ -1473,6 +1473,9 @@ public partial class App : Application
     /// <summary>The Shopify preview, shown over any page or modal before a sync imports anything.</summary>
     public static ShopifyImportPreviewViewModel? ShopifyImportPreview { get; private set; }
 
+    /// <summary>The Square preview, shown over any page or modal before a sync imports anything.</summary>
+    public static SquareImportPreviewViewModel? SquareImportPreview { get; private set; }
+
     /// <summary>Sends the books summary to the connected store's Overview after the books change.</summary>
     public static ShopifySummarySync? ShopifySummary { get; private set; }
 
@@ -1731,6 +1734,7 @@ public partial class App : Application
             _mainWindowViewModel = new MainWindowViewModel(SettingsService);
             ConfirmationDialog = new ConfirmationDialogViewModel();
             ShopifyImportPreview = new ShopifyImportPreviewViewModel();
+            SquareImportPreview = new SquareImportPreviewViewModel();
             ShopifySummary = new ShopifySummarySync(new ShopifyApiClient(httpClient), () => CompanyManager?.CompanyData, errorLogger);
             UnsavedChangesDialog = new UnsavedChangesDialogViewModel();
             ReceiptViewerModal = new ReceiptViewerModalViewModel();
@@ -1922,6 +1926,7 @@ public partial class App : Application
             // Share ConfirmationDialogViewModel with MainWindow for confirmation dialogs
             _mainWindowViewModel.ConfirmationDialogViewModel = ConfirmationDialog;
             _mainWindowViewModel.ShopifyImportPreviewViewModel = ShopifyImportPreview;
+            _mainWindowViewModel.SquareImportPreviewViewModel = SquareImportPreview;
 
             // Share UnsavedChangesDialogViewModel with MainWindow for unsaved changes dialogs
             _mainWindowViewModel.UnsavedChangesDialogViewModel = UnsavedChangesDialog;

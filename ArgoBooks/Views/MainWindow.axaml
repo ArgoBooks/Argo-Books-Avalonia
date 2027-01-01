@@ -362,6 +362,10 @@
                                                   HorizontalAlignment="Stretch"
                                                   VerticalAlignment="Stretch"
                                                   ZIndex="240" />
+                <modals:SquareImportPreviewModal DataContext="{Binding SquareImportPreviewViewModel}"
+                                                 HorizontalAlignment="Stretch"
+                                                 VerticalAlignment="Stretch"
+                                                 ZIndex="240" />
 
                 <!-- Confirmation Dialog: questions and notices (errors, the save-blocked prompt). High
                      level, above the welcome screen, wizard and loading overlays, so it can appear over any modal. -->

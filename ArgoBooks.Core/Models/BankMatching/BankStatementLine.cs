@@ -105,7 +105,32 @@ public class BankStatementLine : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SpecificSymbol { get; set; }
 
+    /// <summary>The line's currency when it is not the company's, as on a Wise EUR balance in a company that keeps its books in pounds.</summary>
+    [JsonPropertyName("currency")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Currency { get; set; }
+
+    /// <summary>The receipts the bank holds for this line, such as the ones added to a card payment in Qonto.</summary>
+    [JsonPropertyName("attachments")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<BankLineAttachment>? Attachments { get; set; }
+
     /// <summary>Zero-based source row index in the imported file (for diagnostics only).</summary>
     [JsonIgnore]
     public int SourceRowIndex { get; set; }
+}
+
+/// <summary>A receipt a connected bank holds for a line.</summary>
+public class BankLineAttachment
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("fileName")]
+    public string FileName { get; set; } = string.Empty;
+
+    /// <summary>The receipt in the company file once it has been attached to the matched expense, or null before.</summary>
+    [JsonPropertyName("receiptId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReceiptId { get; set; }
 }
