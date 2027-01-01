@@ -26,7 +26,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     /// <summary>The company's e-invoicing country, which decides the country rows; null hides the section.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
-        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId))]
+        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId), nameof(ShowColombia))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
@@ -38,8 +38,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     public bool ShowMexicoConsumer => ShowMexico && !IsBusiness;
 
     /// <summary>The registration number and electronic address rows, which a CFDI has no place for.</summary>
-    public bool ShowBusinessIds => IsBusiness && !ShowMexico;
-    public bool ShowNationalTaxId => !ShowMexico;
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowColombia;
+    public bool ShowNationalTaxId => !ShowMexico && !ShowColombia;
 
     public string SectionTitle => Country is { } country
         ? "E-invoicing ({0})".TranslateFormat(EInvoiceCountries.SystemName(country))
@@ -218,6 +218,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         PickMexicoChoices(details);
         MexicoPostalCode = details?.MexicoPostalCode ?? "";
         MexicoPostalCodeError = null;
+        LoadColombia(details);
         CodiceError = null;
         LookUpMessage = null;
         LookUpFailed = false;
@@ -230,6 +231,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     public void FollowTaxNumber(string? taxNumber)
     {
         _taxNumber = taxNumber;
+        OnPropertyChanged(nameof(ColombiaCheckDigitText));
         if (ShowMexico)
             PickMexicoChoices(new CustomerEInvoiceDetails { MexicoRegimenFiscal = SelectedMexicoRegimen?.Value, MexicoUsoCfdi = SelectedMexicoUse?.Value });
         if (_savedIsConsumer == null)
@@ -264,6 +266,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
             MexicoPostalCode = Trimmed(MexicoPostalCode),
             CzechFile = _savedCzechFile
         };
+        SaveColombia(details);
         return Json(details) == Json(new CustomerEInvoiceDetails()) ? null : details;
     }
 

@@ -139,6 +139,36 @@
             <TextBlock IsVisible="{Binding ShowMexicoConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
                        Text="{loc:Loc 'Their invoices are made out to the general public (público en general), RFC XAXX010101000, unless they give you their own RFC.'}" />
 
+            <StackPanel Spacing="16" IsVisible="{Binding ShowColombia}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Document type'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding ColombiaIdTypes}" SelectedItem="{Binding SelectedColombiaIdType}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Kind of taxpayer'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding ColombiaPersonTypes}" SelectedItem="{Binding SelectedColombiaPersonType}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding ColombiaCheckDigitText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Responsibilities in their RUT'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <WrapPanel>
+                        <CheckBox Content="{loc:Loc 'O-13 · Gran contribuyente'}" IsChecked="{Binding ColombiaGranContribuyente}" Margin="0,0,20,4" />
+                        <CheckBox Content="{loc:Loc 'O-15 · Autorretenedor'}" IsChecked="{Binding ColombiaAutorretenedor}" Margin="0,0,20,4" />
+                        <CheckBox Content="{loc:Loc 'O-23 · Agente de retención IVA'}" IsChecked="{Binding ColombiaAgenteRetencionIva}" Margin="0,0,20,4" />
+                    </WrapPanel>
+                    <TextBlock Text="{loc:Loc 'A customer that withholds tax takes it off what it pays you, so the invoice shows it.'}"
+                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Municipality (DANE code)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding ColombiaMunicipality, Mode=TwoWay}" MaxLength="5" Width="140" HorizontalAlignment="Left" />
+                </StackPanel>
+            </StackPanel>
+
             <StackPanel Spacing="6" IsVisible="{Binding ShowRomania}">
                 <TextBlock Text="{loc:Loc County}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <ComboBox ItemsSource="{Binding Counties}" SelectedItem="{Binding SelectedCounty}"

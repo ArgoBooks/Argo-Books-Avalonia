@@ -35,6 +35,8 @@ public static partial class EInvoicePrint
     {
         if (Issued(data, invoice.EInvoice) is not { } record)
             return null;
+        if (record.Country == EInvoiceCountry.Colombia)
+            return ColombianInvoice(data, invoice, record);
         var printout = new EInvoicePrintout();
         AddCountry(printout, data, record, data.GetCustomer(invoice.CustomerId), invoice.EInvoiceDetails, invoice.OriginalCurrency,
             t ?? DefaultTranslationProvider.Instance);
@@ -49,6 +51,8 @@ public static partial class EInvoicePrint
         t ??= DefaultTranslationProvider.Instance;
         if (record.Country == EInvoiceCountry.Mexico)
             return MexicanNote(data, note, original, record, t);
+        if (record.Country == EInvoiceCountry.Colombia)
+            return ColombianNote(note, original, record);
         var printout = new EInvoicePrintout();
         if (original != null)
             printout.Field(t.Translate("Corrects invoice"), $"{original.InvoiceNumber}, {Date(original.IssueDate)}");

@@ -3,6 +3,7 @@ using System.Globalization;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Colombian;
 using ArgoBooks.Core.EInvoicing.Corrections;
 using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Italian;
@@ -346,7 +347,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         foreach (var field in EInvoiceTexts.Identifiers(record))
             Identifiers.Add(field);
 
-        var payload = record.Ids.QrUrl;
+        var payload = record.Ids.QrUrl ?? (record.Status == EInvoiceStatus.Accepted ? record.Ids.DianQrText : null);
         if (payload != QrPayload)
         {
             QrPayload = payload;
@@ -455,6 +456,14 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             Add("Use of the CFDI (uso CFDI)".Translate(), Coded(details?.MexicoUsoCfdi, SatCatalogs.UseName));
             Add("Payment method (método de pago)".Translate(), Coded(details?.MexicoMetodoPago, SatCatalogs.PaymentMethodName));
             Add("Payment form (forma de pago)".Translate(), Coded(details?.MexicoFormaPago, SatCatalogs.PaymentFormName));
+        }
+        if (record.Country == EInvoiceCountry.Colombia)
+        {
+            var credit = invoice.DueDate.Date > invoice.IssueDate.Date;
+            Add("Payment form (forma de pago)".Translate(), credit
+                ? "Credit, {0} days".TranslateFormat((invoice.DueDate.Date - invoice.IssueDate.Date).Days)
+                : "Cash (contado)".Translate());
+            Add("Payment means (medio de pago)".Translate(), DianCodes.Named(DianCodes.PaymentMeans, details?.PaymentMeansCode ?? (credit ? "47" : "10")));
         }
     }
 
@@ -609,6 +618,13 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                     Add(DownloadFile, DownloadText(record));
                 if (_note == null && CfdiCancellation.CancelledOn(record) == null)
                     Add(Correct, "Cancel or correct".Translate(), primary: true);
+                break;
+
+            case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Colombia:
+                if (DownloadOf(record) != null)
+                    Add(DownloadFile, DownloadText(record));
+                if (_note == null)
+                    Add(Correct, "Issue a credit or debit note".Translate(), primary: true);
                 break;
 
             case EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered:

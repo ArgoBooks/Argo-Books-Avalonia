@@ -34,6 +34,7 @@ public static class EInvoiceTexts
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "File made".Translate(),
         EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) != null => "Cancelled".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico => "Stamped".Translate(),
+        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Colombia => "Validated".Translate(),
         EInvoiceStatus.Accepted => "Accepted".Translate(),
         EInvoiceStatus.AcceptedNotDelivered => "Accepted, not delivered".Translate(),
         EInvoiceStatus.Rejected when EInvoiceAttention.StoppedByChecks(record) => "Needs fixing".Translate(),
@@ -124,6 +125,13 @@ public static class EInvoiceTexts
             Add("SAT certificate number".Translate(), ids.SatCertificateNumber);
             Add("Facturapi ID".Translate(), ids.FacturapiId);
         }
+        if (record.Country == EInvoiceCountry.Colombia)
+        {
+            Add("CUFE", ids.Cufe);
+            if (record.Status == EInvoiceStatus.Accepted && record.DecidedAt is { } validated)
+                Add("Validated by DIAN on".Translate(), Stamp(validated, seconds: true));
+            Add("Dataico ID".Translate(), ids.DataicoId);
+        }
         return fields;
     }
 
@@ -164,6 +172,10 @@ public static class EInvoiceTexts
                 "Facturapi stamped this test CFDI on {0} at {1}. Test CFDIs never reach the SAT and don't count for tax.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico =>
                 "Facturapi stamped the CFDI on {0} at {1} and sent it to the SAT. Your customer can check it with the folio fiscal below.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Colombia =>
+                "DIAN validated the invoice on {0} at {1}. Dataico emailed it to your customer with its XML and the DIAN's application response.".TranslateFormat(day, time),
+            EInvoiceStatus.Rejected when record.Country == EInvoiceCountry.Colombia && !EInvoiceAttention.StoppedByChecks(record) =>
+                "DIAN rejected the invoice on {0} at {1}. For tax purposes it was never issued, so it is open again: fix what is listed below and send it again with the same number.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Romania && record.Receipts.Any(r => r.Kind == "ZIP") =>
                 "ANAF accepted the invoice on {0} at {1}. Its signed copy is saved with the invoice, and for a business customer that copy is the legal invoice.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted => "{0} accepted the invoice on {1} at {2}.".TranslateFormat(system, day, time),
@@ -200,6 +212,8 @@ public static class EInvoiceTexts
                 "Cancelled with the SAT, so it stays as it is.".Translate(),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico =>
                 "Locked because it was stamped. To change it, cancel it with the SAT and issue a replacement, or issue a credit note (CFDI de egreso).".Translate(),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Colombia =>
+                "Locked because DIAN validated it. An invoice can't be cancelled in Colombia: to change it, issue a nota crédito or a nota débito.".Translate(),
             EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered when record.Country == EInvoiceCountry.Poland =>
                 "Locked because KSeF accepted it. To change it, make a corrective invoice (faktura korygująca), which goes to KSeF the same way.".Translate(),
             EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered =>
@@ -216,6 +230,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Poland => "QR code I, printed with the KSeF number on every copy you give outside KSeF, so anyone can check the invoice.".Translate(),
         EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
         EInvoiceCountry.Mexico => "Printed on the invoice, so anyone can check it on the SAT's Verifica CFDI page.".Translate(),
+        EInvoiceCountry.Colombia => "Printed on every page of the invoice, so anyone can check it in DIAN's catalogue with the CUFE.".Translate(),
         _ => "Printed on the invoice, so anyone can check it with {0}.".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
     };
 
@@ -230,6 +245,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "Račun",
         EInvoiceCountry.Slovakia => "Faktúra",
         EInvoiceCountry.Mexico => "Factura",
+        EInvoiceCountry.Colombia => "Factura electrónica de venta",
         _ => "Rechnung"
     };
 
@@ -244,6 +260,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "OIB",
         EInvoiceCountry.Slovakia => "IČ DPH",
         EInvoiceCountry.Mexico => "RFC",
+        EInvoiceCountry.Colombia => "NIT",
         _ => "USt-IdNr."
     };
 
@@ -258,6 +275,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => ("Osnovica", "PDV", "Ukupno"),
         EInvoiceCountry.Slovakia => ("Základ dane", "DPH", "Spolu"),
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
+        EInvoiceCountry.Colombia => ("Subtotal", "IVA", "Total"),
         _ => ("Netto", "USt.", "Brutto")
     };
 

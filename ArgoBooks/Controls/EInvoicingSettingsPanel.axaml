@@ -264,6 +264,46 @@
                 </StackPanel>
             </StackPanel>
 
+            <!-- Colombia: NIT, name in the RUT, municipality and fiscal responsibilities -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsColombia}">
+                <Grid ColumnDefinitions="*,8,64,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="NIT" />
+                        <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="15" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Check digit'}" />
+                        <Border Classes="box" Padding="10,7">
+                            <TextBlock Text="{Binding ColombiaCheckDigit}" FontSize="14" HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Municipality'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding ColombiaMunicipalityChoices}" SelectedItem="{Binding SelectedColombiaMunicipality, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Name in the RUT (razón social)'}" />
+                    <TextBox Classes="form-input" Text="{Binding ColombiaLegalName, Mode=TwoWay}" MaxLength="450" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'DIAN refuses a document whose name doesn\'t match the NIT, so copy it from box 35 of your RUT.'}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Fiscal responsibilities (box 53 of the RUT)'}" />
+                    <ItemsControl ItemsSource="{Binding ColombiaResponsibilities}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:ColombiaResponsibilityItem">
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" MinWidth="250" Margin="0,0,16,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+
             <!-- Every other country: the start date on its own row -->
             <StackPanel Spacing="6" IsVisible="{Binding !IsPoland}">
                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding !IsHungary}">
@@ -605,6 +645,34 @@
             </Border>
         </StackPanel>
 
+        <!-- Colombia: Dataico -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsColombia}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Dataico, your proveedor tecnológico'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Account id'}" />
+                    <TextBox Classes="form-input" Text="{Binding DataicoAccountId, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Token'}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding DataicoToken, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Classes="hint" Text="{loc:Loc 'Both are under Configuración, API in your Dataico account. Dataico charges you for its plan directly.'}" />
+            <Border Classes="settings-row last">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Send the nómina electrónica through Dataico too'}" TextWrapping="Wrap" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Each month\'s payroll documents go to DIAN from Pay Runs by the 10th.'}" />
+                    </StackPanel>
+                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding ColombiaSendsPayroll, Mode=TwoWay}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </StackPanel>
+
         <!-- Germany: format, turnover, save folder and mailbox -->
         <StackPanel Spacing="12" IsVisible="{Binding IsGermany}">
             <TextBlock Classes="section" Text="{loc:Loc 'Your invoices'}" />
@@ -709,8 +777,45 @@
             <TextBlock Grid.Column="1" Classes="hint" Text="{Binding LockText}" />
         </Grid>
 
+        <!-- Colombia: numbering resolutions -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsColombia}">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="section" Text="{loc:Loc 'Numbering resolutions'}" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'DIAN authorizes each prefix and range of numbers. Invoices and support documents take the next number in their range; credit and debit notes are numbered by Argo.'}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Add resolution'}" Command="{Binding AddResolutionCommand}" VerticalAlignment="Top" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding ColombiaResolutions}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:DianResolutionRow">
+                        <Border Classes="route-card">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Classes="hint" Text="{Binding Range}" />
+                                    <TextBlock Classes="hint" Text="{Binding Validity}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Left}" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <Button Classes="link-button" Content="{loc:Loc Edit}" HorizontalAlignment="Right"
+                                            Command="{Binding $parent[ItemsControl].((vm:EInvoicingSettingsViewModel)DataContext).EditResolutionCommand}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
         <!-- Invoice numbers -->
-        <StackPanel Spacing="12">
+        <StackPanel Spacing="12" IsVisible="{Binding !IsColombia}">
             <StackPanel Spacing="4">
                 <TextBlock Classes="section" Text="{loc:Loc 'Invoice numbers'}" />
                 <TextBlock Classes="hint" Text="{Binding NumberingHint}" />

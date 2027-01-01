@@ -190,6 +190,11 @@ public class CorrectionNote : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SatMotive { get; set; }
 
+    /// <summary>The DIAN concept of a Colombian nota crédito (1 to 6) or nota débito (1 to 4).</summary>
+    [JsonPropertyName("dianConcept")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DianConcept { get; set; }
+
     /// <summary>The tax system's id for the corrected invoice, such as its KSeF number, SdI identifier or MARK, which the corrective document cites.</summary>
     [JsonPropertyName("originalSystemId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -238,6 +243,7 @@ public class CorrectionNote : IRecord
         After = from.After?.Select(l => l.Clone()).ToList();
         ReasonText = from.ReasonText;
         SatMotive = from.SatMotive;
+        DianConcept = from.DianConcept;
         Tax = from.Tax;
         RoundOff = from.RoundOff;
         Total = from.Total;

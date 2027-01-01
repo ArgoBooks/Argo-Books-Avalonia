@@ -260,6 +260,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         BuildRows();
         Recalculate();
         ShowMexico(customer);
+        ShowColombia();
         IsOpen = true;
     }
 
