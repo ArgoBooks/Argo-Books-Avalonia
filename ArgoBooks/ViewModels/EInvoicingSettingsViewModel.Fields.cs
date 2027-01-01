@@ -109,6 +109,15 @@ public partial class EInvoicingSettingsViewModel
                 croatia.FiscalCertificateValidTo = info?.ValidTo;
                 croatia.FiscalCertificateThumbprint = info?.Thumbprint;
             });
+        IcpCertificate = Slot(() => _credentials.IcpCertificate, v => _credentials.IcpCertificate = v,
+            () => _credentials.IcpCertificatePassword, v => _credentials.IcpCertificatePassword = v,
+            info =>
+            {
+                if (Draft<BrazilEInvoiceSettings>() is not { } brazil)
+                    return;
+                brazil.CertificateName = info?.Name;
+                brazil.CertificateValidTo = info?.ValidTo;
+            });
         CertificateChoices = IsRomania && HasRouteChoice ? CertificateList() : [];
     }
 
@@ -975,6 +984,106 @@ public partial class EInvoicingSettingsViewModel
     {
         get => _credentials.MailboxPassword;
         set => Edit(_credentials.MailboxPassword, N(value), v => _credentials.MailboxPassword = v);
+    }
+
+    #endregion
+
+    #region Brazil
+
+    /// <summary>The company's ICP-Brasil e-CNPJ certificate, which signs each DPS and opens the connection to the Sefin Nacional.</summary>
+    public EInvoicingCertificateSlot? IcpCertificate { get; private set; }
+
+    public string? BrazilLegalName
+    {
+        get => Draft<BrazilEInvoiceSettings>()?.LegalName;
+        set
+        {
+            if (Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.LegalName, N(value), v => brazil.LegalName = v);
+        }
+    }
+
+    public string? BrazilMunicipalRegistration
+    {
+        get => Draft<BrazilEInvoiceSettings>()?.MunicipalRegistration;
+        set
+        {
+            if (Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.MunicipalRegistration, N(value), v => brazil.MunicipalRegistration = v);
+        }
+    }
+
+    public string? BrazilDpsSeries
+    {
+        get => Draft<BrazilEInvoiceSettings>()?.DpsSeries;
+        set
+        {
+            if (Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.DpsSeries, string.IsNullOrWhiteSpace(value) ? "00001" : value.Trim(), v => brazil.DpsSeries = v);
+        }
+    }
+
+    public IReadOnlyList<EInvoicingChoice<string>> BrazilCityChoices { get; } =
+        Core.Services.Brazil.BrazilCities.All.Select(c => new EInvoicingChoice<string>(c.Code, $"{c.Label} · {c.Code}")).ToList();
+
+    public EInvoicingChoice<string>? SelectedBrazilCity
+    {
+        get => BrazilCityChoices.FirstOrDefault(c => c.Value == Draft<BrazilEInvoiceSettings>()?.MunicipalityCode);
+        set
+        {
+            if (value != null && Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.MunicipalityCode, value.Value, v => brazil.MunicipalityCode = v);
+        }
+    }
+
+    public IReadOnlyList<EInvoicingChoice<BrazilSimplesOption>> BrazilSimplesChoices { get; } =
+    [
+        new(BrazilSimplesOption.MeEpp, "Simples Nacional, microempresa or small company (ME/EPP)".Translate()),
+        new(BrazilSimplesOption.Mei, "Simples Nacional, MEI".Translate()),
+        new(BrazilSimplesOption.NotOptant, "Not in the Simples Nacional".Translate())
+    ];
+
+    public EInvoicingChoice<BrazilSimplesOption>? SelectedBrazilSimples
+    {
+        get => BrazilSimplesChoices.FirstOrDefault(c => c.Value == Draft<BrazilEInvoiceSettings>()?.Simples);
+        set
+        {
+            if (value != null && Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.Simples, value.Value, v => brazil.Simples = v);
+        }
+    }
+
+    public IReadOnlyList<EInvoicingChoice<BrazilIbsCbsRegime>> BrazilIbsCbsChoices { get; } =
+    [
+        new(BrazilIbsCbsRegime.InDas, "Inside the DAS with your other Simples taxes".Translate()),
+        new(BrazilIbsCbsRegime.Regular, "Regular regime, outside the DAS".Translate())
+    ];
+
+    public EInvoicingChoice<BrazilIbsCbsRegime>? SelectedBrazilIbsCbs
+    {
+        get => BrazilIbsCbsChoices.FirstOrDefault(c => c.Value == Draft<BrazilEInvoiceSettings>()?.IbsCbs);
+        set
+        {
+            if (value != null && Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.IbsCbs, value.Value, v => brazil.IbsCbs = v);
+        }
+    }
+
+    public string BrazilSimplesHint => Draft<BrazilEInvoiceSettings>()?.IbsCbs == BrazilIbsCbsRegime.Regular
+        ? "Each NFS-e shows IBS and CBS at the full rates, and your business customers take credit for them.".Translate()
+        : "Each NFS-e shows the IBS and CBS inside your DAS. You can opt for the regular regime each March and September.".Translate();
+
+    public IReadOnlyList<EInvoicingChoice<string>> BrazilServiceChoices { get; } =
+        Core.Services.Brazil.BrazilServices.All.Select(s => new EInvoicingChoice<string>(s.Code, s.Label)).ToList();
+
+    public EInvoicingChoice<string>? SelectedBrazilService
+    {
+        get => BrazilServiceChoices.FirstOrDefault(c => c.Value == Draft<BrazilEInvoiceSettings>()?.MainServiceCode);
+        set
+        {
+            if (value != null && Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.MainServiceCode, value.Value, v => brazil.MainServiceCode = v);
+        }
     }
 
     #endregion

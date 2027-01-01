@@ -284,6 +284,8 @@ public partial class App : Application
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
     public static GifiExportModalViewModel? GifiExportModalViewModel => _appShellViewModel?.GifiExportModalViewModel;
     public static DatevExportModalViewModel? DatevExportModalViewModel => _appShellViewModel?.DatevExportModalViewModel;
+    public static DominioExportModalViewModel? DominioExportModalViewModel => _appShellViewModel?.DominioExportModalViewModel;
+    public static SimplesDasModalViewModel? SimplesDasModalViewModel => _appShellViewModel?.SimplesDasModalViewModel;
     public static PohodaExportModalViewModel? PohodaExportModalViewModel => _appShellViewModel?.PohodaExportModalViewModel;
     public static CzechFlatTaxModalViewModel? CzechFlatTaxModalViewModel => _appShellViewModel?.CzechFlatTaxModalViewModel;
 
@@ -1308,6 +1310,7 @@ public partial class App : Application
     private static MileagePageViewModel? _mileagePageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static GstReturnsPageViewModel? _gstReturnsPageViewModel;
+    private static SimplesNacionalPageViewModel? _simplesNacionalPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
     private static RentalRecordsPageViewModel? _rentalRecordsPageViewModel;
     private static ReturnsPageViewModel? _returnsPageViewModel;
@@ -1326,7 +1329,7 @@ public partial class App : Application
             _revenuePageViewModel, _expensesPageViewModel, _invoicesPageViewModel, _quotesPageViewModel,
             _bankMatchingPageViewModel, _productsPageViewModel, _stockLevelsPageViewModel, _locationsPageViewModel,
             _stockAdjustmentsPageViewModel, _purchaseOrdersPageViewModel, _categoriesPageViewModel,
-            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _rentalInventoryPageViewModel,
+            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _simplesNacionalPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
             _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
             _mileagePageViewModel
@@ -1355,6 +1358,7 @@ public partial class App : Application
         _assetsPageViewModel = null;
         _salesTaxPageViewModel = null;
         _gstReturnsPageViewModel = null;
+        _simplesNacionalPageViewModel = null;
         _rentalInventoryPageViewModel = null;
         _rentalRecordsPageViewModel = null;
         _returnsPageViewModel = null;
@@ -6152,7 +6156,9 @@ public partial class App : Application
         navigationService.RegisterPage("Assets", _ => new AssetsPage { DataContext = _assetsPageViewModel ??= new AssetsPageViewModel() });
         navigationService.RegisterPage("SalesTax", _ => GstReturnsPageViewModel.AppliesTo(CompanyManager?.CompanyData)
             ? new GstReturnsPage { DataContext = _gstReturnsPageViewModel ??= new GstReturnsPageViewModel() }
-            : new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
+            : SimplesNacionalPageViewModel.AppliesTo(CompanyManager?.CompanyData)
+                ? new SimplesNacionalPage { DataContext = _simplesNacionalPageViewModel ??= new SimplesNacionalPageViewModel() }
+                : new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
 
         // Rentals Section
         navigationService.RegisterPage("RentalInventory", _ => new RentalInventoryPage { DataContext = _rentalInventoryPageViewModel ??= new RentalInventoryPageViewModel() });

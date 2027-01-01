@@ -85,6 +85,8 @@ public partial class AppShellViewModel : ViewModelBase
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private GifiExportModalViewModel? _gifiExportModalViewModel;
     private DatevExportModalViewModel? _datevExportModalViewModel;
+    private DominioExportModalViewModel? _dominioExportModalViewModel;
+    private SimplesDasModalViewModel? _simplesDasModalViewModel;
     private PohodaExportModalViewModel? _pohodaExportModalViewModel;
     private CzechFlatTaxModalViewModel? _czechFlatTaxModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
@@ -1080,6 +1082,32 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public DominioExportModalViewModel DominioExportModalViewModel
+    {
+        get
+        {
+            if (_dominioExportModalViewModel == null)
+            {
+                _dominioExportModalViewModel = new DominioExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _dominioExportModalViewModel;
+        }
+    }
+
+    public SimplesDasModalViewModel SimplesDasModalViewModel
+    {
+        get
+        {
+            if (_simplesDasModalViewModel == null)
+            {
+                _simplesDasModalViewModel = new SimplesDasModalViewModel();
+                OnPropertyChanged();
+            }
+            return _simplesDasModalViewModel;
+        }
+    }
+
     public DatevExportModalViewModel DatevExportModalViewModel
     {
         get
@@ -1766,7 +1794,9 @@ public partial class AppShellViewModel : ViewModelBase
 
         // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)
-            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel : "Sales Tax";
+            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel
+                : SimplesNacionalPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? SimplesNacionalPageViewModel.SidebarLabel
+                : "Sales Tax";
 
         RefreshPayrollAccess(settings);
     }

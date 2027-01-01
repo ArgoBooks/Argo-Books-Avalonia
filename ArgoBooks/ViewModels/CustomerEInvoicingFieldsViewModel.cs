@@ -26,7 +26,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     /// <summary>The company's e-invoicing country, which decides the country rows; null hides the section.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
-        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId))]
+        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId),
+        nameof(ShowBrazil), nameof(ShowBrazilBusiness))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
@@ -37,9 +38,9 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     public bool ShowMexicoBusiness => ShowMexico && IsBusiness;
     public bool ShowMexicoConsumer => ShowMexico && !IsBusiness;
 
-    /// <summary>The registration number and electronic address rows, which a CFDI has no place for.</summary>
-    public bool ShowBusinessIds => IsBusiness && !ShowMexico;
-    public bool ShowNationalTaxId => !ShowMexico;
+    /// <summary>The registration number and electronic address rows, which a CFDI and an NFS-e have no place for.</summary>
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowBrazil;
+    public bool ShowNationalTaxId => !ShowMexico && !ShowBrazil;
 
     public string SectionTitle => Country is { } country
         ? "E-invoicing ({0})".TranslateFormat(EInvoiceCountries.SystemName(country))
@@ -52,7 +53,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     private void Toggle() => IsOpen = !IsOpen;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConsumer), nameof(KindHelp), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds))]
+    [NotifyPropertyChangedFor(nameof(IsConsumer), nameof(KindHelp), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowBrazilBusiness))]
     private bool _isBusiness = true;
 
     public bool IsConsumer
@@ -242,7 +243,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
 
     public void Clear() => Load(null, null, Country);
 
-    public bool HasChanges => IsShown && Json(ToSave()) != _loadedJson;
+    public bool HasChanges => IsShown && (Json(ToSave()) != _loadedJson || BrazilChanged);
 
     /// <summary>The details to save, or null when nothing was given.</summary>
     public CustomerEInvoiceDetails? ToSave()

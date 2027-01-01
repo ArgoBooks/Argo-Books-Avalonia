@@ -139,6 +139,28 @@
             <TextBlock IsVisible="{Binding ShowMexicoConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
                        Text="{loc:Loc 'Their invoices are made out to the general public (público en general), RFC XAXX010101000, unless they give you their own RFC.'}" />
 
+            <StackPanel Spacing="16" IsVisible="{Binding ShowBrazil}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'City (município)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding BrazilCityChoices}" SelectedItem="{Binding SelectedBrazilCity}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowBrazilBusiness}">
+                        <TextBlock Text="{loc:Loc 'Municipal registration (inscrição municipal)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding BrazilMunicipalRegistration, Mode=TwoWay}" MaxLength="15" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{loc:Loc 'The city goes on the NFS-e, and decides where ISS is due for services taxed where they happen.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                <StackPanel Spacing="6" IsVisible="{Binding ShowBrazilBusiness}">
+                    <CheckBox IsChecked="{Binding BrazilWithholdsIss, Mode=TwoWay}" Content="{loc:Loc 'Withholds ISS where the law makes them'}" />
+                    <TextBlock Text="{Binding BrazilWithholdingHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+                <TextBlock IsVisible="{Binding !ShowBrazilBusiness}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                           Text="{loc:Loc 'A person is identified on the NFS-e by their CPF, typed as the tax number above.'}" />
+            </StackPanel>
+
             <StackPanel Spacing="6" IsVisible="{Binding ShowRomania}">
                 <TextBlock Text="{loc:Loc County}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <ComboBox ItemsSource="{Binding Counties}" SelectedItem="{Binding SelectedCounty}"

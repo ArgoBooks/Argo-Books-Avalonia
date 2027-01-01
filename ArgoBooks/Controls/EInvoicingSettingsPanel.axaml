@@ -264,6 +264,50 @@
                 </StackPanel>
             </StackPanel>
 
+            <!-- Brazil: CNPJ, razão social, city registration, Simples Nacional and the main service -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsBrazil}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="CNPJ" />
+                        <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="18" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'City registration (inscrição municipal)'}" />
+                        <TextBox Classes="form-input" Text="{Binding BrazilMunicipalRegistration, Mode=TwoWay}" MaxLength="15" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Name on the CNPJ card (razão social)'}" />
+                    <TextBox Classes="form-input" Text="{Binding BrazilLegalName, Mode=TwoWay}" MaxLength="300" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'City you issue from'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding BrazilCityChoices}" SelectedItem="{Binding SelectedBrazilCity, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Its IBGE code starts every DPS and access key.'}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'DPS series'}" />
+                        <TextBox Classes="form-input" Text="{Binding BrazilDpsSeries, Mode=TwoWay}" MaxLength="5" />
+                        <TextBlock Classes="hint" Text="{loc:Loc '00001 to 49999 are for your own software.'}" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Tax regime'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding BrazilSimplesChoices}" SelectedItem="{Binding SelectedBrazilSimples, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'IBS and CBS from March 2027'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding BrazilIbsCbsChoices}" SelectedItem="{Binding SelectedBrazilIbsCbs, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="hint" Text="{Binding BrazilSimplesHint}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Service a new invoice starts with'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding BrazilServiceChoices}" SelectedItem="{Binding SelectedBrazilService, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Its national code (código de tributação nacional) decides where ISS is due. Each invoice can change it.'}" />
+                </StackPanel>
+            </StackPanel>
+
             <!-- Every other country: the start date on its own row -->
             <StackPanel Spacing="6" IsVisible="{Binding !IsPoland}">
                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding !IsHungary}">
@@ -605,6 +649,19 @@
             </Border>
         </StackPanel>
 
+        <!-- Brazil: the e-CNPJ certificate -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsBrazil}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Signing in to the Sefin Nacional'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'e-CNPJ certificate (ICP-Brasil, type A1)'}" />
+                <ContentControl Content="{Binding IcpCertificate}" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'The same certificate signs each DPS and each cancellation. A type A3 on a card or token works once it is in this computer\'s certificate store.'}" />
+            </StackPanel>
+        </StackPanel>
+
         <!-- Germany: format, turnover, save folder and mailbox -->
         <StackPanel Spacing="12" IsVisible="{Binding IsGermany}">
             <TextBlock Classes="section" Text="{loc:Loc 'Your invoices'}" />
@@ -720,7 +777,7 @@
                 <TextBox Classes="form-input" Text="{Binding InvoicePattern, Mode=TwoWay}" MaxLength="40" />
                 <TextBlock Classes="hint" Text="{Binding InvoicePreview}" />
             </StackPanel>
-            <Border Classes="settings-row last">
+            <Border Classes="settings-row last" IsVisible="{Binding !IsBrazil}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Spacing="2">
                         <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Number corrective invoices in their own series'}" />

@@ -628,6 +628,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         RefreshIsIndia();
         ClearModalFields();
         EInvoicingFields.Load(null, null, EInvoiceCountries.Of(App.CompanyManager?.CompanyData));
+        EInvoicingFields.LoadBrazil(null);
         SetUpLookUp(App.CompanyManager?.CompanyData);
         IsAddModalOpen = true;
     }
@@ -687,6 +688,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             TaxNumber = newTaxNumber,
             India = newIndia,
             EInvoicing = EInvoicingFields.IsShown ? EInvoicingFields.ToSave() : null,
+            Brazil = EInvoicingFields.ShowBrazil ? EInvoicingFields.BrazilToSave() : null,
             Email = ModalEmail.Trim(),
             Phone = ModalPhone.Trim(),
             Address = new Address
@@ -807,6 +809,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         LoadModalTags(customer.Tags);
         India.Load(customer);
         EInvoicingFields.Load(customer.EInvoicing, customer.TaxNumber, EInvoiceCountries.Of(companyData));
+        EInvoicingFields.LoadBrazil(customer.Brazil);
         SetUpLookUp(companyData);
 
         // Load existing avatar (if any) into the modal preview. _originalHasAvatar tracks the persisted state (used for change detection so a missing/corrupt file can still be cleared on save).
@@ -873,6 +876,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var oldTaxNumber = _editingCustomer.TaxNumber;
         var oldIndia = Copy(_editingCustomer.India);
         var oldEInvoicing = _editingCustomer.EInvoicing;
+        var oldBrazil = _editingCustomer.Brazil;
         var oldEmail = _editingCustomer.Email;
         var oldPhone = _editingCustomer.Phone;
         var oldAddress = new Address
@@ -895,6 +899,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             (newIndia, newTaxNumber) = India.ToSave();
         var eInvoicingChanged = EInvoicingFields.HasChanges;
         var newEInvoicing = eInvoicingChanged ? EInvoicingFields.ToSave() : oldEInvoicing;
+        var newBrazil = eInvoicingChanged && EInvoicingFields.ShowBrazil ? EInvoicingFields.BrazilToSave() : oldBrazil;
         var newEmail = ModalEmail.Trim();
         var newPhone = ModalPhone.Trim();
         var newAddress = new Address
@@ -1014,6 +1019,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         customerToEdit.TaxNumber = newTaxNumber;
         customerToEdit.India = Copy(newIndia);
         customerToEdit.EInvoicing = newEInvoicing;
+        customerToEdit.Brazil = newBrazil;
         customerToEdit.Email = newEmail;
         customerToEdit.Phone = newPhone;
         customerToEdit.Address = newAddress;
@@ -1037,6 +1043,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.TaxNumber = oldTaxNumber;
                 customerToEdit.India = Copy(oldIndia);
                 customerToEdit.EInvoicing = oldEInvoicing;
+                customerToEdit.Brazil = oldBrazil;
                 customerToEdit.Email = oldEmail;
                 customerToEdit.Phone = oldPhone;
                 customerToEdit.Address = oldAddress;
@@ -1057,6 +1064,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.TaxNumber = newTaxNumber;
                 customerToEdit.India = Copy(newIndia);
                 customerToEdit.EInvoicing = newEInvoicing;
+                customerToEdit.Brazil = newBrazil;
                 customerToEdit.Email = newEmail;
                 customerToEdit.Phone = newPhone;
                 customerToEdit.Address = newAddress;

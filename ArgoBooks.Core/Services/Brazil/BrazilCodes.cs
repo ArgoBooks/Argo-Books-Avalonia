@@ -92,3 +92,28 @@ public static class BrazilServices
 
     public static BrazilService? Find(string? code) => All.FirstOrDefault(s => s.Code == code);
 }
+
+/// <summary>A motive code the Sefin Nacional takes with a cancellation (e101101 cMotivo) or a substitution (subst cMotivo).</summary>
+public sealed record NfseMotive(string Code, string Name);
+
+public static class NfseMotives
+{
+    public const string Other = "99";
+
+    public static IReadOnlyList<NfseMotive> Cancellation { get; } =
+    [
+        new("1", "Erro na emissão"),
+        new("2", "Serviço não prestado"),
+        new("9", "Outros"),
+    ];
+
+    public static IReadOnlyList<NfseMotive> Substitution { get; } =
+    [
+        new("01", "Desenquadramento de NFS-e do Simples Nacional"),
+        new("02", "Enquadramento de NFS-e no Simples Nacional"),
+        new("03", "Inclusão retroativa de imunidade ou isenção"),
+        new("04", "Exclusão retroativa de imunidade ou isenção"),
+        new("05", "Rejeição pelo tomador ou intermediário"),
+        new(Other, "Outros"),
+    ];
+}

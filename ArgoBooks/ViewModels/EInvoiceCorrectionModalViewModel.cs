@@ -10,6 +10,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Brazil;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -260,6 +261,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         BuildRows();
         Recalculate();
         ShowMexico(customer);
+        ShowBrazil(customer);
         IsOpen = true;
     }
 
@@ -318,7 +320,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         foreach (var row in Rows)
         {
-            row.AmountsEditable = Kind is CorrectionKind.CreditPart or CorrectionKind.ChargeMore;
+            row.AmountsEditable = Kind is CorrectionKind.CreditPart or CorrectionKind.ChargeMore || (IsBrazil && Kind == CorrectionKind.FixDetails);
             row.DescriptionEditable = Kind == CorrectionKind.FixDetails || row.IsNew;
         }
     }
@@ -373,6 +375,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         Totals.Add(TotalRow(rate is { } r ? $"{vat} {r.ToString("0.##", CultureInfo.CurrentCulture)}%" : vat,
             figures.Before.Vat, figures.After.Vat, figures.Difference.Vat, currency, false));
         Totals.Add(TotalRow(total, figures.Before.Total, figures.After.Total, figures.Difference.Total, currency, true));
+        if (IsBrazil)
+            BrazilTotals(figures.Before, figures.After, currency);
 
         var document = CorrectionDocuments.For(Country, Kind);
         DocumentName = document.Name.Translate();
@@ -380,6 +384,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         NumberText = _note.Series != null || string.IsNullOrEmpty(number) ? number : "{0}, next in the series".TranslateFormat(number);
         if (IsMexico && Kind == CorrectionKind.CancelInFull)
             NumberText = "None. The CFDI itself is cancelled.".Translate();
+        if (IsBrazil)
+            NumberText = BrazilNumberText(number);
         IssueDateText = DateFormatService.Format(_note.Date);
         InfoLine = Info(document, number, figures.Difference.Total, currency);
     }
@@ -400,7 +406,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
                 UnitCode = template?.UnitCode
             };
             line.Description = row.Description.Trim();
-            if (Kind != CorrectionKind.FixDetails)
+            if (Kind != CorrectionKind.FixDetails || IsBrazil)
             {
                 line.Quantity = row.Quantity;
                 line.UnitPrice = row.Price;
@@ -418,6 +424,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (IsMexico)
             return MexicoInfo(number, difference, currency);
+        if (IsBrazil)
+            return BrazilInfo(number, difference, currency);
         var record = _invoice!.EInvoice!;
         var system = EInvoiceCountries.SystemName(record.Country);
         var first = record.Route == EInvoiceRouteKind.FileExport
@@ -444,6 +452,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         // A cancellation with the SAT carries its motive instead of a printed reason.
         if (string.IsNullOrWhiteSpace(ReasonText) && !ShowsSatCancellation)
             return "Give the reason, which is printed on the document.".Translate();
+        if (IsBrazil && ReasonText.Trim().Length < 15 && (Kind == CorrectionKind.CancelInFull || NfseMotive?.Value == NfseMotives.Other))
+            return "The Sefin Nacional needs a reason of at least 15 characters.".Translate();
 
         var rows = Rows.Where(r => r.Before != null).ToList();
         switch (Kind)

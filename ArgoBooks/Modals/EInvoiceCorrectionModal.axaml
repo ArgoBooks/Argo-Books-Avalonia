@@ -86,7 +86,7 @@
 
                                 <StackPanel Spacing="8">
                                     <TextBlock Text="{loc:Loc 'What do you need to change?'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <UniformGrid Columns="4" ColumnSpacing="8">
+                                    <UniformGrid Columns="4" ColumnSpacing="8" IsVisible="{Binding !IsBrazil}">
                                         <RadioButton Classes="choice" GroupName="CorrectionKind" IsChecked="{Binding IsCreditPart, Mode=TwoWay}">
                                             <StackPanel Spacing="2">
                                                 <TextBlock Text="{loc:Loc 'Credit part of it'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -112,7 +112,42 @@
                                             </StackPanel>
                                         </RadioButton>
                                     </UniformGrid>
+                                    <UniformGrid Columns="2" ColumnSpacing="8" IsVisible="{Binding IsBrazil}">
+                                        <RadioButton Classes="choice" GroupName="NfseCorrection" IsChecked="{Binding IsCancelInFull, Mode=TwoWay}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Cancel the NFS-e'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'The service didn\'t happen, or the NFS-e shouldn\'t exist'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton Classes="choice" GroupName="NfseCorrection" IsChecked="{Binding IsFixDetails, Mode=TwoWay}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Replace it (substituição)'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'A new NFS-e with the right amounts, descriptions or ISS takes its place'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </UniformGrid>
                                 </StackPanel>
+
+                                <!-- Brazil: the motive the Sefin Nacional takes -->
+                                <Border IsVisible="{Binding IsBrazil}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{loc:Loc 'With the Sefin Nacional'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Grid ColumnDefinitions="*,20,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Motive (cMotivo)'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding NfseMotiveChoices}" SelectedItem="{Binding NfseMotive}" HorizontalAlignment="Stretch" />
+                                                <TextBlock Text="{Binding NfseMotiveHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <Grid Grid.Column="2" ColumnDefinitions="Auto,*">
+                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="14" Height="14"
+                                                          Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding NfsePeriodText}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
 
                                 <!-- Mexico: cancelling the CFDI with the SAT -->
                                 <Border IsVisible="{Binding ShowsSatCancellation}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
@@ -194,7 +229,7 @@
                                 </Border>
 
                                 <StackPanel Spacing="6">
-                                    <TextBlock Classes="label" Text="{loc:Loc 'Reason, printed on the document'}" />
+                                    <TextBlock Classes="label" Text="{Binding ReasonLabel}" />
                                     <TextBox Classes="form-input" Text="{Binding ReasonText}" MaxLength="256" />
                                 </StackPanel>
 

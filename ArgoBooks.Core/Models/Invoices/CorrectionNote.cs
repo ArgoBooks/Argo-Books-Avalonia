@@ -190,6 +190,11 @@ public class CorrectionNote : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SatMotive { get; set; }
 
+    /// <summary>The Sefin Nacional's motive for cancelling or replacing a Brazilian NFS-e: 1, 2 or 9 to cancel, 01 to 05 or 99 to replace.</summary>
+    [JsonPropertyName("nfseMotive")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseMotive { get; set; }
+
     /// <summary>The tax system's id for the corrected invoice, such as its KSeF number, SdI identifier or MARK, which the corrective document cites.</summary>
     [JsonPropertyName("originalSystemId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

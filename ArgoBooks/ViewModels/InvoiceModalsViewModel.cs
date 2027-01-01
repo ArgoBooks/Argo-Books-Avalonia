@@ -674,6 +674,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         OnPropertyChanged(nameof(TotalFormatted));
         if (IsIndia)
             OnIndiaChanged();
+        RefreshBrazilLines();
     }
 
     [RelayCommand]
@@ -807,7 +808,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (e.PropertyName is nameof(SelectedCustomer) or nameof(ModalIssueDate) or nameof(SelectedCurrency) or nameof(SelectedTemplate))
                 OnIndiaChanged();
             if (e.PropertyName is nameof(SelectedCustomer))
+            {
                 FollowMexicoCustomer();
+                FollowBrazilCustomer();
+            }
+            if (e.PropertyName is nameof(ModalIssueDate))
+                RefreshBrazilLines();
         };
         PropertyChanged += OnCzechPropertyChanged;
 
@@ -1274,6 +1280,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadSavedTax(invoice.TaxParts, invoice.TaxAmount, invoice.PricesIncludeTax, invoice.SupplyPlace);
         LoadIndiaFrom(invoice);
         LoadMexicoFrom(invoice);
+        LoadBrazilFrom(invoice);
         IsLoadingDocument = false;
         UpdateTotals();
         HasCustomerError = false;
@@ -1840,6 +1847,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         invoice.Total = WithRoundOff(exactTotal) + tcs;
         ApplyIndiaTo(invoice, exactTotal + tcs);
         ApplyMexicoTo(invoice);
+        ApplyBrazilTo(invoice);
     }
 
     private void GeneratePreviewHtml()
@@ -1932,6 +1940,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
+        ApplyBrazilTo(previewInvoice);
         return previewInvoice;
     }
 
@@ -3076,6 +3085,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringEndDate = null;
         ResetIndia();
         ResetMexico();
+        ResetBrazil();
         ResetCzech();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;

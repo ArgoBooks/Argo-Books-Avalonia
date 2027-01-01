@@ -111,7 +111,8 @@
                             </StackPanel>
 
                             <StackPanel Spacing="6" IsVisible="{Binding !IsIndia}">
-                                <TextBlock Text="{loc:Loc 'Tax number (VAT, GST or similar)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Tax number (VAT, GST or similar)'}" IsVisible="{Binding !EInvoicingFields.ShowBrazil}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'CNPJ, or CPF for a person'}" IsVisible="{Binding EInvoicingFields.ShowBrazil}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBox Text="{Binding ModalTaxNumber, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'For business customers'}" MaxLength="50" controls:FieldFocus.Name="TaxNumber" />
                             </StackPanel>
 

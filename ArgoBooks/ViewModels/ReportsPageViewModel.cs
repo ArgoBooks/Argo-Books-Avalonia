@@ -133,7 +133,9 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             new ReportListItem(ReportListItemKind.DatevExport, DatevExportKey,
                 "DATEV Export".Translate(), "Your bookings, customers and suppliers for your tax adviser".Translate()),
             new ReportListItem(ReportListItemKind.PohodaExport, PohodaExportKey,
-                "POHODA Export".Translate(), "Your invoices, expenses and bank payments for POHODA".Translate())
+                "POHODA Export".Translate(), "Your invoices, expenses and bank payments for POHODA".Translate()),
+            new ReportListItem(ReportListItemKind.DominioExport, DominioExportKey,
+                "Domínio Export".Translate(), "Your NFS-e, receipts, expenses and DAS for your contador".Translate())
         ]));
         ReportSections.Add(_customSection);
     }
@@ -143,6 +145,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     private const string GifiFileKey = "action:gifi-file";
     private const string DatevExportKey = "action:datev-export";
     private const string PohodaExportKey = "action:pohoda-export";
+    private const string DominioExportKey = "action:dominio-export";
     private const string CzechFlatTaxKey = "action:czech-flat-tax";
 
     private static ReportListItem Report(string templateName, string name, string description) =>
@@ -179,6 +182,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         ReportListItemKind.TaxReturnSummary => showTaxSummary,
         ReportListItemKind.GifiFile => AccountantExportAvailability.OffersGifi(country),
         ReportListItemKind.DatevExport => AccountantExportAvailability.OffersDatev(country),
+        ReportListItemKind.DominioExport => AccountantExportAvailability.OffersDominio(country),
         ReportListItemKind.PohodaExport or ReportListItemKind.CzechFlatTax => CzechPack.IsOn(country),
         _ => true
     };
@@ -232,6 +236,9 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
                 break;
             case ReportListItemKind.PohodaExport:
                 App.PohodaExportModalViewModel?.Open();
+                break;
+            case ReportListItemKind.DominioExport:
+                App.DominioExportModalViewModel?.Open();
                 break;
             case ReportListItemKind.CzechFlatTax:
                 App.CzechFlatTaxModalViewModel?.Open();
@@ -3273,6 +3280,7 @@ public enum ReportListItemKind
     GifiFile,
     DatevExport,
     PohodaExport,
+    DominioExport,
     CzechFlatTax,
     ChartPicker
 }
