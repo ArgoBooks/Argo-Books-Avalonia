@@ -1,0 +1,228 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="900"
+             x:Class="ArgoBooks.Modals.FrenchSendModal"
+             x:DataType="vm:FrenchSendModalViewModel">
+
+    <Design.DataContext>
+        <vm:FrenchSendModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="620" MaxHeight="800">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding Title}"
+                                              Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="18">
+
+                                <!-- Who gets it -->
+                                <StackPanel Spacing="8" IsVisible="{Binding IsEInvoice}">
+                                    <TextBlock Classes="section" Text="{loc:Loc 'Goes to'}" />
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16,14">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Customers}" Width="18" Height="18"
+                                                          Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,2,12,0" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="{Binding RecipientName}" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding RecipientIds}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Inbox}" Width="18" Height="18"
+                                                          Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,2,12,0" />
+                                                <StackPanel Grid.Column="1" Spacing="3">
+                                                    <TextBlock Classes="label" Text="{loc:Loc 'Directory address'}" />
+                                                    <TextBlock Text="{Binding RecipientAddress}" FontSize="14" FontFamily="Consolas,Menlo,monospace"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding RecipientSite}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
+                                                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="13" Height="13"
+                                                                  Foreground="{DynamicResource SuccessBrush}" />
+                                                        <TextBlock Text="{Binding DirectoryLine}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding WhatGoesOut}" Margin="0,4,0,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="3" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:EInvoiceField">
+                                                <StackPanel Spacing="2" Margin="0,0,12,0">
+                                                    <TextBlock Classes="label" Text="{Binding Label}" />
+                                                    <TextBlock Text="{Binding Value}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- How it is e-reported instead -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" ClipToBounds="True"
+                                        IsVisible="{Binding IsReported}">
+                                    <Grid ColumnDefinitions="4,*">
+                                        <Border Grid.Column="0" Background="{DynamicResource PrimaryBrush}" />
+                                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" Margin="16,14">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Globe}" Width="20" Height="20"
+                                                      Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,2,12,0" />
+                                            <StackPanel Grid.Column="1" Spacing="6">
+                                                <TextBlock Text="{Binding ReportTitle}" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding ReportText}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <ItemsControl ItemsSource="{Binding ReportFields}" Margin="0,6,0,0">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Spacing="8" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:EInvoiceField">
+                                                            <Grid ColumnDefinitions="110,*">
+                                                                <TextBlock Grid.Column="0" Classes="label" Text="{Binding Label}" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- What the invoice says -->
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section" Text="{loc:Loc 'Category of operation'}" />
+                                    <ComboBox Classes="form-combobox" ItemsSource="{Binding CategoryChoices}"
+                                              SelectedItem="{Binding SelectedCategory, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                                    <TextBlock Classes="hint" Text="{Binding CategoryHint}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8">
+                                    <CheckBox IsChecked="{Binding HasDelivery, Mode=TwoWay}">
+                                        <TextBlock Text="{loc:Loc 'Delivered or done at another address'}" FontSize="13"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </CheckBox>
+                                    <StackPanel Spacing="10" IsVisible="{Binding HasDelivery}" Margin="28,0,0,0">
+                                        <Grid ColumnDefinitions="*,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Site name'}" />
+                                                <TextBox Classes="form-input" Text="{Binding DeliveryName, Mode=TwoWay}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Classes="label" Text="{loc:Loc Street}" />
+                                                <TextBox Classes="form-input" Text="{Binding DeliveryStreet, Mode=TwoWay}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="120,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Classes="label" Text="{loc:Loc Postcode}" />
+                                                <TextBox Classes="form-input" Text="{Binding DeliveryPostCode, Mode=TwoWay}" MaxLength="5" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Classes="label" Text="{loc:Loc Town}" />
+                                                <TextBox Classes="form-input" Text="{Binding DeliveryCity, Mode=TwoWay}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- VAT and terms -->
+                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="14,12">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
+                                                  Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,1,10,0" />
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="{Binding VatLine}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding TermsLine}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Checked before sending -->
+                                <StackPanel Spacing="8" IsVisible="{Binding IsEInvoice}">
+                                    <TextBlock Classes="section" Text="{loc:Loc 'Checked before sending'}" />
+                                    <ItemsControl ItemsSource="{Binding Checks}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="6" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FrenchCheckRow">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <Panel Grid.Column="0" VerticalAlignment="Top" Margin="0,1,10,0">
+                                                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="16" Height="16"
+                                                                  Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding Ok}" />
+                                                        <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="16" Height="16"
+                                                                  Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding Failed}" />
+                                                    </Panel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Preview PDF'}" Command="{Binding PreviewPdfCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Command="{Binding SendCommand}" IsEnabled="{Binding CanSend}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Send}" Width="14" Height="14" />
+                                        <TextBlock Text="{Binding SendText}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

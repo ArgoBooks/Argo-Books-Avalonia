@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.French;
 using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
@@ -47,6 +48,7 @@ public partial class InvoicesPageViewModel
 
     private void LoadEInvoicing(CompanyData? data)
     {
+        LoadFrance(data);
         ShowsEInvoiceColumn = EInvoiceAttention.Shows(data);
         ColumnWidths.ShowEInvoiceColumn(ShowsEInvoiceColumn);
         if (!ShowsEInvoiceColumn || data == null || EInvoiceCountries.For(data) is not { } country)
@@ -58,7 +60,9 @@ public partial class InvoicesPageViewModel
         }
 
         var system = EInvoiceCountries.SystemName(country);
-        EInvoiceColumnTitle = system;
+        EInvoiceColumnTitle = country == EInvoiceCountry.France && FranceModule.Settings(data) is { } france
+            ? FrenchPlatforms.For(france.Platform).Name
+            : system;
 
         var bySystem = EInvoiceAttention.RejectedBySystem(data);
         var byCustomer = EInvoiceAttention.RejectedByCustomer(data);
@@ -158,7 +162,7 @@ public sealed class EInvoiceCell
     {
         StatusText = EInvoiceTexts.Status(record, customer),
         Line = EInvoiceTexts.ListLine(record),
-        Chip = EInvoiceTexts.Chip(record.Status),
+        Chip = EInvoiceTexts.ChipFor(record),
         IsLocked = record.IsLocked
     };
 }

@@ -264,6 +264,38 @@
                 </StackPanel>
             </StackPanel>
 
+            <!-- France: SIREN, SIRET, VAT number, size and the legal line -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsFrance}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="SIREN" />
+                        <TextBox Classes="form-input" Text="{Binding Siren, Mode=TwoWay}" PlaceholderText="912 345 675" MaxLength="11" />
+                        <TextBlock Classes="hint" Text="{Binding SirenHint}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'SIRET you invoice from'}" />
+                        <TextBox Classes="form-input" Text="{Binding Siret, Mode=TwoWay}" MaxLength="17" />
+                        <TextBlock Classes="hint" Text="{loc:Loc 'Your SIREN and the 5 digits of the establishment.'}" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'VAT number (TVA intracommunautaire)'}" />
+                        <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="15" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Size of business'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding FrenchSizeChoices}" SelectedItem="{Binding SelectedFrenchSize, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TextBlock Classes="hint" Text="{Binding FrenchSizeHint}" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Legal form, capital and registration'}" />
+                    <TextBox Classes="form-input" Text="{Binding FrenchLegalLine, Mode=TwoWay}" PlaceholderText="SARL au capital de 8 000 €, RCS Lyon 912 345 675" MaxLength="160" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'Printed at the foot of every invoice, as the commercial code asks.'}" />
+                </StackPanel>
+            </StackPanel>
+
             <!-- Every other country: the start date on its own row -->
             <StackPanel Spacing="6" IsVisible="{Binding !IsPoland}">
                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding !IsHungary}">
@@ -603,6 +635,95 @@
                     <TextBlock Grid.Column="1" Text="{Binding MexicoPendingText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                 </Grid>
             </Border>
+        </StackPanel>
+
+        <!-- France: the registered platform, then VAT and e-reporting -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsFrance}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Your registered platform'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Platform (plateforme agréée)'}" />
+                <ComboBox Classes="form-combobox" ItemsSource="{Binding FrenchPlatformChoices}" SelectedItem="{Binding SelectedFrenchPlatform, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                <TextBlock Classes="hint" Text="{Binding FrenchPriceLine}" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Client ID'}" />
+                    <TextBox Classes="form-input" Text="{Binding FrenchClientId, Mode=TwoWay}" MaxLength="120" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Client secret'}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding FrenchClientSecret, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
+            <Border Classes="box" IsVisible="{Binding HasFrenchAccount}">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.EditCompany}" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{Binding FrenchAccountName}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'The company on your platform account'}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsFrenchVerified}" />
+                            <TextBlock Text="{Binding FrenchVerificationText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" IsVisible="{Binding HasFrenchReceivingAddress}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding HasFrenchReceivingAddress}">
+                        <PathIcon Data="{x:Static icons:Icons.Inbox}" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}">
+                                <Run Text="{loc:Loc 'Receiving address'}" />
+                                <Run Text="  " />
+                                <Run Text="{Binding FrenchReceivingAddress}" FontFamily="Consolas,Menlo,monospace" />
+                            </TextBlock>
+                            <TextBlock Classes="hint" Text="{Binding FrenchReceivingText}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Classes="section" Text="{loc:Loc 'VAT and e-reporting'}" Margin="0,8,0,0" />
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'VAT regime'}" />
+                <ComboBox Classes="form-combobox" ItemsSource="{Binding FrenchRegimeChoices}" SelectedItem="{Binding SelectedFrenchRegime, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                <TextBlock Classes="hint" Text="{Binding FrenchRegimeHint}" />
+            </StackPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding IsFranchise}">
+                <TextBlock Classes="label" Text="{loc:Loc 'Mention printed on every invoice'}" />
+                <TextBox Classes="form-input" Text="{Binding FranchiseMention, Mode=TwoWay}" MaxLength="120" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'Keep it as it is unless your accountant gives you the article of the new tax code.'}" />
+            </StackPanel>
+            <StackPanel>
+                <Border Classes="settings-row" IsVisible="{Binding IsNotFranchise}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
+                                       Text="{loc:Loc 'I opted to pay VAT on my services when I invoice (débits)'}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Your invoices then carry the débits mention. Without it, VAT on services is due when you are paid, and Argo tells your platform each payment.'}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding FrenchVatOnDebits, Mode=TwoWay}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Classes="settings-row last">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Send e-reporting by itself'}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Each period goes to your platform the day after it ends. Otherwise Argo reminds you before its deadline.'}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding FrenchSendReportsAutomatically, Mode=TwoWay}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+            <Button Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding OpenEReportingCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{x:Static icons:Icons.BarChart}" Width="14" Height="14" />
+                    <TextBlock Text="{loc:Loc 'Open e-reporting'}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <!-- Germany: format, turnover, save folder and mailbox -->

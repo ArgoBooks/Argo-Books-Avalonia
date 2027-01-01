@@ -401,6 +401,10 @@
         <!-- Incoming supplier invoices, opened from the Expenses page -->
         <modals:IncomingEInvoicesModal DataContext="{Binding IncomingEInvoicesModalViewModel}" />
 
+        <!-- French invoices open the send window from the invoice modal, and e-reporting opens from Settings, so both draw on top. -->
+        <modals:FrenchSendModal DataContext="{Binding FrenchSendModalViewModel}" />
+        <modals:FrenchEReportingModal DataContext="{Binding FrenchEReportingModalViewModel}" />
+
         <!-- Unsaved Changes Dialog -->
         <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}" />
 

@@ -257,8 +257,111 @@
                                                        VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         </Grid>
 
+                                        <!-- France: the invoice's statuses through the platforms -->
+                                        <StackPanel Spacing="8" IsVisible="{Binding IsFrance}">
+                                            <TextBlock Classes="section" Text="{loc:Loc 'Statuses'}" />
+                                            <ItemsControl ItemsSource="{Binding FrenchSteps}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:FrenchStepRow">
+                                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,9">
+                                                            <Panel Grid.Column="0" Width="18" Margin="0,2,8,0" VerticalAlignment="Top">
+                                                                <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14"
+                                                                          Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsDone}" />
+                                                                <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="14" Height="14"
+                                                                          Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding IsFailed}" />
+                                                                <Ellipse Width="10" Height="10" Stroke="{DynamicResource TextTertiaryBrush}" StrokeThickness="1.5"
+                                                                         IsVisible="{Binding IsToCome}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            </Panel>
+                                                            <Border Grid.Column="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,8,0"
+                                                                    VerticalAlignment="Top">
+                                                                <TextBlock Text="{Binding Code}" FontSize="11" FontFamily="Consolas,Menlo,monospace"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </Border>
+                                                            <StackPanel Grid.Column="2" Spacing="1">
+                                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium"
+                                                                               Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding !IsToCome}" />
+                                                                    <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsToCome}" />
+                                                                    <TextBlock Text="{Binding By}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center" />
+                                                                    <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="4" Padding="5,0" IsVisible="{Binding ToTax}" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{loc:Loc 'Tax administration'}" FontSize="10" FontWeight="Medium" Foreground="{DynamicResource InfoTextBrush}" />
+                                                                    </Border>
+                                                                </StackPanel>
+                                                                <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNote}"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="3" Text="{Binding Time}" FontSize="12" Margin="10,1,0,0" IsVisible="{Binding HasTime}"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+
+                                        <!-- France: marking the invoice paid, which sends the Encaissée status -->
+                                        <Border IsVisible="{Binding IsCashPanelOpen}" Background="{DynamicResource SurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Text="{Binding CashHeading}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding CashHint}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <Grid ColumnDefinitions="*,12,*">
+                                                    <StackPanel Grid.Column="0" Spacing="4">
+                                                        <TextBlock Classes="label" Text="{loc:Loc 'Received on'}" />
+                                                        <DatePicker Classes="form-datepicker" SelectedDate="{Binding CashDate}" MinWidth="0" HorizontalAlignment="Stretch" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="4">
+                                                        <TextBlock Classes="label" Text="{loc:Loc 'Amount received, VAT included'}" />
+                                                        <TextBox Classes="form-input" Text="{Binding CashAmount}" HorizontalContentAlignment="Right" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <ItemsControl ItemsSource="{Binding CashRates}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:EInvoiceField">
+                                                            <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                                                                <TextBlock Classes="label" Text="{Binding Label}" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                                    <Button Classes="secondary-button" Content="{loc:Loc 'Cancel'}" Command="{Binding CancelCashCommand}" />
+                                                    <Button Classes="primary-button" Content="{loc:Loc 'Send Encaissée'}" Command="{Binding SendCashedCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- France: what every status means -->
+                                        <Border IsVisible="{Binding IsLegendOpen}" Background="{DynamicResource SurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                                            <StackPanel Spacing="8">
+                                                <TextBlock Text="{loc:Loc 'What the statuses mean'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{loc:Loc 'Every platform uses the same statuses. Four of them also go to the tax administration: Déposée, Rejetée, Refusée and Encaissée.'}" />
+                                                <ItemsControl ItemsSource="{Binding FrenchLegend}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:FrenchLegendRow">
+                                                            <Grid ColumnDefinitions="38,150,*" Margin="0,3">
+                                                                <TextBlock Text="{Binding Code}" FontSize="11" FontFamily="Consolas,Menlo,monospace" Foreground="{DynamicResource TextTertiaryBrush}" Margin="0,2,0,0" />
+                                                                <StackPanel Grid.Column="1" Spacing="1" Margin="0,0,8,0">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                    <TextBlock Text="{Binding SetBy}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="2" Spacing="2">
+                                                                    <TextBlock Text="{Binding Meaning}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                    <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="4" Padding="5,0" IsVisible="{Binding ToTax}" HorizontalAlignment="Left">
+                                                                        <TextBlock Text="{loc:Loc 'Tax administration'}" FontSize="10" FontWeight="Medium" Foreground="{DynamicResource InfoTextBrush}" />
+                                                                    </Border>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+
                                         <!-- History -->
-                                        <StackPanel Spacing="8">
+                                        <StackPanel Spacing="8" IsVisible="{Binding !IsFrance}">
                                             <TextBlock Classes="section" Text="{loc:Loc 'History'}" />
                                             <ItemsControl ItemsSource="{Binding History}">
                                                 <ItemsControl.ItemTemplate>

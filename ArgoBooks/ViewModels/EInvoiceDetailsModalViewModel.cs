@@ -357,6 +357,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         FillHistory(record);
         FillProblems(record);
         FillActions(record);
+        FillFrance(record);
     }
 
     private void FillHeading(EInvoiceRecord record, string currency)
@@ -746,7 +747,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 App.GermanEInvoiceModalViewModel?.Open(_invoice);
                 break;
             default:
-                await RunRomaniaAction(action.Key, record);
+                if (!RunFrenchAction(action.Key))
+                    await RunRomaniaAction(action.Key, record);
                 break;
         }
     }

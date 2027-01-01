@@ -1,0 +1,292 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="820"
+             x:Class="ArgoBooks.Modals.FrenchEReportingModal"
+             x:DataType="vm:FrenchEReportingModalViewModel">
+
+    <Design.DataContext>
+        <vm:FrenchEReportingModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.tile">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style Selector="TextBlock.group">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Margin" Value="20,14,20,6" />
+        </Style>
+        <Style Selector="Button.period">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="20,9" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.period:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        </Style>
+        <Style Selector="Button.period.selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+        </Style>
+        <Style Selector="Border.status">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource InfoLightBrush}" />
+        </Style>
+        <Style Selector="Border.status TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
+        </Style>
+        <Style Selector="Border.status.ok">
+            <Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" />
+        </Style>
+        <Style Selector="Border.status.ok TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+        </Style>
+        <Style Selector="Border.status.look">
+            <Setter Property="Background" Value="{DynamicResource WarningLightBrush}" />
+        </Style>
+        <Style Selector="Border.status.look TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+        </Style>
+        <Style Selector="Border.status.rejected">
+            <Setter Property="Background" Value="{DynamicResource ErrorLightBrush}" />
+        </Style>
+        <Style Selector="Border.status.rejected TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="TextBlock.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.headcell">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="1240" Height="800"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'E-reporting'}"
+                                              Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <Grid Grid.Row="1" ColumnDefinitions="300,*">
+                            <!-- Periods -->
+                            <Border Grid.Column="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel Margin="0,4,0,12">
+                                        <TextBlock Classes="group" Text="{loc:Loc 'SALES'}" />
+                                        <ItemsControl ItemsSource="{Binding SalesPeriods}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:FrenchPeriodRow">
+                                                    <Button Classes="period" Classes.selected="{Binding IsSelected}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:FrenchEReportingModalViewModel)DataContext).ChooseCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <StackPanel Grid.Column="0" Spacing="1">
+                                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            </StackPanel>
+                                                            <Border Grid.Column="1" Classes="status" Classes.ok="{Binding IsAccepted}"
+                                                                    Classes.look="{Binding IsWaiting}" Classes.rejected="{Binding IsRejected}">
+                                                                <TextBlock Text="{Binding State}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="group" Text="{loc:Loc 'PAYMENTS'}" Margin="20,20,20,6" />
+                                        <ItemsControl ItemsSource="{Binding PaymentPeriods}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:FrenchPeriodRow">
+                                                    <Button Classes="period" Classes.selected="{Binding IsSelected}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:FrenchEReportingModalViewModel)DataContext).ChooseCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <StackPanel Grid.Column="0" Spacing="1">
+                                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            </StackPanel>
+                                                            <Border Grid.Column="1" Classes="status" Classes.ok="{Binding IsAccepted}"
+                                                                    Classes.look="{Binding IsWaiting}" Classes.rejected="{Binding IsRejected}">
+                                                                <TextBlock Text="{Binding State}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding CalendarLine}" FontSize="12" TextWrapping="Wrap" Margin="20,18,20,0"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+
+                            <!-- The chosen period -->
+                            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="24,18,24,20" Spacing="16">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="{Binding PeriodTitle}" FontSize="17" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding PeriodLine}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+
+                                    <!-- Where it stands -->
+                                    <Border CornerRadius="8" Padding="14,12" Background="{DynamicResource InfoLightBrush}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Panel Grid.Column="0" VerticalAlignment="Top" Margin="0,1,10,0">
+                                                <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="16" Height="16"
+                                                          Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding StateIsAccepted}" />
+                                                <PathIcon Data="{x:Static icons:Icons.ClockStroke}" Width="16" Height="16"
+                                                          Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding StateIsWaiting}" />
+                                                <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="16" Height="16"
+                                                          Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding StateIsRejected}" />
+                                                <PathIcon Data="{x:Static icons:Icons.Calendar}" Width="16" Height="16"
+                                                          Foreground="{DynamicResource PrimaryBrush}" IsVisible="{Binding StateIsOpen}" />
+                                            </Panel>
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="{Binding StateTitle}" FontSize="13" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding StateText}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,0,-12,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="4" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FrenchReportTile">
+                                                <Border Classes="tile">
+                                                    <StackPanel Spacing="1">
+                                                        <TextBlock Text="{Binding Value}" FontSize="20" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Text="{Binding Label}" FontSize="13" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <ItemsControl ItemsSource="{Binding Tables}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="18" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FrenchReportTable">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Hint}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8"
+                                                            ClipToBounds="True" Margin="0,4,0,0">
+                                                        <StackPanel>
+                                                            <Border Background="{DynamicResource SurfaceAltBrush}" Padding="14,8">
+                                                                <Grid ColumnDefinitions="120,*,90,120,110,90">
+                                                                    <TextBlock Grid.Column="0" Classes="cell headcell" Text="{Binding Header.A}" />
+                                                                    <TextBlock Grid.Column="1" Classes="cell headcell" Text="{Binding Header.B}" />
+                                                                    <TextBlock Grid.Column="2" Classes="cell headcell" Text="{Binding Header.C}" />
+                                                                    <TextBlock Grid.Column="3" Classes="cell headcell num" Text="{Binding Header.D}" />
+                                                                    <TextBlock Grid.Column="4" Classes="cell headcell num" Text="{Binding Header.E}" />
+                                                                    <TextBlock Grid.Column="5" Classes="cell headcell num" Text="{Binding Header.F}" />
+                                                                </Grid>
+                                                            </Border>
+                                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:FrenchReportRow">
+                                                                        <Border Padding="14,7" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                                                                            <Grid ColumnDefinitions="120,*,90,120,110,90">
+                                                                                <TextBlock Grid.Column="0" Classes="cell" Classes.total="{Binding IsTotal}" Text="{Binding A}" />
+                                                                                <TextBlock Grid.Column="1" Classes="cell" Text="{Binding B}" Margin="0,0,8,0" />
+                                                                                <TextBlock Grid.Column="2" Classes="cell" Text="{Binding C}" />
+                                                                                <TextBlock Grid.Column="3" Classes="cell num" Classes.total="{Binding IsTotal}" Text="{Binding D}" />
+                                                                                <TextBlock Grid.Column="4" Classes="cell num" Classes.total="{Binding IsTotal}" Text="{Binding E}" />
+                                                                                <TextBlock Grid.Column="5" Classes="cell num" Classes.total="{Binding IsTotal}" Text="{Binding F}" />
+                                                                            </Grid>
+                                                                        </Border>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <Border Padding="14,10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                                                                    IsVisible="{Binding IsEmpty}">
+                                                                <TextBlock Text="{Binding EmptyText}" FontSize="13" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                  Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" Margin="0,1,8,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding LeftOutText}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </Grid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Command="{Binding SendNowCommand}" IsEnabled="{Binding CanSendNow}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Send}" Width="14" Height="14" />
+                                        <TextBlock Text="{Binding SendNowText}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
