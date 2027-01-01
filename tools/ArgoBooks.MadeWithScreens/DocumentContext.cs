@@ -47,11 +47,12 @@ internal sealed class DocumentContext(string outFolder, string name)
     /// <summary>Prints a page the app's invoice renderer made the way the app prints it, with the same scripts run on it first, and saves the PDF.</summary>
     public async Task SavePrintedPageAsync(string html)
     {
-        var pdf = await PrintAsync(html, PrintScripts.Wrap + PrintScripts.PrintStyle);
+        var scripts = PrintScripts.Wrap + PrintScripts.PrintStyle + PrintScripts.SheetPrintStyle;
+        var pdf = await PrintAsync(html, scripts);
         if (html.Contains(MadeWithArgoBooks.ElementId, StringComparison.Ordinal))
         {
-            var inMargin = await PrintAsync(html, PrintScripts.Wrap + PrintScripts.PrintStyle + MadeWithArgoBooks.MoveToMarginScript);
-            if (MadeWithArgoBooks.PageCount(pdf) > MadeWithArgoBooks.PageCount(inMargin))
+            var inMargin = await PrintAsync(html, scripts + MadeWithArgoBooks.MoveToMarginScript);
+            if (!MadeWithArgoBooks.KeepsLineUnderContent(pdf, inMargin))
                 pdf = inMargin;
         }
         await SavePdfAsync(pdf);
@@ -86,6 +87,8 @@ internal static class PrintScripts
     public static string Wrap { get; } = (string)typeof(InvoicePdfService).GetField("WrapScript", Any)!.GetRawConstantValue()!;
 
     public static string PrintStyle { get; } = (string)typeof(InvoicePreviewControl).GetField("PrintStyleScript", Any)!.GetRawConstantValue()!;
+
+    public static string SheetPrintStyle { get; } = (string)typeof(InvoicePreviewControl).GetField("SheetPrintStyleScript", Any)!.GetRawConstantValue()!;
 }
 
 /// <summary>Edge without a window and with a profile of its own, which prints pages with the same engine as the app's web view.</summary>

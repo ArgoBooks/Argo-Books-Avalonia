@@ -19,17 +19,17 @@ internal static class MadeWithScreens
     public static void Register(ScreenList list)
     {
         list.AddDocument("01-free-plan-invoice-with-the-line", "Invoice on the free plan, printed to PDF", document =>
-            document.SavePrintedPageAsync(Renderer.RenderInvoice(Invoice(Data), Template(Data, InvoiceTemplateType.Professional), Data, madeWithLine: true)));
+            document.SavePrintedPageAsync(Renderer.RenderInvoice(Invoice(Data), Template(Data, InvoiceTemplateType.Professional), Data, freePlanLine: true)));
         list.AddDocument("02-premium-invoice-without-the-line", "The same invoice on Premium", document =>
-            document.SavePrintedPageAsync(Renderer.RenderInvoice(Invoice(Data), Template(Data, InvoiceTemplateType.Professional), Data, madeWithLine: false)));
+            document.SavePrintedPageAsync(Renderer.RenderInvoice(Invoice(Data), Template(Data, InvoiceTemplateType.Professional), Data, freePlanLine: false)));
         list.AddDocument("03-free-plan-full-page-invoice-line-in-the-margin", "An invoice that fills its page, with the line moved into the bottom margin", document =>
-            document.SavePrintedPageAsync(Renderer.RenderInvoice(FullPageInvoice(Data), Template(Data, InvoiceTemplateType.Professional), Data, madeWithLine: true)));
+            document.SavePrintedPageAsync(Renderer.RenderInvoice(FullPageInvoice(Data), Template(Data, InvoiceTemplateType.Professional), Data, freePlanLine: true)));
         list.AddDocument("04-free-plan-quote-with-the-line", "Quote on the free plan, printed to PDF", document =>
-            document.SavePrintedPageAsync(Renderer.RenderQuote(Quote(Data), Template(Data, InvoiceTemplateType.Professional), Data, madeWithLine: true)));
+            document.SavePrintedPageAsync(Renderer.RenderQuote(Quote(Data), Template(Data, InvoiceTemplateType.Professional), Data, freePlanLine: true)));
         list.AddDocument("05-free-plan-sales-receipt-with-the-line", "Sales receipt on the free plan, printed to PDF", document =>
-            document.SavePrintedPageAsync(Renderer.RenderInvoice(Receipt(Data), Template(Data, InvoiceTemplateType.Ribbon), Data, madeWithLine: true)));
+            document.SavePrintedPageAsync(Renderer.RenderInvoice(Receipt(Data), Template(Data, InvoiceTemplateType.Ribbon), Data, freePlanLine: true)));
         list.AddDocument("06-free-plan-purchase-order-with-the-line", "Purchase order on the free plan", document =>
-            document.SavePdfAsync(PurchaseOrderPdfRenderer.Render(Order(Data), Data, madeWithLine: true, SalesTaxRulesService.Shared)));
+            document.SavePdfAsync(PurchaseOrderPdfRenderer.Render(Order(Data), Data, freePlanLine: true, SalesTaxRulesService.Shared)));
         list.AddDocument("07-free-plan-invoice-email-with-the-line", "The email the customer gets with a free-plan invoice", document =>
             document.SavePagePictureAsync(InvoiceEmail.Html(Invoice(Data), CompanyName, "Priya Raman"), 720, 672));
 

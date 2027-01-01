@@ -83,6 +83,9 @@ internal sealed class AppSession
     /// <summary>Makes the sample company the design's print studio in Peterborough, with the customers, supplier and documents the screens show.</summary>
     private void MakeStudio()
     {
+        // The line is drawn before its release, so the tool turns the switch on for its own run only.
+        typeof(MadeWithLineRelease).GetProperty(nameof(MadeWithLineRelease.Ready))!.SetValue(null, true);
+
         var data = App.CompanyManager!.CompanyData!;
         SampleStudio.Apply(data);
         CurrencyService.NotifyCurrencyChanged();

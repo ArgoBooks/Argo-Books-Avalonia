@@ -930,6 +930,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     #region Plans API
 
+    /// <summary>Premium's benefit of sending documents without the "Made with Argo Books" line, which the website lists and the app shows only once the line is released.</summary>
+    public const string MadeWithBenefit = "No “Made with Argo Books” line";
+
     /// <summary>Reads a plans response into the cards, split from the download so a saved response can drive it.</summary>
     internal void ApplyPlansJson(string json)
     {
@@ -946,7 +949,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         if (apiResponse?.Plans != null)
         {
             _rawFreeFeatures = apiResponse.Plans.Free?.Features ?? [];
-            _rawPremiumFeatures = apiResponse.Plans.Premium?.Features ?? [];
+            _rawPremiumFeatures = [.. (apiResponse.Plans.Premium?.Features ?? []).Where(f => MadeWithLineRelease.Ready || f.Label != MadeWithBenefit)];
             _rawPayrollFeatures = apiResponse.Plans.PremiumPayroll?.Features ?? [];
             RefreshFeatureDisplay();
         }

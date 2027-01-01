@@ -71,6 +71,11 @@ public class PortalQuotePublishRequest
     /// <summary>The quote rendered with the user's own invoice template.</summary>
     [JsonPropertyName("customQuoteHtml")]
     public string? CustomQuoteHtml { get; set; }
+
+    /// <summary>Whether the business is on the free plan, whose quote email ends with the "Made with Argo Books" line.</summary>
+    [JsonPropertyName("freePlan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? FreePlan { get; set; }
 }
 
 /// <summary>

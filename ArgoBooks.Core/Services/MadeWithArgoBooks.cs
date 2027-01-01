@@ -40,6 +40,16 @@ public static class MadeWithArgoBooks
         return end < 0 ? html + Html() : html.Insert(end, Html());
     }
 
+    /// <summary>Whether a document printed or sent now carries the line: it is released and the business is on the free plan.</summary>
+    public static bool Prints(bool freePlan) => MadeWithLineRelease.Ready && freePlan;
+
+    /// <summary>The page with the free plan's line added at its foot: this line once it is released, and until then the "Prepared in Argo Books" line with the document's own source.</summary>
+    public static string AddFreePlanLine(string html, string preparedInSource) =>
+        MadeWithLineRelease.Ready ? AddTo(html) : PreparedInArgoBooks.AddTo(html, preparedInSource);
+
+    /// <summary>A page opened in the browser, with the line added when it prints on the free plan, so a copy printed from the browser carries it too.</summary>
+    public static string ForBrowser(string html, bool freePlan) => Prints(freePlan) ? AddTo(html) : html;
+
     /// <summary>Moves the line out from under the content into the bottom margin of the printed page, where it is plain text because a margin cannot hold a link.</summary>
     public static readonly string MoveToMarginScript =
         "(function(){var e=document.getElementById('" + ElementId + "');if(e)e.style.display='none';"
@@ -55,4 +65,7 @@ public static class MadeWithArgoBooks
     /// <summary>The number of pages in a printed PDF.</summary>
     public static int PageCount(byte[] pdf) =>
         Regex.Matches(Encoding.Latin1.GetString(pdf), @"/Type\s*/Page(?![A-Za-z])").Count;
+
+    /// <summary>Whether the printout with the linked line under the content is kept over the one with the line in the margin, which it is unless it runs to more pages.</summary>
+    public static bool KeepsLineUnderContent(byte[] underContent, byte[] inMargin) => PageCount(underContent) <= PageCount(inMargin);
 }

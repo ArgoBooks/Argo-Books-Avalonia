@@ -1953,7 +1953,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private async Task OpenPreviewInBrowser()
     {
         if (string.IsNullOrEmpty(PreviewHtml)) return;
-        await InvoicePreviewService.PreviewInBrowserAsync(PreviewHtml, "invoice-preview");
+        await InvoicePreviewService.PreviewInBrowserAsync(MadeWithArgoBooks.ForBrowser(PreviewHtml, !App.HasPremiumFeatures), "invoice-preview");
     }
 
     [RelayCommand]

@@ -64,7 +64,7 @@ public static class InvoicePdfService
         {
             var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared)
                 .RenderInvoice(invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data, CurrencyInfo.GetSymbol(invoice.OriginalCurrency),
-                    madeWithLine: !App.HasPremiumFeatures);
+                    freePlanLine: !App.HasPremiumFeatures);
             await using var pdf = await Dispatcher.UIThread.InvokeAsync(() => PrintAsync(html));
             if (pdf == null)
                 return null;
@@ -144,6 +144,8 @@ public static class InvoicePdfService
 
             await webView.InvokeScript(WrapScript);
             await webView.InvokeScript(InvoicePreviewControl.PrintStyleScript);
+            if (MadeWithLineRelease.Ready)
+                await webView.InvokeScript(InvoicePreviewControl.SheetPrintStyleScript);
             return html.Contains(MadeWithArgoBooks.ElementId, StringComparison.Ordinal)
                 ? await PrintWithLineAsync(webView)
                 : await CopyAsync(await webView.PrintToPdfStreamAsync());
@@ -165,7 +167,7 @@ public static class InvoicePdfService
 
         await webView.InvokeScript(MadeWithArgoBooks.MoveToMarginScript);
         var inMargin = await CopyAsync(await webView.PrintToPdfStreamAsync());
-        if (inMargin == null || MadeWithArgoBooks.PageCount(underContent.ToArray()) <= MadeWithArgoBooks.PageCount(inMargin.ToArray()))
+        if (inMargin == null || MadeWithArgoBooks.KeepsLineUnderContent(underContent.ToArray(), inMargin.ToArray()))
         {
             inMargin?.Dispose();
             return underContent;
