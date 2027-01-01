@@ -175,7 +175,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Classes="feed-row">
+                    <Border Classes="feed-row" IsVisible="{Binding IsQonto}">
                         <Grid ColumnDefinitions="170,*">
                             <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc 'Pending payments'}" />
                             <StackPanel Grid.Column="1" Spacing="4">

@@ -11,8 +11,8 @@ Run from the repository root.
 ```
 dotnet build tools/ArgoBooks.FeedScreens -m:2
 dotnet run --project tools/ArgoBooks.FeedScreens --no-build -- --list
-dotnet run --project tools/ArgoBooks.FeedScreens --no-build -- --screen 04*,16-qonto-bank-matching-with-receipts
-dotnet run --project tools/ArgoBooks.FeedScreens --no-build -- --screen 12* --theme dark --out C:\somewhere
+dotnet run --project tools/ArgoBooks.FeedScreens --no-build -- --screen 04*,18-qonto-bank-matching-with-receipts
+dotnet run --project tools/ArgoBooks.FeedScreens --no-build -- --screen 14* --theme dark --out C:\somewhere
 ```
 
 | Option | Meaning |
@@ -39,9 +39,9 @@ The figures add up: the café's six days come to its four payouts, and each conn
 In `FeedScreens.cs`:
 
 ```csharp
-list.Add("05-square-sync-status", "Square tab: sync status", c =>
+list.Add("07-square-sync-status", "Square tab: sync status", c =>
     SettingsAsync(c, Cafe(SquareStage.Synced), CafeNow, "Square", s => s.SquareFeed, scrollTo: "Sync status"));
 ```
 
-- The name is the design's number, an optional letter, and a few words in lower case, joined by hyphens.
+- The name is the design's number and a few words in lower case, joined by hyphens.
 - Each screen gets its business afresh; whatever it changes is put back before the next screen.

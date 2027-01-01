@@ -21,37 +21,37 @@ internal static class FeedScreensList
         list.Add("03-square-what-comes-in", "Square tab connected: locations, categories and the tax code", c =>
             SettingsAsync(c, Cafe(SquareStage.Synced), CafeNow, "Square", s => s.SquareFeed, scrollTo: "What comes in"));
         list.Add("04-square-new-sales-banner", "Revenue page with Square's new sales waiting", c => RevenueBannerAsync(c));
-        list.Add("04b-square-review", "Bring in from Square: the week's sales and payouts", c => SquareReviewAsync(c));
-        list.Add("04c-square-review-where-it-goes", "Bring in from Square: where each part goes", c => SquareReviewAsync(c, toEnd: true));
-        list.Add("05-square-sync-status", "Square tab: sync status", c =>
+        list.Add("05-square-review", "Bring in from Square: the week's sales and payouts", c => SquareReviewAsync(c));
+        list.Add("06-square-review-where-it-goes", "Bring in from Square: where each part goes", c => SquareReviewAsync(c, toEnd: true));
+        list.Add("07-square-sync-status", "Square tab: sync status", c =>
             SettingsAsync(c, Cafe(SquareStage.Synced), CafeNow, "Square", s => s.SquareFeed, scrollTo: "Sync status"));
-        list.Add("06-square-access-removed", "Square tab after the café removed Argo Books in Square", c =>
+        list.Add("08-square-access-removed", "Square tab after the café removed Argo Books in Square", c =>
             SettingsAsync(c, Cafe(SquareStage.Removed), CafeRemovedNow, "Square", s => s.SquareFeed));
 
-        list.Add("07-wise-connect", "Wise tab before connecting, with the statement file import", c =>
+        list.Add("09-wise-connect", "Wise tab before connecting, with the statement file import", c =>
             SettingsAsync(c, Studio(WiseStage.NotConnected), StudioNow, "Wise", s => s.WiseFeed));
-        list.Add("08-wise-signing-in", "Wise tab while Wise's sign-in page is open", c =>
+        list.Add("10-wise-signing-in", "Wise tab while Wise's sign-in page is open", c =>
             SettingsAsync(c, Studio(WiseStage.NotConnected), StudioNow, "Wise", s => s.WiseFeed, connecting: true));
-        list.Add("09-wise-balances-and-what-comes-in", "Wise tab connected: the three balances and what comes in", c =>
+        list.Add("11-wise-balances-and-what-comes-in", "Wise tab connected: the three balances and what comes in", c =>
             SettingsAsync(c, Studio(WiseStage.Connected), StudioNow, "Wise", s => s.WiseFeed, scrollTo: "Balances"));
-        list.Add("10-wise-euro-balance-in-bank-matching", "Bank Matching on the Wise EUR balance", c =>
+        list.Add("12-wise-euro-balance-in-bank-matching", "Bank Matching on the Wise EUR balance", c =>
             BankMatchingAsync(c, Studio(WiseStage.Connected), "wise:EUR"));
-        list.Add("11-wise-sync-status", "Wise tab: sync status", c =>
+        list.Add("13-wise-sync-status", "Wise tab: sync status", c =>
             SettingsAsync(c, Studio(WiseStage.Connected), StudioNow, "Wise", s => s.WiseFeed, scrollTo: "Sync status"));
-        list.Add("12-wise-approve-every-90-days", "Wise tab when Wise wants its 90-day approval", c =>
+        list.Add("14-wise-approve-every-90-days", "Wise tab when Wise wants its 90-day approval", c =>
             SettingsAsync(c, Studio(WiseStage.NeedsApproval), StudioApprovalNow, "Wise", s => s.WiseFeed));
 
-        list.Add("13-qonto-connect", "Qonto tab before connecting", c =>
+        list.Add("15-qonto-connect", "Qonto tab before connecting", c =>
             SettingsAsync(c, Shop(QontoStage.NotConnected), ShopNow, "Qonto", s => s.QontoFeed));
-        list.Add("14-qonto-signing-in", "Qonto tab while Qonto's sign-in page is open", c =>
+        list.Add("16-qonto-signing-in", "Qonto tab while Qonto's sign-in page is open", c =>
             SettingsAsync(c, Shop(QontoStage.NotConnected), ShopNow, "Qonto", s => s.QontoFeed, connecting: true));
-        list.Add("15-qonto-accounts-and-what-comes-in", "Qonto tab connected: the two accounts, receipts and VAT", c =>
+        list.Add("17-qonto-accounts-and-what-comes-in", "Qonto tab connected: the two accounts, receipts and VAT", c =>
             SettingsAsync(c, Shop(QontoStage.Connected), ShopNow, "Qonto", s => s.QontoFeed, scrollTo: "Accounts"));
-        list.Add("16-qonto-bank-matching-with-receipts", "Bank Matching on the Qonto main account, with receipts", c =>
+        list.Add("18-qonto-bank-matching-with-receipts", "Bank Matching on the Qonto main account, with receipts", c =>
             BankMatchingAsync(c, Shop(QontoStage.Connected), "qonto:acc-main"));
-        list.Add("17-qonto-sync-status", "Qonto tab: sync status", c =>
+        list.Add("19-qonto-sync-status", "Qonto tab: sync status", c =>
             SettingsAsync(c, Shop(QontoStage.Connected), ShopNow, "Qonto", s => s.QontoFeed, scrollTo: "Sync status"));
-        list.Add("18-qonto-connection-ended", "Qonto tab after 90 days without a sync", c =>
+        list.Add("20-qonto-connection-ended", "Qonto tab after 90 days without a sync", c =>
             SettingsAsync(c, Shop(QontoStage.Expired), ShopNow, "Qonto", s => s.QontoFeed));
     }
 
@@ -112,10 +112,13 @@ internal static class FeedScreensList
         var preview = App.SquareImportPreview!;
         _ = preview.ShowAsync(CafePreview(), context.Data, CafeClosedDays);
         context.OnDone(() => preview.CancelCommand.Execute(null));
-        if (!toEnd)
-            return;
         await context.WaitAsync(900);
-        context.ScrollTo("Where it goes");
+        // The window keeps its scroll position from the screen before.
+        foreach (var scroller in context.All<ScrollViewer>())
+            scroller.Offset = default;
+        await context.WaitAsync(100);
+        if (toEnd)
+            context.ScrollTo("Where it goes");
     }
 
     /// <summary>Opens Bank Matching on one connected account.</summary>
