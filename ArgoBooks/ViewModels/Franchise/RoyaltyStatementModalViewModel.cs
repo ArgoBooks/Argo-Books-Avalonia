@@ -13,8 +13,6 @@ public partial class RoyaltyStatementModalViewModel : ViewModelBase
 
     public event EventHandler<MonthlyReport>? SendRequested;
 
-    public event EventHandler<MonthlyReport>? PaymentRequested;
-
     public event EventHandler<MonthlyReport>? PrintRequested;
 
     [ObservableProperty]
@@ -59,13 +57,6 @@ public partial class RoyaltyStatementModalViewModel : ViewModelBase
     {
         if (_report != null)
             SendRequested?.Invoke(this, _report);
-    }
-
-    [RelayCommand]
-    private void RecordPayment()
-    {
-        if (_report != null)
-            PaymentRequested?.Invoke(this, _report);
     }
 
     [RelayCommand]

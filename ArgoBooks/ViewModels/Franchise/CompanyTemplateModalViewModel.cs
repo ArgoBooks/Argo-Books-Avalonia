@@ -143,7 +143,7 @@ public partial class CompanyTemplateModalViewModel : ViewModelBase
 
         Menu = template.Menu.Select(m => new TemplateMenuRow(m.Name, m.Size ?? "-", AccountTitle(template, m.AccountNumber),
             m.Price is { } price ? FranchiseText.Money(price) : "Any amount".Translate(),
-            m.PriceMayChange ? "Location sets".Translate() : "Fixed".Translate())).ToList();
+            m.PriceMayChange ? "Location".Translate() : "Head office".Translate())).ToList();
         MenuSummary = "{0} items. Locations start at these prices and may set their own, except where the price is fixed.".TranslateFormat(template.Menu.Count);
 
         TaxCodes = template.TaxCodes.Select(c => new TemplateTaxRow(c.Name, provinces.Select(p => RateText(c, p)).ToList(), c.UsedFor,
