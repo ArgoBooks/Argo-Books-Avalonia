@@ -23,10 +23,10 @@ public enum EInvoiceChip
 public sealed record EInvoiceField(string Label, string Value);
 
 /// <summary>The words the Invoices page and the e-invoice windows use for a document's place with its tax system.</summary>
-public static class EInvoiceTexts
+public static partial class EInvoiceTexts
 {
     /// <summary>The short status a chip shows.</summary>
-    public static string Status(EInvoiceRecord record, Customer? customer = null) => record.Status switch
+    public static string Status(EInvoiceRecord record, Customer? customer = null) => PeruChileStatus(record) ?? record.Status switch
     {
         EInvoiceStatus.WaitingToSend => "Waiting to send".Translate(),
         EInvoiceStatus.Sending => "Sending".Translate(),
@@ -42,6 +42,9 @@ public static class EInvoiceTexts
         EInvoiceStatus.Exported => "Saved for upload".Translate(),
         _ => "Not needed".Translate()
     };
+
+    /// <summary>The chip's colour for a record, which for a voided Peruvian comprobante is neutral whatever SUNAT said before.</summary>
+    public static EInvoiceChip Chip(EInvoiceRecord record) => PeruChileChip(record) ?? Chip(record.Status);
 
     public static EInvoiceChip Chip(EInvoiceStatus status) => status switch
     {
@@ -59,7 +62,7 @@ public static class EInvoiceTexts
             var meaning = string.IsNullOrWhiteSpace(problem.Meaning) ? problem.SystemText ?? string.Empty : problem.Meaning.Translate();
             return string.IsNullOrWhiteSpace(problem.Code) ? meaning : "{0}, {1}".TranslateFormat(problem.Code, meaning);
         }
-        return MainId(record.Ids);
+        return PeruChileListLine(record) ?? MainId(record.Ids);
     }
 
     /// <summary>The identifier the tax system or provider gave the document, the one a corrective document quotes.</summary>
@@ -114,6 +117,7 @@ public static class EInvoiceTexts
         Add("B2Brouter ID".Translate(), ids.B2BrouterId);
         if (record.Country is EInvoiceCountry.Slovakia or EInvoiceCountry.Croatia && ids.Jir == null)
             Add("UUID", ids.Uuid);
+        AddPeruChileIdentifiers(record, Add);
         if (record.Country == EInvoiceCountry.Mexico)
         {
             Add("Folio fiscal (UUID)".Translate(), ids.Uuid);
@@ -135,6 +139,8 @@ public static class EInvoiceTexts
         var day = decided is { } d ? DateFormatService.Format(Local(d)) : string.Empty;
         var time = decided is { } t ? Local(t).ToString("HH:mm", CultureInfo.InvariantCulture) : string.Empty;
 
+        if (PeruChileSentence(record, day, time) is { } own)
+            return own;
         return record.Status switch
         {
             EInvoiceStatus.WaitingToSend when record.Offline =>
@@ -190,6 +196,8 @@ public static class EInvoiceTexts
     public static string? LockLine(EInvoiceRecord record, Customer? customer)
     {
         var system = EInvoiceCountries.SystemName(record.Country);
+        if (PeruChileLockLine(record) is { } own)
+            return own;
         return record.Status switch
         {
             EInvoiceStatus.Sending =>
@@ -216,6 +224,8 @@ public static class EInvoiceTexts
         EInvoiceCountry.Poland => "QR code I, printed with the KSeF number on every copy you give outside KSeF, so anyone can check the invoice.".Translate(),
         EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
         EInvoiceCountry.Mexico => "Printed on the invoice, so anyone can check it on the SAT's Verifica CFDI page.".Translate(),
+        EInvoiceCountry.Peru => "SUNAT's QR code, printed on the comprobante so your customer can check it with SUNAT.".Translate(),
+        EInvoiceCountry.Chile => "The timbre electrónico, printed on the DTE so anyone can check it at sii.cl.".Translate(),
         _ => "Printed on the invoice, so anyone can check it with {0}.".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
     };
 
@@ -230,6 +240,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "Račun",
         EInvoiceCountry.Slovakia => "Faktúra",
         EInvoiceCountry.Mexico => "Factura",
+        EInvoiceCountry.Peru or EInvoiceCountry.Chile => "Factura",
         _ => "Rechnung"
     };
 
@@ -244,6 +255,8 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "OIB",
         EInvoiceCountry.Slovakia => "IČ DPH",
         EInvoiceCountry.Mexico => "RFC",
+        EInvoiceCountry.Peru => "RUC",
+        EInvoiceCountry.Chile => "RUT",
         _ => "USt-IdNr."
     };
 
@@ -258,6 +271,8 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => ("Osnovica", "PDV", "Ukupno"),
         EInvoiceCountry.Slovakia => ("Základ dane", "DPH", "Spolu"),
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
+        EInvoiceCountry.Peru => ("Op. gravada", "IGV", "Importe total"),
+        EInvoiceCountry.Chile => ("Neto", "IVA", "Total"),
         _ => ("Netto", "USt.", "Brutto")
     };
 

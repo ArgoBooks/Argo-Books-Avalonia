@@ -209,7 +209,8 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         nameof(OperatorChoices), nameof(SelectedOperator), nameof(KsefCertificate), nameof(KsefOfflineCertificate),
         nameof(FinaCertificate), nameof(FiscalCertificate), nameof(TokenValidText), nameof(UsesKsefCertificate), nameof(UsesKsefToken),
         nameof(HasChanges), nameof(StartDate), nameof(SavedCertificateText), nameof(SelectedCertificate),
-        nameof(MexicoRegimenChoices), nameof(SelectedMexicoRegimen), nameof(FacturapiKeyHint), nameof(MexicoPendingText), nameof(HasMexicoPending)
+        nameof(MexicoRegimenChoices), nameof(SelectedMexicoRegimen), nameof(FacturapiKeyHint), nameof(MexicoPendingText), nameof(HasMexicoPending),
+        nameof(ChileResolutionPreview), nameof(ChileSignerRutError), nameof(ChileCertificate), nameof(HasChileFolios)
     ];
 
     private void Refresh(string? name = null)

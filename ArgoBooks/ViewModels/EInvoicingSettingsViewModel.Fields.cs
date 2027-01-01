@@ -110,6 +110,7 @@ public partial class EInvoicingSettingsViewModel
                 croatia.FiscalCertificateThumbprint = info?.Thumbprint;
             });
         CertificateChoices = IsRomania && HasRouteChoice ? CertificateList() : [];
+        LoadPeruChile();
     }
 
     private EInvoicingCertificateSlot Slot(Func<byte[]?> file, Action<byte[]?> setFile, Func<string?> password, Action<string?> setPassword,

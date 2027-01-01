@@ -807,7 +807,16 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (e.PropertyName is nameof(SelectedCustomer) or nameof(ModalIssueDate) or nameof(SelectedCurrency) or nameof(SelectedTemplate))
                 OnIndiaChanged();
             if (e.PropertyName is nameof(SelectedCustomer))
+            {
                 FollowMexicoCustomer();
+                FollowPeruChileCustomer();
+            }
+            if (e.PropertyName is nameof(Total) or nameof(ModalDueDate) or nameof(ModalIssueDate) && (IsPeru || IsChile))
+            {
+                OnPropertyChanged(nameof(PeruCreditLine));
+                OnPropertyChanged(nameof(PeruNeedsDni));
+                OnPropertyChanged(nameof(PeruSendLine));
+            }
         };
         PropertyChanged += OnCzechPropertyChanged;
 
@@ -1274,6 +1283,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadSavedTax(invoice.TaxParts, invoice.TaxAmount, invoice.PricesIncludeTax, invoice.SupplyPlace);
         LoadIndiaFrom(invoice);
         LoadMexicoFrom(invoice);
+        LoadPeruChileFrom(invoice);
         IsLoadingDocument = false;
         UpdateTotals();
         HasCustomerError = false;
@@ -1840,6 +1850,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         invoice.Total = WithRoundOff(exactTotal) + tcs;
         ApplyIndiaTo(invoice, exactTotal + tcs);
         ApplyMexicoTo(invoice);
+        ApplyPeruChileTo(invoice);
     }
 
     private void GeneratePreviewHtml()
@@ -3076,6 +3087,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringEndDate = null;
         ResetIndia();
         ResetMexico();
+        ResetPeruChile();
         ResetCzech();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;

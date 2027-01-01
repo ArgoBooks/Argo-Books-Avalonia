@@ -136,6 +136,27 @@
                 </StackPanel>
             </StackPanel>
 
+            <StackPanel Spacing="6" IsVisible="{Binding ShowPeru}">
+                <TextBlock Text="{loc:Loc 'Identity document'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <ComboBox ItemsSource="{Binding PeruIdentityTypes}" SelectedItem="{Binding SelectedPeruIdentityType}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                <TextBlock Text="{loc:Loc 'A RUC has 11 digits and a DNI 8, so Argo tells them apart by itself. Choose only for a carnet de extranjería or a passport.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+            </StackPanel>
+
+            <StackPanel Spacing="16" IsVisible="{Binding ShowChile}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Line of business (giro)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding ChileGiro, Mode=TwoWay}" MaxLength="40" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Comuna'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding ChileComuna, Mode=TwoWay}" MaxLength="20" />
+                    <TextBlock Text="{loc:Loc 'A factura names the buyer\'s giro and comuna as the SII has them. A boleta to a final consumer needs neither.'}"
+                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
             <TextBlock IsVisible="{Binding ShowMexicoConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
                        Text="{loc:Loc 'Their invoices are made out to the general public (público en general), RFC XAXX010101000, unless they give you their own RFC.'}" />
 

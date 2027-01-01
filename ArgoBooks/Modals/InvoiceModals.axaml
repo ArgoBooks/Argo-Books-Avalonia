@@ -196,6 +196,8 @@
                                             <!-- An Indian company's document, place of supply, reverse charge and transport. -->
                                             <controls:IndiaInvoiceOptions IsVisible="{Binding IsIndia}" />
                                             <controls:MexicoInvoiceOptions IsVisible="{Binding IsMexico}" />
+                                            <controls:PeruInvoiceOptions IsVisible="{Binding IsPeru}" />
+                                            <controls:ChileInvoiceOptions IsVisible="{Binding IsChile}" />
                                             <TextBlock Text="{Binding CroatianNotice}" IsVisible="{Binding ShowsCroatianNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
 
                                             <!-- A Czech company's invoice goes out as a PDF, with ISDOC for the customer's accounting software when they want it. -->

@@ -297,6 +297,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     {
         Message = null;
         IsAnnulPanelOpen = false;
+        IsBajaPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
         Refresh();
@@ -317,6 +318,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         App.EInvoiceOutboxRan -= OnOutboxRan;
         IsOpen = false;
         IsAnnulPanelOpen = false;
+        IsBajaPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
     }
@@ -339,7 +341,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         LockLine = EInvoiceTexts.LockLine(record, _customer);
         SystemTitle = EInvoiceTexts.SystemTitle(record, _customer);
         StatusText = EInvoiceTexts.Status(record, _customer);
-        Chip = EInvoiceTexts.Chip(record.Status);
+        Chip = EInvoiceTexts.Chip(record);
         Sentence = EInvoiceTexts.Sentence(record, _customer);
 
         Identifiers.Clear();
@@ -355,6 +357,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         QrCaption = HasQr ? EInvoiceTexts.QrCaption(record) : string.Empty;
 
         FillHistory(record);
+        FillPeruChile(record);
         FillProblems(record);
         FillActions(record);
     }
@@ -570,6 +573,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     private void FillActions(EInvoiceRecord record)
     {
         Actions.Clear();
+        if (FillPeruChileActions(record))
+            return;
         var system = EInvoiceCountries.SystemName(record.Country);
         var italy = record.Country == EInvoiceCountry.Italy;
         void Add(string key, string text, bool primary = false) => Actions.Add(new EInvoiceAction(key, text, primary));
@@ -746,7 +751,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 App.GermanEInvoiceModalViewModel?.Open(_invoice);
                 break;
             default:
-                await RunRomaniaAction(action.Key, record);
+                if (!await RunPeruChileAction(action.Key, record))
+                    await RunRomaniaAction(action.Key, record);
                 break;
         }
     }
@@ -821,6 +827,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     private void CancelPanel()
     {
         IsAnnulPanelOpen = false;
+        IsBajaPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
     }

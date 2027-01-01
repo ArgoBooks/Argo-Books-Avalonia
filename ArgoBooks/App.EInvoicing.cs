@@ -47,6 +47,7 @@ public partial class App
         CompanyManager!.CompanyOpened += (_, _) => StartEInvoiceOutbox();
         CompanyManager.CompanyClosed += (_, _) => StopEInvoiceOutbox();
         WireGermanEInvoicing();
+        WirePeruChileEInvoicing();
     }
 
     // Whatever was left in the outbox when the file closed goes now, and every minute after while it stays open.

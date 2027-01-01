@@ -398,6 +398,9 @@
         <!-- A German invoice opens this one when it is sent, so it is declared after the invoice modal and draws on top. -->
         <modals:GermanEInvoiceModal DataContext="{Binding GermanEInvoiceModalViewModel}" />
 
+        <!-- The e-invoicing settings tab opens this one, so it is declared after the settings modal and draws on top. -->
+        <modals:ChileFoliosModal DataContext="{Binding ChileFoliosModalViewModel}" />
+
         <!-- Incoming supplier invoices, opened from the Expenses page -->
         <modals:IncomingEInvoicesModal DataContext="{Binding IncomingEInvoicesModalViewModel}" />
 

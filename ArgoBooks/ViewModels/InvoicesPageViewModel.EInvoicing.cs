@@ -158,7 +158,7 @@ public sealed class EInvoiceCell
     {
         StatusText = EInvoiceTexts.Status(record, customer),
         Line = EInvoiceTexts.ListLine(record),
-        Chip = EInvoiceTexts.Chip(record.Status),
+        Chip = EInvoiceTexts.Chip(record),
         IsLocked = record.IsLocked
     };
 }

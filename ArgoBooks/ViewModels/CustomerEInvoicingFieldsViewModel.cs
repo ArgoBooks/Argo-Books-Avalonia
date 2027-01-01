@@ -26,7 +26,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     /// <summary>The company's e-invoicing country, which decides the country rows; null hides the section.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
-        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId))]
+        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId),
+        nameof(ShowPeru), nameof(ShowChile))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
@@ -38,8 +39,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     public bool ShowMexicoConsumer => ShowMexico && !IsBusiness;
 
     /// <summary>The registration number and electronic address rows, which a CFDI has no place for.</summary>
-    public bool ShowBusinessIds => IsBusiness && !ShowMexico;
-    public bool ShowNationalTaxId => !ShowMexico;
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowPeru && !ShowChile;
+    public bool ShowNationalTaxId => !ShowMexico && !ShowPeru && !ShowChile;
 
     public string SectionTitle => Country is { } country
         ? "E-invoicing ({0})".TranslateFormat(EInvoiceCountries.SystemName(country))
@@ -218,6 +219,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         PickMexicoChoices(details);
         MexicoPostalCode = details?.MexicoPostalCode ?? "";
         MexicoPostalCodeError = null;
+        LoadPeruChile(details);
         CodiceError = null;
         LookUpMessage = null;
         LookUpFailed = false;
@@ -262,6 +264,9 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
             MexicoRegimenFiscal = SelectedMexicoRegimen?.Value,
             MexicoUsoCfdi = SelectedMexicoUse?.Value,
             MexicoPostalCode = Trimmed(MexicoPostalCode),
+            PeruIdentityType = SelectedPeruIdentityType?.Value,
+            ChileGiro = Trimmed(ChileGiro),
+            ChileComuna = Trimmed(ChileComuna),
             CzechFile = _savedCzechFile
         };
         return Json(details) == Json(new CustomerEInvoiceDetails()) ? null : details;
