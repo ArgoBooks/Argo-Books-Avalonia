@@ -109,6 +109,8 @@ internal sealed class AppSession
         MainWindow.CurrentCompanyName = data.Settings.Company.Name;
         Shell.SetCompanyInfo(data.Settings.Company.Name, null, null);
         Shell.ApplyFeatureVisibility(data.Settings);
+        // Pages keep what they loaded, so they are dropped the way opening another company drops them.
+        typeof(App).GetMethod("ClearPageCaches", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);
     }
 
     public void UseTheme(bool dark) => ThemeService.Instance.SetTheme(dark ? ThemeMode.Dark : ThemeMode.Light);

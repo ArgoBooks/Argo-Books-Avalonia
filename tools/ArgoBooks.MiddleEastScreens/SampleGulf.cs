@@ -43,6 +43,7 @@ internal static class SampleGulf
     public const string ShopNameArabic = "مؤسسة نسائم الدرعية للعطور";
     public const string ShopVat = "310482765900003";
     public const string UnitName = "Shop counter PC";
+    private const string Serial = "1-Argo Books|2-2.0.28|3-6f1c2a94-5b7e-4d08-9a3c-e27b41d5f086";
 
     public const string MuroojId = "CUS-SA-01";
     public const string RawabiId = "CUS-SA-02";
@@ -74,6 +75,15 @@ internal static class SampleGulf
         data.IncomingEInvoices = [];
         data.EInvoiceOutbox = [];
         data.Settings.Integrations.Salla = new SallaIntegrationSettings();
+        var prefix = business == SampleBusiness.Riyadh ? "NSM" : "MB";
+        data.Settings.DocumentSeries = new DocumentSeriesSettings
+        {
+            Series =
+            [
+                new DocumentSeries { Kind = DocumentKind.Invoice, Pattern = prefix + "-{YYYY}-{0000}", Last = { [2027] = business == SampleBusiness.Riyadh ? 51 : 15 } },
+                new DocumentSeries { Kind = DocumentKind.CorrectiveInvoice, Pattern = prefix + "-CN-{YYYY}-{0000}", Last = { [2027] = business == SampleBusiness.Riyadh ? 4 : 0 } }
+            ]
+        };
         if (business == SampleBusiness.Riyadh)
             ApplyRiyadh(data);
         else
@@ -114,6 +124,7 @@ internal static class SampleGulf
 
         AddShopProducts(data);
         data.Customers.AddRange(ShopCustomers());
+        data.Customers.Single(c => c.Id == MuroojId).Phone = "+966 112184400";
         var invoices = ShopInvoices();
         data.Invoices.AddRange(invoices);
         data.Payments.AddRange(ShopPayments(invoices));
@@ -129,7 +140,7 @@ internal static class SampleGulf
     {
         Enabled = true, StartDate = new DateTime(2027, 1, 12), Environment = EInvoiceEnvironment.Production,
         UnitName = UnitName, BranchName = "Al Sahafah showroom", Industry = "Perfume and incense retail",
-        UnitSerial = "1-Argo Books|2-2.0.29|3-6f1c2a94-5b7e-4d08-9a3c-e27b41d5f086",
+        UnitSerial = Serial,
         InvoiceTypes = ZatcaInvoiceTypes.Both, ComplianceRequestId = "1234567890123",
         Checks = Enum.GetValues<ZatcaCheckDocument>().Select(d => new ZatcaComplianceCheck { Document = d, Passed = true, At = new DateTime(2027, 1, 12, 9, 34, 0) }).ToList(),
         CertificateIssuedAt = new DateTime(2027, 1, 12, 9, 35, 0), CertificateValidUntil = new DateTime(2032, 1, 11),
@@ -142,7 +153,7 @@ internal static class SampleGulf
     {
         data.Settings.EInvoicing!.SaudiArabia = new SaudiEInvoiceSettings
         {
-            Enabled = false, Environment = EInvoiceEnvironment.Production, UnitName = UnitName, BranchName = "Al Sahafah showroom",
+            Enabled = false, Environment = EInvoiceEnvironment.Production, UnitName = UnitName, UnitSerial = Serial, BranchName = "Al Sahafah showroom",
             Industry = "Perfume and incense retail", InvoiceTypes = ZatcaInvoiceTypes.Both, ConnectBy = new DateTime(2027, 2, 1)
         };
         data.Settings.EInvoicing.Credentials = new EInvoiceCredentials();
@@ -181,7 +192,8 @@ internal static class SampleGulf
         Address = new Address { Street = street, City = "Riyadh", ZipCode = postCode, Country = "Saudi Arabia" },
         EInvoicing = new CustomerEInvoiceDetails
         {
-            IsConsumer = false, LegalId = cr, NameArabic = arabic, BuildingNumber = building, District = district, AdditionalNumber = additional
+            IsConsumer = false, LegalId = cr, SaudiIdScheme = "CRN", NameArabic = arabic, BuildingNumber = building, District = district,
+            AdditionalNumber = additional
         }
     };
 
@@ -273,7 +285,8 @@ internal static class SampleGulf
             Country = EInvoiceCountry.SaudiArabia, Format = EInvoiceFormat.ZatcaUbl, Route = EInvoiceRouteKind.Direct, Environment = EInvoiceEnvironment.Production,
             Status = status, IssuedAt = issuedAt, SentAt = status == EInvoiceStatus.WaitingToSend ? null : issuedAt.AddSeconds(2), DecidedAt = decidedAt,
             FileName = $"{ShopVat}_{issuedAt:yyyyMMdd'T'HHmmss}_{invoice.InvoiceNumber}.xml",
-            Ids = new EInvoiceIdentifiers { Uuid = Uuid(invoice.InvoiceNumber), QrUrl = qr },
+            // ZATCA puts the QR code on a tax invoice when it clears it, so a rejected one has none.
+            Ids = new EInvoiceIdentifiers { Uuid = Uuid(invoice.InvoiceNumber), QrUrl = flow == ZatcaFlow.Clearance && status == EInvoiceStatus.Rejected ? null : qr },
             Zatca = new ZatcaTrack
             {
                 Flow = flow, Counter = counter, Hash = hash, PreviousHash = previous, Unit = UnitName,
@@ -345,7 +358,7 @@ internal static class SampleGulf
                 WhatToDo =
                 [
                     "Add the building number in the customer window. It is the 4-digit number on their national address.",
-                    "Then send the invoice again. Argo issues it as a new document with the same number and today's date."
+                    "Then choose Fix and send again."
                 ],
                 Field = new EInvoiceFieldRef { Target = EInvoiceFieldTarget.Customer, Name = nameof(CustomerEInvoiceDetails.BuildingNumber) }
             }
@@ -521,7 +534,7 @@ internal static class SampleGulf
                 Enabled = true, StartDate = new DateTime(2027, 1, 4), Environment = EInvoiceEnvironment.Production, Provider = UaeProvider.ACube,
                 AccountEmail = "accounts@marsabyte.ae", EntityStatus = UaeEntityStatus.Active, EntityId = "ent_ae_7Q2M9KX4",
                 LegalNameEnglish = "Marsa Byte IT Services L.L.C", LegalNameArabic = "مرسى بايت لخدمات تقنية المعلومات ش.ذ.م.م",
-                RegistrationType = UaeRegistrationType.TradeLicence, IssuingAuthority = "Dubai Department of Economy and Tourism", Emirate = "DXB",
+                RegistrationType = UaeRegistrationType.TradeLicence, IssuingAuthority = "Dubai Economy and Tourism", Emirate = "DXB",
                 Size = UaeBusinessSize.Under50Million, LastConnectedAt = new DateTime(2026, 12, 29, 14, 20, 0), LastAcceptedAt = new DateTime(2027, 1, 26, 9, 12, 0)
             },
             Credentials = new EInvoiceCredentials { UaeProviderPassword = "mb-acube-2027-Qw7x" }
@@ -536,6 +549,8 @@ internal static class SampleGulf
             new Product { Id = "PRD-AE-05", Name = "On-site engineer, per hour", ItemType = "Service", UnitPrice = 275m, TaxRate = 5m }
         ]);
         data.Customers.AddRange(FirmCustomers());
+        data.Customers.Single(c => c.Id == DhafraId).Phone = "+971 25501834";
+        data.Customers.Single(c => c.Id == SaffronId).Phone = "+971 43449021";
         var invoices = FirmInvoices();
         data.Invoices.AddRange(invoices);
         data.Payments.AddRange(invoices.Where(i => i.Status == InvoiceStatus.Paid).Select(i => Payment(i, i.IssueDate.AddDays(14), PaymentMethod.BankTransfer)));
@@ -556,9 +571,9 @@ internal static class SampleGulf
     private static List<Customer> FirmCustomers() =>
     [
         UaeBusiness(DhafraId, "Omar Al Mansoori", "Al Dhafra Freight & Logistics L.L.C", "100217394800003", "CN-1049382",
-            "Abu Dhabi Department of Economic Development", "AUH", "Plot 14, ICAD II, Mussafah", "Abu Dhabi", true, "ap@aldhafra-freight.ae"),
+            "Abu Dhabi ADDED", "AUH", "Plot 14, ICAD II, Mussafah", "Abu Dhabi", true, "ap@aldhafra-freight.ae"),
         UaeBusiness(SaffronId, "Priya Menon", "Saffron Lane Restaurants L.L.C", "100562918300003", "892451",
-            "Dubai Department of Economy and Tourism", "DXB", "Unit 3, Al Wasl Road, Jumeirah 1", "Dubai", false, "finance@saffronlane.ae"),
+            "Dubai Economy and Tourism", "DXB", "Unit 3, Al Wasl Road, Jumeirah 1", "Dubai", false, "finance@saffronlane.ae"),
         new Customer
         {
             Id = "CUS-AE-03", Name = "Fahad Al Mutairi", CompanyName = "Najd Retail Company", Email = "it@najdretail.sa", TaxNumber = "310998877600003",
@@ -566,9 +581,9 @@ internal static class SampleGulf
             EInvoicing = new CustomerEInvoiceDetails { IsConsumer = false, ElectronicAddressScheme = UaeFacts.Scheme, ElectronicAddress = "9900000099" }
         },
         UaeBusiness("CUS-AE-04", "Dr. Leila Haddad", "Harbour Point Dental Clinic L.L.C", "100749203600003", "1021773",
-            "Dubai Department of Economy and Tourism", "DXB", "Marina Plaza, Dubai Marina", "Dubai", true, "admin@harbourpointdental.ae"),
+            "Dubai Economy and Tourism", "DXB", "Marina Plaza, Dubai Marina", "Dubai", true, "admin@harbourpointdental.ae"),
         UaeBusiness("CUS-AE-05", "Samir Khoury", "Sharjah Prime Academy", "100638201500003", "751902",
-            "Sharjah Economic Development Department", "SHJ", "University City Road", "Sharjah", true, "accounts@sharjahprime.ae")
+            "Sharjah SEDD", "SHJ", "University City Road", "Sharjah", true, "accounts@sharjahprime.ae")
     ];
 
     private static Line Support(decimal price = 4800m) => new("PRD-AE-01", "Managed IT support, February 2027", 1, price);
@@ -624,7 +639,7 @@ internal static class SampleGulf
         Sent(saffron1, EInvoiceStatus.Accepted, UaeFacts.NotOnSystem, "00001000", UaeDelivery.ReportedOnly, UaeReporting.Accepted, reportedAfterMinutes: 4);
         Sent(harbour, EInvoiceStatus.Accepted, "0235:1007492036", "00000000", UaeDelivery.Delivered, UaeReporting.Accepted, UaeBuyerResponse.Accepted, respondedAfterHours: 3);
         Sent(najd, EInvoiceStatus.Accepted, UaeFacts.ExportNotOnPeppol, "00000001", UaeDelivery.ReportedOnly, UaeReporting.Accepted, reportedAfterMinutes: 6);
-        Sent(academy, EInvoiceStatus.Accepted, "0235:1006382015", "00000000", UaeDelivery.Delivered, UaeReporting.Waiting);
+        Sent(academy, EInvoiceStatus.Accepted, "0235:1006382015", "00000000", UaeDelivery.Delivered, UaeReporting.Accepted, reportedAfterMinutes: 5);
         Sent(dhafra2, EInvoiceStatus.Accepted, "0235:1002173948", "00000000", UaeDelivery.Delivered, UaeReporting.Accepted, UaeBuyerResponse.Accepted, respondedAfterHours: 23);
         Sent(saffron2, EInvoiceStatus.Sending, UaeFacts.NotOnSystem, "00000000", UaeDelivery.Waiting, UaeReporting.Waiting);
         dhafra3.Status = InvoiceStatus.Draft;

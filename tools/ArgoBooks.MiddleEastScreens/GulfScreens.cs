@@ -84,10 +84,10 @@ internal static class GulfScreens
         Both(list, "18-salla-bring-in", "Bring in from Salla: the orders, VAT, fees and payouts before they are saved",
             (context, _) => ShowRevenueAsync(context, bringIn: true));
 
-        list.Add("19-uae-settings-provider", "Settings, E-invoicing: the Dubai firm connected to A-Cube",
+        list.Add("19-uae-settings-connected", "Settings, E-invoicing: the Dubai firm connected to A-Cube, with its TRN, trade licence, emirate and size",
             context => OpenSettingsAsync(context, SampleBusiness.Dubai, null));
-        list.Add("20-uae-settings-company", "Settings, E-invoicing: the firm's TRN, trade licence, emirate and size",
-            context => OpenSettingsAsync(context, SampleBusiness.Dubai, "Your company"));
+        list.Add("20-uae-settings-provider-account", "Settings, E-invoicing: the start date and the firm's own A-Cube account",
+            context => OpenSettingsAsync(context, SampleBusiness.Dubai, "Issue e-invoices from"));
         list.Add("21-uae-customer-on-network", "Customer window: Al Dhafra Freight, on the UAE e-invoicing network",
             context => OpenCustomerAsync(context, SampleBusiness.Dubai, DhafraId, "Legal registration"));
         list.Add("22-uae-customer-not-on-network", "Customer window: Saffron Lane Restaurants, not on the network yet",
@@ -184,11 +184,18 @@ internal static class GulfScreens
     private static async Task ShowInvoicesAsync(ScreenContext context, SampleBusiness business)
     {
         await UseAsync(context, business);
+        // Beside the open sidebar the e-invoice column leaves too little room for a whole invoice number, so the sidebar is folded the way a user would fold it.
+        var sidebar = context.Shell.SidebarViewModel;
+        sidebar.IsCollapsed = true;
         context.ShowAppPage(PageNames.Invoices);
         await context.WaitAsync(1200);
         // Widens the Invoice column the way dragging its edge does, so the full numbers show.
-        App.InvoicesColumnWidths.ResizeColumn("Id", 25);
-        context.OnDone(() => App.InvoicesColumnWidths.ResizeColumn("Id", -25));
+        App.InvoicesColumnWidths.ResizeColumn("Id", 20);
+        context.OnDone(() =>
+        {
+            sidebar.IsCollapsed = false;
+            App.InvoicesColumnWidths.ResetWidths();
+        });
         await context.WaitAsync(300);
     }
 
@@ -239,6 +246,9 @@ internal static class GulfScreens
         // The integrations sit in a tab strip of their own inside the Integrations tab, with Salla third after Stripe and Shopify.
         var inner = context.All<TabControl>().Last(t => t.ItemCount >= 4);
         inner.SelectedIndex = 2;
+        // The Steam tab shows only in debug builds, which the screens tool is.
+        foreach (var steam in inner.Items.OfType<TabItem>().Where(t => t.Header?.ToString() == "Steam"))
+            steam.IsVisible = false;
         if (!connected)
             settings.SallaCodeInput = "K7Q-4MX";
         await context.WaitAsync(900);
@@ -254,6 +264,14 @@ internal static class GulfScreens
         context.OnDone(() => reader.SetValue(null, null));
         context.ShowAppPage(PageNames.Revenue);
         await context.WaitAsync(1500);
+        App.RevenueColumnWidths.ResizeColumn("Id", 26);
+        App.RevenueColumnWidths.ResizeColumn("Customer", 40);
+        context.OnDone(() => App.RevenueColumnWidths.ResetWidths());
+        // The card converts at the computer's own date, which has no rates for the sample's January, so it shows the sales in riyals directly.
+        if (typeof(App).GetField("_revenuePageViewModel", Any)?.GetValue(null) is RevenuePageViewModel page)
+            page.TotalMonthlyRevenue = CurrencyService.Format(App.CompanyManager!.CompanyData!.Revenues
+                .Where(r => r.Date >= new DateTime(2027, 1, 1) && r.Date <= RiyadhNow).Sum(r => r.Total));
+        await context.WaitAsync(300);
         if (!bringIn)
             return;
         context.Shell.SettingsModalViewModel.SyncSallaCommand.Execute(null);

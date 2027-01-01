@@ -72,7 +72,7 @@ internal sealed class ScreenContext(AppSession session, bool isDark)
             ?? throw new InvalidOperationException($"Nothing in a scroll area says \"{text}\".");
         var scroller = block.FindAncestorOfType<ScrollViewer>()!;
         var top = block.TranslatePoint(default, scroller.Content as Visual ?? scroller)?.Y ?? 0;
-        scroller.Offset = new Vector(scroller.Offset.X, Math.Max(0, top - 16));
+        scroller.Offset = new Vector(scroller.Offset.X, Math.Max(0, top - 8));
     }
 
     public static string TextOf(TextBlock block) =>
