@@ -13,7 +13,8 @@ public enum EInvoiceCountry
     Croatia,
     Slovakia,
     Germany,
-    Mexico
+    Mexico,
+    France
 }
 
 /// <summary>Finds a company's e-invoicing country and the names its tax system goes by.</summary>
@@ -40,6 +41,7 @@ public static class EInvoiceCountries
         "SK" => EInvoiceCountry.Slovakia,
         "DE" => EInvoiceCountry.Germany,
         "MX" => EInvoiceCountry.Mexico,
+        "FR" => EInvoiceCountry.France,
         _ => null
     };
 
@@ -53,6 +55,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Croatia => "HR",
         EInvoiceCountry.Slovakia => "SK",
         EInvoiceCountry.Mexico => "MX",
+        EInvoiceCountry.France => "FR",
         _ => "DE"
     };
 
@@ -67,6 +70,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Croatia => "eRačun",
         EInvoiceCountry.Slovakia => "eFaktúra",
         EInvoiceCountry.Mexico => "CFDI",
+        EInvoiceCountry.France => "Plateforme agréée",
         _ => "E-Rechnung"
     };
 }
