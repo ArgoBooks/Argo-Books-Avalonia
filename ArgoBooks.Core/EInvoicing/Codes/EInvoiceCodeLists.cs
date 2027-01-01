@@ -217,13 +217,14 @@ public static class EInvoiceCodeLists
 
     /// <summary>The electronic address schemes (CEF EAS, BR-CL-25) a business in the eight countries most often uses.</summary>
     public static IReadOnlyList<string> AddressSchemes { get; } =
-        ["EM", "0088", "0204", "0201", "0211", "0245", "9910", "9930", "9933", "9934", "9945", "9947", "9950"];
+        ["EM", "0088", "0195", "0204", "0201", "0211", "0245", "9910", "9930", "9933", "9934", "9945", "9947", "9950"];
 
     /// <summary>What an electronic address scheme is, in English for the translator.</summary>
     public static string AddressSchemeName(string scheme) => scheme switch
     {
         "EM" => "Email address",
         "0088" => "Global Location Number (GLN)",
+        "0195" => "Singapore UEN",
         "0204" => "Leitweg-ID (German public sector)",
         "0201" => "Italian public administration office code (IPA)",
         "0211" => "Italian VAT number (partita IVA)",

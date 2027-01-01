@@ -66,24 +66,9 @@
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                         </controls:ModalHeader>
 
-                        <Grid Grid.Row="1" ColumnDefinitions="Auto,12,Auto,*" Margin="24,0,24,0">
-                            <StackPanel Grid.Column="0" Spacing="6" MinWidth="120" IsVisible="{Binding !ShowsRegistration}">
-                                <TextBlock Text="{loc:Loc Year}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <ComboBox ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
-                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2" Spacing="6" MinWidth="160" IsVisible="{Binding ShowsBooks}">
-                                <TextBlock Text="{loc:Loc Period}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <ComboBox ItemsSource="{Binding PeriodNames}" SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
-                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2" Spacing="6" MinWidth="160" IsVisible="{Binding ShowsAuditTrail}">
-                                <TextBlock Text="{loc:Loc Period}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <ComboBox ItemsSource="{Binding PeriodNames}" SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
-                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
-                            </StackPanel>
-                            <TabControl Grid.Column="3" Classes="page-tabs"
-                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="24,0,24,0">
+                            <TabControl Grid.Column="0" Classes="page-tabs"
+                                        HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                         Margin="0" Padding="0"
                                         SelectedIndex="{Binding Tab}">
                                 <TabItem Header="{loc:Loc Registration}" />
@@ -91,6 +76,23 @@
                                 <TabItem Header="{loc:Loc 'Audit trail'}" />
                                 <TabItem Header="{loc:Loc Reports}" />
                             </TabControl>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12">
+                                <StackPanel Spacing="6" MinWidth="120" IsVisible="{Binding !ShowsRegistration}">
+                                    <TextBlock Text="{loc:Loc Year}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Spacing="6" MinWidth="160" IsVisible="{Binding ShowsBooks}">
+                                    <TextBlock Text="{loc:Loc Period}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding PeriodNames}" SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
+                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Spacing="6" MinWidth="160" IsVisible="{Binding ShowsAuditTrail}">
+                                    <TextBlock Text="{loc:Loc Period}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding PeriodNames}" SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
+                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </StackPanel>
                         </Grid>
 
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -98,8 +100,8 @@
 
                                 <!-- Registration: Argo Books as the business's CAS, and the papers the RDO needs -->
                                 <StackPanel Spacing="16" IsVisible="{Binding ShowsRegistration}">
-                                    <Border Classes="status-panel" Margin="24,0" Padding="14,12" CornerRadius="8" BorderThickness="1"
-                                            Background="{DynamicResource SuccessLightBrush}" BorderBrush="{DynamicResource SuccessBrush}"
+                                    <Border Margin="24,0" Padding="14,12" CornerRadius="8" BorderThickness="1"
+                                            Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource SuccessBrush}"
                                             IsVisible="{Binding IsRegistered}">
                                         <Grid ColumnDefinitions="Auto,*">
                                             <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Margin="0,2,12,0"
@@ -111,7 +113,7 @@
                                         </Grid>
                                     </Border>
                                     <Border Margin="24,0" Padding="14,12" CornerRadius="8" BorderThickness="1"
-                                            Background="{DynamicResource InfoLightBrush}" BorderBrush="{DynamicResource InfoBrush}"
+                                            Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource InfoBrush}"
                                             IsVisible="{Binding !IsRegistered}">
                                         <Grid ColumnDefinitions="Auto,*">
                                             <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16" Margin="0,2,12,0"
@@ -324,7 +326,7 @@
                                     <StackPanel IsVisible="{Binding !HasNoAuditRows}">
                                         <Border Classes="table-head">
                                             <StackPanel Orientation="Horizontal">
-                                                <table:ArgoTableHeader Header="{loc:Loc When}" ColumnName="When" ColumnWidth="160"
+                                                <table:ArgoTableHeader Header="{loc:Loc When}" ColumnName="When" ColumnWidth="190"
                                                                        IsSortable="False" IsResizable="False" />
                                                 <table:ArgoTableHeader Header="{loc:Loc User}" ColumnName="Who" ColumnWidth="130"
                                                                        IsSortable="False" IsResizable="False" />
@@ -332,7 +334,7 @@
                                                                        IsSortable="False" IsResizable="False" />
                                                 <table:ArgoTableHeader Header="{loc:Loc Record}" ColumnName="Record" ColumnWidth="250"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'Before and after'}" ColumnName="Details" ColumnWidth="280"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Before and after'}" ColumnName="Details" ColumnWidth="265"
                                                                        IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                             </StackPanel>
                                         </Border>
@@ -341,11 +343,16 @@
                                                 <DataTemplate x:DataType="vm:BirAuditRow">
                                                     <Border Classes="table-row">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <table:ArgoTableCell Text="{Binding When}" ColumnWidth="160" />
+                                                            <table:ArgoTableCell Text="{Binding When}" ColumnWidth="190" />
                                                             <table:ArgoTableCell Text="{Binding Who}" ColumnWidth="130" />
                                                             <table:ArgoTableCell Text="{Binding Action}" ColumnWidth="90" />
-                                                            <table:ArgoTableCell Text="{Binding Record}" ColumnWidth="250" />
-                                                            <table:ArgoTableCell ColumnWidth="280" ShowSeparator="False">
+                                                            <table:ArgoTableCell ColumnWidth="250">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <TextBlock Text="{Binding Record}" FontSize="14" TextWrapping="Wrap" Margin="0,8"
+                                                                               VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                            <table:ArgoTableCell ColumnWidth="265" ShowSeparator="False">
                                                                 <table:ArgoTableCell.CellContent>
                                                                     <TextBlock Text="{Binding Details}" FontSize="13" TextWrapping="Wrap" Margin="0,8"
                                                                                VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />

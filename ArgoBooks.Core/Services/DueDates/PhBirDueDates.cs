@@ -1,17 +1,24 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Philippines;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.Philippines;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.DueDates;
 
-/// <summary>A Philippine CAS user's BIR dates: each year's books through ORUS, each quarter's Summary List of Sales and Purchases, and any system change notice.</summary>
-public sealed class PhBirDueDates : IDueDateProvider
+/// <summary>A Philippine business's BIR dates: each quarter's VAT return, and for a CAS user each year's books through ORUS, each quarter's Summary List of Sales and Purchases, and any system change notice.</summary>
+public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDateProvider
 {
     public const string Opens = "bir-cas";
 
+    public const string AgencyId = "ph-bir";
+
     public string Id => "bir-ph";
 
-    public IEnumerable<DueDateKind> KindsFor(CompanyData data) => Registered(data) != null ? [DueDateKind.Gst] : [];
+    public IEnumerable<DueDateKind> KindsFor(CompanyData data) => Registered(data) != null || VatRegistration(data) != null ? [DueDateKind.Gst] : [];
+
+    private static TaxRegistration? VatRegistration(CompanyData data) =>
+        SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.AgencyId == AgencyId && r.IsHome);
 
     private static CompanyPhilippines? Registered(CompanyData data) =>
         BirPack.IsOn(data) && data.Settings.Company.Philippines is { Cas.AcNumber.Length: > 0 } ph ? ph : null;
@@ -24,7 +31,32 @@ public sealed class PhBirDueDates : IDueDateProvider
 
     public IEnumerable<DueDateItem> DueDates(DueDateQuery query)
     {
-        if ((query.Kind is { } kind && kind != DueDateKind.Gst) || Registered(query.Data) is not { } ph)
+        if (query.Kind is { } kind && kind != DueDateKind.Gst)
+            yield break;
+
+        if (VatRegistration(query.Data) is { } reg)
+        {
+            SalesTaxRulesService service = rules ?? SalesTaxRulesService.Shared;
+            foreach (SalesTaxPeriods.Row row in SalesTaxPeriods.Rows(query.Data, reg, query.Today, service))
+            {
+                if (row.Period.DueDate is not { } vatDue || vatDue > query.Until || row.Period.Start > query.Today)
+                    continue;
+                yield return new DueDateItem
+                {
+                    Id = $"bir-ph:2550q:{row.Period.Start:yyyy-MM}",
+                    Date = vatDue,
+                    Kind = DueDateKind.Gst,
+                    What = new DueText("VAT return 2550Q (BIR): file and pay"),
+                    For = DueText.Quarter(row.Period.Start),
+                    Amount = row.Filing?.Owed ?? SalesTaxPeriods.OwedFor(query.Data, reg, row.Period, service),
+                    Task = DueDateTask.File,
+                    IsReady = row.Period.End < query.Today.Date,
+                    DoneOn = row.Filing?.PaidDate.Date,
+                };
+            }
+        }
+
+        if (Registered(query.Data) is not { } ph)
             yield break;
 
         for (int year = query.Today.Year - 1; year <= query.Today.Year; year++)

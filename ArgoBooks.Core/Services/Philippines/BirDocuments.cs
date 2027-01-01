@@ -207,8 +207,12 @@ public static class BirDocuments
                     page.Size(PageSizes.A4.Landscape());
                     page.Margin(28);
                     page.DefaultTextStyle(t => t.FontSize(8).FontFamily("Helvetica"));
-                    page.Header().Element(c => Head(c, header, sheet.Title, sheet.Period));
-                    page.Content().PaddingTop(6).Element(c => Table(c, sheet));
+                    page.Header().Column(head =>
+                    {
+                        head.Item().Element(c => Head(c, header, sheet.Title, sheet.Period));
+                        head.Item().PaddingTop(6).Element(c => ColumnHeads(c, sheet));
+                    });
+                    page.Content().Element(c => Table(c, sheet));
                     page.Footer().Element(c => Foot(c, header));
                 });
             }
@@ -257,50 +261,74 @@ public static class BirDocuments
         });
     });
 
+    private static void Columns(TableDescriptor table, BirSheet sheet) => table.ColumnsDefinition(columns =>
+    {
+        foreach (BirColumn column in sheet.Columns)
+            columns.RelativeColumn(column.Width);
+    });
+
+    /// <summary>The column headings, in the page header so they repeat at the top of every page.</summary>
+    private static void ColumnHeads(IContainer container, BirSheet sheet) => container.Table(table =>
+    {
+        Columns(table, sheet);
+        foreach (BirColumn column in sheet.Columns)
+        {
+            IContainer cell = table.Cell().Background(Colors.Grey.Lighten3).BorderBottom(0.8f).BorderColor(Colors.Grey.Medium).PaddingVertical(4).PaddingHorizontal(3);
+            (column.Right ? cell.AlignRight() : cell).Text(column.Heading).FontSize(7.5f).SemiBold();
+        }
+    });
+
+    /// <summary>The rows, split where each ledger account starts.</summary>
+    private static List<List<BirRow>> Blocks(IReadOnlyList<BirRow> rows)
+    {
+        var blocks = new List<List<BirRow>> { new() };
+        foreach (BirRow row in rows)
+        {
+            if (row.Kind == BirRowKind.Group && blocks[^1].Count > 0)
+                blocks.Add([]);
+            blocks[^1].Add(row);
+        }
+        return blocks;
+    }
+
     private static void Table(IContainer container, BirSheet sheet) => container.Column(col =>
     {
-        col.Item().Table(table =>
+        foreach (List<BirRow> block in Blocks(sheet.Rows).Where(b => b.Count > 0))
         {
-            table.ColumnsDefinition(columns =>
+            // A ledger account moves whole to the next page rather than leave its heading alone at the foot of one.
+            IContainer item = block[0].Kind == BirRowKind.Group ? col.Item().PreventPageBreak() : col.Item();
+            item.Table(table =>
             {
-                foreach (BirColumn column in sheet.Columns)
-                    columns.RelativeColumn(column.Width);
+                Columns(table, sheet);
+                foreach (BirRow row in block)
+                    Row(table, sheet, row);
             });
-
-            table.Header(head =>
-            {
-                foreach (BirColumn column in sheet.Columns)
-                {
-                    IContainer cell = head.Cell().Background(Colors.Grey.Lighten3).BorderBottom(0.8f).BorderColor(Colors.Grey.Medium).PaddingVertical(4).PaddingHorizontal(3);
-                    (column.Right ? cell.AlignRight() : cell).Text(column.Heading).FontSize(7.5f).SemiBold();
-                }
-            });
-
-            foreach (BirRow row in sheet.Rows)
-            {
-                if (row.Kind == BirRowKind.Group)
-                {
-                    table.Cell().ColumnSpan((uint)sheet.Columns.Count).PaddingTop(8).PaddingBottom(2).PaddingHorizontal(3).Text(row.Cells[0]).FontSize(8.5f).SemiBold();
-                    continue;
-                }
-
-                for (int i = 0; i < sheet.Columns.Count; i++)
-                {
-                    IContainer cell = table.Cell();
-                    cell = row.Kind == BirRowKind.Total
-                        ? cell.BorderTop(0.8f).BorderColor(Colors.Grey.Darken1).PaddingVertical(3).PaddingHorizontal(3)
-                        : cell.BorderBottom(0.3f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(1.5f).PaddingHorizontal(3);
-                    string text = i < row.Cells.Count ? row.Cells[i] : string.Empty;
-                    TextBlockDescriptor span = (sheet.Columns[i].Right ? cell.AlignRight() : cell).Text(text);
-                    if (row.Kind == BirRowKind.Total)
-                        span.SemiBold();
-                }
-            }
-        });
+        }
 
         if (sheet.Rows.All(r => r.Kind == BirRowKind.Total) && sheet.Empty != null)
             col.Item().PaddingTop(10).Text(sheet.Empty).FontColor(Colors.Grey.Darken1);
     });
+
+    private static void Row(TableDescriptor table, BirSheet sheet, BirRow row)
+    {
+        if (row.Kind == BirRowKind.Group)
+        {
+            table.Cell().ColumnSpan((uint)sheet.Columns.Count).PaddingTop(8).PaddingBottom(2).PaddingHorizontal(3).Text(row.Cells[0]).FontSize(8.5f).SemiBold();
+            return;
+        }
+
+        for (int i = 0; i < sheet.Columns.Count; i++)
+        {
+            IContainer cell = table.Cell();
+            cell = row.Kind == BirRowKind.Total
+                ? cell.BorderTop(0.8f).BorderColor(Colors.Grey.Darken1).PaddingVertical(3).PaddingHorizontal(3)
+                : cell.BorderBottom(0.3f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(1.5f).PaddingHorizontal(3);
+            string text = i < row.Cells.Count ? row.Cells[i] : string.Empty;
+            TextBlockDescriptor span = (sheet.Columns[i].Right ? cell.AlignRight() : cell).Text(text);
+            if (row.Kind == BirRowKind.Total)
+                span.SemiBold();
+        }
+    }
 
     /// <summary>A portrait document of headed sections, for the system description and the notice of a change.</summary>
     public sealed record Section(string Heading, IReadOnlyList<(string Label, string Value)> Lines, string? Text = null);

@@ -66,7 +66,7 @@ public static class EInvoiceTexts
     /// <summary>The identifier the tax system or provider gave the document, the one a corrective document quotes.</summary>
     public static string? MainId(EInvoiceIdentifiers ids) =>
         ids.KsefNumber ?? ids.NavTransactionId ?? ids.SdiIdentifier ?? ids.Mark ?? ids.AnafDownloadId ?? ids.AnafUploadIndex
-        ?? ids.FinaElectronicId ?? ids.Jir ?? ids.B2BrouterId ?? ids.InvopopId ?? ids.AccessPointId
+        ?? ids.FinaElectronicId ?? ids.Jir ?? ids.B2BrouterId ?? ids.InvopopId
         // Slovak and Croatian files carry a UUID too, but only a Mexican CFDI is known by it.
         ?? (ids.FacturapiId != null ? ids.Uuid : null);
 
@@ -117,8 +117,7 @@ public static class EInvoiceTexts
             Add("UUID", ids.Uuid);
         if (record.Country == EInvoiceCountry.Singapore)
         {
-            Add("Sent from".Translate(), ids.ProviderName);
-            Add("Access point ID".Translate(), ids.AccessPointId);
+            Add("Access point reference".Translate(), ids.AccessPointId);
             Add("Invoice UUID".Translate(), ids.Uuid);
             if (record.DecidedAt is { } delivered)
                 Add("Delivered on".Translate(), Stamp(delivered, seconds: true));

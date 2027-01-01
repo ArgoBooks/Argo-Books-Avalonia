@@ -39,7 +39,7 @@ internal static class SampleData
     public const string CateringInvoice = "INV-2026-0035";
 
     /// <summary>The customer whose Peppol ID the customer window shows.</summary>
-    public const string DesignStudioId = "CUS-SG-01";
+    public const string DesignStudioId = "CUS-001";
 
     /// <summary>The studio's unpaid December invoice, printed as the sample invoice.</summary>
     public const string PrintedInvoice = "SI-000147";
@@ -223,7 +223,7 @@ internal static class SampleData
         CafeQuarter(data, new DateTime(2026, 7, 1), 25, lateFitOut: true);
         FileQuarter(data, new DateTime(2026, 7, 1), new DateTime(2026, 10, 27, 15, 20, 0));
         // The fit-out bill reached the books in December, after the July to September return was filed.
-        Purchase(data, "EXP-SG-FITOUT", "SG:gst", 38500.00m, new DateTime(2026, 9, 18), "SGD", "Kitchen fit-out, new espresso bar", "SUP-SG-07", "BMW-2026-0918",
+        Purchase(data, "EXP-SG-FITOUT", "SG:gst", 38500.00m, new DateTime(2026, 9, 18), "SGD", "Kitchen fit-out, new espresso bar", "SUP-007", "BMW-2026-0918",
             enteredOn: new DateTime(2026, 12, 6));
         CafeQuarter(data, new DateTime(2026, 10, 1), 31, lateFitOut: false);
         InvoiceNow(data);
@@ -231,11 +231,11 @@ internal static class SampleData
 
     private static void CafePeople(CompanyData data)
     {
-        void Customer(string id, string name, string contact, string uen, string street, string zip)
+        void Customer(string id, string name, string contact, string uen, string street, string zip, string phone)
         {
             data.Customers.Add(new Customer
             {
-                Id = id, Name = contact, CompanyName = name, Email = $"accounts@{name.Split(' ')[0].ToLowerInvariant()}.sg", TaxNumber = uen,
+                Id = id, Name = contact, CompanyName = name, Email = $"accounts@{name.Split(' ')[0].ToLowerInvariant()}.sg", TaxNumber = uen, Phone = "+65 " + phone,
                 Address = Place(street, "Singapore", zip, "Singapore"),
                 EInvoicing = new CustomerEInvoiceDetails
                 {
@@ -244,12 +244,12 @@ internal static class SampleData
             });
         }
 
-        Customer(DesignStudioId, "Tiong Bahru Design Studio Pte. Ltd.", "Rachel Goh", "201933614M", "55 Tiong Bahru Road, #02-03", "168716");
-        Customer("CUS-SG-02", "Seng Poh Architects LLP", "Daniel Teo", "T18LL0442D", "8 Seng Poh Lane, #03-01", "160008");
-        Customer("CUS-SG-03", "Kim Tian Dental Clinic Pte. Ltd.", "Dr Aisha Rahman", "201708251C", "16 Kim Tian Road, #01-12", "169254");
+        Customer(DesignStudioId, "Tiong Bahru Design Studio Pte. Ltd.", "Rachel Goh", "201933614M", "55 Tiong Bahru Road, #02-03", "168716", "62218040");
+        Customer("CUS-002", "Seng Poh Architects LLP", "Daniel Teo", "T18LL0442D", "8 Seng Poh Lane, #03-01", "160008", "62754410");
+        Customer("CUS-003", "Kim Tian Dental Clinic Pte. Ltd.", "Dr Aisha Rahman", "201708251C", "16 Kim Tian Road, #01-12", "169254", "62731652");
         data.Customers.Add(new Customer
         {
-            Id = "CUS-SG-04", Name = "Lim Wei Jie", CompanyName = "Kedai Kopi Lama Sdn. Bhd.", Email = "order@kedaikopilama.my",
+            Id = "CUS-004", Name = "Lim Wei Jie", CompanyName = "Kedai Kopi Lama Sdn. Bhd.", Email = "order@kedaikopilama.my", Phone = "+60 72241850",
             Address = Place("21 Jalan Dhoby", "Johor Bahru", "80000", "Malaysia")
         });
 
@@ -258,14 +258,14 @@ internal static class SampleData
             data.Suppliers.Add(new Supplier { Id = id, Name = name, TaxNumber = gst, Address = Place(string.Empty, "Singapore", string.Empty, "Singapore") });
         }
 
-        Supplier("SUP-SG-01", "Tiong Hoe Coffee Roasters Pte. Ltd.", "201210443N");
-        Supplier("SUP-SG-02", "Island Dairy Supply Pte. Ltd.", "199804412K");
-        Supplier("SUP-SG-03", "Eng Hoon Properties Pte. Ltd.", "197702216E");
-        Supplier("SUP-SG-04", "SP Services Ltd.", "199504470N");
-        Supplier("SUP-SG-05", "Auntie Lim's Kueh", string.Empty);
-        Supplier("SUP-SG-06", "Orchid Car Leasing Pte. Ltd.", "200611809H");
-        Supplier("SUP-SG-07", "Bukit Merah Works Pte. Ltd.", "201524930R");
-        Supplier("SUP-SG-08", "Singapore Customs", string.Empty);
+        Supplier("SUP-001", "Tiong Hoe Coffee Roasters Pte. Ltd.", "201210443N");
+        Supplier("SUP-002", "Island Dairy Supply Pte. Ltd.", "199804412K");
+        Supplier("SUP-003", "Eng Hoon Properties Pte. Ltd.", "197702216E");
+        Supplier("SUP-004", "SP Services Ltd.", "199504470N");
+        Supplier("SUP-005", "Auntie Lim's Kueh", string.Empty);
+        Supplier("SUP-006", "Orchid Car Leasing Pte. Ltd.", "200611809H");
+        Supplier("SUP-007", "Bukit Merah Works Pte. Ltd.", "201524930R");
+        Supplier("SUP-008", "Singapore Customs", string.Empty);
     }
 
     /// <summary>A quarter of the café: till takings each day with GST in the price, catering invoices, a shipment of beans abroad, and the month's bills.</summary>
@@ -285,16 +285,16 @@ internal static class SampleData
         var m2 = start.AddMonths(1);
         var m3 = start.AddMonths(2);
         Invoice(data, Next(), DesignStudioId, m1.AddDays(11), 30, "SG:gst", "SGD", ("Catering, breakfast for 30", 30, 18.00m), ("Coffee cart, half day", 1, 650.00m));
-        Invoice(data, Next(), "CUS-SG-02", m1.AddDays(23), 30, "SG:gst", "SGD", ("Office coffee subscription, " + m1.ToString("MMMM", CultureInfo.InvariantCulture), 1, 860.00m));
-        Invoice(data, Next(), "CUS-SG-03", m2.AddDays(6), 30, "SG:gst", "SGD", ("Catering, lunch for 45", 45, 24.00m));
-        Invoice(data, Next(), "CUS-SG-02", m2.AddDays(20), 30, "SG:gst", "SGD", ("Office coffee subscription, " + m2.ToString("MMMM", CultureInfo.InvariantCulture), 1, 860.00m));
+        Invoice(data, Next(), "CUS-002", m1.AddDays(23), 30, "SG:gst", "SGD", ("Office coffee subscription, " + m1.ToString("MMMM", CultureInfo.InvariantCulture), 1, 860.00m));
+        Invoice(data, Next(), "CUS-003", m2.AddDays(6), 30, "SG:gst", "SGD", ("Catering, lunch for 45", 45, 24.00m));
+        Invoice(data, Next(), "CUS-002", m2.AddDays(20), 30, "SG:gst", "SGD", ("Office coffee subscription, " + m2.ToString("MMMM", CultureInfo.InvariantCulture), 1, 860.00m));
         if (lateFitOut)
             Invoice(data, Next(), DesignStudioId, m3.AddDays(4), 30, "SG:gst", "SGD", ("Catering, launch party for 60", 60, 26.00m), ("Coffee cart, full day", 1, 1100.00m));
         else
             Invoice(data, Next(), DesignStudioId, m3.AddDays(4), 30, "SG:gst", "SGD", ("Catering, year-end party for 80", 80, 28.00m), ("Coffee cart, full day", 1, 1100.00m));
-        Invoice(data, Next(), "CUS-SG-02", m3.AddDays(18), 30, "SG:gst", "SGD", ("Office coffee subscription, " + m3.ToString("MMMM", CultureInfo.InvariantCulture), 1, 860.00m));
+        Invoice(data, Next(), "CUS-002", m3.AddDays(18), 30, "SG:gst", "SGD", ("Office coffee subscription, " + m3.ToString("MMMM", CultureInfo.InvariantCulture), 1, 860.00m));
 
-        Sale(data, $"REV-EXPORT-{start:yyyyMM}", "SG:export", lateFitOut ? 1800.00m : 2400.00m, m2.AddDays(13), "SGD", "Whole-bean coffee shipped to Johor Bahru", includesTax: false, "CUS-SG-04");
+        Sale(data, $"REV-EXPORT-{start:yyyyMM}", "SG:export", lateFitOut ? 1800.00m : 2400.00m, m2.AddDays(13), "SGD", "Whole-bean coffee shipped to Johor Bahru", includesTax: false, "CUS-004");
         Sale(data, $"REV-INTEREST-{start:yyyyMM}", "SG:exempt-financial", lateFitOut ? 36.85m : 41.20m, end, "SGD", "Interest on business deposit account", includesTax: false);
 
         decimal[] beans = lateFitOut ? [5980m, 6120m, 6310m] : [6240m, 6480m, 7120m];
@@ -305,16 +305,16 @@ internal static class SampleData
         {
             var month = start.AddMonths(i);
             var tag = month.ToString("yyyyMM", CultureInfo.InvariantCulture);
-            Purchase(data, $"EXP-BEANS-{tag}", "SG:gst", beans[i], month.AddDays(4), "SGD", "Coffee beans", "SUP-SG-01", $"THR-{tag}");
-            Purchase(data, $"EXP-DAIRY-{tag}", "SG:gst", dairy[i], month.AddDays(9), "SGD", "Milk and dairy", "SUP-SG-02", $"IDS-{tag}");
-            Purchase(data, $"EXP-RENT-{tag}", "SG:gst", 9500.00m, month, "SGD", "Shop rent", "SUP-SG-03", $"EHP-{tag}");
-            Purchase(data, $"EXP-POWER-{tag}", "SG:gst", power[i], month.AddDays(14), "SGD", "Electricity and water", "SUP-SG-04", $"SPS-{tag}");
-            Purchase(data, $"EXP-KUEH-{tag}", "SG:none", kueh[i], month.AddDays(20), "SGD", "Kueh and pastries", "SUP-SG-05", $"ALK-{tag}");
-            Purchase(data, $"EXP-CAR-{tag}", "SG:motor-car-gst", 1420.00m, month.AddDays(1), "SGD", "Company car lease", "SUP-SG-06", $"OCL-{tag}");
+            Purchase(data, $"EXP-BEANS-{tag}", "SG:gst", beans[i], month.AddDays(4), "SGD", "Coffee beans", "SUP-001", $"THR-{tag}");
+            Purchase(data, $"EXP-DAIRY-{tag}", "SG:gst", dairy[i], month.AddDays(9), "SGD", "Milk and dairy", "SUP-002", $"IDS-{tag}");
+            Purchase(data, $"EXP-RENT-{tag}", "SG:gst", 9500.00m, month, "SGD", "Shop rent", "SUP-003", $"EHP-{tag}");
+            Purchase(data, $"EXP-POWER-{tag}", "SG:gst", power[i], month.AddDays(14), "SGD", "Electricity and water", "SUP-004", $"SPS-{tag}");
+            Purchase(data, $"EXP-KUEH-{tag}", "SG:none", kueh[i], month.AddDays(20), "SGD", "Kueh and pastries", "SUP-005", $"ALK-{tag}");
+            Purchase(data, $"EXP-CAR-{tag}", "SG:motor-car-gst", 1420.00m, month.AddDays(1), "SGD", "Company car lease", "SUP-006", $"OCL-{tag}");
         }
 
         if (!lateFitOut)
-            Purchase(data, "EXP-IMPORT-202611", "SG:gst", 4300.00m, new DateTime(2026, 11, 12), "SGD", "Import GST, espresso machine parts from Italy", "SUP-SG-08", "IP-26111204518");
+            Purchase(data, "EXP-IMPORT-202611", "SG:gst", 4300.00m, new DateTime(2026, 11, 12), "SGD", "Import GST, espresso machine parts from Italy", "SUP-008", "IP-26111204518");
     }
 
     /// <summary>Files a quarter's GST F5 as it stood on the day, with the boxes kept for the F7 to compare against.</summary>
@@ -346,14 +346,14 @@ internal static class SampleData
         };
 
         var iras = new List<IrasDataSubmission>();
-        foreach (var invoice in data.Invoices.Where(i => i.CustomerId != "CUS-SG-04").OrderBy(i => i.IssueDate))
+        foreach (var invoice in data.Invoices.Where(i => i.CustomerId != "CUS-004").OrderBy(i => i.IssueDate))
         {
             var madeAt = invoice.IssueDate.AddHours(10).AddMinutes(invoice.IssueDate.Day * 7 % 50);
             var uuid = Uuid(invoice.InvoiceNumber);
             var waiting = invoice.IssueDate >= new DateTime(2026, 12, 18);
             var ids = new EInvoiceIdentifiers
             {
-                ProviderName = "Storecove", AccessPointId = "guid-" + uuid[..8], Uuid = uuid, IrasStatus = waiting ? "Processing" : "Successful"
+                ProviderName = "Storecove", AccessPointId = Uuid("storecove " + invoice.InvoiceNumber), Uuid = uuid, IrasStatus = waiting ? "Processing" : "Successful"
             };
             var record = new EInvoiceRecord
             {
@@ -388,9 +388,9 @@ internal static class SampleData
         }
 
         // Import permits are outside the GST InvoiceNow Requirement, so the Customs bill stays out of what IRAS is sent.
-        foreach (var purchase in data.Expenses.Where(e => e.TaxAmount != 0 && e.TaxCodeId == "SG:gst" && e.SupplierId != "SUP-SG-08"))
+        foreach (var purchase in data.Expenses.Where(e => e.TaxAmount != 0 && e.TaxCodeId == "SG:gst" && e.SupplierId != "SUP-008"))
         {
-            var onNetwork = purchase.SupplierId is "SUP-SG-01" or "SUP-SG-02" or "SUP-SG-03";
+            var onNetwork = purchase.SupplierId is "SUP-001" or "SUP-002" or "SUP-003";
             iras.Add(new IrasDataSubmission
             {
                 Id = "IRAS-" + purchase.Id, Kind = onNetwork ? IrasDataKind.PurchaseOnNetwork : IrasDataKind.PurchaseOffNetwork, RecordIds = [purchase.Id],
@@ -450,9 +450,9 @@ internal static class SampleData
             },
             WithholdingCustomers =
             [
-                new BirWithholdingCustomer { CustomerId = "CUS-PH-01", Percent = 2m },
-                new BirWithholdingCustomer { CustomerId = "CUS-PH-02", Percent = 2m },
-                new BirWithholdingCustomer { CustomerId = "CUS-PH-03", Percent = 2m },
+                new BirWithholdingCustomer { CustomerId = "CUS-001", Percent = 2m },
+                new BirWithholdingCustomer { CustomerId = "CUS-002", Percent = 2m },
+                new BirWithholdingCustomer { CustomerId = "CUS-003", Percent = 2m },
             ]
         };
 
@@ -463,30 +463,30 @@ internal static class SampleData
 
     private static void StudioPeople(CompanyData data)
     {
-        void Customer(string id, string name, string contact, string tin, string street, string city, string zip)
+        void Customer(string id, string name, string contact, string tin, string street, string city, string zip, string phone)
         {
             data.Customers.Add(new Customer
             {
-                Id = id, Name = contact, CompanyName = name, TaxNumber = tin, Email = $"ap@{name.Split(' ')[0].ToLowerInvariant()}.com.ph",
+                Id = id, Name = contact, CompanyName = name, TaxNumber = tin, Email = $"ap@{name.Split(' ')[0].ToLowerInvariant()}.com.ph", Phone = "+63 " + phone,
                 Address = Place(street, city, zip, "Philippines")
             });
         }
 
-        Customer("CUS-PH-01", "Bantayan Land Corporation", "Carlo Reyes", "000153790", "32nd Street corner 5th Avenue, Bonifacio Global City", "Taguig City", "1634");
-        Customer("CUS-PH-02", "Pasig River Foods, Inc.", "Liza Mendoza", "004512388", "88 Shaw Boulevard", "Pasig City", "1603");
-        Customer("CUS-PH-03", "Luzon Digital Bank, Inc.", "Paolo Villanueva", "009221604", "6750 Ayala Avenue", "Makati City", "1226");
-        Customer("CUS-PH-04", "Café Intramuros", "Tess Aquino", "445118902", "21 General Luna Street, Intramuros", "Manila", "1002");
+        Customer("CUS-001", "Bantayan Land Corporation", "Carlo Reyes", "000-153-790-00000", "32nd Street corner 5th Avenue, Bonifacio Global City", "Taguig City", "1634", "288195500");
+        Customer("CUS-002", "Pasig River Foods, Inc.", "Liza Mendoza", "004-512-388-00000", "88 Shaw Boulevard", "Pasig City", "1603", "286311240");
+        Customer("CUS-003", "Luzon Digital Bank, Inc.", "Paolo Villanueva", "009-221-604-00000", "6750 Ayala Avenue", "Makati City", "1226", "288852300");
+        Customer("CUS-004", "Café Intramuros", "Tess Aquino", "445-118-902-00000", "21 General Luna Street, Intramuros", "Manila", "1002", "285279016");
 
         void Supplier(string id, string name, string tin, string street, string city)
         {
             data.Suppliers.Add(new Supplier { Id = id, Name = name, TaxNumber = tin, Address = Place(street, city, string.Empty, "Philippines") });
         }
 
-        Supplier("SUP-PH-01", "Legaspi Towers Leasing Corp.", "002318774", "117 Dela Rosa Street, Legaspi Village", "Makati City");
-        Supplier("SUP-PH-02", "Makati Power Distribution Co.", "000101509", "Ortigas Avenue", "Pasig City");
-        Supplier("SUP-PH-03", "Metro Fiber Telecom, Inc.", "005224916", "Ayala Avenue", "Makati City");
-        Supplier("SUP-PH-04", "Manila Print Hub, Inc.", "007631208", "1440 Pasong Tamo", "Makati City");
-        Supplier("SUP-PH-05", "Bea Lorenzo", "318220145", "14 Kalayaan Avenue", "Quezon City");
+        Supplier("SUP-001", "Legaspi Towers Leasing Corp.", "002-318-774-00000", "117 Dela Rosa Street, Legaspi Village", "Makati City");
+        Supplier("SUP-002", "Makati Power Distribution Co.", "000-101-509-00000", "Ortigas Avenue", "Pasig City");
+        Supplier("SUP-003", "Metro Fiber Telecom, Inc.", "005-224-916-00000", "Ayala Avenue", "Makati City");
+        Supplier("SUP-004", "Manila Print Hub, Inc.", "007-631-208-00000", "1440 Pasong Tamo", "Makati City");
+        Supplier("SUP-005", "Bea Lorenzo", "318-220-145-00000", "14 Kalayaan Avenue", "Quezon City");
 
         void Category(string id, string name)
         {
@@ -503,12 +503,12 @@ internal static class SampleData
 
     private static readonly (string Customer, string What, decimal Amount)[][] StudioMonths =
     [
-        [("CUS-PH-01", "Brand campaign design, phase 1", 180000m), ("CUS-PH-02", "Packaging design, 6 SKUs", 96000m), ("CUS-PH-04", "Menu and signage design", 28500m)],
-        [("CUS-PH-03", "App illustration set", 145000m), ("CUS-PH-01", "Brand campaign design, phase 2", 180000m), ("CUS-PH-02", "Label refresh, 3 SKUs", 42000m)],
-        [("CUS-PH-01", "Brand campaign design, phase 3", 180000m), ("CUS-PH-03", "Website illustrations", 118000m), ("CUS-PH-04", "Loyalty card and stickers", 16800m)],
-        [("CUS-PH-02", "Packaging design, holiday range", 104000m), ("CUS-PH-03", "Social media templates", 64000m), ("CUS-PH-01", "Showroom wayfinding", 152000m)],
-        [("CUS-PH-01", "Brand campaign design, phase 4", 180000m), ("CUS-PH-02", "Trade fair booth graphics", 88000m), ("CUS-PH-04", "Holiday menu design", 14500m)],
-        [("CUS-PH-03", "Annual report layout", 220000m), ("CUS-PH-01", "Brand guidelines book", 136000m), ("CUS-PH-02", "Catalogue design", 92000m)],
+        [("CUS-001", "Brand campaign design, phase 1", 180000m), ("CUS-002", "Packaging design, 6 SKUs", 96000m), ("CUS-004", "Menu and signage design", 28500m)],
+        [("CUS-003", "App illustration set", 145000m), ("CUS-001", "Brand campaign design, phase 2", 180000m), ("CUS-002", "Label refresh, 3 SKUs", 42000m)],
+        [("CUS-001", "Brand campaign design, phase 3", 180000m), ("CUS-003", "Website illustrations", 118000m), ("CUS-004", "Loyalty card and stickers", 16800m)],
+        [("CUS-002", "Packaging design, holiday range", 104000m), ("CUS-003", "Social media templates", 58000m), ("CUS-001", "Showroom wayfinding", 152000m)],
+        [("CUS-001", "Brand campaign design, phase 4", 180000m), ("CUS-002", "Trade fair booth graphics", 88000m), ("CUS-004", "Holiday menu design", 14500m)],
+        [("CUS-003", "Annual report layout", 220000m), ("CUS-001", "Brand guidelines book", 136000m), ("CUS-002", "Catalogue design", 92000m)],
     ];
 
     /// <summary>July to December 2026: three service invoices a month, each collected a month later less the tax the customer withholds, and the month's bills.</summary>
@@ -543,11 +543,11 @@ internal static class SampleData
         {
             var month = new DateTime(2026, 7, 1).AddMonths(m);
             var tag = month.ToString("yyyyMM", CultureInfo.InvariantCulture);
-            Purchase(data, $"EXP-PH-RENT-{tag}", "PH:vat", 85000.00m, month.AddDays(4), "PHP", "Office rent", "SUP-PH-01", $"LTL-{tag}", "PRD-CAT-PH-05");
-            Purchase(data, $"EXP-PH-POWER-{tag}", "PH:vat", 18400.00m + m * 310m, month.AddDays(13), "PHP", "Electricity", "SUP-PH-02", $"MPD-{tag}", "PRD-CAT-PH-02");
-            Purchase(data, $"EXP-PH-NET-{tag}", "PH:vat", 4990.00m, month.AddDays(16), "PHP", "Fiber internet", "SUP-PH-03", $"MFT-{tag}", "PRD-CAT-PH-01");
-            Purchase(data, $"EXP-PH-PRINT-{tag}", "PH:vat", 12600.00m + m % 3 * 1850m, month.AddDays(18), "PHP", "Proof prints and mock-ups", "SUP-PH-04", $"MPH-{tag}", "PRD-CAT-PH-03");
-            Purchase(data, $"EXP-PH-FREE-{tag}", "PH:exempt", 35000.00m, month.AddDays(24), "PHP", "Freelance illustration", "SUP-PH-05", $"BL-{tag}", "PRD-CAT-PH-04");
+            Purchase(data, $"EXP-PH-RENT-{tag}", "PH:vat", 85000.00m, month.AddDays(4), "PHP", "Office rent", "SUP-001", $"LTL-{tag}", "PRD-CAT-PH-05");
+            Purchase(data, $"EXP-PH-POWER-{tag}", "PH:vat", 18400.00m + m * 310m, month.AddDays(13), "PHP", "Electricity", "SUP-002", $"MPD-{tag}", "PRD-CAT-PH-02");
+            Purchase(data, $"EXP-PH-NET-{tag}", "PH:vat", 4990.00m, month.AddDays(16), "PHP", "Fiber internet", "SUP-003", $"MFT-{tag}", "PRD-CAT-PH-01");
+            Purchase(data, $"EXP-PH-PRINT-{tag}", "PH:vat", 12600.00m + m % 3 * 1850m, month.AddDays(18), "PHP", "Proof prints and mock-ups", "SUP-004", $"MPH-{tag}", "PRD-CAT-PH-03");
+            Purchase(data, $"EXP-PH-FREE-{tag}", "PH:exempt", 35000.00m, month.AddDays(24), "PHP", "Freelance illustration", "SUP-005", $"BL-{tag}", "PRD-CAT-PH-04");
         }
 
         var reg = Registration(data);

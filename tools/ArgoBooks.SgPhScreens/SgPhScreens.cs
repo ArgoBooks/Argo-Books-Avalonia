@@ -8,6 +8,7 @@ using ArgoBooks.Core.Services.Philippines;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.ViewModels;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.VisualTree;
 using static ArgoBooks.SgPhScreens.SampleData;
 
@@ -27,37 +28,37 @@ internal static class SgPhScreens
     {
         list.Add("01-sales-tax-gst-quarters", "Sales Tax page for the café: GST quarters, the third quarter filed and needing a GST F7", ShowQuartersAsync);
         list.Add("02-gst-f5-october-to-december", "GST F5 for October to December 2026, with the due date and GIRO deduction", context => OpenFormAsync(context, new DateTime(2026, 10, 1), toEnd: false));
-        list.Add("02b-gst-f5-end", "GST F5, scrolled to the last boxes, what InvoiceNow sent IRAS and the notes", context => OpenFormAsync(context, new DateTime(2026, 10, 1), toEnd: true));
-        list.AddDocument("03-gst-f5-printed", "GST F5 for October to December 2026 as saved to PDF", PrintF5Async);
-        list.Add("04-gst-f7-july-to-september", "GST F7 correcting the July to September return after a late fit-out bill", context => OpenFormAsync(context, new DateTime(2026, 7, 1), toEnd: false));
-        list.Add("04b-gst-f7-end", "GST F7, scrolled to the corrected net GST and how to file it", context => OpenFormAsync(context, new DateTime(2026, 7, 1), toEnd: true));
-        list.Add("05-due-dates-gst", "Due dates window for the café with the GST F5 and its GIRO day", context => OpenDueDatesAsync(context, SampleBusiness.Cafe));
-        list.Add("06-invoicenow-settings", "Settings, E-invoicing: InvoiceNow through the café's own access point", context => OpenSettingsAsync(context, toEnd: false));
-        list.Add("06b-invoicenow-settings-iras", "Settings, E-invoicing: scrolled to the GST InvoiceNow Requirement and the data sent to IRAS", context => OpenSettingsAsync(context, toEnd: true));
-        list.Add("07-invoices-invoicenow-column", "Invoices page for the café with the InvoiceNow column", context => ShowPageAsync(context, SampleBusiness.Cafe, "Invoices"));
-        list.Add("08-invoicenow-details", "InvoiceNow details of catering invoice INV-2026-0035, delivered and sent to IRAS", OpenDetailsAsync);
-        list.Add("09-customer-peppol-id", "Customer window: Tiong Bahru Design Studio's Peppol ID from its UEN", context => OpenCustomerAsync(context, SampleBusiness.Cafe, DesignStudioId));
+        list.Add("03-gst-f5-end", "GST F5, scrolled to the last boxes, what InvoiceNow sent IRAS and the notes", context => OpenFormAsync(context, new DateTime(2026, 10, 1), toEnd: true));
+        list.AddDocument("04-gst-f5-printed", "GST F5 for October to December 2026 as saved to PDF", PrintF5Async);
+        list.Add("05-gst-f7-july-to-september", "GST F7 correcting the July to September return after a late fit-out bill", context => OpenFormAsync(context, new DateTime(2026, 7, 1), toEnd: false));
+        list.Add("06-gst-f7-end", "GST F7, scrolled to the corrected net GST and how to file it", context => OpenFormAsync(context, new DateTime(2026, 7, 1), toEnd: true));
+        list.Add("07-due-dates-gst", "Due dates window for the café with the GST F5 and its GIRO day", context => OpenDueDatesAsync(context, SampleBusiness.Cafe));
+        list.Add("08-invoicenow-settings", "Settings, E-invoicing: InvoiceNow through the café's own access point", context => OpenSettingsAsync(context, toEnd: false));
+        list.Add("09-invoicenow-settings-iras", "Settings, E-invoicing: scrolled to the GST InvoiceNow Requirement and the data sent to IRAS", context => OpenSettingsAsync(context, toEnd: true));
+        list.Add("10-invoices-invoicenow-column", "Invoices page for the café with the InvoiceNow column", context => ShowPageAsync(context, SampleBusiness.Cafe, "Invoices"));
+        list.Add("11-invoicenow-details", "InvoiceNow details of catering invoice INV-2026-0035, delivered and sent to IRAS", OpenDetailsAsync);
+        list.Add("12-customer-peppol-id", "Customer window: Tiong Bahru Design Studio's Peppol ID from its UEN", context => OpenCustomerAsync(context, SampleBusiness.Cafe, DesignStudioId, showEInvoicing: true));
 
-        list.Add("11-sales-tax-bir-banner", "Sales Tax page for the studio with the BIR books and CAS banner", context => ShowSalesTaxAsync(context, SampleBusiness.Studio));
-        list.Add("12-bir-registration-to-apply", "BIR books and CAS window before the certificate: the papers to send through ORUS", OpenUnregisteredAsync);
-        list.Add("13-bir-registration-registered", "BIR books and CAS window once registered, with the notice of the withholding line change to send", context => OpenBirAsync(context, 0));
-        list.Add("14-bir-books-december", "BIR books for December 2026, each ready to print or save", context => OpenBirAsync(context, 1));
-        list.Add("15-bir-audit-trail", "BIR audit trail for December 2026: who added, changed and voided what", context => OpenBirAsync(context, 2));
-        list.Add("16-bir-reports", "BIR reports: the quarter's summary list of sales opened out, purchases, tax withheld and voided invoices", context => OpenBirAsync(context, 3, openSummary: true));
-        list.Add("17-due-dates-bir", "Due dates window for the studio with the summary lists and the books to register", context => OpenDueDatesAsync(context, SampleBusiness.Studio));
-        list.Add("18-customer-withholds-tax", "Customer window: Bantayan Land Corporation withholds 2% from what it pays", context => OpenCustomerAsync(context, SampleBusiness.Studio, "CUS-PH-01"));
+        list.Add("13-sales-tax-bir-banner", "Sales Tax page for the studio with the BIR books and CAS banner", context => ShowSalesTaxAsync(context, SampleBusiness.Studio));
+        list.Add("14-bir-registration-to-apply", "BIR books and CAS window before the certificate: the papers to send through ORUS", OpenUnregisteredAsync);
+        list.Add("15-bir-registration-registered", "BIR books and CAS window once registered, with the notice of the withholding line change to send", context => OpenBirAsync(context, 0));
+        list.Add("16-bir-books-december", "BIR books for December 2026, each ready to print or save", context => OpenBirAsync(context, 1));
+        list.Add("17-bir-audit-trail", "BIR audit trail for December 2026: who added, changed and voided what", context => OpenBirAsync(context, 2));
+        list.Add("18-bir-reports", "BIR reports: the quarter's summary list of sales opened out, purchases, tax withheld and voided invoices", context => OpenBirAsync(context, 3, openSummary: true));
+        list.Add("19-due-dates-bir", "Due dates window for the studio with the summary lists and the books to register", context => OpenDueDatesAsync(context, SampleBusiness.Studio));
+        list.Add("20-customer-withholds-tax", "Customer window: Bantayan Land Corporation withholds 2% from what it pays", context => OpenCustomerAsync(context, SampleBusiness.Studio, "CUS-001"));
 
-        list.AddDocument("19-service-invoice-si-000147", "Printed service invoice SI-000147 with the VAT breakdown, withholding line and CAS details", PrintServiceInvoiceAsync);
-        list.AddDocument("20-general-journal-december", "General journal for December 2026", document => PrintBookAsync(document, BirBook.GeneralJournal));
-        list.AddDocument("21-general-ledger-december", "General ledger for December 2026", document => PrintBookAsync(document, BirBook.GeneralLedger));
-        list.AddDocument("22-sales-journal-december", "Sales journal for December 2026", document => PrintBookAsync(document, BirBook.SalesJournal));
-        list.AddDocument("23-purchase-journal-december", "Purchase journal for December 2026", document => PrintBookAsync(document, BirBook.PurchaseJournal));
-        list.AddDocument("24-cash-receipts-journal-december", "Cash receipts journal for December 2026", document => PrintBookAsync(document, BirBook.CashReceiptsJournal));
-        list.AddDocument("25-cash-disbursements-journal-december", "Cash disbursements journal for December 2026", document => PrintBookAsync(document, BirBook.CashDisbursementsJournal));
-        list.AddDocument("26-audit-trail-printout", "Audit trail printout for December 2026", PrintAuditTrailAsync);
-        list.AddDocument("27-system-description", "Summary of system description for the CAS application, printed before the certificate", document =>
+        list.AddDocument("21-service-invoice-si-000147", "Printed service invoice SI-000147 with the VAT breakdown, withholding line and CAS details", PrintServiceInvoiceAsync);
+        list.AddDocument("22-general-journal-december", "General journal for December 2026", document => PrintBookAsync(document, BirBook.GeneralJournal));
+        list.AddDocument("23-general-ledger-december", "General ledger for December 2026", document => PrintBookAsync(document, BirBook.GeneralLedger));
+        list.AddDocument("24-sales-journal-december", "Sales journal for December 2026", document => PrintBookAsync(document, BirBook.SalesJournal));
+        list.AddDocument("25-purchase-journal-december", "Purchase journal for December 2026", document => PrintBookAsync(document, BirBook.PurchaseJournal));
+        list.AddDocument("26-cash-receipts-journal-december", "Cash receipts journal for December 2026", document => PrintBookAsync(document, BirBook.CashReceiptsJournal));
+        list.AddDocument("27-cash-disbursements-journal-december", "Cash disbursements journal for December 2026", document => PrintBookAsync(document, BirBook.CashDisbursementsJournal));
+        list.AddDocument("28-audit-trail-printout", "Audit trail printout for December 2026", PrintAuditTrailAsync);
+        list.AddDocument("29-system-description", "Summary of system description for the CAS application, printed before the certificate", document =>
             PrintPaperAsync(document, header => BirPapers.SystemDescription(Data, header with { AcLine = null })));
-        list.AddDocument("28-notice-of-system-change", "Notice to the RDO of the withholding line added to invoices", document => PrintPaperAsync(document,
+        list.AddDocument("30-notice-of-system-change", "Notice to the RDO of the withholding line added to invoices", document => PrintPaperAsync(document,
             header => BirPapers.ChangeNotice(Data, header, Data.Settings.Company.Philippines!.Cas!.ChangeNotices[0], Today)));
     }
 
@@ -74,6 +75,9 @@ internal static class SgPhScreens
     {
         context.Use(business);
         context.ShowAppPage(page);
+        // The page reads the plan when it is first made, before the sample business is switched to Premium.
+        if (page == "Invoices")
+            Page<InvoicesPageViewModel>("_invoicesPageViewModel").HasPremium = true;
         await context.WaitAsync(800);
     }
 
@@ -86,6 +90,7 @@ internal static class SgPhScreens
     {
         await ShowSalesTaxAsync(context, SampleBusiness.Cafe);
         var changed = context.Text("Changed since filed").FindAncestorOfType<Grid>()!;
+        ToolTip.SetPlacement(changed, PlacementMode.BottomEdgeAlignedLeft);
         ToolTip.SetIsOpen(changed, true);
         context.OnDone(() => ToolTip.SetIsOpen(changed, false));
     }
@@ -146,13 +151,20 @@ internal static class SgPhScreens
         context.Shell.EInvoiceDetailsModalViewModel.Open(Data, Invoice(CateringInvoice));
     }
 
-    private static async Task OpenCustomerAsync(ScreenContext context, SampleBusiness business, string customerId)
+    private static async Task OpenCustomerAsync(ScreenContext context, SampleBusiness business, string customerId, bool showEInvoicing = false)
     {
         await ShowPageAsync(context, business, "Customers");
         var page = Page<CustomersPageViewModel>("_customersPageViewModel");
         // The page keeps the list it loaded for the other business until it is told to load again.
         typeof(CustomersPageViewModel).GetMethod("LoadCustomers", Any)!.Invoke(page, null);
-        App.CustomerModalsViewModel!.OpenEditModal(page.Customers.Single(c => c.Id == customerId));
+        var modal = App.CustomerModalsViewModel!;
+        modal.OpenEditModal(page.Customers.Single(c => c.Id == customerId));
+        if (!showEInvoicing)
+            return;
+        modal.EInvoicingFields.IsOpen = true;
+        context.OnDone(() => modal.EInvoicingFields.IsOpen = false);
+        await context.WaitAsync(600);
+        context.ScrollTo("Tax number (VAT, GST or similar)", 100);
     }
 
     #endregion

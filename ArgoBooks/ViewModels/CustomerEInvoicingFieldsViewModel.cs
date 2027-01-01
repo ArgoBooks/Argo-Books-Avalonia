@@ -27,7 +27,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
         nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId),
-        nameof(ShowSingapore), nameof(ShowSingaporeBusiness))]
+        nameof(ShowSingapore), nameof(ShowSingaporeBusiness), nameof(KindHelp))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
@@ -81,9 +81,13 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         set => IsBusiness = !value;
     }
 
-    public string KindHelp => IsBusiness
-        ? "Their e-invoices go through the tax system with their tax number.".Translate()
-        : "A person buying for themselves. Some countries still record the invoice.".Translate();
+    public string KindHelp => (IsBusiness, ShowSingapore) switch
+    {
+        (true, true) => "Their invoices go to them over InvoiceNow when they have a Peppol ID.".Translate(),
+        (true, false) => "Their e-invoices go through the tax system with their tax number.".Translate(),
+        (false, true) => "A person buying for themselves. The sale still goes to IRAS, without their name.".Translate(),
+        _ => "A person buying for themselves. Some countries still record the invoice.".Translate(),
+    };
 
     [ObservableProperty]
     private string _legalId = "";
@@ -102,6 +106,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     ];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SingaporePeppolId))]
     private EInvoicingChoice<string?>? _selectedScheme;
 
     [ObservableProperty]

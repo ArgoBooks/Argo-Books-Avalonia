@@ -61,13 +61,13 @@ internal sealed class ScreenContext(AppSession session, bool isDark)
             scroller.Offset = new Vector(scroller.Offset.X, Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height));
     }
 
-    /// <summary>Scrolls the area holding this text until the text is at its top.</summary>
-    public void ScrollTo(string text)
+    /// <summary>Scrolls the area holding this text until the text sits this far below its top.</summary>
+    public void ScrollTo(string text, double above = 16)
     {
         var block = Text(text);
         var scroller = block.FindAncestorOfType<ScrollViewer>() ?? throw new InvalidOperationException($"\"{text}\" is not in a scroll area.");
         var top = block.TranslatePoint(default, scroller.Content as Visual ?? scroller)?.Y ?? 0;
-        scroller.Offset = new Vector(scroller.Offset.X, Math.Max(0, top - 16));
+        scroller.Offset = new Vector(scroller.Offset.X, Math.Max(0, top - above));
     }
 
     public static string TextOf(TextBlock block) =>
