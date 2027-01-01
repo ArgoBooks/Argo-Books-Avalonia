@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Details;
 using ArgoBooks.Core.EInvoicing.Emirati;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -127,11 +128,16 @@ public partial class UaeSendModalViewModel : ViewModelBase
         RecipientIds = licence == null
             ? "TRN {0}".TranslateFormat(customer?.TaxNumber ?? string.Empty)
             : "TRN {0} · Trade licence {1}".TranslateFormat(customer?.TaxNumber ?? string.Empty, licence);
-        IsOnNetwork = details.ElectronicAddress != UaeFacts.NotOnSystemId;
-        RecipientAddress = IsOnNetwork ? UaeFacts.ParticipantId(customer?.TaxNumber) ?? string.Empty : UaeFacts.NotOnSystem;
-        NetworkLine = IsOnNetwork
-            ? "On the UAE e-invoicing network. {0} delivers it to their provider and reports it to the FTA.".TranslateFormat(provider)
-            : "Not on the network yet. {0} reports it to the FTA, and Argo emails your customer the PDF tax invoice.".TranslateFormat(provider);
+        var abroad = IsAbroad(customer);
+        IsOnNetwork = !abroad && details.ElectronicAddress != UaeFacts.NotOnSystemId;
+        RecipientAddress = abroad ? UaeFacts.ExportNotOnPeppol
+            : IsOnNetwork ? UaeFacts.ParticipantId(customer?.TaxNumber) ?? string.Empty
+            : UaeFacts.NotOnSystem;
+        NetworkLine = abroad
+            ? "Outside the UAE. {0} reports it to the FTA as an export, and Argo emails your customer the PDF tax invoice.".TranslateFormat(provider)
+            : IsOnNetwork
+                ? "On the UAE e-invoicing network. {0} delivers it to their provider and reports it to the FTA.".TranslateFormat(provider)
+                : "Not on the network yet. {0} reports it to the FTA, and Argo emails your customer the PDF tax invoice.".TranslateFormat(provider);
 
         var ticked = (invoice.EInvoiceDetails?.UaeTransactionFlags ?? "00000000").Select((c, i) => (c, i)).Where(x => x.c == '1').Select(x => x.i + 1).ToHashSet();
         Flags.Clear();
@@ -156,6 +162,9 @@ public partial class UaeSendModalViewModel : ViewModelBase
         Recheck();
         IsOpen = true;
     }
+
+    private static bool IsAbroad(Customer? customer) =>
+        customer?.Address.Country is { Length: > 0 } country && country != "United Arab Emirates";
 
     private static string ItemType(CompanyData data, LineItem line) =>
         line.ProductId != null && data.GetProduct(line.ProductId) is { } product && product.ItemType != "Service" ? "G" : "S";
@@ -186,11 +195,17 @@ public partial class UaeSendModalViewModel : ViewModelBase
         Checks.Clear();
         Checks.Add(new UaeCheckRow("Your TRN, trade licence and emirate are filled in.".Translate(),
             !string.IsNullOrWhiteSpace(_data.Settings.Company.EInvoicing?.LegalRegistrationId)));
-        Checks.Add(customer?.TaxNumber is { Length: 15 }
-            ? new UaeCheckRow("The customer's TRN has 15 digits.".Translate(), true)
-            : new UaeCheckRow("The customer's TRN should have 15 digits.".Translate(), false));
-        Checks.Add(new UaeCheckRow("The customer's address has an emirate.".Translate(), !string.IsNullOrWhiteSpace(details?.Emirate)));
-        Checks.Add(new UaeCheckRow("Every line is standard rated at 5%, with its VAT in AED.".Translate(), _invoice.LineItems.All(l => l.TaxRate == 0.05m)));
+        if (IsAbroad(customer))
+            Checks.Add(new UaeCheckRow("The customer is outside the UAE, so no TRN or emirate is needed.".Translate(), true));
+        else
+        {
+            Checks.Add(customer?.TaxNumber is { Length: 15 }
+                ? new UaeCheckRow("The customer's TRN has 15 digits.".Translate(), true)
+                : new UaeCheckRow("The customer's TRN should have 15 digits.".Translate(), false));
+            Checks.Add(new UaeCheckRow("The customer's address has an emirate.".Translate(), !string.IsNullOrWhiteSpace(details?.Emirate)));
+        }
+        Checks.Add(new UaeCheckRow("Every line is standard rated at 5% or zero-rated, with its VAT in AED.".Translate(),
+            _invoice.LineItems.All(l => l.TaxRate is 0.05m or 0m)));
         Checks.Add(new UaeCheckRow("A due date and the IBAN to pay are on it.".Translate(), !string.IsNullOrWhiteSpace(_data.Settings.Company.EInvoicing?.Iban)));
         if (positions.Contains(7) || positions.Contains(8))
             Checks.Add(new UaeCheckRow("A delivery address, which e-commerce and exports need.".Translate(), !string.IsNullOrWhiteSpace(customer?.Address.Street)));
