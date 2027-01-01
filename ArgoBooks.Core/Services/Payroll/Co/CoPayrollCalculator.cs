@@ -1,0 +1,92 @@
+using ArgoBooks.Core.Models.Payroll.Co;
+
+namespace ArgoBooks.Core.Services.Payroll.Co;
+
+/// <summary>What changes from month to month for one employee: days, the hours worked at night, on holidays and as overtime, and one-off payments.</summary>
+public sealed record CoPayInputs
+{
+    public int Days { get; init; } = 30;
+    public decimal NightHours { get; init; }
+    public decimal HolidayHours { get; init; }
+    public decimal OvertimeHours { get; init; }
+    public decimal CesantiasInterest { get; init; }
+    public decimal Prima { get; init; }
+}
+
+/// <summary>Works out a Colombian employee's month: pay, the employee's health, pension and withholding, the employer's PILA contributions and the benefits set aside.</summary>
+public static class CoPayrollCalculator
+{
+    public static CoPayLine Calculate(CoEmployee employee, CoPayInputs inputs, CoPayrollSetup setup, CoPayrollRates rates, DateTime payDate)
+    {
+        decimal salary = Round(employee.MonthlySalary * inputs.Days / 30m);
+        decimal hourly = employee.MonthlySalary / rates.MonthlyHours;
+        var line = new CoPayLine
+        {
+            Days = inputs.Days,
+            Salary = salary,
+            NightHours = inputs.NightHours,
+            NightPay = Round(hourly * rates.NightSurcharge * inputs.NightHours),
+            HolidayHours = inputs.HolidayHours,
+            HolidayPay = Round(hourly * rates.HolidaySurcharge(payDate) * inputs.HolidayHours),
+            OvertimeHours = inputs.OvertimeHours,
+            OvertimePay = Round(hourly * rates.OvertimeDay * inputs.OvertimeHours),
+            NonSalaryPay = Round(employee.NonSalaryAmount * inputs.Days / 30m),
+            NonSalaryName = employee.NonSalaryAmount > 0 ? employee.NonSalaryName : null,
+            CesantiasInterestPaid = inputs.CesantiasInterest,
+            PrimaPaid = inputs.Prima,
+        };
+
+        decimal salaryPay = line.Salary + line.NightPay + line.HolidayPay + line.OvertimePay;
+        line.TransportAllowance = employee.MonthlySalary <= 2m * rates.MinimumWage && !employee.IntegralSalary
+            ? Round(rates.TransportAllowance * inputs.Days / 30m)
+            : 0m;
+
+        // Non-salary payments above 40% of everything paid count towards the IBC (Ley 1393 de 2010 art. 30).
+        decimal excess = Math.Max(0m, line.NonSalaryPay - 0.40m * (salaryPay + line.NonSalaryPay));
+        decimal ibc = (employee.IntegralSalary ? salaryPay * 0.70m : salaryPay) + excess;
+        ibc = Math.Clamp(ibc, rates.MinimumWage * inputs.Days / 30m, 25m * rates.MinimumWage);
+        line.Ibc = Round(ibc);
+
+        line.HealthRate = rates.EmployeeHealthRate(line.Ibc);
+        line.Health = Round(line.Ibc * line.HealthRate);
+        line.Pension = employee.NoPension ? 0m : Round(line.Ibc * 0.04m);
+        line.Solidarity = employee.NoPension ? 0m : Round(line.Ibc * rates.SolidarityRate(line.Ibc));
+
+        (line.Withholding, line.WithholdingBaseUvt) = Withholding(salaryPay + line.PrimaPaid, line.Health + line.Pension + line.Solidarity, rates);
+
+        decimal overThree = setup.Exempt1141 ? Math.Max(0m, line.Ibc - 3m * rates.MinimumWage) : 0m;
+        line.EmployerHealth = setup.Exempt1141 ? Round(overThree * 0.15m) : Round(line.Ibc * 0.085m);
+        line.Icbf = setup.Exempt1141 ? Round(overThree * 0.05m) : Round(line.Ibc * 0.03m);
+        line.Sena = setup.Exempt1141 ? Round(overThree * 0.03m) : Round(line.Ibc * 0.02m);
+        line.EmployerPension = employee.NoPension ? 0m : Round(line.Ibc * 0.12m);
+        line.ArlRate = rates.ArlRate(employee.RiskClass);
+        line.Arl = Round(line.Ibc * line.ArlRate);
+        line.Caja = Round(line.Ibc * 0.04m);
+
+        if (!employee.IntegralSalary)
+        {
+            decimal benefitsBase = salaryPay + line.TransportAllowance;
+            line.PrimaProvision = Round(benefitsBase * 30m / 360m);
+            line.CesantiasProvision = Round(benefitsBase * 30m / 360m);
+            line.InterestProvision = Round(line.CesantiasProvision * 0.12m);
+        }
+
+        line.VacationProvision = Round(line.Salary * 15m / 360m);
+        return line;
+    }
+
+    /// <summary>Procedure 1 of ET art. 383: the 25% exempt income and the 40% cap, then the table, rounded to the peso.</summary>
+    public static (decimal Amount, decimal BaseUvt) Withholding(decimal taxable, decimal mandatoryContributions, CoPayrollRates rates)
+    {
+        decimal net = taxable - mandatoryContributions;
+        decimal exempt = Math.Min(net * 0.25m, 630m / 12m * rates.Uvt);
+        decimal cap = Math.Min(net * 0.40m, 1_180m / 12m * rates.Uvt);
+        decimal baseUvt = (net - Math.Min(exempt, cap)) / rates.Uvt;
+        return (Round(CoPayrollRates.WithholdingUvt(baseUvt) * rates.Uvt), Math.Round(baseUvt, 2));
+    }
+
+    /// <summary>The year's interest on cesantías: 12% a year on the cesantías, for the days worked.</summary>
+    public static decimal CesantiasInterest(decimal cesantias, int days) => Round(cesantias * 0.12m * days / 360m);
+
+    private static decimal Round(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);
+}

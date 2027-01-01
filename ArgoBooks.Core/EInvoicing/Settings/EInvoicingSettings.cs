@@ -33,6 +33,9 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("colombia")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ColombiaEInvoiceSettings? Colombia { get; set; }
+
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
     public EInvoiceCredentials Credentials { get; set; } = new();
@@ -47,6 +50,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Colombia => Colombia,
         _ => Germany
     };
 
@@ -61,6 +65,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.Colombia => Colombia ??= new ColombiaEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
 }
@@ -436,11 +441,15 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The Auth-token of the business's own Dataico account, which validates its documents with DIAN.</summary>
+    [JsonPropertyName("dataicoToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DataicoToken { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && DataicoToken == null;
 }

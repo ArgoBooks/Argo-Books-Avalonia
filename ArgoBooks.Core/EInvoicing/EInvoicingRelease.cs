@@ -32,6 +32,9 @@ public static class EInvoicingRelease
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
 
+    /// <summary>Colombian factura electrónica validated through the business's own proveedor tecnológico account.</summary>
+    public static bool Colombia { get; internal set; }
+
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
         EInvoiceCountry.Poland => Poland,
@@ -42,6 +45,7 @@ public static class EInvoicingRelease
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Colombia => Colombia,
         _ => Germany
     };
 
@@ -57,6 +61,7 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Croatia: Croatia = on; break;
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
             case EInvoiceCountry.Mexico: Mexico = on; break;
+            case EInvoiceCountry.Colombia: Colombia = on; break;
             default: Germany = on; break;
         }
     }

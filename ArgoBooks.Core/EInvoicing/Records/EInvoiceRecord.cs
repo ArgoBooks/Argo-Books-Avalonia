@@ -31,7 +31,9 @@ public enum EInvoiceFormat
     /// <summary>Croatia's CIS RacunZahtjev, which fiscalises a sale to a consumer that has no e-invoice.</summary>
     CisRacun,
     /// <summary>Mexico's CFDI 4.0, stamped by an authorised provider.</summary>
-    Cfdi40
+    Cfdi40,
+    /// <summary>Colombia's DIAN UBL 2.1 documents under Anexo Técnico 1.9, validated through a proveedor tecnológico.</summary>
+    DianUbl21
 }
 
 /// <summary>How a document reaches the tax system.</summary>
@@ -222,6 +224,18 @@ public class EInvoiceIdentifiers
     /// <summary>The number of the SAT certificate that sealed a Mexican CFDI's stamp.</summary>
     [JsonPropertyName("satCertificateNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SatCertificateNumber { get; set; }
+
+    /// <summary>The CUFE, CUDE or CUDS of a Colombian document: the SHA-384 DIAN looks it up by.</summary>
+    [JsonPropertyName("cufe")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cufe { get; set; }
+
+    /// <summary>The text a Colombian document's QR code holds: its particulars, the CUFE and the address to check it.</summary>
+    [JsonPropertyName("dianQrText")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DianQrText { get; set; }
+
+    /// <summary>Dataico's id for the document, which its PDF and XML downloads go through.</summary>
+    [JsonPropertyName("dataicoId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DataicoId { get; set; }
 
     /// <summary>The Invopop job that sends the document, which Argo asks for the answer.</summary>
     [JsonPropertyName("invopopJobId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

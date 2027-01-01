@@ -97,6 +97,10 @@ public class CompanyData
     [JsonPropertyName("iePayrollFilings")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Payroll.Ie.IePayrollFilingRecords? IePayrollFilings { get; set; }
+    /// <summary>The Colombian company's nómina electrónica documents and its PILA and withholding payments. Null until the first is recorded.</summary>
+    [JsonPropertyName("coPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.Co.CoPayrollFilingRecords? CoPayrollFilings { get; set; }
     /// <summary>The credit and debit notes and corrective documents the business has made, saved as gstNotes.json. Null until the first one is.</summary>
     [JsonPropertyName("gstNotes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

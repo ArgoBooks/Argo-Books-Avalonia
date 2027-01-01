@@ -33,6 +33,8 @@ public static class CorrectionDocuments
     public const string MexicanDebitName = "Debit note (CFDI de ingreso)";
     public const string MexicanCancelName = "Cancellation with the SAT";
     public const string MexicanReplacementName = "Replacement CFDI";
+    public const string ColombianCreditName = "Credit note (nota crédito)";
+    public const string ColombianDebitName = "Debit note (nota débito)";
 
     private static readonly CorrectionDocument Kor = new(EInvoiceTypeCodes.CreditNote, "KOR", KorName);
     private static readonly CorrectionDocument KorMore = new(EInvoiceTypeCodes.Corrected, "KOR", KorName);
@@ -65,6 +67,10 @@ public static class CorrectionDocuments
         (EInvoiceCountry.Mexico, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "I", MexicanDebitName),
         (EInvoiceCountry.Mexico, CorrectionKind.CancelInFull) => new(EInvoiceTypeCodes.CreditNote, "02", MexicanCancelName),
         (EInvoiceCountry.Mexico, _) => new(EInvoiceTypeCodes.CreditNote, "01", MexicanReplacementName, FollowedByNewInvoice: true),
+
+        (EInvoiceCountry.Colombia, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "92", ColombianDebitName),
+        (EInvoiceCountry.Colombia, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.CreditNote, "91", ColombianCreditName, FollowedByNewInvoice: true),
+        (EInvoiceCountry.Colombia, _) => new(EInvoiceTypeCodes.CreditNote, "91", ColombianCreditName),
 
         (_, CorrectionKind.CreditPart or CorrectionKind.CancelInFull) => Credit381,
         _ => Corrected384
