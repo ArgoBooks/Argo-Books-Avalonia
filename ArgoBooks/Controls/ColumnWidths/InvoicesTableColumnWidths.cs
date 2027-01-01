@@ -49,6 +49,10 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
 
     private bool _noteButtons;
     private bool _eInvoiceColumn;
+    private readonly Dictionary<string, double> _usualMinWidths = [];
+
+    private static readonly (string Column, double MinWidth)[] EInvoiceMinWidths =
+        [("Id", 160), ("Customer", 160), ("IssueDate", 105), ("DueDate", 105), ("Status", 80)];
 
     /// <summary>Shows the tax system's status column, which only a company that issues official e-invoices has.</summary>
     public void ShowEInvoiceColumn(bool show)
@@ -56,6 +60,14 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
         if (_eInvoiceColumn == show)
             return;
         _eInvoiceColumn = show;
+        // Series numbers such as FV/2027/0001 and draft numbers such as INV-2027-00031 are long, so the dates, customer and status give the number column room.
+        foreach (var (column, minWidth) in EInvoiceMinWidths)
+        {
+            _usualMinWidths.TryAdd(column, Columns[column].MinWidth);
+            Columns[column].MinWidth = show ? minWidth : _usualMinWidths[column];
+        }
+        Columns["Id"].StarValue = show ? 1.4 : 0.8;
+        Columns["Customer"].StarValue = show ? 1.3 : 1.4;
         RecalculateWidths();
     }
 

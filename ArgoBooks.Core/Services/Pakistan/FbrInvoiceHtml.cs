@@ -126,6 +126,7 @@ public static class FbrInvoiceHtml
             .items th { background: #e8eef5; color: #0f2f57; font-size: 6.6pt; text-transform: uppercase; letter-spacing: 0.2pt; font-weight: 700; border: 0.6pt solid #9aa5b1; padding: 1.2mm 1mm; text-align: left; vertical-align: bottom; }
             .items td { border: 0.6pt solid #c3cbd4; padding: 1.2mm 1mm; vertical-align: top; }
             .items .r { text-align: right; white-space: nowrap; }
+            .items th.r { white-space: normal; }
             .items .c { text-align: center; }
             .sum { width: 86mm; margin: 2.5mm 0 0 auto; }
             .sum td { padding: 0.9mm 1.8mm; }

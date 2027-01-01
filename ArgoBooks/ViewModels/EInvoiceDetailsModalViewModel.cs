@@ -341,6 +341,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         StatusText = EInvoiceTexts.Status(record, _customer);
         Chip = EInvoiceTexts.Chip(record);
         Sentence = EInvoiceTexts.Sentence(record, _customer);
+        if (_note != null && country == EInvoiceCountry.Pakistan)
+            FillPakistanNoteTexts(record);
 
         Identifiers.Clear();
         foreach (var field in EInvoiceTexts.Identifiers(record))

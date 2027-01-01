@@ -39,6 +39,16 @@ public partial class EInvoiceDetailsModalViewModel
         add("Remarks".Translate(), _note.ReasonText);
     }
 
+    /// <summary>Words the sentence and the lock line for a debit note, which the invoice's own wording doesn't fit.</summary>
+    private void FillPakistanNoteTexts(EInvoiceRecord record)
+    {
+        if (record.Status != EInvoiceStatus.Accepted || (record.DecidedAt ?? record.SentAt) is not { } at)
+            return;
+        Sentence = "FBR took the debit note through PRAL on {0} at {1} and gave it the number below, which prints with its QR code. It takes the value off the invoice it cites in your return for {2}.".TranslateFormat(
+            DateFormatService.Format(at), at.ToString("HH:mm", CultureInfo.InvariantCulture), at.ToString("MMMM yyyy", CultureInfo.CurrentCulture));
+        LockLine = "Locked because FBR has it. If more comes off the invoice, post another debit note.".Translate();
+    }
+
     private void FillPakistanTotals(Invoice invoice, string currency)
     {
         var (netWord, vatWord, totalWord) = EInvoiceTexts.TotalWords(Core.EInvoicing.EInvoiceCountry.Pakistan);

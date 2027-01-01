@@ -74,7 +74,7 @@ public partial class FbrAnnexCModalViewModel : ViewModelBase
             Rows.Add(new FbrAnnexCRowView(
                 row.Number.ToString(CultureInfo.InvariantCulture),
                 row.BuyerName,
-                row.BuyerId,
+                string.IsNullOrWhiteSpace(row.BuyerId) ? "No NTN or CNIC".Translate() : row.BuyerId,
                 row.BuyerType == FbrBuyerType.Registered ? "Registered".Translate() : "Unregistered".Translate(),
                 row.BuyerType == FbrBuyerType.Unregistered,
                 row.FromProvince == row.ToProvince

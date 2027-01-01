@@ -33,7 +33,7 @@ public static class CorrectionDocuments
     public const string MexicanDebitName = "Debit note (CFDI de ingreso)";
     public const string MexicanCancelName = "Cancellation with the SAT";
     public const string MexicanReplacementName = "Replacement CFDI";
-    public const string FbrDebitNoteName = "Debit note posted to FBR";
+    public const string FbrDebitNoteName = "FBR debit note";
     public const string FbrNewInvoiceName = "New sales tax invoice";
 
     private static readonly CorrectionDocument Kor = new(EInvoiceTypeCodes.CreditNote, "KOR", KorName);

@@ -49,11 +49,12 @@ public sealed record FbrAnnexC(DateTime Start, DateTime End, IReadOnlyList<FbrAn
         {
             var customer = data.GetCustomer(invoice.CustomerId);
             var buyer = FbrDigitalInvoicing.BuyerTypeOf(invoice, customer);
-            var buyerId = customer?.Pakistan?.FbrRegistration ?? customer?.TaxNumber ?? string.Empty;
+            var buyerId = customer?.TaxNumber ?? string.Empty;
+            var buyerName = customer == null ? string.Empty : string.IsNullOrWhiteSpace(customer.CompanyName) ? customer.Name : customer.CompanyName!;
             var to = invoice.Pakistan?.BuyerProvince ?? customer?.Pakistan?.Province ?? from;
             foreach (var line in FbrDigitalInvoicing.Lines(invoice, buyer))
             {
-                rows.Add(new FbrAnnexCRow(rows.Count + 1, buyerId, customer?.Name ?? string.Empty, buyer, from, to,
+                rows.Add(new FbrAnnexCRow(rows.Count + 1, buyerId, buyerName, buyer, from, to,
                     invoice.Pakistan?.SaleType ?? FbrDigitalInvoicing.StandardSaleType, FbrDigitalInvoicing.SaleInvoiceType,
                     invoice.EInvoice!.Ids.FbrInvoiceNumber ?? invoice.InvoiceNumber, invoice.IssueDate, line.Item.Description,
                     line.Item.HsnCode ?? string.Empty, line.Rate, line.Item.Quantity, line.Item.Unit,
