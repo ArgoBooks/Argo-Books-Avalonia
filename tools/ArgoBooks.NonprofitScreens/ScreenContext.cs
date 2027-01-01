@@ -61,6 +61,13 @@ internal sealed class ScreenContext(AppSession session, bool isDark)
             scroller.Offset = new Vector(scroller.Offset.X, Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height));
     }
 
+    /// <summary>Scrolls every visible scroll area inside <paramref name="within"/> back to its top.</summary>
+    public void ScrollToTop(Visual within)
+    {
+        foreach (var scroller in within.GetVisualDescendants().OfType<ScrollViewer>().Where(v => v.IsEffectivelyVisible))
+            scroller.Offset = new Vector(scroller.Offset.X, 0);
+    }
+
     /// <summary>Scrolls the area holding this text until the text is at its top.</summary>
     public void ScrollTo(string text)
     {

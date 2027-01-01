@@ -32,7 +32,7 @@ internal static class PackScreens
             context => OpenGrantAsync(context, GrantModalViewModel.PaymentsTab));
         list.Add("07-expense-with-fund-and-grant", "Expense window: a snack food purchase tagged to the snack program fund and its grant", OpenSnackPurchaseAsync);
         list.Add("08-gala-tickets-with-receipt-details", "Revenue window: two gala tickets, with the dinner as the advantage and $180 eligible", OpenGalaTicketsAsync);
-        list.Add("09-reports-statement-chosen", "Reports page with the Statement of Operations and Changes in Fund Balances chosen", context => ShowStatementAsync(context, Sample.FoodBank, 1));
+        list.Add("09-reports-statement-chosen", "Reports page with the Statement of Operations chosen, for last year", context => ShowStatementAsync(context, Sample.FoodBank, 1));
         list.Add("09b-statement-preview", "The statement for 2026 by fund, in the report preview", context => ShowStatementAsync(context, Sample.FoodBank, 3));
         list.Add("10-donation-receipts-page", "Donation receipts page for 2026: issued, ready and waiting", context => ShowPageAsync(context, PageNames.DonationReceipts));
         list.Add("11-issue-receipts", "Issue 2026 receipts window, with the donors left out and why", OpenIssueAsync);
@@ -85,6 +85,9 @@ internal static class PackScreens
     {
         await ShowPageAsync(context, PageNames.Grants);
         Hub(context).Grant.OpenEdit(NonprofitHubViewModel.BooksOf(Data).Grants.Single(g => g.Id == "GRT-002"), tab);
+        await context.WaitAsync(300);
+        // The grant window is reused from screen to screen, so it would otherwise open where the last one was scrolled.
+        context.ScrollToTop(context.All<ArgoBooks.Modals.GrantModal>().Single());
     }
 
     private static async Task OpenGrantNotesAsync(ScreenContext context)
