@@ -106,6 +106,7 @@ internal sealed class SampleBook
         data.UsFiledForms = null;
         data.GstFiledReturns = null;
         data.Nonprofit = new NonprofitBooks();
+        data.Settings.Company.LogoFileName = null;
         data.InvalidateLookupCaches();
     }
 

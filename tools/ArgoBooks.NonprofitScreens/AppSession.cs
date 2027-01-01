@@ -136,6 +136,7 @@ internal sealed class AppSession
             _modalLayer.Children.Remove(control);
         _added.Clear();
         CloseAppWindows();
+        Shell.NonprofitHub.CloseAll();
         ShowAppPage(PageNames.Dashboard);
         await Task.Delay(200);
     }

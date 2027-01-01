@@ -27,6 +27,7 @@ internal static class PackScreens
         list.Add("04-grant-details", "Grant window: the Children's Snack Program grant's details", context => OpenGrantAsync(context, GrantModalViewModel.DetailsTab));
         list.Add("05-grant-budget-against-actual", "Grant window: budget against actual for October to December, with supplies over budget",
             context => OpenGrantAsync(context, GrantModalViewModel.BudgetTab));
+        list.Add("05b-grant-notes-for-funder", "Grant window: the note to the funder on why supplies are over budget, printed on the report", OpenGrantNotesAsync);
         list.Add("06-grant-payments-and-reports", "Grant window: the grant's three payments and its reports to the funder",
             context => OpenGrantAsync(context, GrantModalViewModel.PaymentsTab));
         list.Add("07-expense-with-fund-and-grant", "Expense window: a snack food purchase tagged to the snack program fund and its grant", OpenSnackPurchaseAsync);
@@ -86,17 +87,38 @@ internal static class PackScreens
         Hub(context).Grant.OpenEdit(NonprofitHubViewModel.BooksOf(Data).Grants.Single(g => g.Id == "GRT-002"), tab);
     }
 
+    private static async Task OpenGrantNotesAsync(ScreenContext context)
+    {
+        await OpenGrantAsync(context, GrantModalViewModel.BudgetTab);
+        await context.WaitAsync(500);
+        context.ScrollToEnd(context.All<ArgoBooks.Modals.GrantModal>().Single());
+    }
+
     private static async Task OpenSnackPurchaseAsync(ScreenContext context)
     {
         await ShowPageAsync(context, "Expenses");
-        context.Shell.ExpenseModalsViewModel.OpenEditModal(new ExpenseDisplayItem { Id = SampleFoodBank.SnackPurchase.Id });
-        await context.WaitAsync(800);
+        var window = context.Shell.ExpenseModalsViewModel;
+        await OpenTwiceAsync(context, () => window.OpenEditModal(new ExpenseDisplayItem { Id = SampleFoodBank.SnackPurchase.Id }),
+            () => window.IsAddEditModalOpen = false);
     }
 
     private static async Task OpenGalaTicketsAsync(ScreenContext context)
     {
         await ShowPageAsync(context, "Revenue");
-        context.Shell.RevenueModalsViewModel.OpenEditModal(new RevenueDisplayItem { Id = SampleFoodBank.GalaTickets.Id });
+        var window = context.Shell.RevenueModalsViewModel;
+        await OpenTwiceAsync(context, () => window.OpenEditModal(new RevenueDisplayItem { Id = SampleFoodBank.GalaTickets.Id }),
+            () => window.IsAddEditModalOpen = false);
+        context.ScrollTo("FUND AND GRANT");
+    }
+
+    /// <summary>Opens a transaction window, closes it and opens it again, since the supplier or customer box draws empty the first time the window opens in a headless run.</summary>
+    private static async Task OpenTwiceAsync(ScreenContext context, Action open, Action close)
+    {
+        open();
+        await context.WaitAsync(800);
+        close();
+        await context.WaitAsync(300);
+        open();
         await context.WaitAsync(800);
     }
 
@@ -196,7 +218,7 @@ internal static class PackScreens
     {
         var data = sample.Build();
         var config = ReportTemplateFactory.CreateFromTemplate(ReportTemplateFactory.TemplateNames.StatementOfActivities);
-        config.Title = NonprofitStatement.TitleFor(NonprofitPack.CountryOf(data.Settings.Company.Country));
+        config.Title = NonprofitStatement.ShortTitleFor(NonprofitPack.CountryOf(data.Settings.Company.Country));
         config.Filters.DatePresetName = DatePresetNames.Custom;
         config.Filters.StartDate = YearStart;
         config.Filters.EndDate = YearEnd;
