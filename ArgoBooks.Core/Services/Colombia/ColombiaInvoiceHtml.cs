@@ -4,6 +4,7 @@ using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Colombian;
 using ArgoBooks.Core.EInvoicing.Corrections;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 
 namespace ArgoBooks.Core.Services.Colombia;
