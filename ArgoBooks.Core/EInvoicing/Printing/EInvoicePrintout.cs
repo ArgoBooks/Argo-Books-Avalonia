@@ -117,5 +117,5 @@ public sealed class EInvoicePrintout
         }
     }
 
-    private static string DataUri(string payload) => "data:image/png;base64," + Convert.ToBase64String(QrCodes.Png(payload, pixelsPerModule: 8));
+    internal static string DataUri(string payload) => "data:image/png;base64," + Convert.ToBase64String(QrCodes.Png(payload, pixelsPerModule: 8));
 }

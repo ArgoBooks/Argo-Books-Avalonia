@@ -240,8 +240,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         Title = "Correct invoice {0}".TranslateFormat(invoice.InvoiceNumber);
         var decided = record.DecidedAt ?? record.SentAt ?? record.IssuedAt;
         Subtitle = record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered && decided is { } at
-            ? "{0} · accepted by {1} on {2}".TranslateFormat(customer?.Name ?? string.Empty, system, DateFormatService.Format(at))
-            : "{0} · {1}".TranslateFormat(customer?.Name ?? string.Empty, EInvoiceTexts.Status(record, customer));
+            ? "{0} · accepted by {1} on {2}".TranslateFormat(EInvoiceTexts.PartyName(customer), system, DateFormatService.Format(at))
+            : "{0} · {1}".TranslateFormat(EInvoiceTexts.PartyName(customer), EInvoiceTexts.Status(record, customer));
         var id = CorrectionNotes.SystemIdOf(invoice);
         LockInfo = id == null
             ? "{0} has this invoice, so it stays as it is. The change goes to {0} as a corrective invoice.".TranslateFormat(system)

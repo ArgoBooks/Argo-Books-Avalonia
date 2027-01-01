@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.India;
@@ -70,6 +71,14 @@ public sealed partial class DocumentNumbering(CompanyData data)
     {
         if (country == EInvoiceCountry.Croatia)
             return "{0}/{PREMISES}/{DEVICE}";
+        // DIAN numbers each kind of note on its own internal consecutive, and invoices from the prefix of their resolution.
+        if (country == EInvoiceCountry.Colombia)
+            return kind switch
+            {
+                DocumentKind.CreditNote => "NC{0}",
+                DocumentKind.DebitNote => "ND{0}",
+                _ => "FE{0}"
+            };
         if (kind == DocumentKind.CorrectiveInvoice)
             return country switch
             {
@@ -222,13 +231,21 @@ public sealed partial class DocumentNumbering(CompanyData data)
     }
 
     /// <summary>True when every series starts again at 1 on 1 April.</summary>
-    public bool RestartEachApril => data.Settings.DocumentSeries?.RestartEachApril ?? true;
+    public bool RestartEachApril => _country != EInvoiceCountry.Colombia && (data.Settings.DocumentSeries?.RestartEachApril ?? true);
 
     /// <summary>The pattern a kind of document is numbered with.</summary>
     public string PatternOf(DocumentKind kind, SeriesPlace? place = null) =>
         (Stored(kind, place?.Scope) ?? Stored(kind, null))?.Pattern is { } pattern && RunningPlaceholder().Count(pattern) == 1 ? pattern : DefaultFor(kind);
 
-    private string DefaultFor(DocumentKind kind) => _country is { } country ? DefaultPattern(country, StoredKind(kind)) : DefaultPattern(kind);
+    private string DefaultFor(DocumentKind kind) =>
+        InvoiceResolution(kind) is { } resolution ? resolution.Prefix + "{0}"
+        : _country is { } country ? DefaultPattern(country, StoredKind(kind)) : DefaultPattern(kind);
+
+    /// <summary>The DIAN numbering resolution a Colombian invoice takes its number from: the one with numbers left, valid the longest.</summary>
+    private DianResolution? InvoiceResolution(DocumentKind kind) =>
+        _country == EInvoiceCountry.Colombia && StoredKind(kind) == DocumentKind.Invoice
+            ? data.Settings.EInvoicing?.Colombia?.Resolutions.Where(r => r.Document == DianResolutionKind.Invoice && r.Left > 0).MaxBy(r => r.ValidTo)
+            : null;
 
     /// <summary>The year a document dated <paramref name="date"/> is numbered in: India's financial year, or the calendar year in an e-invoicing country.</summary>
     public int YearOf(DateTime date) => _country == null ? FinancialYearOf(date) : date.Year;
@@ -241,6 +258,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
     {
         if (_country == null)
             return SeriesOf(kind);
+        if (_country == EInvoiceCountry.Colombia && kind is DocumentKind.CreditNote or DocumentKind.DebitNote)
+            return kind;
         if (kind is DocumentKind.CreditNote or DocumentKind.DebitNote or DocumentKind.CorrectiveInvoice)
             return data.Settings.DocumentSeries?.Series.Any(s => s.Kind == DocumentKind.CorrectiveInvoice) == true
                 ? DocumentKind.CorrectiveInvoice
@@ -293,6 +312,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
         var year = YearOf(date);
         var (number, running) = Free(kind, date, taken, RestartEachApril, place);
         Series(kind, place).Last[KeyFor(year, RestartEachApril)] = running;
+        if (InvoiceResolution(kind) is { } resolution)
+            resolution.Next = running + 1;
         taken?.Add(number);
         return new ClaimedNumber(number, new SeriesNumber { Kind = StoredKind(kind), Year = year, Number = running, Scope = place?.Scope });
     }
@@ -371,6 +392,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
         var pattern = PatternOf(kind, place);
         var lastGiven = Stored(kind, place?.Scope)?.Last.GetValueOrDefault(KeyFor(year, restart)) ?? 0;
         var running = checked(Math.Max(lastGiven, Highest(kind, year, restart, taken, place?.Scope)) + 1);
+        if (InvoiceResolution(kind) is { } resolution)
+            running = (int)Math.Max(running, resolution.Next);
         var used = taken ?? UsedNumbers();
 
         var number = Print(pattern, year, running, date, place);

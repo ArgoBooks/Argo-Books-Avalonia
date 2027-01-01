@@ -249,6 +249,10 @@ public static class EInvoiceTexts
         _ => "Rechnung"
     };
 
+    /// <summary>The customer as an e-invoice names it: the company when there is one, otherwise the person.</summary>
+    public static string PartyName(Customer? customer) =>
+        string.IsNullOrWhiteSpace(customer?.CompanyName) ? customer?.Name ?? string.Empty : customer.CompanyName.Trim();
+
     /// <summary>What the country calls a customer's tax number on an invoice.</summary>
     public static string TaxIdLabel(EInvoiceCountry country) => country switch
     {

@@ -96,7 +96,7 @@ public partial class EInvoiceCorrectionModalViewModel
             return;
         var record = _invoice!.EInvoice!;
         if (record.DecidedAt is { } stamped)
-            Subtitle = "{0} · stamped on {1}".TranslateFormat(customer?.Name ?? string.Empty, DateFormatService.Format(stamped));
+            Subtitle = "{0} · stamped on {1}".TranslateFormat(EInvoiceTexts.PartyName(customer), DateFormatService.Format(stamped));
         LockInfo = "The SAT has this CFDI under folio fiscal {0}, so it stays as it is. Cancel it with the SAT, or issue a credit note that quotes it.".TranslateFormat(record.Ids.Uuid ?? string.Empty);
         DeliveryText = "Stamped through Facturapi, which emails it".Translate();
         OnPropertyChanged(nameof(SatAcceptanceText));

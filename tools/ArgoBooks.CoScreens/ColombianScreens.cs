@@ -115,6 +115,7 @@ internal static class ColombianScreens
         await context.WaitAsync(800);
         var page = Page<CustomersPageViewModel>("_customersPageViewModel");
         App.CustomerModalsViewModel!.OpenEditModal(page.Customers.Single(c => c.Id == Hotel));
+        App.CustomerModalsViewModel.EInvoicingFields.IsOpen = true;
         await context.WaitAsync(1200);
         context.ScrollTo("Document type");
     }
@@ -127,6 +128,7 @@ internal static class ColombianScreens
         var page = Page<InvoicesPageViewModel>("_invoicesPageViewModel");
         var editor = App.InvoiceModalsViewModel!;
         editor.ContinueDraftInvoice(page.Invoices.Single(i => i.Id == DraftId));
+        editor.IsPortalReady = true;
         await context.WaitAsync(1500);
         await PaintPaperAsync(context, editor.PreviewHtml);
     }
@@ -168,6 +170,7 @@ internal static class ColombianScreens
         context.ShowAppPage("Invoices");
         await context.WaitAsync(600);
         var window = context.Shell.EInvoiceCorrectionModalViewModel;
+        typeof(EInvoiceCorrectionModalViewModel).GetField("_today", Any)!.SetValue(window, (Func<DateTime>)(() => AsOf));
         window.Open(Data, Invoice("FEHL1284"), kind);
         if (kind == CorrectionKind.CreditPart)
         {

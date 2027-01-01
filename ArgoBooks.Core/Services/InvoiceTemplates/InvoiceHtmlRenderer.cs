@@ -186,7 +186,7 @@ public partial class InvoiceHtmlRenderer(
             else if (colombia)
                 Colombia.ColombiaInvoiceHtml.AddTo(context, customer, companyData, labels!);
             var page = ProcessTemplate(html, context);
-            return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : page);
+            return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : colombia ? Colombia.ColombiaInvoiceHtml.Finish(page, marks) : page);
         }
 
         // Three copies print the whole document once for each label, one after another in the same file.

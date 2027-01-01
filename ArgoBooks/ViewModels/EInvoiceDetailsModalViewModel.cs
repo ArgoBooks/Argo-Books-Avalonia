@@ -366,7 +366,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         {
             var name = CorrectionDocuments.For(record.Country, _note.Correction ?? CorrectionKind.CreditPart).Name.Translate();
             Title = "{0} {1}".TranslateFormat(name, _note.Number);
-            Subtitle = "{0} · {1}".TranslateFormat(_customer?.Name ?? string.Empty, CurrencyInfo.FormatAmount(_note.Total, currency));
+            Subtitle = "{0} · {1}".TranslateFormat(EInvoiceTexts.PartyName(_customer), CurrencyInfo.FormatAmount(_note.Total, currency));
             return;
         }
 
@@ -382,7 +382,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
         else
         {
-            Subtitle = "{0} · {1}".TranslateFormat(_customer?.Name ?? "Unknown Customer".Translate(), total);
+            Subtitle = "{0} · {1}".TranslateFormat(_customer == null ? "Unknown Customer".Translate() : EInvoiceTexts.PartyName(_customer), total);
         }
     }
 
@@ -406,7 +406,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
 
         if (_note != null)
         {
-            Add("Customer".Translate(), _customer?.Name);
+            Add("Customer".Translate(), EInvoiceTexts.PartyName(_customer));
             Add("Corrects".Translate(), _invoice?.InvoiceNumber);
             Add("Issue date".Translate(), DateFormatService.Format(_note.Date));
             Add("Reason".Translate(), _note.ReasonText);
@@ -439,7 +439,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             return;
         }
 
-        Add("Customer".Translate(), _customer?.Name);
+        Add("Customer".Translate(), EInvoiceTexts.PartyName(_customer));
         Add(EInvoiceTexts.TaxIdLabel(record.Country), record.Country == EInvoiceCountry.Colombia ? DianIds.Format(_customer?.TaxNumber) : _customer?.TaxNumber);
         Add("Issue date".Translate(), DateFormatService.Format(invoice.IssueDate));
         Add("Due date".Translate(), DateFormatService.Format(invoice.DueDate));

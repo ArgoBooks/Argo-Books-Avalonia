@@ -43,7 +43,7 @@ public static partial class EInvoicePrint
         printout.Field("Motivo", note.ReasonText);
         ColombianTimes(printout, record);
         if (!string.IsNullOrWhiteSpace(note.OriginalSystemId))
-            printout.Text("CUFE de la factura que modifica", note.OriginalSystemId);
+            printout.Field("CUFE de la factura que modifica", note.OriginalSystemId);
         ColombianCodes(printout, record, "CUDE");
         return printout;
     }
@@ -82,7 +82,7 @@ public static partial class EInvoicePrint
     {
         printout.Field("Software", "Argo Books. Proveedor tecnológico: DATAICO S.A.S., NIT 901.223.648-8");
         if (!string.IsNullOrWhiteSpace(record.Ids.Cufe))
-            printout.Text(codeName, record.Ids.Cufe);
+            printout.Field(codeName, record.Ids.Cufe);
         if (record.Status == EInvoiceStatus.Accepted && !string.IsNullOrWhiteSpace(record.Ids.DianQrText))
             printout.Qr(record.Ids.DianQrText, "Consulte en catalogo-vpfe.dian.gov.co");
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using ArgoBooks.Core.Data;
@@ -95,7 +96,7 @@ internal static class SampleColombia
         To = 5000,
         ValidFrom = new DateTime(2026, 3, 2),
         ValidTo = new DateTime(2028, 3, 2),
-        TechnicalKey = Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes("FEHL 18764083215790"))),
+        TechnicalKey = Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes("FEHL 18764083215790")))[..40],
         Next = 1288
     };
 
@@ -224,19 +225,24 @@ internal static class SampleColombia
 
     private static void Customers(CompanyData data)
     {
-        Customer(data, Hotel, "Hotel Los Almendros S.A.S.", "900318452", "Calle 10 # 43D-12, El Poblado", "Medellín", "05001", "compras@hotellosalmendros.co");
-        Customer(data, Cafe, "Café Aromas del Sur S.A.S.", "901156207", "Calle 37 Sur # 43A-21", "Envigado", "05266", "pedidos@cafearomasdelsur.co");
-        Customer(data, Ceiba, "Alimentos La Ceiba S.A.S.", "900774319", "Carrera 50 # 48-17", "Itagüí", "05360", string.Empty);
+        Customer(data, Hotel, "Natalia Restrepo Gil", "Hotel Los Almendros S.A.S.", "900318452", "Calle 10 # 43D-12, El Poblado", "Medellín", "05001",
+            "compras@hotellosalmendros.co", "+57 604 312 5566");
+        Customer(data, Cafe, "Juan Camilo Arango", "Café Aromas del Sur S.A.S.", "901156207", "Calle 37 Sur # 43A-21", "Envigado", "05266",
+            "pedidos@cafearomasdelsur.co", "+57 300 415 2280");
+        Customer(data, Ceiba, "Diana Marcela Zapata", "Alimentos La Ceiba S.A.S.", "900774319", "Carrera 50 # 48-17", "Itagüí", "05360",
+            string.Empty, "+57 604 372 1904");
     }
 
-    private static void Customer(CompanyData data, string id, string name, string nit, string street, string city, string municipality, string email) =>
+    private static void Customer(CompanyData data, string id, string contact, string company, string nit, string street, string city, string municipality,
+        string email, string phone) =>
         data.Customers.Add(new Customer
         {
             Id = id,
-            Name = name,
+            Name = contact,
+            CompanyName = company,
             TaxNumber = nit,
             Email = email,
-            Phone = string.Empty,
+            Phone = phone,
             Address = new Address { Street = street, City = city, State = "Antioquia", Country = "Colombia" },
             EInvoicing = new CustomerEInvoiceDetails
             {
@@ -307,6 +313,8 @@ internal static class SampleColombia
             data.Invoices.Add(invoice);
             InvoiceSendService.BookRevenue(invoice, data);
             invoice.EInvoice = number == 1286 ? Rejected(data, invoice, at) : Validated(data, invoice, at);
+            if (number == 1277)
+                Pay(data, invoice, new DateTime(2027, 1, 29));
         }
 
         var draft = Build(data, DraftId, string.Empty, Cafe, new DateTime(2027, 2, 4), new DateTime(2027, 2, 19), [Pandebono(100), Almojabana(60), Torta(2)]);
@@ -314,6 +322,19 @@ internal static class SampleColombia
         draft.EInvoiceDetails = new InvoiceEInvoiceDetails { PaymentMeansCode = "47" };
         data.Invoices.Add(draft);
     }
+
+    private static void Pay(CompanyData data, Invoice invoice, DateTime on) =>
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-" + invoice.Id,
+            InvoiceId = invoice.Id,
+            CustomerId = invoice.CustomerId,
+            Date = on,
+            Amount = invoice.Total,
+            AmountUSD = invoice.Total,
+            OriginalCurrency = "COP",
+            PaymentMethod = PaymentMethod.BankTransfer
+        });
 
     private static LineItem Line(string description, decimal quantity, decimal unitPrice, string codeId) =>
         new() { Description = description, Quantity = quantity, UnitPrice = unitPrice, TaxCodeId = codeId };
@@ -426,6 +447,7 @@ internal static class SampleColombia
         {
             Id = id,
             Number = number,
+            Series = new SeriesNumber { Kind = kind, Year = madeAt.Year, Number = int.Parse(number[2..], CultureInfo.InvariantCulture) },
             Kind = kind,
             Correction = correction,
             Date = madeAt.Date,

@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Net;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Colombian;
 using ArgoBooks.Core.EInvoicing.Corrections;
+using ArgoBooks.Core.EInvoicing.Printing;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services.InvoiceTemplates;
@@ -62,6 +64,38 @@ public static class ColombiaInvoiceHtml
         LocalSymbol = "$",
         HomeCurrency = "COP"
     };
+
+    // Peso amounts such as "$ 1.076.580,00" are wide, so the description column keeps a third of the table.
+    private const string PageStyle = "<style>td:has(> span[data-field=\"description\"]) { width: 34%; } @media screen { .dian-every-page { display: none; } } "
+        + "@media print { [data-einvoice] td:has(> img[alt=\"QR\"]) { display: none; } .dian-pages > tbody > tr > td { page-break-inside: auto !important; break-inside: auto !important; } "
+        + ".dian-pages > tbody > tr > td > table[role=presentation] { background: #fff !important; } .dian-pages > tbody > tr > td > table[role=presentation] > tbody > tr > td { padding: 0 !important; } }</style>";
+
+    /// <summary>The finished page, whose printed copy repeats the QR code and the CUFE, CUDE or CUDS at the foot of every page, as annex 1.9 section 11.7 asks.</summary>
+    public static string Finish(string page, EInvoicePrintout? marks)
+    {
+        var head = page.IndexOf("</head>", StringComparison.Ordinal);
+        if (head < 0)
+            return page;
+        page = page.Insert(head, PageStyle);
+        var code = marks?.Fields.FirstOrDefault(f => f.Label is "CUFE" or "CUDE" or "CUDS");
+        var bodyOpen = page.IndexOf("<body", StringComparison.Ordinal);
+        var bodyStart = bodyOpen < 0 ? -1 : page.IndexOf('>', bodyOpen) + 1;
+        var bodyEnd = page.LastIndexOf("</body>", StringComparison.Ordinal);
+        if (marks?.Codes.FirstOrDefault() is not { } qr || code == null || bodyStart <= 0 || bodyEnd < bodyStart)
+            return page;
+
+        var strip = "<tfoot class=\"dian-every-page\"><tr><td style=\"padding: 0 20px;\">"
+            + "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"width: 100%; border-collapse: collapse; border-top: 1px solid #d1d5db;\"><tr>"
+            + $"<td style=\"width: 92px; padding: 8px 12px 0 0; vertical-align: top;\"><img src=\"{EInvoicePrintout.DataUri(qr.Payload)}\" alt=\"QR\" width=\"80\" height=\"80\" style=\"display: block; width: 80px; height: 80px;\"></td>"
+            + $"<td style=\"padding: 8px 0 0 0; vertical-align: top; font-size: 10px; color: #374151;\"><div style=\"font-weight: 600;\">{WebUtility.HtmlEncode(code.Label)}</div>"
+            + $"<div style=\"font-family: monospace; font-size: 9px; overflow-wrap: anywhere;\">{WebUtility.HtmlEncode(code.Value)}</div>"
+            + $"<div style=\"margin-top: 3px;\">{WebUtility.HtmlEncode(qr.Caption ?? string.Empty)}</div></td></tr></table></td></tr></tfoot>";
+        return page[..bodyStart]
+            + "<table class=\"dian-pages\" role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"width: 100%; border-collapse: collapse;\">" + strip + "<tbody><tr><td style=\"padding: 0;\">"
+            + page[bodyStart..bodyEnd]
+            + "</td></tr></tbody></table>"
+            + page[bodyEnd..];
+    }
 
     /// <summary>True for a company in Colombia once DIAN invoicing is released.</summary>
     public static bool IsOn(CompanyData data) => EInvoiceCountries.For(data) == EInvoiceCountry.Colombia;
@@ -126,6 +160,12 @@ public static class ColombiaInvoiceHtml
 
         if (CustomerLine(customer) is { } line)
             context["CustomerTaxNumberLine"] = line;
+        // DIAN's buyer is the company the NIT belongs to, not the person who ordered.
+        if (!string.IsNullOrWhiteSpace(customer?.CompanyName))
+        {
+            context["CustomerName"] = customer.CompanyName.Trim();
+            context["CustomerCompanyName"] = null;
+        }
 
         if (!string.IsNullOrWhiteSpace(company.Address))
             context["ShowCompanyAddress"] = true;
