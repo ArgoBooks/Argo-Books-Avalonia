@@ -48,10 +48,6 @@
         <Style Selector="Border.average">
             <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
         </Style>
-        <Style Selector="TextBlock.high">
-            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*" Margin="24">

@@ -166,22 +166,25 @@ public static class RoyaltyStatementPdf
 
                 if (report.ProfitAndLoss.Count > 0)
                 {
-                    Section(col, T(ProfitTitle), T(ShareHead));
-                    foreach (var figure in ReportLayoutFigures.For(template, report))
+                    col.Item().ShowEntire().Column(profit =>
                     {
-                        col.Item().BorderBottom(0.5f).BorderColor(Rule).PaddingVertical(4).Row(r =>
+                        Section(profit, T(ProfitTitle), T(ShareHead));
+                        foreach (var figure in ReportLayoutFigures.For(template, report))
                         {
-                            var label = r.RelativeItem().Text(figure.Title);
-                            var amount = r.ConstantItem(120).AlignRight().Text(Money(figure.Amount));
-                            r.ConstantItem(90).AlignRight().Text(figure.Share is { } s ? (s * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%" : string.Empty)
-                                .FontColor(Muted);
-                            if (figure.IsTotal)
+                            profit.Item().BorderBottom(0.5f).BorderColor(Rule).PaddingVertical(4).Row(r =>
                             {
-                                label.SemiBold();
-                                amount.SemiBold();
-                            }
-                        });
-                    }
+                                var label = r.RelativeItem().Text(figure.Title);
+                                var amount = r.ConstantItem(120).AlignRight().Text(Money(figure.Amount));
+                                r.ConstantItem(90).AlignRight().Text(figure.Share is { } s ? (s * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%" : string.Empty)
+                                    .FontColor(Muted);
+                                if (figure.IsTotal)
+                                {
+                                    label.SemiBold();
+                                    amount.SemiBold();
+                                }
+                            });
+                        }
+                    });
                 }
             });
 

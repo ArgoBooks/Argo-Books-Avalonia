@@ -64,13 +64,13 @@ public partial class FranchiseLocationModalViewModel : ViewModelBase
     private string _phone = string.Empty;
 
     [ObservableProperty]
-    private DateTimeOffset? _opened;
+    private DateTime? _opened;
 
     [ObservableProperty]
-    private DateTimeOffset? _signed;
+    private DateTime? _signed;
 
     [ObservableProperty]
-    private DateTimeOffset? _termEnds;
+    private DateTime? _termEnds;
 
     [ObservableProperty]
     private string _taxText = string.Empty;
@@ -120,9 +120,9 @@ public partial class FranchiseLocationModalViewModel : ViewModelBase
         Owner = location.Owner;
         Email = location.Email;
         Phone = location.Phone ?? string.Empty;
-        Opened = new DateTimeOffset(location.Opened);
-        Signed = new DateTimeOffset(location.Agreement.Signed);
-        TermEnds = new DateTimeOffset(location.Agreement.TermEnds);
+        Opened = location.Opened;
+        Signed = location.Agreement.Signed;
+        TermEnds = location.Agreement.TermEnds;
         AccountEnding = location.Agreement.AccountEnding ?? string.Empty;
         ByDebit = location.Agreement.Collection == FeeCollection.PreAuthorizedDebit;
         ByTransfer = !ByDebit;

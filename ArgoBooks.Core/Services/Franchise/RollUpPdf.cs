@@ -27,7 +27,7 @@ public static class RollUpPdf
     public const string LateOneFormat = "{0}, 1 day late";
     public const string NotSent = "Not sent";
     public const string Paid = "Paid {0}";
-    public const string Returned = "Debit returned {0}";
+    public const string Returned = "Returned {0}";
     public const string Due = "Due {0}";
     public const string FooterFormat = "Prepared {0} by {1} in Argo Books. Fees are worked out again from each report at the rates in the location's agreement.";
     public const string PageFormat = "Page {0} of {1}";
@@ -108,16 +108,16 @@ public static class RollUpPdf
                 {
                     table.ColumnsDefinition(c =>
                     {
-                        c.ConstantColumn(92);
-                        c.RelativeColumn(1.5f);
-                        c.ConstantColumn(92);
+                        c.ConstantColumn(100);
+                        c.RelativeColumn();
+                        c.ConstantColumn(88);
                         c.ConstantColumn(64);
                         c.ConstantColumn(56);
+                        c.ConstantColumn(56);
                         c.ConstantColumn(52);
-                        c.ConstantColumn(42);
-                        c.ConstantColumn(48);
+                        c.ConstantColumn(50);
                         c.ConstantColumn(58);
-                        c.ConstantColumn(80);
+                        c.ConstantColumn(74);
                     });
 
                     void Head(string text, bool right = false)
@@ -152,7 +152,7 @@ public static class RollUpPdf
                     foreach (var location in locations)
                     {
                         var r = books.ReportFor(location.Number, month);
-                        Cell($"{location.Title}, {location.Province}");
+                        Cell(location.Title);
                         Cell(location.LegalName);
                         if (r == null)
                         {

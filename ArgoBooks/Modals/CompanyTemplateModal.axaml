@@ -282,10 +282,11 @@
                                                 <DataTemplate x:DataType="vm:TemplateLayoutRow">
                                                     <Border Classes="table-row">
                                                         <Grid ColumnDefinitions="40,220,*,140">
-                                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Reports}" Width="14" Height="14" HorizontalAlignment="Left"
+                                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.DragHandle}" Width="14" Height="14" HorizontalAlignment="Left"
                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
                                                             <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Title}" Classes.total="{Binding IsTotal}" />
-                                                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Adds}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Adds}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                       TextTrimming="None" TextWrapping="Wrap" Margin="0,0,12,0" />
                                                             <PathIcon Grid.Column="3" Data="{x:Static icons:Icons.Check}" Width="14" Height="14" HorizontalAlignment="Left"
                                                                       IsVisible="{Binding ShowShare}" Foreground="{DynamicResource SuccessBrush}" />
                                                         </Grid>

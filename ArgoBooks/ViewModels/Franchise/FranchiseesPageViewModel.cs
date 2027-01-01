@@ -133,7 +133,7 @@ public partial class FranchiseesPageViewModel : SortablePageViewModelBase
         var month = FranchisePack.LastMonth(today);
         var byArgo = books.Reports.Where(r => r.Report.Month == month && r.Delivery == ReportDelivery.ThroughArgo).Select(r => r.Report.Location).Distinct().Count();
         ThroughArgoText = byArgo.ToString();
-        ThroughArgoDetail = "Sent {0} through Argo".TranslateFormat(FranchiseText.Month(month));
+        ThroughArgoDetail = "{0} of {1} for {2}".TranslateFormat(byArgo, books.Reports.Where(r => r.Report.Month == month).Select(r => r.Report.Location).Distinct().Count(), FranchiseText.Month(month));
         var renewing = books.Locations.Where(l => l.Agreement.TermEnds <= today.AddMonths(12)).OrderBy(l => l.Agreement.TermEnds).ToList();
         RenewText = renewing.Count.ToString();
         RenewDetail = renewing.Count == 0

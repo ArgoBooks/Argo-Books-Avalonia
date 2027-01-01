@@ -48,9 +48,18 @@
         <Style Selector="Border.average">
             <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
         </Style>
+        <Style Selector="TextBlock.share">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
         <Style Selector="TextBlock.high">
-            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource WarningNoticeTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource WarningNoticeBgBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Margin" Value="-6,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
     </UserControl.Styles>
 
@@ -318,29 +327,29 @@
                                             <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.VsAverageColumnWidth}">
                                         <table:ArgoTableCell.CellContent>
                                             <Panel>
-                                                <TextBlock Text="{Binding VsAverage}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource SuccessTextBrush}" IsVisible="{Binding IsAbove}" />
-                                                <TextBlock Text="{Binding VsAverage}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource ErrorTextBrush}" IsVisible="{Binding IsBelow}" />
+                                                <TextBlock Text="{Binding VsAverage}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsAbove}" />
+                                                <TextBlock Text="{Binding VsAverage}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding IsBelow}" />
                                             </Panel>
                                         </table:ArgoTableCell.CellContent>
                                     </table:ArgoTableCell>
                                             <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.CostOfSalesColumnWidth}">
                                         <table:ArgoTableCell.CellContent>
-                                            <TextBlock Text="{Binding CostOfSales}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Classes.high="{Binding CostOfSalesHigh}" />
+                                            <TextBlock Text="{Binding CostOfSales}" Classes="share" Classes.high="{Binding CostOfSalesHigh}" />
                                         </table:ArgoTableCell.CellContent>
                                     </table:ArgoTableCell>
                                             <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.LabourColumnWidth}">
                                         <table:ArgoTableCell.CellContent>
-                                            <TextBlock Text="{Binding Labour}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Classes.high="{Binding LabourHigh}" />
+                                            <TextBlock Text="{Binding Labour}" Classes="share" Classes.high="{Binding LabourHigh}" />
                                         </table:ArgoTableCell.CellContent>
                                     </table:ArgoTableCell>
                                             <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.OccupancyColumnWidth}">
                                         <table:ArgoTableCell.CellContent>
-                                            <TextBlock Text="{Binding Occupancy}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Classes.high="{Binding OccupancyHigh}" />
+                                            <TextBlock Text="{Binding Occupancy}" Classes="share" Classes.high="{Binding OccupancyHigh}" />
                                         </table:ArgoTableCell.CellContent>
                                     </table:ArgoTableCell>
                                             <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.ProfitColumnWidth}" ShowSeparator="False">
                                         <table:ArgoTableCell.CellContent>
-                                            <TextBlock Text="{Binding Profit}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Classes.high="{Binding ProfitLow}" />
+                                            <TextBlock Text="{Binding Profit}" Classes="share" Classes.high="{Binding ProfitLow}" />
                                         </table:ArgoTableCell.CellContent>
                                     </table:ArgoTableCell>
                                         </StackPanel>

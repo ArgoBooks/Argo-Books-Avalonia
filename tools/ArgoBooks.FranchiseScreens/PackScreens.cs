@@ -6,6 +6,7 @@ using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 using ArgoBooks.Views;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 
 namespace ArgoBooks.FranchiseScreens;
 
@@ -45,7 +46,7 @@ internal static class PackScreens
             async context =>
             {
                 await OpenTemplateAsync(context, CompanyTemplateModalViewModel.AccountsTab);
-                context.ScrollToEnd(context.All<CompanyTemplateModal>().Single());
+                context.ScrollTo("Wages");
             });
         list.Add("07-template-menu", "Company template: the menu with head office's suggested prices", context => OpenTemplateAsync(context, CompanyTemplateModalViewModel.MenuTab));
         list.Add("08-template-tax-codes", "Company template: the tax codes, with Alberta's and Ontario's rates",
@@ -54,9 +55,17 @@ internal static class PackScreens
             context => OpenTemplateAsync(context, CompanyTemplateModalViewModel.LayoutTab));
         list.Add("10-template-fees-and-gross-sales", "Company template: the fees, what counts as gross sales, and when reports and payments are due",
             context => OpenTemplateAsync(context, CompanyTemplateModalViewModel.FeesTab));
+        list.Add("10b-template-reports-and-payment", "Company template: when reports are due and how the fees are paid",
+            async context =>
+            {
+                await OpenTemplateAsync(context, CompanyTemplateModalViewModel.FeesTab);
+                context.ScrollToEnd(context.All<CompanyTemplateModal>().Single());
+            });
         list.Add("11-hand-out-template", "Head office: handing the template to the Kensington location on 7 December", OpenHandOutAsync);
-        list.Add("12-start-from-template", "Kensington: starting a new company from the template file, what it sets up", context => OpenStartAsync(context, 1));
-        list.Add("12b-start-from-template-company", "Kensington: the new company's details, with the province locked by the agreement",
+        list.Add("12-welcome-start-from-template", "Kensington: the welcome screen, with the link to start a company from a franchise template",
+            ShowWelcomeAsync);
+        list.Add("12b-start-from-template", "Kensington: starting a new company from the template file, what it sets up", context => OpenStartAsync(context, 1));
+        list.Add("12c-start-from-template-company", "Kensington: the new company's details, with the province locked by the agreement",
             context => OpenStartAsync(context, 2));
         list.Add("13-revenue-categories-from-template", "Kensington: revenue categories from the template, locked, with its own Clinic orders beneath Catering",
             ShowRevenueCategoriesAsync);
@@ -142,11 +151,17 @@ internal static class PackScreens
         await context.WaitAsync(300);
     }
 
-    private static async Task OpenStartAsync(ScreenContext context, int step)
+    private static async Task ShowWelcomeAsync(ScreenContext context)
     {
         Location(context, StartDay);
         context.Main.ShowWelcomeScreen = true;
-        await context.WaitAsync(400);
+        await context.WaitAsync(900);
+        HideSandboxBanner(context);
+    }
+
+    private static async Task OpenStartAsync(ScreenContext context, int step)
+    {
+        await ShowWelcomeAsync(context);
         var handOut = SampleKensington.HandOut();
         var start = context.Main.StartFromTemplate;
         start.Open(handOut, FranchiseFiles.TemplateFileName(handOut.Template, handOut.Location), StartDay);
@@ -154,6 +169,14 @@ internal static class PackScreens
         if (step == 2)
             start.NextCommand.Execute(null);
         await ModalAtTopAsync<StartFromTemplateModal>(context);
+    }
+
+    /// <summary>Hides the sandbox strip a debug build shows across the welcome screen, which a release build never shows.</summary>
+    private static void HideSandboxBanner(ScreenContext context)
+    {
+        foreach (var banner in context.All<TextBlock>().Where(t => ScreenContext.TextOf(t).StartsWith("SANDBOX MODE", StringComparison.Ordinal)))
+            if (banner.FindAncestorOfType<Border>() is { } strip)
+                strip.IsVisible = false;
     }
 
     private static async Task ShowRevenueCategoriesAsync(ScreenContext context)
@@ -175,6 +198,7 @@ internal static class PackScreens
         await ShowLocationPageAsync(context, PageNames.Royalties);
         var data = Data;
         Hub(context).Send.Open(MonthlyReportBuilder.Build(data, data.Settings.Company.Franchise!, SampleKensington.January));
+        Hub(context).Send.Note = SampleKensington.JanuaryNote;
         await context.WaitAsync(300);
     }
 

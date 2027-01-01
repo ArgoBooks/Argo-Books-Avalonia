@@ -73,7 +73,7 @@ public partial class StartFromTemplateModalViewModel : ViewModelBase
     [ObservableProperty] private string _city = string.Empty;
     [ObservableProperty] private string _postalCode = string.Empty;
     [ObservableProperty] private string _email = string.Empty;
-    [ObservableProperty] private DateTimeOffset? _booksStart;
+    [ObservableProperty] private DateTime? _booksStart;
     [ObservableProperty] private bool _enablePassword;
     [ObservableProperty] private string _password = string.Empty;
     [ObservableProperty] private string _confirmPassword = string.Empty;
@@ -141,8 +141,8 @@ public partial class StartFromTemplateModalViewModel : ViewModelBase
         City = location.City;
         PostalCode = string.Empty;
         Email = location.Email;
-        var next = new DateTime(today.Year, today.Month, 1).AddMonths(1);
-        BooksStart = new DateTimeOffset(next);
+        // The month under way is reported like any other, so the books start at its first day.
+        BooksStart = new DateTime(today.Year, today.Month, 1);
         EnablePassword = false;
         Password = ConfirmPassword = string.Empty;
         Error = null;

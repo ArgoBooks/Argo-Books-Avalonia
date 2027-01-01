@@ -247,7 +247,7 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
             : "{0} to {1} of gross sales, by agreement".TranslateFormat(FranchiseText.Percent(rates[0]), FranchiseText.Percent(rates[^1]));
         AdFundText = Totals.AdFund;
         var adFund = template.Fees.FirstOrDefault(f => f.Key == FranchiseFeeKeys.AdFund);
-        AdFundDetail = adFund == null ? string.Empty : "{0}, {1} of gross sales".TranslateFormat(adFund.Name, FranchiseText.Percent(adFund.Rate));
+        AdFundDetail = adFund == null ? string.Empty : "{0} of gross sales, for advertising".TranslateFormat(FranchiseText.Percent(adFund.Rate));
         var returned = received.Where(r => r.Payment == ReportPayment.Returned).ToList();
         var unpaid = received.Where(r => r.Payment is ReportPayment.Returned or ReportPayment.Invoiced or ReportPayment.NotInvoiced).ToList();
         OwedText = FranchiseText.Money(unpaid.Sum(r => r.Report.Total));
@@ -257,8 +257,7 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
             (0, 0) => "Everything is collected".Translate(),
             (_, 0) => returned.Count == 1 ? "1 debit came back".Translate() : "{0} debits came back".TranslateFormat(returned.Count),
             (0, _) => missing == 1 ? "1 report still to come".Translate() : "{0} reports still to come".TranslateFormat(missing),
-            _ => "{0}, and {1} not reported".TranslateFormat(returned.Count == 1 ? "1 debit came back".Translate() : "{0} debits came back".TranslateFormat(returned.Count),
-                missing == 1 ? "1 location".Translate() : "{0} locations".TranslateFormat(missing))
+            _ => "{0} · {1} not reported".TranslateFormat(returned.Count == 1 ? "1 debit came back".Translate() : "{0} debits came back".TranslateFormat(returned.Count), missing)
         };
 
         LoadCompare(books, received, month);
@@ -269,7 +268,7 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
     {
         var report = received.Report;
         var late = (received.ReceivedAt.Date - due.Date).Days;
-        var how = received.Delivery == ReportDelivery.File ? "From a file, {0}".TranslateFormat(FranchiseText.Day(received.ReceivedAt)) : "Received {0}".TranslateFormat(FranchiseText.Day(received.ReceivedAt));
+        var how = received.Delivery == ReportDelivery.File ? "File, {0}".TranslateFormat(FranchiseText.Day(received.ReceivedAt)) : "Received {0}".TranslateFormat(FranchiseText.Day(received.ReceivedAt));
         return new RollUpRow
         {
             Location = location,
@@ -288,7 +287,7 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
             PaymentText = received.Payment switch
             {
                 ReportPayment.Paid => "Paid {0}".TranslateFormat(FranchiseText.Day(received.PaymentDate ?? report.PaymentDate)),
-                ReportPayment.Returned => "Debit came back {0}".TranslateFormat(FranchiseText.Day(received.PaymentDate ?? report.PaymentDate)),
+                ReportPayment.Returned => "Returned {0}".TranslateFormat(FranchiseText.Day(received.PaymentDate ?? report.PaymentDate)),
                 ReportPayment.Invoiced => "Due {0}".TranslateFormat(FranchiseText.Day(report.PaymentDate)),
                 _ => "Not invoiced".Translate()
             },
@@ -395,7 +394,7 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
         var weakest = reports.OrderBy(r => Share(r, ProfitLine)).First();
         var weakestLocation = books.Locations.First(l => l.Number == weakest.Location);
         ProfitDetail = "Lowest: {0} at {1}".TranslateFormat(weakestLocation.Title, FranchiseText.Share(Share(weakest, ProfitLine)));
-        CompareNote = "Every location's books use the template's accounts, so each line means the same thing everywhere. Shares are of the location's own net sales; amber marks a share more than 1.5 points worse than the system's.".Translate();
+        CompareNote = "Shares are of each location's own net sales, and every location uses the template's accounts. Amber marks a share more than 1.5 points worse than the system's.".Translate();
     }
 
     private void RefillMonths(FranchiseBooks books, DateTime today)

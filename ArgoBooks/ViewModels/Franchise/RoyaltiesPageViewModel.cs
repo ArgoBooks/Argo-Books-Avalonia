@@ -168,7 +168,7 @@ public partial class RoyaltiesPageViewModel : SortablePageViewModelBase
             FeesLabel = "{0} fees".TranslateFormat(name);
             FeesText = FranchiseText.Money(shown.Total);
             FeesDetail = link.Agreement.Collection == FeeCollection.PreAuthorizedDebit
-                ? "Debited {0} from ••{1}".TranslateFormat(FranchiseText.Day(shown.PaymentDate), link.Agreement.AccountEnding ?? "-")
+                ? (shown.PaymentDate.Date > today.Date ? "Debit on {0} from ••{1}" : "Debited {0} from ••{1}").TranslateFormat(FranchiseText.Day(shown.PaymentDate), link.Agreement.AccountEnding ?? "-")
                 : "Due {0}".TranslateFormat(FranchiseText.Day(shown.PaymentDate));
         }
 
@@ -180,7 +180,7 @@ public partial class RoyaltiesPageViewModel : SortablePageViewModelBase
             : "{0} + {1}".TranslateFormat(FranchiseText.Percent(link.Agreement.FeeFor(royalty).Rate), FranchiseText.Percent(link.Agreement.FeeFor(adFund).Rate));
         RatesDetail = technology == null
             ? "Royalty and {0}".TranslateFormat(FeeName(FranchiseFeeKeys.AdFund).ToLowerInvariant())
-            : "Royalty and {0}, plus {1} a month".TranslateFormat(FeeName(FranchiseFeeKeys.AdFund).ToLowerInvariant(), FranchiseText.Money(link.Agreement.FeeFor(technology).Rate));
+            : "Plus {0} a month for technology".TranslateFormat(FranchiseText.Money(link.Agreement.FeeFor(technology).Rate));
 
         if (_readyMonth is { } ready)
         {
