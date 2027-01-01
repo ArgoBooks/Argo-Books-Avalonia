@@ -73,10 +73,7 @@ public static class FbrDigitalInvoicing
         new("SN028", "Sale to end consumer by retailers", "Goods at Reduced Rate"),
     }.ToDictionary(s => s.Id);
 
-    /// <summary>
-    /// The scenarios a business of this activity and sector must pass (DI API v1.12, section 10). SN026 to SN028 count only for a
-    /// business registered as a retailer.
-    /// </summary>
+    /// <summary>The scenarios a business of this activity and sector must pass (DI API v1.12, section 10); SN026 to SN028 only for retailers.</summary>
     public static IReadOnlyList<FbrScenario> ScenariosFor(string? activity, string? sector)
     {
         string[] ids = (activity, sector) switch
@@ -114,10 +111,7 @@ public static class FbrDigitalInvoicing
             return new FbrLine(l, value, StandardRate, tax, further, 0m);
         }).ToList();
 
-    /// <summary>
-    /// The number FBR gives an invoice: the seller's NTN, DI, and the time FBR received it in milliseconds since 1970, as in the DI API's
-    /// samples, where 7000007DI1747119701593 was received at 12:01:41 Pakistan time on 13 May 2025.
-    /// </summary>
+    /// <summary>The number FBR gives an invoice, as in the DI API's samples: the seller's NTN, DI, and the Unix time in milliseconds FBR got it.</summary>
     public static string InvoiceNumber(string ntn, DateTime receivedInPakistan) =>
         ntn + "DI" + new DateTimeOffset(receivedInPakistan, TimeSpan.FromHours(5)).ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 

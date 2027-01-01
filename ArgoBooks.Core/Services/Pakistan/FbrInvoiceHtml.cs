@@ -12,10 +12,7 @@ using ArgoBooks.Core.Services.InvoiceTemplates;
 
 namespace ArgoBooks.Core.Services.Pakistan;
 
-/// <summary>
-/// A Pakistani sales tax invoice or debit note as it prints: the section 23 particulars and those of rule 150R(13), with FBR's Digital
-/// Invoicing logo and a QR code of the FBR invoice number. English is enough, as section 23(1) allows Urdu or English.
-/// </summary>
+/// <summary>A Pakistani sales tax invoice or debit note as it prints, in English, which section 23(1) allows alongside Urdu.</summary>
 public static class FbrInvoiceHtml
 {
     private static readonly CultureInfo Pk = CultureInfo.GetCultureInfo("en-PK");

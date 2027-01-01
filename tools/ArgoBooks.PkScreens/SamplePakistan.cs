@@ -19,10 +19,7 @@ using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.PkScreens;
 
-/// <summary>
-/// The design's business: Zarnigar Textiles, a cloth wholesaler in Azam Cloth Market, Lahore, registered for sales tax, selling to garment
-/// makers and to unregistered tailors. It has posted every invoice to FBR through PRAL since 1 October 2026.
-/// </summary>
+/// <summary>The design's business: Zarnigar Textiles, a sales tax registered cloth wholesaler in Lahore posting to FBR since 1 October 2026.</summary>
 internal static class SamplePakistan
 {
     public const string TraderName = "Zarnigar Textiles";

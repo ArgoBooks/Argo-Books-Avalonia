@@ -134,11 +134,15 @@ internal sealed class AppSession
     public void Save(string path) => Window.CaptureRenderedFrame()!.Save(path, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 
     // A screen that opens one of the app's own windows and forgets to close it would otherwise show it behind every later screen.
-    private void CloseAppWindows()
+    private void CloseAppWindows() => CloseWindowsOf(Shell, depth: 0);
+
+    // Windows such as the sales tax return and its Annex-C hang one level down, under the view model that opens them.
+    private static void CloseWindowsOf(object owner, int depth)
     {
-        foreach (var property in typeof(AppShellViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        foreach (var property in owner.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (!property.PropertyType.Name.EndsWith("ViewModel", StringComparison.Ordinal) || property.GetValue(Shell) is not { } dialog)
+            if (property.GetIndexParameters().Length > 0 || !property.PropertyType.Name.EndsWith("ViewModel", StringComparison.Ordinal)
+                || ValueOf(property, owner) is not { } dialog)
                 continue;
             foreach (var flag in dialog.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
@@ -146,6 +150,20 @@ internal sealed class AppSession
                     && flag.Name.EndsWith("Open", StringComparison.Ordinal) && (bool)flag.GetValue(dialog)!)
                     flag.SetValue(dialog, false);
             }
+            if (depth == 0)
+                CloseWindowsOf(dialog, depth + 1);
+        }
+    }
+
+    private static object? ValueOf(PropertyInfo property, object owner)
+    {
+        try
+        {
+            return property.GetValue(owner);
+        }
+        catch (TargetInvocationException)
+        {
+            return null;
         }
     }
 

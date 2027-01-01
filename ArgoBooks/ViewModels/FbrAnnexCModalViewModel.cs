@@ -16,9 +16,7 @@ public sealed record FbrAnnexCRowView(
     string Number, string BuyerName, string BuyerId, string BuyerType, bool Unregistered, string Supply, string InvoiceNumber, string Date,
     string Description, string HsCode, string Quantity, string Value, string SalesTax, string FurtherTax, string Withheld);
 
-/// <summary>
-/// The window that lists a month's invoices as IRIS loads them into Annex-C, "Domestic Sales Invoices", with the totals the return takes from them.
-/// </summary>
+/// <summary>The window that lists a month's invoices as IRIS loads them into Annex-C, with the totals the return takes from them.</summary>
 public partial class FbrAnnexCModalViewModel : ViewModelBase
 {
     private static readonly CultureInfo Pk = CultureInfo.GetCultureInfo("en-PK");
