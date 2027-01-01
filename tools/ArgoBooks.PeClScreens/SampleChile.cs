@@ -304,7 +304,7 @@ internal static class SampleChile
                   $"<RE>{Rut}</RE><TD>{type}</TD><F>{folio}</F><FE>{issued:yyyy-MM-dd}</FE>" +
                   $"<RR>{(string.IsNullOrEmpty(buyer?.TaxNumber) ? "66666666-6" : buyer.TaxNumber)}</RR><RSR>{Cut(buyerName.ToUpperInvariant(), 40)}</RSR>" +
                   $"<MNT>{total.ToString("0", CultureInfo.InvariantCulture)}</MNT><IT1>{Cut(firstLine, 40)}</IT1>" +
-                  CafXml(caf.Type, caf.From, caf.To, caf.AuthorisedOn)[15..^16] +
+                  CafXml(caf.Type, caf.From, caf.To, caf.AuthorisedOn)[14..^15] +
                   $"<TSTED>{stamped:yyyy-MM-ddTHH:mm:ss}</TSTED></DD><FRMT algoritmo=\"SHA1withRSA\">{Bytes($"FRMT{key}", 64)}</FRMT></TED>";
         var png = SampleCommon.Pdf417(ted);
         Timbres[key] = png;

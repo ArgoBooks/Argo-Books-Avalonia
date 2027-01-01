@@ -260,7 +260,7 @@
                                         <!-- Chile: the timbre electrónico -->
                                         <StackPanel Spacing="8" IsVisible="{Binding HasTimbre}">
                                             <Border Background="White" CornerRadius="6" Padding="8" HorizontalAlignment="Left">
-                                                <Image Source="{Binding TimbreImage}" Width="300" RenderOptions.BitmapInterpolationMode="None" />
+                                                <Image Source="{Binding TimbreImage}" Width="450" RenderOptions.BitmapInterpolationMode="HighQuality" />
                                             </Border>
                                             <TextBlock Text="{Binding QrCaption}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         </StackPanel>
