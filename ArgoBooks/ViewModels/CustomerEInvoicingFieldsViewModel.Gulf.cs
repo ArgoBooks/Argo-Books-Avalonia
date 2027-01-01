@@ -32,7 +32,7 @@ public partial class CustomerEInvoicingFieldsViewModel
     public IReadOnlyList<EInvoicingChoice<string?>> SaudiIdSchemes { get; } =
     [
         new(null, "None".Translate()),
-        new("CRN", "Commercial registration (CR)".Translate()),
+        new("CRN", "Commercial registration".Translate()),
         new("MOM", "MOMRAH licence".Translate()),
         new("MLS", "MHRSD licence".Translate()),
         new("700", "700 number".Translate()),
