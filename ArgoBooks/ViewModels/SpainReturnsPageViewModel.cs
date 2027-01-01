@@ -258,7 +258,7 @@ public partial class SpainReturnsPageViewModel : SortablePageViewModelBase
             IrpfCardLabel = "IRPF you withheld".Translate();
             var withheld = data.Expenses.Where(e => e.Date.Year == year && e.Spain != null).Sum(e => e.Spain!.Amount);
             IrpfCardValue = Money(withheld, currency);
-            IrpfCardDetail = "{0}, paid over with Modelos 111 and 115".TranslateFormat(year);
+            IrpfCardDetail = "{0}, paid with Modelos 111 and 115".TranslateFormat(year);
         }
     }
 

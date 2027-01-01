@@ -24,7 +24,7 @@
             <TextBlock Text="{Binding SpainWithholdsText}" TextWrapping="Wrap" />
         </CheckBox>
         <TextBlock Text="{Binding SpainRateLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-        <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="6" Padding="8,6">
+        <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,6">
             <Grid ColumnDefinitions="Auto,6,*">
                 <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
                           Foreground="{DynamicResource InfoBrush}" />

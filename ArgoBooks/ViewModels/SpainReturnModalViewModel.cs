@@ -217,10 +217,10 @@ public partial class SpainReturnModalViewModel : ViewModelBase
         var widths = table.Columns.Select((c, i) => i switch
         {
             0 => 110d,
-            1 => table.Columns.Count > 6 ? 230d : 260d,
+            1 => table.Columns.Count > 6 ? 250d : 290d,
             2 => 80d,
-            3 => table.Columns.Count > 6 ? 50d : 140d,
-            _ => table.Columns.Count > 6 ? 86d : 130d
+            3 => table.Columns.Count > 6 ? 50d : 200d,
+            _ => table.Columns.Count > 6 ? 90d : 130d
         }).ToList();
         var amountFrom = 4;
         var headings = table.Columns.Select((c, i) => new SpainTableCellItem(c, widths[i], i >= amountFrom, true)).ToList();

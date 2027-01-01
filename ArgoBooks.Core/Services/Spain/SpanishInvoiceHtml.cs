@@ -75,6 +75,14 @@ public static class SpanishInvoiceHtml
             context["CompanyTaxNumbers"] = "NIF: " + nif;
         if (!string.IsNullOrWhiteSpace(customer?.TaxNumber))
             context["CustomerTaxNumberLine"] = "NIF: " + customer.TaxNumber.Trim();
+        if (customer?.Address is { } address && CustomerAddress(address) is { } customerAddress)
+            context["CustomerAddress"] = customerAddress;
+        // RD 1619/2012 article 6.1.d names the recipient by its razón social, so a company customer prints under the company's name alone.
+        if (!string.IsNullOrWhiteSpace(customer?.CompanyName))
+        {
+            context["CustomerName"] = customer.CompanyName.Trim();
+            context["CustomerCompanyName"] = null;
+        }
 
         // RD 1619/2012 article 6.1.e wants both addresses, so the template's switches cannot hide the issuer's.
         if (!string.IsNullOrWhiteSpace(company.Address))
@@ -124,6 +132,18 @@ public static class SpanishInvoiceHtml
         }
     }
 
+    // Spanish addresses keep the number with the street and put the postcode before the town, as in "Calle Mayor, 5" over "28013 Madrid".
+    private static string? CustomerAddress(Models.Common.Address address)
+    {
+        var town = string.Join(" ", new[] { address.ZipCode, address.City }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()));
+        var country = address.Country?.Trim() ?? "";
+        var abroad = country.Length > 0 && !country.Equals("Spain", StringComparison.OrdinalIgnoreCase)
+            && !country.Equals("España", StringComparison.OrdinalIgnoreCase) && !country.Equals("ES", StringComparison.OrdinalIgnoreCase);
+        var lines = new[] { address.Street, town, address.State, abroad ? country : null }
+            .Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => WebUtility.HtmlEncode(l!.Trim())).ToList();
+        return lines.Count == 0 ? null : string.Join("<br>", lines);
+    }
+
     private static decimal NoteSign(CorrectionNote note) => note.Kind == DocumentKind.CreditNote ? -1m : 1m;
 
     // A factura rectificativa por diferencias that takes an amount off prints its figures below zero.
@@ -140,15 +160,15 @@ public static class SpanishInvoiceHtml
                 line["Amount"] = "-" + line["Amount"];
     }
 
-    /// <summary>Orden HAC/1177/2024 article 21: the QR code, 30 to 40 mm wide, at the start of the invoice, with "QR tributario:" above it and "VERI*FACTU" below.</summary>
+    /// <summary>Orden HAC/1177/2024 article 21: the QR code, 30 to 40 mm wide (30 here, to leave room for the invoice), centred at the start of the invoice, with "QR tributario:" above it and "VERI*FACTU" below in type no smaller than the rest of the invoice.</summary>
     public static string QrHtml(string url)
     {
         static string E(string text) => WebUtility.HtmlEncode(text);
         var s = new StringBuilder();
-        s.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse: collapse;\"><tr><td style=\"text-align: center;\">");
-        s.Append($"<div style=\"font-size: 11px; color: #111827; padding-bottom: 3px;\">{E(Verifactu.QrHeading)}</div>");
-        s.Append($"<img src=\"{IndiaInvoiceHtml.QrDataUri(url)}\" alt=\"QR tributario\" style=\"display: block; width: 34mm; height: 34mm; margin: 0 auto;\">");
-        s.Append($"<div style=\"font-size: 12px; font-weight: 700; color: #111827; letter-spacing: 0.4px; padding-top: 3px;\">{E(Verifactu.QrMark)}</div>");
+        s.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse: collapse; margin: 0 auto;\"><tr><td style=\"text-align: center;\">");
+        s.Append($"<div style=\"font-size: 14px; color: #111827; padding-bottom: 2px;\">{E(Verifactu.QrHeading)}</div>");
+        s.Append($"<img src=\"{IndiaInvoiceHtml.QrDataUri(url)}\" alt=\"QR tributario\" style=\"display: block; width: 30mm; height: 30mm; margin: 0 auto;\">");
+        s.Append($"<div style=\"font-size: 14px; font-weight: 700; color: #111827; letter-spacing: 0.4px; padding-top: 2px;\">{E(Verifactu.QrMark)}</div>");
         s.Append("</td></tr></table>");
         return s.ToString();
     }

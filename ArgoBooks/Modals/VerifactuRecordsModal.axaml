@@ -32,14 +32,14 @@
     <Panel>
         <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
-                <Border Classes="modal-card" Width="1120" MaxHeight="780">
+                <Border Classes="modal-card" Width="1260" MaxHeight="780">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
                         <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'VERI*FACTU records'}" Subtitle="{Binding Subtitle}"
                                               CloseCommand="{Binding CloseCommand}" />
 
                         <Border Grid.Row="1" Padding="24,10" Background="{DynamicResource SurfaceAltBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1">
-                            <Grid ColumnDefinitions="44,110,190,140,150,110,150,150,*">
+                            <Grid ColumnDefinitions="40,110,220,130,150,110,150,150,*">
                                 <TextBlock Grid.Column="0" Classes="head" Text="#" />
                                 <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc Document}" />
                                 <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc Customer}" />
@@ -57,7 +57,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="vm:VerifactuRecordRow">
                                         <Border Padding="24,9" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                                            <Grid ColumnDefinitions="44,110,190,140,150,110,150,150,*">
+                                            <Grid ColumnDefinitions="40,110,220,130,150,110,150,150,*">
                                                 <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Position}" Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Document}" FontWeight="Medium" />
                                                 <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Customer}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />

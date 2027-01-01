@@ -35,6 +35,8 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     /// <summary>The bank and file format the statement was read as, when Argo knows the bank's own layout.</summary>
     [ObservableProperty] private string? _recognizedFormat;
 
+    [ObservableProperty] private string? _recognizedDetail;
+
     /// <summary>True while parsing and AI categorization run, before the row table is revealed.</summary>
     [ObservableProperty] private bool _isLoading;
 
@@ -135,8 +137,10 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             App.MainWindowViewModel?.ShowLoading("Scanning bank statement...".Translate());
             try
             {
-                var recognized = CzechPack.IsOn(App.CompanyManager?.CompanyData) ? (Action<CzechStatement>)(s => RecognizedFormat = Banner(s)) : null;
-                if (await App.ReadStatementFileAsync(filePath, recognized, s => RecognizedFormat = Banner(s)) is not { } read) return;
+                var recognized = CzechPack.IsOn(App.CompanyManager?.CompanyData)
+                    ? (Action<CzechStatement>)(s => (RecognizedFormat, RecognizedDetail) = (Banner(s), CzechDetail))
+                    : null;
+                if (await App.ReadStatementFileAsync(filePath, recognized, s => (RecognizedFormat, RecognizedDetail) = (Banner(s), Norma43Detail)) is not { } read) return;
                 lines = read;
             }
             catch (UnreadableStatementFileException)
@@ -169,6 +173,10 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
 
         await ShowRowsAsync(lines);
     }
+
+    private static string CzechDetail => "Dates, amounts and the other account are read straight from the bank's layout. In Bank Matching, a payment whose variable symbol is the number of an invoice is matched to that invoice.".Translate();
+
+    private static string Norma43Detail => "Dates, amounts and concepts are read straight from the Norma 43 file. In Bank Matching, a transfer whose reference is the number of an invoice is matched to that invoice.".Translate();
 
     /// <summary>The banner line naming the bank, the format and the account a Czech statement was read as.</summary>
     internal static string Banner(CzechStatement statement) => (statement.BankName, statement.Account) switch

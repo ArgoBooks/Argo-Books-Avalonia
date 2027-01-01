@@ -73,7 +73,7 @@
                 </TextBox>
                 <TextBlock Classes="error" Text="{Binding LastYearNetIncomeError}"
                            IsVisible="{Binding LastYearNetIncomeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="help" Text="{loc:Loc '12,000 € or less lowers each Modelo 130 payment.'}" />
+                <TextBlock Classes="help" Text="{loc:Loc '€12,000 or less lowers each Modelo 130 payment.'}" />
             </StackPanel>
         </Grid>
 

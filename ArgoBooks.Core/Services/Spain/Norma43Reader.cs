@@ -71,7 +71,9 @@ public static class Norma43Reader
                         Date = Date(record[10..16]),
                         Amount = record[27] == '1' ? -Amount(record[28..42]) : Amount(record[28..42]),
                         Description = record[64..80].Trim(),
-                        RawReference = record[42..52].TrimStart('0'),
+                        RawReference = record[52..64].Trim() is { Length: > 0 } reference ? reference : record[42..52].Trim().TrimStart('0'),
+                        // A transfer's first reference usually carries the invoice number, which Bank Matching reads as it reads a Czech variable symbol.
+                        VariableSymbol = Czech.QrPlatba.VariableSymbol(record[52..64].Trim()),
                         MatchStatus = BankLineMatchStatus.Unmatched,
                         SourceRowIndex = lines.Count
                     };

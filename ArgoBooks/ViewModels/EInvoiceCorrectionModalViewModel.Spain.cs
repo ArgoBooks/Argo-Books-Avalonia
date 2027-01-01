@@ -20,11 +20,25 @@ public partial class EInvoiceCorrectionModalViewModel
         var invoice = _invoice!;
         var record = invoice.EInvoice!;
         if ((record.DecidedAt ?? record.SentAt) is { } at)
-            Subtitle = "{0} · record accepted by the AEAT on {1}".TranslateFormat(customer?.Name ?? string.Empty, DateFormatService.Format(at));
+            Subtitle = "{0} · record accepted by the AEAT on {1}".TranslateFormat(Core.Services.Spain.SpainCompany.PartyName(customer), DateFormatService.Format(at));
         LockInfo = "The AEAT has the record of this invoice, so it stays as it is. The change is a factura rectificativa in its own series, which quotes {0} of {1}."
             .TranslateFormat(invoice.InvoiceNumber, DateFormatService.Format(invoice.IssueDate));
         DeliveryText = "VERI*FACTU record to the AEAT".Translate();
         IssueButtonText = "Issue and send the record".Translate();
+    }
+
+    /// <summary>Adds the IRPF the customer withholds and what they pay, and returns how much the withholding changes.</summary>
+    private decimal AddSpainWithholding(CorrectionTotals figures, string currency)
+    {
+        if (!IsSpain || _invoice!.Spain is not { IrpfAmount: > 0 } irpf)
+            return 0m;
+        var before = Math.Round(figures.Before.Net * irpf.IrpfRate / 100m, 2, MidpointRounding.AwayFromZero);
+        var after = Math.Round(figures.After.Net * irpf.IrpfRate / 100m, 2, MidpointRounding.AwayFromZero);
+        var label = $"Retención IRPF {irpf.IrpfRate.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)}%";
+        Totals.Add(TotalRow(label, -before, -after, before - after, currency, false));
+        Totals.Add(TotalRow("Total a pagar", figures.Before.Total - before, figures.After.Total - after,
+            figures.Difference.Total - (after - before), currency, true));
+        return after - before;
     }
 
     private string SpainInfo(string number, decimal difference, string currency)

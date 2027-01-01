@@ -62,7 +62,7 @@ public partial class VerifactuRecordsModalViewModel : ViewModelBase
             var record = entry.Record;
             var (status, tone) = record.Status switch
             {
-                EInvoiceStatus.Accepted when record.Problems.Count > 0 => ("Accepted with errors".Translate(), IndiaTone.Warning),
+                EInvoiceStatus.Accepted when record.Problems.Count > 0 => ("Accepted with errors".Translate(), IndiaTone.Info),
                 EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered => ("Accepted".Translate(), IndiaTone.Good),
                 EInvoiceStatus.Rejected => ("Rejected".Translate(), IndiaTone.Danger),
                 _ => ("Waiting to send".Translate(), IndiaTone.Info)
@@ -72,7 +72,7 @@ public partial class VerifactuRecordsModalViewModel : ViewModelBase
                 : "Invoice ({0})".TranslateFormat(record.Ids.InvoiceType ?? "F1");
             var made = record.IssuedAt ?? entry.IssueDate;
             Rows.Add(new VerifactuRecordRow((i + 1).ToString(CultureInfo.CurrentCulture), entry.Number,
-                data.GetCustomer(entry.CustomerId)?.Name ?? "", kind,
+                SpainCompany.PartyName(data.GetCustomer(entry.CustomerId)), kind,
                 $"{DateFormatService.Format(made)} {made.ToString("HH:mm", CultureInfo.CurrentCulture)}",
                 entry.IsCancellation ? "" : MoneyFormat.Format(entry.Total, currency, CurrencyInfo.GetByCode(currency).Symbol, 2),
                 Verifactu.Short(record.Ids.Huella), record.Ids.PreviousHuella == null ? "First record".Translate() : Verifactu.Short(record.Ids.PreviousHuella),

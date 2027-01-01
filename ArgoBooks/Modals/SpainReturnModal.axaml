@@ -30,7 +30,7 @@
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style Selector="Button.box:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
         </Style>
         <Style Selector="Border.form-card">
             <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -61,7 +61,7 @@
     <Panel>
         <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
-                <Border Classes="modal-card" Width="980" MaxHeight="780">
+                <Border Classes="modal-card" Width="1080" MaxHeight="780">
                     <Grid RowDefinitions="Auto,*,Auto">
 
                         <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" Subtitle="{Binding Subtitle}"

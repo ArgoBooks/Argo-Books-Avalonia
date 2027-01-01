@@ -14,6 +14,10 @@ public partial class EInvoiceDetailsModalViewModel
     public const string SpainCorrectRecord = "SpainCorrectRecord";
     public const string SpainCancelRecord = "SpainCancelRecord";
 
+    // A Spanish invoice is addressed to the company, so its name stands for the customer.
+    private string? CustomerShownName => _customer == null ? null
+        : _data != null && SpainCompany.Is(_data) ? SpainCompany.PartyName(_customer) : _customer.Name;
+
     private void AddSpainActions(EInvoiceRecord record, Action<string, string, bool> add)
     {
         if (DownloadOf(record) != null)

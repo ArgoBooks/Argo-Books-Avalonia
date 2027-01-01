@@ -51,6 +51,10 @@ public static class SpainCompany
     public static DateTime? NewRateUntil(CompanySpain spain) =>
         spain.NewProfessional && spain.ActivityStart is { } start ? new DateTime(start.Year + 2, 12, 31) : null;
 
+    /// <summary>The name the AEAT knows a customer by: the company's name for a business, otherwise the person's.</summary>
+    public static string PartyName(Customer? customer) =>
+        string.IsNullOrWhiteSpace(customer?.CompanyName) ? customer?.Name ?? string.Empty : customer.CompanyName.Trim();
+
     /// <summary>True when the customer withholds IRPF from the company's invoices.</summary>
     public static bool Withholds(Customer? customer) => customer?.Spain?.WithholdsIrpf == true;
 

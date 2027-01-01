@@ -44,6 +44,10 @@ public static class EInvoiceTexts
         _ => "Not needed".Translate()
     };
 
+    // A Spanish record the AEAT accepted with errors still needs a corrected record, so it asks for attention.
+    public static EInvoiceChip Chip(EInvoiceRecord record) =>
+        record is { Country: EInvoiceCountry.Spain, Status: EInvoiceStatus.Accepted, Problems.Count: > 0 } ? EInvoiceChip.Waiting : Chip(record.Status);
+
     public static EInvoiceChip Chip(EInvoiceStatus status) => status switch
     {
         EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered => EInvoiceChip.Ok,

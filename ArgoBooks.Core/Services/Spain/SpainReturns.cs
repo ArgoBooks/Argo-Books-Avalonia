@@ -144,7 +144,7 @@ public static class SpainReturns
                 [new SpainBox("14", R(notes.Sum(p => p.Base))), null, new SpainBox("15", R(notes.Sum(p => p.Tax)))])
             {
                 Sources = Notes(data, period.Start, period.End).Select(n => new SpainSource(n.Number,
-                    data.GetCustomer(n.CustomerId)?.Name, [NoteSign(n) * n.Taxable, null, NoteSign(n) * n.Tax])).ToList()
+                    SpainCompany.PartyName(data.GetCustomer(n.CustomerId)), [NoteSign(n) * n.Taxable, null, NoteSign(n) * n.Tax])).ToList()
             });
         var totalCharged = charged.Sum(l => l.Boxes[2]?.Value ?? 0m);
         charged.Add(new SpainLine(t.Translate("Total IVA charged"), "Total cuota devengada", [null, null, new SpainBox("27", totalCharged)], IsTotal: true));
@@ -220,7 +220,7 @@ public static class SpainReturns
         var sources = Invoices(data, period.Start, period.End)
             .Select(i => (Invoice: i, Parts: Parts(i).Where(p => p.Rate == rate).ToList()))
             .Where(x => x.Parts.Count > 0)
-            .Select(x => new SpainSource(x.Invoice.InvoiceNumber, data.GetCustomer(x.Invoice.CustomerId)?.Name,
+            .Select(x => new SpainSource(x.Invoice.InvoiceNumber, SpainCompany.PartyName(data.GetCustomer(x.Invoice.CustomerId)),
                 [R(x.Parts.Sum(p => p.Base)), null, R(x.Parts.Sum(p => p.Tax))]))
             .ToList();
         var takings = Takings(data, period.Start, period.End).SelectMany(r => Parts(r, NetOf(r))).Where(p => p.Rate == rate).ToList();
@@ -326,7 +326,7 @@ public static class SpainReturns
             new SpainLine(t.Translate("IRPF your customers withheld"), "Retenciones e ingresos a cuenta", [new SpainBox("06", f.Withheld)])
             {
                 Sources = Invoices(data, from, period.End).Where(i => i.Spain is { IrpfAmount: > 0 })
-                    .GroupBy(i => data.GetCustomer(i.CustomerId)?.Name ?? string.Empty)
+                    .GroupBy(i => SpainCompany.PartyName(data.GetCustomer(i.CustomerId)))
                     .Select(g => new SpainSource(g.Key, string.Format(t.Translate("{0} invoices"), g.Count()), [R(g.Sum(i => i.Spain!.IrpfAmount))]))
                     .ToList()
             },
@@ -521,7 +521,7 @@ public static class SpainReturns
             foreach (var note in Notes(data, period.Start, period.End).Where(n => n.CustomerId == group.Key))
                 quarters[(note.Date.Month - 1) / 3] += NoteSign(note) * note.Total;
             var customer = data.GetCustomer(group.Key);
-            rows.Add((customer?.TaxNumber, customer?.Name ?? "", SpainCompany.ProvinceCode(customer?.Address.ZipCode), "B", quarters));
+            rows.Add((customer?.TaxNumber, SpainCompany.PartyName(customer), SpainCompany.ProvinceCode(customer?.Address.ZipCode), "B", quarters));
         }
         // Bills the business withheld IRPF from are on its own Modelo 190 or 180.
         foreach (var group in Expenses(data, period.Start, period.End).Where(e => e.SupplierId != null && e.Spain == null && e.TaxAmount > 0).GroupBy(e => e.SupplierId!))
@@ -555,7 +555,7 @@ public static class SpainReturns
         yield return string.Format(t.Translate("In the AEAT's Sede electrónica, open Modelo {0} for {1} and sign in with your electronic certificate or Cl@ve."), period.Code, period.PeriodText);
         if (period.Model is SpainModel.M347 or SpainModel.M190 or SpainModel.M180)
         {
-            yield return t.Translate("Add each row below with its NIF, name, province, key and amounts.");
+            yield return t.Translate("Add each row shown here with its NIF, name, province, key and amounts.");
             yield return t.Translate("Check the totals the AEAT shows against these, then sign and send.");
         }
         else
