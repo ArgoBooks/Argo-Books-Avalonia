@@ -45,6 +45,10 @@ internal static class SampleFeeds
 {
     private const string Prefix = "FEEDS-";
 
+    // The café's own sales stand in for the sample's while a café screen is shown, and the sample's come back after.
+    private static List<Revenue>? _sampleRevenues;
+    private static readonly HashSet<string> CafeSaleIds = [];
+
     public static readonly DateTime CafeNow = new(2027, 1, 4, 8, 20, 0);
     public static readonly DateTime CafeRemovedNow = new(2027, 1, 11, 9, 5, 0);
     public static readonly DateTime StudioNow = new(2027, 1, 4, 8, 30, 0);
@@ -143,7 +147,13 @@ internal static class SampleFeeds
     private static void Clear(CompanyData data)
     {
         data.Categories.RemoveAll(c => c.Id.StartsWith(Prefix, StringComparison.Ordinal));
-        data.Revenues.RemoveAll(r => r.Id.StartsWith(Prefix, StringComparison.Ordinal));
+        data.Revenues.RemoveAll(r => r.Id.StartsWith(Prefix, StringComparison.Ordinal) || CafeSaleIds.Contains(r.Id));
+        data.Customers.RemoveAll(c => c.Id.StartsWith(Prefix, StringComparison.Ordinal));
+        if (_sampleRevenues != null)
+        {
+            data.Revenues.AddRange(_sampleRevenues);
+            _sampleRevenues = null;
+        }
         data.Expenses.RemoveAll(e => e.Id.StartsWith(Prefix, StringComparison.Ordinal));
         data.BankImportSessions.Clear();
         data.Settings.Integrations.Square = new SquareIntegrationSettings();
@@ -167,7 +177,7 @@ internal static class SampleFeeds
     {
         Clear(data);
         var sales = AddCategory(data, "cafe-sales", "Café sales", CategoryType.Revenue);
-        var tips = AddCategory(data, "cafe-tips", "Tips", CategoryType.Revenue);
+        var tips = AddCategory(data, "cafe-tips", "Staff tips", CategoryType.Revenue);
         var fees = AddCategory(data, "cafe-fees", "Card processing fees", CategoryType.Expense);
         data.BankImportSessions.Add(CafeStatement());
         if (stage == SquareStage.NotConnected)
@@ -177,6 +187,7 @@ internal static class SampleFeeds
             .FirstOrDefault(c => c.Percent == 5m && c.Name.Contains("GST", StringComparison.Ordinal)
                                                   && !c.Name.Contains("PST", StringComparison.Ordinal) && !c.Name.Contains("HST", StringComparison.Ordinal));
         var synced = stage != SquareStage.BeforeSync;
+        AddCafeSales(data, synced ? CafeDays[^1].Date : new DateTime(2026, 12, 27), gst?.Id);
         var history = new List<FeedSyncRecord>
         {
             Sync(new DateTime(2026, 12, 28, 7, 58, 0), "imported", days: 6, payouts: 3),
@@ -213,6 +224,49 @@ internal static class SampleFeeds
             EndedReason = stage == SquareStage.Removed ? "revoked" : null,
             EndedAt = stage == SquareStage.Removed ? new DateTime(2027, 1, 8, 16, 42, 0) : null
         };
+    }
+
+    /// <summary>One sale a day for Fort Street since the café started bringing in its Square sales on 1 October; closed on Christmas Day and New Year's Day.</summary>
+    private static void AddCafeSales(CompanyData data, DateTime upTo, string? gstCodeId)
+    {
+        _sampleRevenues = [.. data.Revenues];
+        data.Revenues.Clear();
+        var customer = new Customer { Id = Prefix + "cust-square", Name = "Square" };
+        data.Customers.Add(customer);
+        var number = 40001;
+        for (var date = new DateTime(2026, 10, 1); date <= upTo; date = date.AddDays(1))
+        {
+            if (date is { Month: 12, Day: 25 } or { Month: 1, Day: 1 })
+                continue;
+            var day = CafeDays.FirstOrDefault(d => d.Date == date) ?? Typical(date);
+            var id = $"SAL-{date:yyyy}-{number++:00000}";
+            CafeSaleIds.Add(id);
+            var revenue = new Revenue
+            {
+                Id = id, Date = date, Description = "Square sales, Fort Street", CustomerId = customer.Id, Quantity = 1,
+                UnitPrice = day.NetSales, Amount = day.NetSales, Subtotal = day.GrossSales, Discount = day.Discounts, TaxRate = 5m,
+                TaxAmount = day.Tax, TaxCodeId = gstCodeId, Total = day.NetSales + day.Tax + day.Tips, PaymentMethod = PaymentMethod.Square,
+                OriginalCurrency = "CAD", PaymentStatus = RevenuePaymentStatus.Paid, ReferenceNumber = "Square " + date.ToString("yyyy-MM-dd")
+            };
+            UsdConversion.SetAmounts(revenue, UsdRate("CAD"));
+            data.Revenues.Add(revenue);
+        }
+    }
+
+    /// <summary>A day like the café's others: busier at the weekend, with a little spread from day to day.</summary>
+    private static SquareDay Typical(DateTime date)
+    {
+        var baseline = date.DayOfWeek switch
+        {
+            DayOfWeek.Saturday => 1720m,
+            DayOfWeek.Sunday => 1590m,
+            DayOfWeek.Friday => 1510m,
+            _ => 1380m
+        };
+        var gross = baseline + date.DayOfYear * 37 % 180 - 90 + 0.25m * (date.Day % 4);
+        var discounts = Math.Round(gross * 0.025m, 2);
+        var tips = Math.Round((gross - discounts) * 0.08m, 2);
+        return Day(date.Year, date.Month, date.Day, (int)(gross / 8.9m), gross, discounts, 0m, tips);
     }
 
     /// <summary>One payout each bank business day since the café started bringing in sales on 1 October, with this sync's four at their real amounts.</summary>
@@ -400,7 +454,7 @@ internal static class SampleFeeds
             SyncHistory = expired
                 ?
                 [
-                    Sync(new DateTime(2026, 12, 30, 0, 0, 0), "ended"),
+                    Sync(new DateTime(2026, 12, 30, 9, 14, 0), "ended"),
                     Sync(lastSync, "imported", lines: 14, matched: 12, receipts: 5),
                     Sync(new DateTime(2026, 9, 30, 17, 48, 0), "imported", lines: 6, matched: 6, receipts: 2),
                     Sync(new DateTime(2026, 9, 29, 18, 20, 0), "imported", lines: 9, matched: 7, receipts: 3),
@@ -411,8 +465,8 @@ internal static class SampleFeeds
                 [
                     Sync(lastSync, "imported", lines: 1, matched: 1),
                     Sync(new DateTime(2027, 1, 3, 17, 40, 0), "nothing"),
-                    Sync(new DateTime(2027, 1, 2, 18, 2, 0), "imported", lines: 2, matched: 1, receipts: 1),
-                    Sync(new DateTime(2026, 12, 31, 16, 55, 0), "imported", lines: 4, matched: 2, receipts: 1),
+                    Sync(new DateTime(2027, 1, 2, 18, 2, 0), "imported", lines: 3, matched: 2, receipts: 2),
+                    Sync(new DateTime(2026, 12, 31, 16, 55, 0), "imported", lines: 3, matched: 1, receipts: 1),
                     Sync(new DateTime(2026, 12, 30, 9, 10, 0), "failed"),
                     Sync(new DateTime(2026, 12, 29, 17, 22, 0), "imported", lines: 2, matched: 2)
                 ],
@@ -427,7 +481,7 @@ internal static class SampleFeeds
         AddExpense(data, "shop-e2", new DateTime(2026, 12, 29), "EDF electricity, December", 142.18m, "EUR");
         AddRevenue(data, "shop-r2", new DateTime(2026, 12, 29), "Card sales, 28 December", 962.35m, "EUR");
         AddExpense(data, "shop-e3", new DateTime(2026, 12, 27), "Maison Dufour Céramiques, January stock", 1380.00m, "EUR");
-        AddExpense(data, "shop-e4", new DateTime(2026, 12, 30), "La Poste, parcels to customers", 27.60m, "EUR");
+        AddExpense(data, "shop-e4", new DateTime(2027, 1, 2), "La Poste, parcels to customers", 27.60m, "EUR");
         AddRevenue(data, "shop-r3", new DateTime(2026, 12, 31), "Card sales, 29 and 30 December", 1547.90m, "EUR");
         AddRevenue(data, "shop-r4", new DateTime(2027, 1, 2), "Card sales, 31 December", 804.15m, "EUR");
         AddExpense(data, "shop-e5", new DateTime(2027, 1, 4), "URSSAF contributions, quarter 4", 412.00m, "EUR");
@@ -440,15 +494,16 @@ internal static class SampleFeeds
             (new DateTime(2026, 12, 29), "EDF CLIENTS PARTICULIERS", -142.18m),
             (new DateTime(2026, 12, 29), "SUMUP PAYOUT", 962.35m),
             (new DateTime(2026, 12, 30), "MAISON DUFOUR CERAMIQUES", -1380.00m),
-            (new DateTime(2026, 12, 30), "LA POSTE LYON BELLECOUR", -27.60m),
             (new DateTime(2026, 12, 31), "Qonto fees, Smart plan", -34.80m),
             (new DateTime(2026, 12, 31), "SUMUP PAYOUT", 1547.90m),
             (new DateTime(2027, 1, 2), "RAJA EMBALLAGES", -118.32m),
             (new DateTime(2027, 1, 2), "SUMUP PAYOUT", 804.15m),
+            (new DateTime(2027, 1, 2), "LA POSTE LYON BELLECOUR", -27.60m),
             (new DateTime(2027, 1, 4), "URSSAF RHONE ALPES", -412.00m)
         ]);
         Attach(main, "LEROY MERLIN LYON 7E", "ticket-leroy-merlin-28-12.jpg");
-        Attach(main, "LA POSTE LYON BELLECOUR", "la-poste-30-12.pdf");
+        Attach(main, "LA POSTE LYON BELLECOUR", "la-poste-02-01.pdf");
+        Attach(main, "Qonto fees, Smart plan", "facture-qonto-decembre-2026.pdf");
         Attach(main, "RAJA EMBALLAGES", "facture-raja-FA2027-0012.pdf");
         data.BankImportSessions.Add(main);
         data.BankImportSessions.Add(Statement("qonto-tva", "Qonto réserve TVA", "qonto:acc-tva", "EUR", 4450.00m,

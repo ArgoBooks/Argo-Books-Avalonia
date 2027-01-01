@@ -22,6 +22,7 @@ internal static class FeedScreensList
             SettingsAsync(c, Cafe(SquareStage.Synced), CafeNow, "Square", s => s.SquareFeed, scrollTo: "What comes in"));
         list.Add("04-square-new-sales-banner", "Revenue page with Square's new sales waiting", c => RevenueBannerAsync(c));
         list.Add("04b-square-review", "Bring in from Square: the week's sales and payouts", c => SquareReviewAsync(c));
+        list.Add("04c-square-review-where-it-goes", "Bring in from Square: where each part goes", c => SquareReviewAsync(c, toEnd: true));
         list.Add("05-square-sync-status", "Square tab: sync status", c =>
             SettingsAsync(c, Cafe(SquareStage.Synced), CafeNow, "Square", s => s.SquareFeed, scrollTo: "Sync status"));
         list.Add("06-square-access-removed", "Square tab after the café removed Argo Books in Square", c =>
@@ -59,6 +60,9 @@ internal static class FeedScreensList
         Func<SettingsModalViewModel, FeedConnectionViewModel> feed, bool connecting = false, string? scrollTo = null)
     {
         context.Use(business);
+        // The dashboard behind the window is drawn again, so it shows the business rather than the screen before.
+        context.ShowAppPage(PageNames.Dashboard);
+        await context.WaitAsync(300);
         var settings = context.Shell.SettingsModalViewModel;
         settings.OpenWithTab(IntegrationsTab);
         settings.LoadFeeds(context.Data, now);
@@ -73,6 +77,11 @@ internal static class FeedScreensList
         if (connecting)
             feed(settings).ShowConnecting();
         await context.WaitAsync(800);
+
+        // The window keeps each tab's scroll position from the screen before.
+        foreach (var scroller in context.All<ScrollViewer>())
+            scroller.Offset = default;
+        await context.WaitAsync(100);
         if (scrollTo != null)
             context.ScrollTo(scrollTo);
     }
@@ -91,12 +100,16 @@ internal static class FeedScreensList
 
     private static async Task RevenueBannerAsync(ScreenContext context) => await RevenuePageAsync(context);
 
-    private static async Task SquareReviewAsync(ScreenContext context)
+    private static async Task SquareReviewAsync(ScreenContext context, bool toEnd = false)
     {
         await RevenuePageAsync(context);
         var preview = App.SquareImportPreview!;
         _ = preview.ShowAsync(CafePreview(), context.Data, CafeClosedDays);
         context.OnDone(() => preview.CancelCommand.Execute(null));
+        if (!toEnd)
+            return;
+        await context.WaitAsync(900);
+        context.ScrollTo("Where it goes");
     }
 
     /// <summary>Opens Bank Matching on one connected account.</summary>

@@ -83,7 +83,7 @@
                     <TextBlock Grid.Row="0" Margin="2,0,0,10" FontSize="12" TextWrapping="Wrap"
                                IsVisible="{Binding !LinesShowCalendar}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="{loc:Loc 'Lines from your imported bank statement(s). Match each one to a recorded transaction, or ignore lines you do not need to track.'}" />
+                               Text="{Binding LinesIntroText}" />
                     <TextBlock Grid.Row="0" Margin="2,0,0,10" FontSize="12" TextWrapping="Wrap"
                                IsVisible="{Binding LinesShowCalendar}"
                                Foreground="{DynamicResource TextSecondaryBrush}"

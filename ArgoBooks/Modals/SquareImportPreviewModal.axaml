@@ -142,7 +142,7 @@
                             <Border Classes="table">
                                 <StackPanel>
                                     <Border Classes="head">
-                                        <Grid ColumnDefinitions="120,200,110,*" ColumnSpacing="12">
+                                        <Grid ColumnDefinitions="110,290,100,*" ColumnSpacing="12">
                                             <TextBlock Grid.Column="0" Text="{loc:Loc Arrives}" />
                                             <TextBlock Grid.Column="1" Text="{loc:Loc 'What it pays out'}" />
                                             <TextBlock Grid.Column="2" Classes="num" Text="{loc:Loc Amount}" />
@@ -153,14 +153,14 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:SquarePayoutRow">
                                                 <Border Classes="row">
-                                                    <Grid ColumnDefinitions="120,200,110,*" ColumnSpacing="12">
+                                                    <Grid ColumnDefinitions="110,290,100,*" ColumnSpacing="12">
                                                         <TextBlock Grid.Column="0" Text="{Binding Arrives}" />
                                                         <TextBlock Grid.Column="1" Text="{Binding Covers}" TextTrimming="CharacterEllipsis" />
                                                         <TextBlock Grid.Column="2" Classes="num" Text="{Binding Amount}" />
                                                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
                                                             <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14"
                                                                       Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsMatched}" />
-                                                            <PathIcon Data="{x:Static icons:Icons.ClockStroke}" Width="14" Height="14"
+                                                            <PathIcon Data="{x:Static icons:Icons.Clock}" Width="14" Height="14"
                                                                       Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsWaiting}" />
                                                             <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
                                                                       Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding IsNotFound}" />

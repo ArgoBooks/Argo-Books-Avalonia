@@ -51,7 +51,7 @@
                 <StackPanel IsEnabled="{Binding IsConnected}" Margin="0,4,0,0">
                     <Border Classes="feed-row">
                         <Grid ColumnDefinitions="150,*">
-                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc Locations}" Margin="0,2,0,0" />
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc Locations}" Margin="0,8,0,0" />
                             <ItemsControl Grid.Column="1" ItemsSource="{Binding Locations}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>

@@ -41,7 +41,7 @@
         <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
             <StackPanel>
                 <Border Classes="head">
-                    <Grid ColumnDefinitions="170,*,120" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="170,*,190" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Text="{loc:Loc When}" />
                         <TextBlock Grid.Column="1" Text="{loc:Loc 'What came in'}" />
                         <TextBlock Grid.Column="2" Text="{loc:Loc Result}" />
@@ -51,7 +51,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:FeedSyncRow">
                             <Border Classes="row">
-                                <Grid ColumnDefinitions="170,*,120" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="170,*,190" ColumnSpacing="12">
                                     <TextBlock Grid.Column="0" Text="{Binding When}" />
                                     <TextBlock Grid.Column="1" Text="{Binding WhatCameIn}" TextTrimming="CharacterEllipsis" />
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">

@@ -125,10 +125,16 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
 
     public bool HasAccounts => Accounts.Count > 2;
 
+    /// <summary>The line above the bank lines, naming the connected account when one is chosen.</summary>
+    public string LinesIntroText => SelectedAccount is { Provider: { } provider } account
+        ? "Lines from {0}, synced from {1}. Match each one to a recorded transaction, or ignore lines you do not need to track.".TranslateFormat(account.Name, provider)
+        : "Lines from your imported bank statement(s). Match each one to a recorded transaction, or ignore lines you do not need to track.".Translate();
+
     private bool _loadingAccounts;
 
     partial void OnSelectedAccountChanged(BankAccountOption? value)
     {
+        OnPropertyChanged(nameof(LinesIntroText));
         if (_loadingAccounts)
             return;
         ShowCoverage();
@@ -351,6 +357,12 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         BookRecordType.Revenue => data.Revenues.FirstOrDefault(r => r.Id == record.Id)?.OriginalCurrency,
         BookRecordType.Expense => data.Expenses.FirstOrDefault(e => e.Id == record.Id)?.OriginalCurrency,
         BookRecordType.Invoice => data.Invoices.FirstOrDefault(i => i.Id == record.Id)?.OriginalCurrency,
+        BookRecordType.Payment => PaymentGroups.Parts(data, record.Id).FirstOrDefault()?.OriginalCurrency,
+        BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == record.Id)?.Currency,
+        BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == record.Id)?.Currency,
+        BookRecordType.Loan => data.LoanEntries.FirstOrDefault(l => l.Id == record.Id) is { } entry
+            ? data.Loans.FirstOrDefault(l => l.Id == entry.LoanId)?.Currency
+            : null,
         _ => null
     } ?? data.Settings.Localization.Currency;
 
@@ -554,7 +566,9 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             if (recordAmount.HasValue)
                 difference += Math.Abs(row.Line.Amount - recordAmount.Value);
         }
-        MatchedDifferenceDisplay = CurrencyService.Format(difference);
+        MatchedDifferenceDisplay = SelectedAccount?.Currency is { } currency
+            ? Core.Models.Common.CurrencyInfo.GetByCode(currency).Format(difference)
+            : CurrencyService.Format(difference);
     }
 
     /// <summary>Returns the matched record's amount aligned to bank sign convention, or null.</summary>

@@ -97,7 +97,7 @@ public partial class SquareImportPreviewViewModel : ViewModelBase, ICompanyWindo
         var feesCategory = CategoryName(data, square.FeesCategoryId, "Card processing fees");
         Destinations.Add(new ShopifyPreviewRow(
             (sales == 1 ? "1 sale → Revenue, {0}" : "{1} sales → Revenue, {0}").TranslateFormat(salesCategory, sales),
-            Amount(preview.Days.Sum(d => d.NetSales)), false));
+            Amount(preview.Days.Sum(d => d.GrossSales - d.Discounts)), false));
         Destinations.Add(new ShopifyPreviewRow("{0}, on {1} sales".TranslateFormat(taxName, sales), Amount(preview.Days.Sum(d => d.Tax)), true));
         Destinations.Add(new ShopifyPreviewRow("Tips, a line on each sale in {0}".TranslateFormat(tipsCategory), Amount(preview.Days.Sum(d => d.Tips)), true));
         var refunds = preview.Days.Count(d => d.Refunds > 0);
@@ -105,7 +105,7 @@ public partial class SquareImportPreviewViewModel : ViewModelBase, ICompanyWindo
             Destinations.Add(new ShopifyPreviewRow(
                 refunds == 1 ? "1 day's refunds → a return on that day's sale".Translate() : "{0} days' refunds → a return on each day's sale".TranslateFormat(refunds),
                 Minus + Amount(preview.Days.Sum(d => d.Refunds)), false));
-        Destinations.Add(new ShopifyPreviewRow("Card fees → Expenses, {0}, one a day".TranslateFormat(feesCategory), Amount(preview.Days.Sum(d => d.CardFees)), false));
+        Destinations.Add(new ShopifyPreviewRow("Card fees → Expenses, {0}, one a day".TranslateFormat(feesCategory), Less(preview.Days.Sum(d => d.CardFees)), false));
         Destinations.Add(new ShopifyPreviewRow(
             preview.Payouts.Count == 1 ? "1 payout → Banking, ready to match".Translate() : "{0} payouts → Banking, ready to match".TranslateFormat(preview.Payouts.Count),
             Amount(preview.Payouts.Sum(p => p.Amount)), false));

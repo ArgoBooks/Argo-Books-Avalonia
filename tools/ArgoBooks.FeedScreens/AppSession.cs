@@ -73,6 +73,8 @@ internal sealed class AppSession
         // The businesses are shown as companies of their own, so the file is given a name that is not the sample's and the sample's notices stay away.
         typeof(CompanyManager).GetProperty(nameof(CompanyManager.CurrentFilePath))!
             .SetValue(App.CompanyManager, Path.Combine(AppContext.BaseDirectory, "sandbox-temp", "Feeds.argo"));
+        typeof(App).GetMethod("SyncSampleCompanyState", Any)!.Invoke(null, null);
+        MainWindow.SampleBannerDismissed = true;
 
         session._modalLayer = window.GetVisualDescendants().OfType<SalesTaxModals>().First().Parent as Panel
                               ?? throw new InvalidOperationException("The app's window layer was not found.");
