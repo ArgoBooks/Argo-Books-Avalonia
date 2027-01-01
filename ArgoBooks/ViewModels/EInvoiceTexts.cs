@@ -141,7 +141,7 @@ public static class EInvoiceTexts
             Add("NFS-e number".Translate(), ids.NfseNumber);
             Add("Access key (chave de acesso)".Translate(), ids.NfseKey);
             Add("DPS".Translate(), ids.DpsId);
-            if (record.DecidedAt is { } issued)
+            if (record.Status == EInvoiceStatus.Accepted && record.DecidedAt is { } issued)
                 Add("Issued by the Sefin Nacional".Translate(), Stamp(issued, seconds: true));
             if (ids.NfseCancelledAt is { } cancelled)
                 Add("Cancelled on".Translate(), Stamp(cancelled, seconds: true));

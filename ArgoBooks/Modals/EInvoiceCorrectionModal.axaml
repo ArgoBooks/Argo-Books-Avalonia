@@ -44,7 +44,7 @@
             <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
         </Style>
         <Style Selector="Border.line-row.changed">
-            <Setter Property="Background" Value="{DynamicResource WarningLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource WarningNoticeBgBrush}" />
         </Style>
         <Style Selector="TextBlock.difference.lower">
             <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />

@@ -59,6 +59,9 @@ public static class EInvoiceCountries
         _ => "DE"
     };
 
+    /// <summary>Who accepts or refuses the country's invoices, as a sentence names it: the tax system, or for Brazil the national NFS-e system.</summary>
+    public static string Authority(EInvoiceCountry country) => country == EInvoiceCountry.Brazil ? "the Sefin Nacional" : SystemName(country);
+
     /// <summary>The tax system's own name, which titles the invoices list's status column.</summary>
     public static string SystemName(EInvoiceCountry country) => country switch
     {

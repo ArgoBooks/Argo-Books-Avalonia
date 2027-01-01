@@ -43,30 +43,32 @@ public static class DanfseHtml
         var home = BrazilCities.NameOf(BrazilCompany.HomeCity(data));
         var withheld = facts.IssWithheld ? facts.IssAmount : 0m;
         var net = invoice.Subtotal - withheld;
-        var description = string.Join(" ", invoice.LineItems.Select(l => l.Description.Trim()).Where(d => d.Length > 0));
+        var description = string.Join("; ", invoice.LineItems.Select(l => l.Description.Trim()).Where(d => d.Length > 0));
 
         var html = new StringBuilder();
         html.Append("""
             <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>DANFSe</title><style>
             @page { size: A4; margin: 6mm; }
             * { box-sizing: border-box; }
-            body { margin: 0; background: #fff; color: #111; font-family: Arial, 'Microsoft Sans Serif', sans-serif; font-size: 7.6pt; }
-            .page { position: relative; width: 198mm; margin: 0 auto; }
+            body { margin: 0; background: #fff; color: #111; font-family: Arial, 'Microsoft Sans Serif', sans-serif; font-size: 7pt; line-height: 1.15; }
+            .page { position: relative; width: 198mm; max-width: 100%; margin: 0 auto; background: #fff; }
             table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-            td { border: 0.6pt solid #444; padding: 1.2mm 1.6mm; vertical-align: top; }
-            .l { display: block; font-size: 6pt; color: #444; text-transform: uppercase; letter-spacing: 0.1pt; margin-bottom: 0.4mm; }
-            .v { font-size: 8pt; font-weight: bold; }
+            table + table { margin-top: -0.6pt; }
+            td { border: 0.6pt solid #444; padding: 0.7mm 1.4mm; vertical-align: top; }
+            .l { display: block; font-size: 5.6pt; color: #444; text-transform: uppercase; letter-spacing: 0.1pt; margin-bottom: 0.2mm; }
+            .v { font-size: 7.6pt; font-weight: bold; overflow-wrap: anywhere; }
             .n { font-weight: normal; }
-            .h { background: #e9e9e9; font-weight: bold; font-size: 7.4pt; padding: 0.9mm 1.6mm; letter-spacing: 0.3pt; }
+            .mail { font-weight: normal; font-size: 6.6pt; letter-spacing: -0.1pt; }
+            .h { background: #e9e9e9; font-weight: bold; font-size: 7pt; padding: 0.5mm 1.4mm; letter-spacing: 0.3pt; }
             .sep { height: 1.4mm; border: none; padding: 0; }
             .r { text-align: right; }
-            .key { font-family: 'Courier New', monospace; font-size: 10.4pt; font-weight: bold; letter-spacing: 0.6pt; }
+            .key { font-family: 'Courier New', monospace; font-size: 9.6pt; font-weight: bold; letter-spacing: 0.2pt; }
             .title { font-size: 13pt; font-weight: bold; }
             .logo { font-size: 17pt; font-weight: bold; color: #1b4f8a; letter-spacing: -0.5pt; }
             .logo small { display: block; font-size: 6pt; color: #444; font-weight: normal; letter-spacing: 0; }
             .red { color: #c00000; font-weight: bold; }
             .note { font-size: 6.6pt; color: #333; }
-            .total td { font-size: 8.6pt; }
+            .total td { font-size: 8pt; }
             .big { font-size: 10pt; font-weight: bold; }
             .mark { position: absolute; left: 0; right: 0; top: 118mm; text-align: center; font-size: 70pt; font-weight: bold;
                     color: rgba(200, 0, 0, 0.16); transform: rotate(-28deg); pointer-events: none; }
@@ -93,11 +95,11 @@ public static class DanfseHtml
                     + "<span class=\"l\" style=\"margin-top:1mm;\">Ambiente gerador</span>Sefin Nacional (Sistema Nacional NFS-e)"
                     + $"<span class=\"l\" style=\"margin-top:1mm;\">Tipo de ambiente</span>{(test ? "Produção restrita (homologação)" : "Produção")}</td>");
         html.Append("<td style=\"width:30mm;border-left:none;text-align:center;\">");
-        html.Append(qr != null ? $"<img src=\"{qr}\" style=\"width:21mm;height:21mm;\" alt=\"QR\">" : "<div style=\"width:21mm;height:21mm;margin:0 auto;border:0.6pt dashed #999;\"></div>");
+        html.Append(qr != null ? $"<img src=\"{qr}\" style=\"width:19mm;height:19mm;\" alt=\"QR\">" : "<div style=\"width:19mm;height:19mm;margin:0 auto;border:0.6pt dashed #999;\"></div>");
         html.Append("</td></tr>");
-        html.Append("<tr><td colspan=\"3\"><span class=\"l\">Chave de acesso da NFS-e</span>");
+        html.Append("<tr><td colspan=\"2\"><span class=\"l\">Chave de acesso da NFS-e</span>");
         html.Append(ids?.NfseKey is { } printedKey ? $"<span class=\"key\">{E(printedKey)}</span>" : "<span class=\"preview\">Gerada pela Sefin Nacional ao emitir</span>");
-        html.Append("</td><td class=\"note\" style=\"text-align:center;\">A autenticidade desta NFS-e pode ser verificada pela leitura deste código QR ou pela consulta da chave de acesso no portal nacional da NFS-e.</td></tr></table>");
+        html.Append("</td><td colspan=\"2\" class=\"note\">A autenticidade desta NFS-e pode ser verificada pela leitura deste código QR ou pela consulta da chave de acesso no portal nacional da NFS-e.</td></tr></table>");
 
         Sep(html);
         Head(html, "Identificação da NFS-e");
@@ -106,7 +108,7 @@ public static class DanfseHtml
         var situation = cancelled ? "Cancelada" : replaced ? "Substituída" : issued != null ? "Gerada" : "Não emitida";
         Row(html, ("Número da NFS-e", ids?.NfseNumber ?? "-"), ("Competência da NFS-e", (facts.Competence ?? invoice.IssueDate).ToString("MM/yyyy", Br)),
             ("Data e hora da emissão da NFS-e", dhProc ?? "-"), ("Situação da NFS-e", situation));
-        Row(html, ("Número da DPS", string.IsNullOrEmpty(invoice.InvoiceNumber) ? "-" : invoice.InvoiceNumber), ("Série da DPS", nfse?.DpsSeries ?? "00001"),
+        Row(html, ("Número da DPS", issued == null || string.IsNullOrEmpty(invoice.InvoiceNumber) ? "-" : invoice.InvoiceNumber), ("Série da DPS", nfse?.DpsSeries ?? "00001"),
             ("Data e hora da emissão da DPS", issued != null ? dhEmi : "-"), ("Finalidade", "NFS-e regular"));
         var replacing = ids?.NfseReplaces != null ? $"Substitui a NFS-e de chave {ids.NfseReplaces}" : ids?.NfseReplacedBy != null ? $"NFS-e Subst.: {ids.NfseReplacedBy}" : "-";
         Row(html, ("Emitente da NFS-e", "Prestador do serviço"), ("Substituição", replacing, 3));
@@ -114,7 +116,7 @@ public static class DanfseHtml
         Sep(html);
         Head(html, "Prestador do serviço / fornecedor");
         var cnpj = BrazilCompany.FormatDocument(BrazilCompany.Cnpj(data));
-        Row(html, ("CNPJ", cnpj), ("Inscrição municipal", nfse?.MunicipalRegistration ?? "-"), ("Telefone", company.Phone ?? "-"), ("E-mail", company.Email ?? "-"));
+        Row(html, ("CNPJ", cnpj), ("Inscrição municipal", nfse?.MunicipalRegistration ?? "-"), ("Telefone", BrazilCompany.FormatPhone(company.Phone)), ("E-mail", company.Email ?? "-"));
         Row(html, ("Nome / razão social", nfse?.LegalName ?? company.Name, 2), ("Endereço", $"{company.Address}", 2));
         Row(html, ("Município", home), ("CEP", company.PostalCode ?? "-"), ("Simples Nacional", SimplesText(nfse?.Simples), 2));
         Row(html, ("Regime de apuração tributária pelo Simples Nacional", "Tributos federais e municipal apurados pelo Simples Nacional", 2),
@@ -123,7 +125,7 @@ public static class DanfseHtml
         Sep(html);
         Head(html, "Tomador do serviço / adquirente");
         Row(html, (BrazilCompany.IsCompany(customer) ? "CNPJ" : "CPF", BrazilCompany.FormatDocument(customer?.TaxNumber)),
-            ("Inscrição municipal", customer?.Brazil?.MunicipalRegistration ?? "-"), ("Telefone", customer?.Phone ?? "-"), ("E-mail", customer?.Email ?? "-"));
+            ("Inscrição municipal", customer?.Brazil?.MunicipalRegistration ?? "-"), ("Telefone", BrazilCompany.FormatPhone(customer?.Phone)), ("E-mail", customer?.Email ?? "-"));
         Row(html, ("Nome / razão social", CustomerName(customer), 2), ("Endereço", customer?.Address.Street ?? "-", 2));
         Row(html, ("Município", BrazilCities.NameOf(BrazilCompany.CityOf(customer))), ("CEP", customer?.Address.ZipCode ?? "-"),
             ("Destinatário", "O próprio tomador / adquirente", 2));
@@ -189,7 +191,7 @@ public static class DanfseHtml
             info.Add($"Vencimento: {invoice.DueDate.ToString("dd/MM/yyyy", Br)}. Valor a pagar: {Money(net)}.");
         if (!string.IsNullOrWhiteSpace(invoice.Notes))
             info.Add(invoice.Notes.Trim());
-        html.Append("<table><tr><td style=\"height:19mm;\">");
+        html.Append("<table><tr><td style=\"height:13mm;\">");
         html.Append(string.Join("<br>", info.Select(E)));
         html.Append("</td></tr></table>");
         html.Append("<div class=\"note\" style=\"margin-top:1.2mm;text-align:right;\">DANFSe gerado pelo Argo Books a partir do XML da NFS-e. O XML é o documento fiscal; este é apenas sua representação impressa.</div>");
@@ -207,13 +209,14 @@ public static class DanfseHtml
         _ => "Optante · Microempresa ou Empresa de Pequeno Porte (ME/EPP)"
     };
 
-    private static void Sep(StringBuilder html) => html.Append("<div style=\"height:1.3mm;\"></div>");
+    private static void Sep(StringBuilder html) => html.Append("<div style=\"height:0.9mm;\"></div>");
 
     private static void Head(StringBuilder html, string title) =>
         html.Append($"<table><tr><td class=\"h\">{E(title.ToUpper(Br))}</td></tr></table>");
 
+    // An e-mail address prints lighter and smaller, so a long one fits its box on one line.
     private static void Cell(StringBuilder html, string label, string value, int span = 1) =>
-        html.Append($"<td colspan=\"{span}\"><span class=\"l\">{E(label)}</span><span class=\"v\">{Dash(value)}</span></td>");
+        html.Append($"<td colspan=\"{span}\"><span class=\"l\">{E(label)}</span><span class=\"{(value.Contains('@') ? "v mail" : "v")}\">{Dash(value)}</span></td>");
 
     private static void Row(StringBuilder html, params Field[] cells)
     {

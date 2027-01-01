@@ -61,8 +61,8 @@ internal static class SampleBrazil
     /// <summary>The May campaign sent with a May date in April, which the Sefin Nacional refused.</summary>
     public const string RejectedInvoice = "203";
 
-    public const string LocalDraftId = "DRAFT-BR-01";
-    public const string FairDraftId = "DRAFT-BR-02";
+    public const string LocalDraftId = "204";
+    public const string FairDraftId = "205";
 
     public const string CertificatePassword = "amostra";
 
@@ -140,7 +140,7 @@ internal static class SampleBrazil
         company.Address = "Rua dos Pinheiros, 870, conj. 42 - Pinheiros";
         company.PostalCode = "05422-001";
         company.Email = "contato@lumecomunicacao.com.br";
-        company.Phone = "(11) 3067-4120";
+        company.Phone = "+55 11930674120";
         company.SalesTaxRegistrations =
         [
             new TaxRegistration
@@ -168,18 +168,18 @@ internal static class SampleBrazil
     private static void Customers(CompanyData data)
     {
         Customer(data, Padaria, "Renata Albuquerque", "Padaria Vila Madalena Ltda.", "21.587.394/0001-04", "Rua Harmonia, 412 - Vila Madalena", "São Paulo", "SP",
-            "05435-000", "financeiro@padariavilamadalena.com.br", "(11) 3814-2275", BrazilCities.SaoPaulo, "4.872.105-3");
+            "05435-000", "financeiro@padariavilamadalena.com.br", "+55 11981427275", BrazilCities.SaoPaulo, "4.872.105-3");
         Customer(data, Clinica, "Marcelo Tavares", "Clínica Odontológica Sorriso Pleno Ltda.", "40.816.732/0001-79", "Av. Paulista, 1842, cj. 103 - Bela Vista",
-            "São Paulo", "SP", "01310-200", "financeiro@sorrisopleno.com.br", "(11) 3288-6140", BrazilCities.SaoPaulo, "5.219.774-0");
+            "São Paulo", "SP", "01310-200", "financeiro@sorrisopleno.com.br", "+55 11972886140", BrazilCities.SaoPaulo, "5.219.774-0");
         Customer(data, Academia, "Juliana Prado", "Academia Movimento Fitness Ltda.", "19.325.487/0001-00", "Rua Vergueiro, 2280 - Vila Mariana", "São Paulo", "SP",
-            "04102-000", "adm@movimentofitness.com.br", "(11) 5081-3390", BrazilCities.SaoPaulo, "3.905.611-8");
+            "04102-000", "adm@movimentofitness.com.br", "+55 11950813390", BrazilCities.SaoPaulo, "3.905.611-8");
         Customer(data, SerraAzul, "Felipe Kowalski", "Cervejaria Serra Azul Ltda.", "26.741.953/0001-02", "Rua Padre Anchieta, 1920 - Bigorrilho", "Curitiba", "PR",
-            "80730-000", "marketing@cervejariaserraazul.com.br", "(41) 3335-8120", BrazilCities.Curitiba, "10.158.493-2");
+            "80730-000", "marketing@cervejariaserraazul.com.br", "+55 41993358120", BrazilCities.Curitiba, "10.158.493-2");
         Customer(data, Agromaquinas, "Sérgio Bertolini", "Agromáquinas Vale do Atibaia Ltda.", "45.209.318/0001-15",
-            "Av. John Boyd Dunlop, 3900 - Jardim Ipaussurama", "Campinas", "SP", "13060-905", "compras@agromaquinasvale.com.br", "(19) 3779-4500",
+            "Av. John Boyd Dunlop, 3900 - Jardim Ipaussurama", "Campinas", "SP", "13060-905", "compras@agromaquinasvale.com.br", "+55 19997794500",
             BrazilCities.Campinas, "8.734.210");
         Customer(data, Otica, "Camila Nogueira", "Ótica Bela Vista Ltda.", "38.176.425/0001-29", "Rua Treze de Maio, 1120 - Bela Vista", "São Paulo", "SP",
-            "01327-000", "contato@oticabelavista.com.br", "(11) 3251-0988", BrazilCities.SaoPaulo, "6.402.318-1");
+            "01327-000", "contato@oticabelavista.com.br", "+55 11932510988", BrazilCities.SaoPaulo, "6.402.318-1");
     }
 
     private static void Customer(CompanyData data, string id, string name, string company, string cnpj, string street, string city, string state,
@@ -528,7 +528,7 @@ internal static class SampleBrazil
         {
             Source = EInvoiceProblemSource.TaxSystem,
             Code = "E0015",
-            Meaning = "The invoice is dated 03/05/2027, so its competence is May 2027. The Sefin Nacional doesn't issue an NFS-e for a month that hasn't started yet.",
+            Meaning = "The invoice is dated 03/05/2027, which becomes the DPS's competence date. A DPS can't be sent before its competence date.",
             WhatToDo =
             [
                 "Date the invoice today or earlier and send it again, or wait until 3 May and send it then.",

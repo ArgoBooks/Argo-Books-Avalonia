@@ -35,6 +35,25 @@ public static class BrazilCompany
         };
     }
 
+    /// <summary>A phone number's area code and number, without Brazil's +55, which the app's phone box puts in front.</summary>
+    public static string NationalPhone(string? value)
+    {
+        var d = Digits(value);
+        return d.Length is 12 or 13 && d.StartsWith("55", StringComparison.Ordinal) ? d[2..] : d;
+    }
+
+    /// <summary>A phone number as (11) 3067-4120 or (11) 98765-4321, or the text as it is when it is neither.</summary>
+    public static string FormatPhone(string? value)
+    {
+        var d = NationalPhone(value);
+        return d.Length switch
+        {
+            10 => $"({d[..2]}) {d[2..6]}-{d[6..]}",
+            11 => $"({d[..2]}) {d[2..7]}-{d[7..]}",
+            _ => string.IsNullOrWhiteSpace(value) ? "-" : value
+        };
+    }
+
     public static bool IsCompany(Customer? customer) => Digits(customer?.TaxNumber).Length == 14;
 
     public static string CityOf(Customer? customer) => customer?.Brazil?.MunicipalityCode ?? string.Empty;

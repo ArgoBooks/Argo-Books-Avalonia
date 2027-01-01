@@ -45,16 +45,16 @@
                       Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
         </StackPanel>
 
-        <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding !BrazilIssWithheld}">
+        <Border Background="{DynamicResource PrimaryIconBgBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding !BrazilIssWithheld}">
             <Grid ColumnDefinitions="Auto,6,*">
                 <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
-                          Foreground="{DynamicResource InfoBrush}" />
+                          Foreground="{DynamicResource PrimaryBrush}" />
                 <TextBlock Grid.Column="2" Text="{Binding BrazilIssLine}" FontSize="12" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondaryBrush}" />
             </Grid>
         </Border>
 
-        <Border Background="{DynamicResource WarningLightBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding BrazilIssWithheld}">
+        <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding BrazilIssWithheld}">
             <StackPanel Spacing="4">
                 <Grid ColumnDefinitions="Auto,6,*">
                     <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"

@@ -371,7 +371,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
 
         var invoice = _invoice!;
-        Title = EInvoiceTexts.InvoiceWord(record.Country) + " " + invoice.InvoiceNumber;
+        Title = record.Country != EInvoiceCountry.Brazil ? EInvoiceTexts.InvoiceWord(record.Country) + " " + invoice.InvoiceNumber
+            : record.Ids.NfseNumber is { } nfse ? "Invoice {0} · NFS-e nº {1}".TranslateFormat(invoice.InvoiceNumber, nfse)
+            : "Invoice {0}".TranslateFormat(invoice.InvoiceNumber);
         var total = CurrencyInfo.FormatAmount(invoice.Total, currency);
         if (EInvoiceTexts.IsFiscalisedReceipt(record, _customer))
         {
@@ -561,7 +563,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         HasProblems = Problems.Count > 0;
         ProblemsHeading = record.Status == EInvoiceStatus.RejectedByCustomer
             ? "Why the customer rejected it".Translate()
-            : EInvoiceAttention.StoppedByChecks(record) ? "What to fix".Translate() : "Why {0} rejected it".TranslateFormat(EInvoiceCountries.SystemName(record.Country));
+            : EInvoiceAttention.StoppedByChecks(record) ? "What to fix".Translate() : "Why {0} rejected it".TranslateFormat(EInvoiceCountries.Authority(record.Country));
 
         DeadlineLine = null;
         if (record.Deadline is { } deadline && record.Status is EInvoiceStatus.Rejected or EInvoiceStatus.WaitingToSend or EInvoiceStatus.Exported)

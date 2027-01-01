@@ -147,7 +147,7 @@
                                   Classes="form-combobox" HorizontalAlignment="Stretch" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowBrazilBusiness}">
-                        <TextBlock Text="{loc:Loc 'Municipal registration (inscrição municipal)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc 'City registration (IM)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBox Classes="form-input" Text="{Binding BrazilMunicipalRegistration, Mode=TwoWay}" MaxLength="15" />
                     </StackPanel>
                 </Grid>

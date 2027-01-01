@@ -93,10 +93,10 @@ public static class DominioExport
     private static void CustomerLine(List<string> lines, Customer customer, string account)
     {
         var (street, number, complement, district) = SplitStreet(customer.Address.Street);
-        var phone = BrazilCompany.Digits(customer.Phone);
+        var phone = BrazilCompany.NationalPhone(customer.Phone);
         var city = BrazilCities.Find(customer.Brazil?.MunicipalityCode);
         var company = BrazilCompany.IsCompany(customer);
-        Line(lines, "0010", BrazilCompany.Digits(customer.TaxNumber), Text(DanfseHtml.CustomerName(customer), 150), Text(customer.Name, 40),
+        Line(lines, "0010", BrazilCompany.Digits(customer.TaxNumber), Text(DanfseHtml.CustomerName(customer), 150), Text(DanfseHtml.CustomerName(customer), 40),
             Text(street), number, Text(complement), Text(district), city?.Code ?? string.Empty, city?.State ?? customer.Address.State, string.Empty,
             BrazilCompany.Digits(customer.Address.ZipCode), string.Empty, customer.Brazil?.MunicipalRegistration ?? string.Empty, string.Empty,
             phone.Length >= 10 ? phone[..2] : string.Empty, phone.Length >= 10 ? phone[2..] : phone, string.Empty, Date(customer.CreatedAt),
@@ -115,7 +115,7 @@ public static class DominioExport
         var cfps = city?.Code == home?.Code ? codes.CfpsSameCity : city?.State == home?.State ? codes.CfpsOtherCity : codes.CfpsOtherState;
         var number = NumberOf(note);
         var value = cancelled ? 0m : note.Subtotal;
-        var description = string.Join(" ", note.LineItems.Select(l => l.Description.Trim()));
+        var description = string.Join("; ", note.LineItems.Select(l => l.Description.Trim()).Where(d => d.Length > 0));
         Line(lines, "3000", codes.Species, BrazilCompany.Digits(customer?.TaxNumber), city?.State ?? string.Empty,
             withheld ? codes.AccumulatorWithheld : codes.Accumulator, string.Empty, number, string.Empty, number,
             Date(facts.Competence ?? note.IssueDate), Date(note.IssueDate), Amount(value), Text(description, 255), string.Empty, "E", "E", "E", "E",

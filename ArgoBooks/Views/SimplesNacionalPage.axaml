@@ -36,13 +36,13 @@
                                IconColor="Warning" />
         </controls:StatCardsRow>
 
-        <Border Grid.Row="1" Margin="0,0,0,16" Padding="12,10" CornerRadius="8" Background="{DynamicResource InfoLightBrush}"
+        <Border Grid.Row="1" Margin="0,0,0,16" Padding="12,10" CornerRadius="8" Background="{DynamicResource PrimaryIconBgBrush}"
                 IsVisible="{Binding ReformNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <Grid ColumnDefinitions="Auto,10,*">
                 <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"
-                          Foreground="{DynamicResource InfoBrush}" />
+                          Foreground="{DynamicResource PrimaryBrush}" />
                 <TextBlock Grid.Column="2" Text="{Binding ReformNote}" FontSize="13" TextWrapping="Wrap"
-                           Foreground="{DynamicResource InfoTextBrush}" />
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
             </Grid>
         </Border>
 
@@ -67,15 +67,15 @@
 
             <table:ArgoTable.HeaderContent>
                 <StackPanel Orientation="Horizontal">
-                    <table:ArgoTableHeader Header="{loc:Loc 'Month (competência)'}" ColumnName="Month" ColumnWidth="200" IsSortable="False" IsResizable="False" />
-                    <table:ArgoTableHeader Header="{loc:Loc Revenue}" ColumnName="Revenue" ColumnWidth="140" IsSortable="False" IsResizable="False" />
-                    <table:ArgoTableHeader Header="{loc:Loc 'RBT12'}" ColumnName="Rbt12" ColumnWidth="150" IsSortable="False" IsResizable="False" />
-                    <table:ArgoTableHeader Header="{loc:Loc 'Annex and band'}" ColumnName="Band" ColumnWidth="150" IsSortable="False" IsResizable="False" />
-                    <table:ArgoTableHeader Header="{loc:Loc 'Effective rate'}" ColumnName="Rate" ColumnWidth="120" IsSortable="False" IsResizable="False" />
-                    <table:ArgoTableHeader Header="{loc:Loc DAS}" ColumnName="Das" ColumnWidth="130" IsSortable="False" IsResizable="False" />
-                    <table:ArgoTableHeader Header="{loc:Loc Due}" ColumnName="Due" ColumnWidth="120" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Month (competência)'}" ColumnName="Month" ColumnWidth="170" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Revenue}" ColumnName="Revenue" ColumnWidth="130" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'RBT12'}" ColumnName="Rbt12" ColumnWidth="140" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Annex and band'}" ColumnName="Band" ColumnWidth="140" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Effective rate'}" ColumnName="Rate" ColumnWidth="110" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc DAS}" ColumnName="Das" ColumnWidth="120" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Due}" ColumnName="Due" ColumnWidth="110" IsSortable="False" IsResizable="False" />
                     <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="170" IsSortable="False" IsResizable="False" />
-                    <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions" ColumnWidth="120" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions" ColumnWidth="110" IsSortable="False" IsResizable="False" ShowSeparator="False" />
                 </StackPanel>
             </table:ArgoTable.HeaderContent>
 
@@ -86,7 +86,7 @@
                             <Border Padding="24,0,0,0" MinHeight="56"
                                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                 <StackPanel Orientation="Horizontal" MinHeight="56">
-                                    <table:ArgoTableCell ColumnWidth="200">
+                                    <table:ArgoTableCell ColumnWidth="170">
                                         <table:ArgoTableCell.CellContent>
                                             <StackPanel Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Period}" FontSize="14" FontWeight="Medium"
@@ -96,12 +96,12 @@
                                             </StackPanel>
                                         </table:ArgoTableCell.CellContent>
                                     </table:ArgoTableCell>
-                                    <table:ArgoTableCell Text="{Binding Revenue}" ColumnWidth="140" />
-                                    <table:ArgoTableCell Text="{Binding Rbt12}" ColumnWidth="150" />
-                                    <table:ArgoTableCell Text="{Binding Band}" ColumnWidth="150" />
-                                    <table:ArgoTableCell Text="{Binding Rate}" ColumnWidth="120" />
-                                    <table:ArgoTableCell Text="{Binding Das}" ColumnWidth="130" />
-                                    <table:ArgoTableCell Text="{Binding Due}" ColumnWidth="120" />
+                                    <table:ArgoTableCell Text="{Binding Revenue}" ColumnWidth="130" />
+                                    <table:ArgoTableCell Text="{Binding Rbt12}" ColumnWidth="140" />
+                                    <table:ArgoTableCell Text="{Binding Band}" ColumnWidth="140" />
+                                    <table:ArgoTableCell Text="{Binding Rate}" ColumnWidth="110" />
+                                    <table:ArgoTableCell Text="{Binding Das}" ColumnWidth="120" />
+                                    <table:ArgoTableCell Text="{Binding Due}" ColumnWidth="110" />
                                     <table:ArgoTableCell ColumnWidth="170">
                                         <table:ArgoTableCell.CellContent>
                                             <StackPanel Spacing="4" VerticalAlignment="Center">
@@ -115,7 +115,7 @@
                                             </StackPanel>
                                         </table:ArgoTableCell.CellContent>
                                     </table:ArgoTableCell>
-                                    <table:ArgoTableCell ColumnWidth="120" ShowSeparator="False">
+                                    <table:ArgoTableCell ColumnWidth="110" ShowSeparator="False">
                                         <table:ArgoTableCell.CellContent>
                                             <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                                 <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'See the DAS'}"
