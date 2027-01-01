@@ -289,7 +289,7 @@ public static class BirDocuments
                     IContainer cell = table.Cell();
                     cell = row.Kind == BirRowKind.Total
                         ? cell.BorderTop(0.8f).BorderColor(Colors.Grey.Darken1).PaddingVertical(3).PaddingHorizontal(3)
-                        : cell.BorderBottom(0.3f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(2.5f).PaddingHorizontal(3);
+                        : cell.BorderBottom(0.3f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(1.5f).PaddingHorizontal(3);
                     string text = i < row.Cells.Count ? row.Cells[i] : string.Empty;
                     TextBlockDescriptor span = (sheet.Columns[i].Right ? cell.AlignRight() : cell).Text(text);
                     if (row.Kind == BirRowKind.Total)

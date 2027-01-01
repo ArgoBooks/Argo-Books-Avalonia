@@ -582,8 +582,13 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
         Reports.Add(new BirReportRow("Tax your customers withheld, {0}".TranslateFormat(year), string.Empty,
             "{0} on {1} collections. Match it to the BIR Form 2307 each customer sends you, then claim it on your income tax return.".TranslateFormat(Money(withheld), count),
             false, null, null));
+        List<AuditEvent> voided = [.. BirDocuments.AuditEvents(data, new DateTime(year, 1, 1), new DateTime(year, 12, 31))
+            .Where(e => e.Action == AuditAction.Deleted && e.EntityType == "Invoice")];
         Reports.Add(new BirReportRow("Void report, {0}".TranslateFormat(year), string.Empty,
-            "No invoice was voided in {0}.".TranslateFormat(year), false, null, null));
+            voided.Count == 0
+                ? "No invoice was voided in {0}.".TranslateFormat(year)
+                : "Voided: {0}. Each stays in the audit trail with who voided it and why.".TranslateFormat(string.Join(", ", voided.Select(e => e.EntityName))),
+            false, null, null));
 
         SummaryTitle = "Summary List of Sales, {0}: buyers and their totals".TranslateFormat(quarterName);
         SummarySales.Clear();

@@ -67,7 +67,7 @@ public static class SalesTaxFormPdfRenderer
 
             page.Content().PaddingVertical(6).Column(col =>
             {
-                col.Spacing(14);
+                col.Spacing(10);
                 foreach (SalesTaxFormPrintSection section in print.Sections)
                 {
                     col.Item().Column(c =>

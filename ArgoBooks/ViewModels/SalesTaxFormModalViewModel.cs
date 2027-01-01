@@ -165,6 +165,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         IsRefund = form.Result < 0;
         ResultLabel = form.Result switch
         {
+            _ when IsCorrection => "Net GST after the correction".Translate(),
             > 0 => "You owe".Translate(),
             < 0 => "Refund due".Translate(),
             _ => "Nothing to pay".Translate()
@@ -173,6 +174,8 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
 
         Notes.Clear();
         string agency = SalesTaxRegistrations.RulesOf(_registration!, _rules)?.Agency(_registration!.AgencyId)?.Name ?? _registration!.AgencyId;
+        if (IsCorrection)
+            Notes.Add("File the GST F7 in myTax Portal under File/ Edit/ View GST Return, with each box above and the description of errors. IRAS then refunds or collects the difference from the return you filed.".Translate());
         foreach (string note in NotesFor(form, agency, _fileButton))
         {
             Notes.Add(note);
@@ -252,6 +255,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         string state = summary switch
         {
             { Rejected: > 0 } => "IRAS turned {0} away. Open E-invoicing in Settings to see why.".TranslateFormat(summary.Rejected),
+            { Waiting: 1 } => "1 is still on its way.".Translate(),
             { Waiting: > 0 } => "{0} are still on their way.".TranslateFormat(summary.Waiting),
             { Total: > 0 } => "IRAS has received all of it.".Translate(),
             _ => string.Empty

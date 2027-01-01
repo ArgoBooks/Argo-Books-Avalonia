@@ -332,15 +332,15 @@
                                                                FontSize="12"
                                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                                IsVisible="{Binding IsRefundDue}" />
-                                                    <StackPanel Orientation="Horizontal" Spacing="4"
-                                                                IsVisible="{Binding HasChanged}"
-                                                                ToolTip.Tip="{Binding ChangedHint}">
-                                                        <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="12" Height="12"
-                                                                  Foreground="{DynamicResource WarningBrush}" />
-                                                        <TextBlock Text="{loc:Loc 'Changed since filed'}"
-                                                                   FontSize="12"
+                                                    <Grid ColumnDefinitions="Auto,*"
+                                                          IsVisible="{Binding HasChanged}"
+                                                          ToolTip.Tip="{Binding ChangedHint}">
+                                                        <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="12" Height="12" Margin="0,2,4,0"
+                                                                  VerticalAlignment="Top" Foreground="{DynamicResource WarningBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{loc:Loc 'Changed since filed'}"
+                                                                   FontSize="12" TextWrapping="Wrap"
                                                                    Foreground="{DynamicResource WarningBrush}" />
-                                                    </StackPanel>
+                                                    </Grid>
                                                 </StackPanel>
                                             </table:ArgoTableCell.CellContent>
                                         </table:ArgoTableCell>
