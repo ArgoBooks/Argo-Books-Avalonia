@@ -71,6 +71,8 @@
     <PackageVersion Include="Microsoft.ML.TimeSeries" Version="6.0.0" />
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="QRCoder" Version="1.9.0" />
+    <!-- PDF417 for the sample timbres in the Peru and Chile screens tool; the app gets each timbre as a picture from SimpleAPI. -->
+    <PackageVersion Include="ZXing.Net" Version="0.16.9" />
     <!-- SMTP and IMAP for e-invoice mailboxes, such as an Italian business's own PEC mailbox that sends to SdI. -->
     <PackageVersion Include="MailKit" Version="5.2.1" />
 
