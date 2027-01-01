@@ -262,7 +262,7 @@
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </Grid>
 
-                                <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource ErrorLightBrush}"
+                                <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource ErrorNoticeBgBrush}"
                                         BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                                     <ItemsControl ItemsSource="{Binding Problems}">
                                         <ItemsControl.ItemTemplate>
