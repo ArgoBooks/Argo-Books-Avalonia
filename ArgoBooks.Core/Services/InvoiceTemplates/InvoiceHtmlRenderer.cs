@@ -565,10 +565,12 @@ public partial class InvoiceHtmlRenderer(
             companyName = null;
         var taxLine = customer == null || string.IsNullOrWhiteSpace(customer.TaxNumber)
             ? null
-            : InvoiceParticulars.CustomerNumberLine(data, customer, _rules) ?? $"{NumberWord(InvoiceParticulars.CustomerCountry(data, customer), t)}: {customer.TaxNumber.Trim()}";
+            : InvoiceParticulars.CustomerNumberLine(data, customer, _rules)
+              ?? $"{PeruChileNumberWord(InvoiceParticulars.CustomerCountry(data, customer), customer) ?? NumberWord(InvoiceParticulars.CustomerCountry(data, customer), t)}: {customer.TaxNumber.Trim()}";
 
         var title = labels.HeaderText == null
-            ? InvoiceParticulars.Title(template.HeaderText, data, customer, _rules, invoice.LineItems.Select(l => l.TaxCodeId))
+            ? PeruChileTitle(data, invoice, template.HeaderText)
+              ?? InvoiceParticulars.Title(template.HeaderText, data, customer, _rules, invoice.LineItems.Select(l => l.TaxCodeId))
             : null;
 
         var supplied = invoice.SupplyDate ?? invoice.IssueDate;

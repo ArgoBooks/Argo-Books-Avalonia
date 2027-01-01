@@ -87,7 +87,7 @@
                                                 <TextBlock Grid.Column="3" Classes="head num" Text="{loc:Loc 'Next'}" />
                                                 <TextBlock Grid.Column="4" Classes="head num" Text="{loc:Loc 'Used'}" />
                                                 <TextBlock Grid.Column="5" Classes="head num" Text="{loc:Loc 'Left'}" />
-                                                <TextBlock Grid.Column="6" Classes="head" Text="{loc:Loc 'Expires'}" />
+                                                <TextBlock Grid.Column="6" Classes="head" Margin="12,0,0,0" Text="{loc:Loc 'Expires'}" />
                                                 <TextBlock Grid.Column="7" Classes="head" Text="{loc:Loc 'Status'}" />
                                             </Grid>
                                         </Border>
@@ -107,7 +107,7 @@
                                                             <TextBlock Grid.Column="3" Classes="cell num" Text="{Binding Next}" />
                                                             <TextBlock Grid.Column="4" Classes="cell num" Text="{Binding Used}" />
                                                             <TextBlock Grid.Column="5" Classes="cell num" Text="{Binding Left}" />
-                                                            <TextBlock Grid.Column="6" Classes="cell" Text="{Binding Expires}" />
+                                                            <TextBlock Grid.Column="6" Classes="cell" Margin="12,0,0,0" Text="{Binding Expires}" />
                                                             <Border Grid.Column="7" Classes="chip" Classes.ok="{Binding IsGood}" Classes.warning="{Binding IsWarning}">
                                                                 <TextBlock Text="{Binding State}" />
                                                             </Border>
@@ -124,7 +124,7 @@
                                                FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </Border>
 
-                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="14,12">
+                                <Border Background="{DynamicResource PrimaryIconBgBrush}" CornerRadius="8" Padding="14,12">
                                     <Grid ColumnDefinitions="Auto,*">
                                         <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
                                                   Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,1,10,0" />

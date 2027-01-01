@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Chilean;
 using ArgoBooks.Core.EInvoicing.Details;
@@ -56,7 +57,11 @@ public partial class InvoiceModalsViewModel
     {
         if (PeruSerie == null || !PeruSeriesChoices.Contains(PeruSerie))
             PeruSerie = PeruSeriesChoices.FirstOrDefault();
+        RegeneratePaper();
     }
+
+    // The paper prints the comprobante's name and the number its series gives next.
+    partial void OnPeruSerieChanged(string? value) => RegeneratePaper();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PeruCreditLine))]
@@ -114,6 +119,8 @@ public partial class InvoiceModalsViewModel
     [NotifyPropertyChangedFor(nameof(ChileFolioLine), nameof(ChileSendLine), nameof(ChileIsBoleta))]
     private EInvoicingChoice<int>? _chileType;
 
+    partial void OnChileTypeChanged(EInvoicingChoice<int>? value) => RegeneratePaper();
+
     public bool ChileIsBoleta => ChileType is { } type && DteTypes.IsBoleta(type.Value);
 
     public IReadOnlyList<EInvoicingChoice<int>> ChilePaymentForms { get; } =
@@ -165,6 +172,9 @@ public partial class InvoiceModalsViewModel
         ChilePaymentForm = ChilePaymentForms[0];
         ChileOrderNumber = null;
         ChileOrderDate = null;
+        // The series and folios belong to the company open now, which may not be the one these choices were first read for.
+        OnPropertyChanged(nameof(PeruSeriesChoices));
+        OnPropertyChanged(nameof(ChileFolioLine));
     }
 
     /// <summary>A customer without a RUC gets a boleta, and one with a RUC a factura, unless the owner chose otherwise after.</summary>
@@ -198,6 +208,16 @@ public partial class InvoiceModalsViewModel
             ChileOrderNumber = order?.Folio;
             ChileOrderDate = order?.Date is { } on ? new DateTimeOffset(on) : null;
         }
+    }
+
+    /// <summary>The number the comprobante or DTE the form describes takes when it is issued: the next of its series, or the next folio of its type.</summary>
+    private string? PeruChileNextNumber(CompanyData data)
+    {
+        if (!IsPeru && !IsChile)
+            return null;
+        var form = new Invoice();
+        ApplyPeruChileTo(form);
+        return PeruChileNumbers.ForInvoice(data, form, ModalIssueDate?.DateTime ?? DateTime.Today);
     }
 
     private void ApplyPeruChileTo(Invoice invoice)

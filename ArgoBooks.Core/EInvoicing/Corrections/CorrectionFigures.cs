@@ -34,6 +34,8 @@ public static class CorrectionFigures
     {
         if (note.Series != null || invoice.EInvoice is not { } record)
             return note.Number;
+        if (note.EInvoice == null && PeruChileNumbers.ForNote(data, invoice, note, note.Date) is { } own)
+            return own;
         var place = invoice.EInvoiceDetails is { CroatiaPremises: { Length: > 0 } premises, CroatiaDevice: { Length: > 0 } device }
             ? new SeriesPlace(premises, device)
             : null;

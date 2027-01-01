@@ -30,9 +30,9 @@
             <RadioButton Grid.Column="2" GroupName="PeruType" IsChecked="{Binding IsPeruBoleta}" Content="Boleta" />
         </Grid>
         <TextBlock Text="{Binding PeruCustomerLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-        <Border Background="{DynamicResource WarningLightBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding PeruNeedsDni}">
+        <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding PeruNeedsDni}">
             <TextBlock Text="{loc:Loc 'Over S/ 700, a boleta has to name the customer. Add their DNI to the customer.'}" FontSize="12" TextWrapping="Wrap"
-                       Foreground="{DynamicResource WarningTextBrush}" />
+                       Foreground="{DynamicResource WarningNoticeTextBrush}" />
         </Border>
 
         <StackPanel Spacing="4">
@@ -59,7 +59,7 @@
             <TextBox Text="{Binding PeruTableNote}" Classes="form-input" MaxLength="40" />
         </StackPanel>
 
-        <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="6" Padding="8,6">
+        <Border Background="{DynamicResource PrimaryIconBgBrush}" CornerRadius="6" Padding="8,6">
             <Grid ColumnDefinitions="Auto,6,*">
                 <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
                           Foreground="{DynamicResource InfoBrush}" />

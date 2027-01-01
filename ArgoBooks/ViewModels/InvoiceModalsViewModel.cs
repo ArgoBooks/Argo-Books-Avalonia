@@ -1943,6 +1943,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
+        ApplyPeruChileTo(previewInvoice);
         return previewInvoice;
     }
 
@@ -2407,6 +2408,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             return IdGenerator.FormatInvoiceNumber(1);
 
         var editing = string.IsNullOrEmpty(_editingInvoiceId) ? null : companyData.GetInvoice(_editingInvoiceId);
+        if (PeruChileNextNumber(companyData) is { } peruChileNumber)
+            return peruChileNumber;
         if (EInvoiceIssuer.PeekNumber(companyData, editing, ModalIssueDate?.DateTime ?? DateTime.Now) is { } eInvoiceNumber)
             return eInvoiceNumber;
 

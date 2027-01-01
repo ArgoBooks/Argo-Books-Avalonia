@@ -316,7 +316,7 @@ public static class PeruvianInvoicePdf
                 Dashes(c);
                 c.Item().Row(row =>
                 {
-                    row.ConstantItem(22).Text("CANT").SemiBold();
+                    row.ConstantItem(30).Text("CANT.").SemiBold();
                     row.RelativeItem().Text("DESCRIPCIÓN").SemiBold();
                     row.ConstantItem(46).AlignRight().Text("IMPORTE").SemiBold();
                 });
@@ -324,7 +324,7 @@ public static class PeruvianInvoicePdf
                 {
                     c.Item().Row(row =>
                     {
-                        row.ConstantItem(22).Text(Quantity(line.Quantity));
+                        row.ConstantItem(30).Text(Quantity(line.Quantity));
                         row.RelativeItem().Column(d =>
                         {
                             d.Item().Text(line.Description);

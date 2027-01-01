@@ -165,10 +165,10 @@
                                         <TextBlock Text="{Binding Sentence}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
 
                                         <!-- What was wrong and what to do -->
-                                        <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource ErrorLightBrush}"
+                                        <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource DangerIconBgBrush}"
                                                 BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                                             <StackPanel Spacing="10">
-                                                <TextBlock Text="{Binding ProblemsHeading}" FontWeight="SemiBold" Foreground="{DynamicResource ErrorTextBrush}" />
+                                                <TextBlock Text="{Binding ProblemsHeading}" FontWeight="SemiBold" Foreground="{DynamicResource TagChipRedTextBrush}" />
                                                 <ItemsControl ItemsSource="{Binding Problems}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:EInvoiceProblemRow">

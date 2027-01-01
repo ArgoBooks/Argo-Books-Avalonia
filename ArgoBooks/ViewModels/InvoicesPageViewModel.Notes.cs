@@ -62,7 +62,7 @@ public partial class InvoicesPageViewModel
                 {
                     CorrectionNoteStatus.Draft => "Draft".Translate(),
                     CorrectionNoteStatus.Cancelled => "Cancelled".Translate(),
-                    _ when n.EInvoice is { } record => EInvoiceTexts.Status(record, data.GetCustomer(n.CustomerId)),
+                    _ when n.EInvoice is { } record => EInvoiceTexts.ListStatus(record, data.GetCustomer(n.CustomerId)),
                     _ => n.SentAt != null ? "Sent".Translate() : "Issued".Translate()
                 }
             });

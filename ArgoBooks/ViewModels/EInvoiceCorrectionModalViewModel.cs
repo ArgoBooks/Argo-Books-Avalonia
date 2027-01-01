@@ -29,7 +29,7 @@ public sealed partial class CorrectionLineRow : ObservableObject
         _currency = currency;
         Description = after?.Description ?? before?.Description ?? string.Empty;
         QuantityText = Number(after?.Quantity ?? 0m);
-        PriceText = Amount(after?.UnitPrice ?? before?.UnitPrice ?? 0m);
+        PriceText = Amount(after?.UnitPrice ?? before?.UnitPrice ?? 0m, currency);
         _changed = changed;
     }
 
@@ -81,7 +81,11 @@ public sealed partial class CorrectionLineRow : ObservableObject
     }
 
     private static string Number(decimal value) => value.ToString("0.###", CultureInfo.CurrentCulture);
-    private static string Amount(decimal value) => value.ToString("0.00", CultureInfo.CurrentCulture);
+    private static string Amount(decimal value, string currency)
+    {
+        var places = CurrencyInfo.GetByCode(currency).DecimalPlaces;
+        return value.ToString(places == 0 ? "0" : "0." + new string('0', places), CultureInfo.CurrentCulture);
+    }
 }
 
 /// <summary>A row of the before, after and difference box.</summary>
@@ -420,7 +424,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         if (IsMexico)
             return MexicoInfo(number, difference, currency);
         var record = _invoice!.EInvoice!;
-        var system = EInvoiceCountries.SystemName(record.Country);
+        var system = IsChile ? "the SII".Translate() : EInvoiceCountries.SystemName(record.Country);
         var first = record.Route == EInvoiceRouteKind.FileExport
             ? "Argo issues {0} and saves its file for you to upload to {1}.".TranslateFormat(number, system)
             : "Argo issues {0} and sends it to {1}.".TranslateFormat(number, system);

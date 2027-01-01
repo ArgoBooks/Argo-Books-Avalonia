@@ -120,7 +120,7 @@ public partial class EInvoicingSettingsViewModel
                 "{0} ({1})".TranslateFormat(DteTypes.Name(caf.Type), caf.Type),
                 "Folios {0} to {1}, next {2}".TranslateFormat(caf.From, caf.To, caf.NextFolio),
                 caf.Left == 1 ? "1 left".Translate() : "{0} left".TranslateFormat(caf.Left),
-                caf.ExpiresOn is { } on ? "Expire {0}".TranslateFormat(DateFormatService.Format(on)) : null,
+                caf.ExpiresOn is { } on ? "Expires {0}".TranslateFormat(DateFormatService.Format(on)) : null,
                 soon || caf.Left <= chile.LowFolios));
         }
         OnPropertyChanged(nameof(HasChileFolios));

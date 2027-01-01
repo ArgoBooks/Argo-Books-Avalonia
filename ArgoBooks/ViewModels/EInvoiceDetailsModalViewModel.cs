@@ -516,7 +516,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         {
             var entry = entries[i];
             var now = stillWaiting && i == entries.Count - 1 && entry.State == EInvoiceHistoryState.Waiting;
-            History.Add(new EInvoiceHistoryRow(now ? "Now".Translate() : EInvoiceTexts.HistoryTime(entry.At), entry.Text.Translate(), entry.State));
+            History.Add(new EInvoiceHistoryRow(now ? EInvoiceTexts.WaitingTime(record) : EInvoiceTexts.HistoryTime(entry.At), entry.Text.Translate(), entry.State));
         }
     }
 
@@ -541,7 +541,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
         HasProblems = Problems.Count > 0;
         ProblemsHeading = record.Status == EInvoiceStatus.RejectedByCustomer
-            ? "Why the customer rejected it".Translate()
+            ? record.Chile?.IsClaimed == true ? "Why the buyer claimed it".Translate() : "Why the customer rejected it".Translate()
             : EInvoiceAttention.StoppedByChecks(record) ? "What to fix".Translate() : "Why {0} rejected it".TranslateFormat(EInvoiceCountries.SystemName(record.Country));
 
         DeadlineLine = null;

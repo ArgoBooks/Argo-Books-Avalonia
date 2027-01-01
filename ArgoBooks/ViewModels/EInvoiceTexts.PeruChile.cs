@@ -3,6 +3,7 @@ using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Chilean;
 using ArgoBooks.Core.EInvoicing.Peruvian;
 using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 
@@ -26,6 +27,17 @@ public static partial class EInvoiceTexts
         _ => null
     };
 
+    /// <summary>The chip's words in the invoices lists, whose column is narrow: a Peruvian or Chilean status in short, otherwise the usual one.</summary>
+    public static string ListStatus(EInvoiceRecord record, Customer? customer = null) => record switch
+    {
+        { Peru.Baja: not null } => Status(record, customer),
+        { Status: EInvoiceStatus.Accepted, Peru.Answer: PeruSunatAnswer.AcceptedWithObservations } => "Observed".Translate(),
+        { Status: EInvoiceStatus.Accepted, Chile.Answer: ChileSiiAnswer.AcceptedWithReparos } => "With reparos".Translate(),
+        { Status: EInvoiceStatus.RejectedByCustomer, Chile.IsClaimed: true } => "Claimed".Translate(),
+        { Status: EInvoiceStatus.Accepted, Chile.IsAcceptedByBuyer: true } => "Buyer accepted".Translate(),
+        _ => Status(record, customer)
+    };
+
     private static EInvoiceChip? PeruChileChip(EInvoiceRecord record) => record.Peru?.Baja?.State switch
     {
         PeruBajaState.Accepted => EInvoiceChip.Neutral,
@@ -38,9 +50,9 @@ public static partial class EInvoiceTexts
         if (record.Peru is { } peru)
         {
             if (peru.Baja is { State: PeruBajaState.Accepted, AnsweredAt: { } voided })
-                return "Baja accepted {0}".TranslateFormat(DateFormatService.Format(voided));
+                return "Baja accepted {0}".TranslateFormat(DayMonth(voided));
             if (record.Status == EInvoiceStatus.Sending && peru.InDailySummary && record.IssuedAt is { } issued)
-                return "Goes to SUNAT by {0}".TranslateFormat(DateFormatService.Format(PeruDeadlines.SendBy(PeruDocumentType.Boleta, issued)));
+                return "To SUNAT by {0}".TranslateFormat(DayMonth(PeruDeadlines.SendBy(PeruDocumentType.Boleta, issued)));
             if (peru.Answer == PeruSunatAnswer.AcceptedWithObservations)
                 return "Observation {0}".TranslateFormat(peru.SunatCode ?? string.Empty);
             return null;
@@ -50,12 +62,21 @@ public static partial class EInvoiceTexts
             if (chile.Answer == ChileSiiAnswer.AcceptedWithReparos)
                 return "Reparo from the SII".Translate();
             if (chile.BuyerEvents.FirstOrDefault(e => e.Code is "ACD" or "ERM") is { } accepted)
-                return "Buyer accepted {0}".TranslateFormat(DateFormatService.Format(accepted.At));
+                return "On {0}".TranslateFormat(DayMonth(accepted.At));
             if (DteTypes.BuyerAnswers(chile.DteType) && chile.ClaimDeadline is { } deadline && Today() <= deadline)
-                return "Buyer can claim until {0}".TranslateFormat(DateFormatService.Format(deadline));
+                return "Buyer has until {0}".TranslateFormat(DayMonth(deadline));
         }
         return null;
     }
+
+    /// <summary>When the step a document waits on happens: now, or for a boleta in the daily summary the day it reaches SUNAT by.</summary>
+    public static string WaitingTime(EInvoiceRecord record) =>
+        record is { Peru.InDailySummary: true, IssuedAt: { } issued }
+            ? "By {0}".TranslateFormat(DayMonth(PeruDeadlines.SendBy(PeruDocumentType.Boleta, issued)))
+            : "Now".Translate();
+
+    // The list column is narrow, so its lines give the day and month only, as the history does.
+    private static string DayMonth(DateTime date) => date.ToString("dd/MM", CultureInfo.InvariantCulture);
 
     private static void AddPeruChileIdentifiers(EInvoiceRecord record, Action<string, string?> add)
     {
