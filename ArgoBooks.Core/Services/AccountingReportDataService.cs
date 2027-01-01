@@ -290,6 +290,7 @@ public partial class AccountingReportDataService(CompanyData? companyData, Repor
             AccountingReportType.OpenInvoices => GetOpenInvoicesData(),
             AccountingReportType.UnpaidBills => GetUnpaidBillsData(),
             AccountingReportType.SalesTaxLiability => GetSalesTaxLiabilityData(),
+            AccountingReportType.StatementOfActivities => GetStatementOfActivitiesData(),
             _ => new AccountingTableData { Title = "Unknown Report" }
         };
     }

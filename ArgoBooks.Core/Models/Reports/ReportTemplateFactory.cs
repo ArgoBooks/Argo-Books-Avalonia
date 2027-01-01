@@ -42,6 +42,7 @@ public static class ReportTemplateFactory
         public const string OpenInvoices = "Open Invoices";
         public const string UnpaidBills = "Unpaid Bills";
         public const string SalesTaxLiability = "Sales Tax Liability";
+        public const string StatementOfActivities = "Statement of Activities";
     }
 
     /// <summary>
@@ -80,7 +81,8 @@ public static class ReportTemplateFactory
                templateName == TemplateNames.InventoryValuation ||
                templateName == TemplateNames.OpenInvoices ||
                templateName == TemplateNames.UnpaidBills ||
-               templateName == TemplateNames.SalesTaxLiability;
+               templateName == TemplateNames.SalesTaxLiability ||
+               templateName == TemplateNames.StatementOfActivities;
     }
 
     /// <summary>
@@ -118,6 +120,7 @@ public static class ReportTemplateFactory
             TemplateNames.OpenInvoices => CreateAccountingTemplate(AccountingReportType.OpenInvoices, "Open Invoices", DatePresetNames.AllTime),
             TemplateNames.UnpaidBills => CreateAccountingTemplate(AccountingReportType.UnpaidBills, "Unpaid Bills", DatePresetNames.AllTime),
             TemplateNames.SalesTaxLiability => CreateAccountingTemplate(AccountingReportType.SalesTaxLiability, "Sales Tax Liability", DatePresetNames.YearToDate),
+            TemplateNames.StatementOfActivities => CreateAccountingTemplate(AccountingReportType.StatementOfActivities, "Statement of Activities", DatePresetNames.LastYear),
             _ => new ReportConfiguration()
         };
     }

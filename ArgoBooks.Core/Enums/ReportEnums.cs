@@ -283,7 +283,8 @@ public enum AccountingReportType
     InventoryValuation,
     OpenInvoices,
     UnpaidBills,
-    SalesTaxLiability
+    SalesTaxLiability,
+    StatementOfActivities
 }
 
 /// <summary>
@@ -487,6 +488,7 @@ public static class ReportEnumExtensions
             AccountingReportType.OpenInvoices => "Open Invoices",
             AccountingReportType.UnpaidBills => "Unpaid Bills",
             AccountingReportType.SalesTaxLiability => "Sales Tax Liability",
+            AccountingReportType.StatementOfActivities => "Statement of Activities",
             _ => reportType.ToString()
         };
     }
