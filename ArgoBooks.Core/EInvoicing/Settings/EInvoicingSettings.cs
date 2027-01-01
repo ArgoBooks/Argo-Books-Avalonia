@@ -33,6 +33,12 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PeruEInvoiceSettings? Peru { get; set; }
+
+    [JsonPropertyName("chile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChileEInvoiceSettings? Chile { get; set; }
+
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
     public EInvoiceCredentials Credentials { get; set; } = new();
@@ -47,6 +53,8 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Peru => Peru,
+        EInvoiceCountry.Chile => Chile,
         _ => Germany
     };
 
@@ -61,6 +69,8 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.Peru => Peru ??= new PeruEInvoiceSettings(),
+        EInvoiceCountry.Chile => Chile ??= new ChileEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
 }
@@ -436,11 +446,27 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The token of the business's Nubefact account, sent with every call to its ruta.</summary>
+    [JsonPropertyName("nubefactToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NubefactToken { get; set; }
+
+    /// <summary>The API key of the business's SimpleAPI account.</summary>
+    [JsonPropertyName("simpleApiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SimpleApiKey { get; set; }
+
+    /// <summary>The certificado digital (PKCS#12) of the person who signs the business's DTEs, which SimpleAPI needs on every call since it keeps nothing.</summary>
+    [JsonPropertyName("chileCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? ChileCertificate { get; set; }
+
+    [JsonPropertyName("chileCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ChileCertificatePassword { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && NubefactToken == null && SimpleApiKey == null
+        && ChileCertificate == null && ChileCertificatePassword == null;
 }

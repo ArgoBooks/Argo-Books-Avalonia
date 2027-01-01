@@ -190,6 +190,11 @@ public class CorrectionNote : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SatMotive { get; set; }
 
+    /// <summary>The country's code for why the note is issued: a Peruvian Catálogo 09 or 10 code, or a Chilean CodRef.</summary>
+    [JsonPropertyName("noteReasonCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NoteReasonCode { get; set; }
+
     /// <summary>The tax system's id for the corrected invoice, such as its KSeF number, SdI identifier or MARK, which the corrective document cites.</summary>
     [JsonPropertyName("originalSystemId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

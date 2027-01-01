@@ -32,6 +32,12 @@ public static class EInvoicingRelease
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
 
+    /// <summary>Peruvian facturas, boletas and notes issued through the business's own Nubefact account.</summary>
+    public static bool Peru { get; internal set; }
+
+    /// <summary>Chilean DTEs signed with the business's own certificate and folios and sent to the SII through its own SimpleAPI account.</summary>
+    public static bool Chile { get; internal set; }
+
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
         EInvoiceCountry.Poland => Poland,
@@ -42,6 +48,8 @@ public static class EInvoicingRelease
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Peru => Peru,
+        EInvoiceCountry.Chile => Chile,
         _ => Germany
     };
 
@@ -57,6 +65,8 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Croatia: Croatia = on; break;
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
             case EInvoiceCountry.Mexico: Mexico = on; break;
+            case EInvoiceCountry.Peru: Peru = on; break;
+            case EInvoiceCountry.Chile: Chile = on; break;
             default: Germany = on; break;
         }
     }

@@ -31,7 +31,11 @@ public enum EInvoiceFormat
     /// <summary>Croatia's CIS RacunZahtjev, which fiscalises a sale to a consumer that has no e-invoice.</summary>
     CisRacun,
     /// <summary>Mexico's CFDI 4.0, stamped by an authorised provider.</summary>
-    Cfdi40
+    Cfdi40,
+    /// <summary>Peru's UBL 2.1 comprobante, which Nubefact writes and signs from the JSON Argo sends.</summary>
+    SunatUbl21,
+    /// <summary>Chile's DTE XML with its timbre electrónico, signed with the business's certificate and folios.</summary>
+    SiiDte
 }
 
 /// <summary>How a document reaches the tax system.</summary>
@@ -124,6 +128,14 @@ public class EInvoiceRecord
     /// <summary>What stopped the document going out or made the tax system refuse it, cleared when it is sent again.</summary>
     [JsonPropertyName("problems")]
     public List<EInvoiceProblem> Problems { get; set; } = [];
+
+    /// <summary>A Peruvian comprobante's series and number, SUNAT's answer and any comunicación de baja.</summary>
+    [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Peruvian.PeruTrack? Peru { get; set; }
+
+    /// <summary>A Chilean DTE's type and folio, the SII's answer and the customer's acceptance or claim.</summary>
+    [JsonPropertyName("chile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Chilean.ChileTrack? Chile { get; set; }
 
     /// <summary>True while the document can't be edited, deleted or cancelled, so every change is a corrective document.</summary>
     [JsonIgnore]
