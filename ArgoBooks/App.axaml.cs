@@ -3397,7 +3397,8 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.India,
             Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
                 Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1),
-            CompanyManager.CompanyData.Settings.Company.Czech);
+            CompanyManager.CompanyData.Settings.Company.Czech,
+            CompanyManager.CompanyData.Settings.Company.Spain);
     }
 
     /// <summary>

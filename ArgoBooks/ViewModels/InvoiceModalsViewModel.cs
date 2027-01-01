@@ -807,7 +807,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (e.PropertyName is nameof(SelectedCustomer) or nameof(ModalIssueDate) or nameof(SelectedCurrency) or nameof(SelectedTemplate))
                 OnIndiaChanged();
             if (e.PropertyName is nameof(SelectedCustomer))
+            {
                 FollowMexicoCustomer();
+                FollowSpainCustomer();
+            }
+            if (IsSpain && e.PropertyName is nameof(ModalIssueDate) or nameof(Total))
+                RefreshSpain();
         };
         PropertyChanged += OnCzechPropertyChanged;
 
@@ -1274,6 +1279,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadSavedTax(invoice.TaxParts, invoice.TaxAmount, invoice.PricesIncludeTax, invoice.SupplyPlace);
         LoadIndiaFrom(invoice);
         LoadMexicoFrom(invoice);
+        LoadSpainFrom(invoice);
         IsLoadingDocument = false;
         UpdateTotals();
         HasCustomerError = false;
@@ -1840,6 +1846,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         invoice.Total = WithRoundOff(exactTotal) + tcs;
         ApplyIndiaTo(invoice, exactTotal + tcs);
         ApplyMexicoTo(invoice);
+        ApplySpainTo(invoice, taxableBase);
     }
 
     private void GeneratePreviewHtml()
@@ -1932,6 +1939,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
+        previewInvoice.Spain = SpainToSave(previewTaxableBase);
+        previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m);
         return previewInvoice;
     }
 
@@ -2918,7 +2927,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         string OriginalCurrency, decimal TotalUSD, decimal Balance, decimal BalanceUSD, bool IsPendingConversion,
         decimal AmountPaid, decimal AmountRefunded, decimal AmountCredited,
         InvoiceStatus Status, InvoiceStatus? StatusBeforePayment, string? RecurringInvoiceId,
-        List<PendingConversion> Queued, ScheduleCopy? Schedule, InvoiceIndia? India, string InvoiceNumber, SeriesNumber? Series, string Id)
+        List<PendingConversion> Queued, ScheduleCopy? Schedule, InvoiceIndia? India, Core.Models.Spain.InvoiceSpain? Spain, string InvoiceNumber, SeriesNumber? Series, string Id)
     {
         public static DraftState Of(Invoice i, CompanyData companyData) => new(
             i.CustomerId, i.IssueDate, i.DueDate, i.SupplyDate, [.. i.LineItems],
@@ -2933,7 +2942,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.Status, i.StatusBeforePayment, i.RecurringInvoiceId,
             UsdConversion.Snapshot(companyData, [UsdConversion.KeyOf(i)]),
             ScheduleCopy.Of(InvoiceSendService.ScheduleFollowing(i, companyData)),
-            i.India?.Copy(), i.InvoiceNumber, i.Series, i.Id);
+            i.India?.Copy(), i.Spain is { } spain ? spain with { } : null, i.InvoiceNumber, i.Series, i.Id);
 
         public void PutInto(Invoice i, CompanyData companyData)
         {
@@ -2976,6 +2985,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.StatusBeforePayment = StatusBeforePayment;
             i.RecurringInvoiceId = RecurringInvoiceId;
             i.India = India?.Copy();
+            i.Spain = Spain is { } spain ? spain with { } : null;
             i.InvoiceNumber = InvoiceNumber;
             i.Series = Series;
             i.UpdatedAt = DateTime.UtcNow;
@@ -3076,6 +3086,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringEndDate = null;
         ResetIndia();
         ResetMexico();
+        ResetSpain();
         ResetCzech();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;

@@ -217,6 +217,14 @@ public partial class EditCompanyModalViewModel : ViewModelBase
 
     private CompanyCzech? _originalCzech;
 
+    /// <summary>Whether the company is in Spain, which shows the Spain section.</summary>
+    public bool IsSpain => Core.Services.Spain.SpainCompany.Is(Country);
+
+    /// <summary>Edit Company's Spain section.</summary>
+    public SpainCompanyFieldsViewModel Spain { get; } = new();
+
+    private Core.Models.Spain.CompanySpain? _originalSpain;
+
     /// <summary>The GST registration window, opened in place of the general one for an Indian company's GST registration.</summary>
     public GstRegistrationModalViewModel GstRegistrationModal { get; } = new();
 
@@ -314,7 +322,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         _registrationsEdited ||
         SuggestedRegistrations.Any(r => r.IsIncluded) ||
         (IsIndia && India.HasChanges) ||
-        (IsCzech && Czech.HasChanges);
+        (IsCzech && Czech.HasChanges) ||
+        (IsSpain && Spain.HasChanges);
 
     // Treats null and empty as equal: clearing a field that was originally empty (null) leaves a "" behind, which must NOT count as a change.
     private static bool StrEq(string? a, string? b) =>
@@ -348,6 +357,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         GstRegistrationModal.Saved += OnRegistrationSaved;
         India.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasChanges));
         Czech.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasChanges));
+        Spain.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasChanges));
     }
 
     #region Sales Tax Registrations
@@ -514,7 +524,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         bool corporationFromBefore = false,
         CompanyIndia? india = null,
         decimal? booksTurnoverLastYear = null,
-        CompanyCzech? czech = null)
+        CompanyCzech? czech = null,
+        Core.Models.Spain.CompanySpain? spain = null)
     {
         _opening = true;
         _corporationFromBefore = corporationFromBefore;
@@ -618,6 +629,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         India.Load(india, booksTurnoverLastYear);
         _originalCzech = czech;
         Czech.Load(czech);
+        _originalSpain = spain;
+        Spain.Load(spain);
 
         RegistrationError = null;
         _registrationsEdited = false;
@@ -818,6 +831,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         if (!CanSave) return;
         if (IsIndia && !India.Validate()) return;
         if (IsCzech && !Czech.Validate()) return;
+        if (IsSpain && !Spain.Validate()) return;
 
         // Warn (but allow) when the chosen currency doesn't match the country.
         if (!skipCurrencyValidation &&
@@ -940,7 +954,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
             SalesTaxRegistrations = RegistrationsToSave(),
             // A company that moves away from India keeps its Indian details in case it moves back.
             India = IsIndia ? India.ToSave() : _originalIndia,
-            Czech = IsCzech ? Czech.ToSave() : _originalCzech
+            Czech = IsCzech ? Czech.ToSave() : _originalCzech,
+            Spain = IsSpain ? Spain.ToSave() : _originalSpain
         });
 
         IsOpen = false;
@@ -1113,6 +1128,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         ShowDocumentNumbers();
         OnPropertyChanged(nameof(IsIndia));
         OnPropertyChanged(nameof(IsCzech));
+        OnPropertyChanged(nameof(IsSpain));
         OnPropertyChanged(nameof(IsFinancialYearFixed));
         OnPropertyChanged(nameof(IsProvinceRequired));
         OnPropertyChanged(nameof(CanSave));
@@ -1194,4 +1210,7 @@ public class CompanyEditedEventArgs : EventArgs
 
     /// <summary>The company's Czech details as they are to be saved.</summary>
     public CompanyCzech? Czech { get; set; }
+
+    /// <summary>The company's Spanish details as they are to be saved.</summary>
+    public Core.Models.Spain.CompanySpain? Spain { get; set; }
 }
