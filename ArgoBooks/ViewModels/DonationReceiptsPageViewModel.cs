@@ -223,7 +223,8 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
         var items = list.ToList();
         if (!string.IsNullOrWhiteSpace(SearchQuery))
             items = items.RankBySearch(SearchQuery, r => [r.DonorName, r.ReceiptText]).ToList();
-        Receipts.ReplaceAll(Paginate(items, "donor", "donors"));
+        // A Canadian donor can have several receipts in a year, while a US donor gets one letter, so the count names what each row is.
+        Receipts.ReplaceAll(IsUnitedStates ? Paginate(items, "donor", "donors") : Paginate(items, "receipt"));
     }
 
     [RelayCommand]
