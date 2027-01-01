@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="360"
+             x:Class="ArgoBooks.Controls.NonprofitTransactionCard"
+             x:DataType="vm:NonprofitFormViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1" CornerRadius="8" Padding="16,14">
+        <StackPanel Spacing="12">
+            <TextBlock Text="{loc:Loc 'FUND AND GRANT'}" FontSize="12" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextTertiaryBrush}" />
+
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="field-label" Text="{loc:Loc Fund}" />
+                    <ComboBox ItemsSource="{Binding Funds}" SelectedItem="{Binding Fund}"
+                              Classes="form-combobox" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NamedOption">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="field-label" Text="{loc:Loc Grant}" />
+                    <ComboBox ItemsSource="{Binding Grants}" SelectedItem="{Binding Grant}"
+                              Classes="form-combobox" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NamedOption">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding HasFundHint}">
+                <PathIcon Grid.Column="0" Width="13" Height="13" VerticalAlignment="Top" Margin="0,1,0,0"
+                          Data="{x:Static icons:Icons.Info}" Foreground="{DynamicResource TextTertiaryBrush}"
+                          IsVisible="{Binding !IsWarning}" />
+                <PathIcon Grid.Column="0" Width="13" Height="13" VerticalAlignment="Top" Margin="0,1,0,0"
+                          Data="{x:Static icons:Icons.Warning}" Foreground="{DynamicResource WarningBrush}"
+                          IsVisible="{Binding IsWarning}" />
+                <TextBlock Grid.Column="2" Classes="hint" Text="{Binding FundHint}" />
+            </Grid>
+
+            <!-- A gift's receipt fields, on the revenue window only. -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsRevenue}">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding GiftLabel}" FontSize="14" FontWeight="Medium"
+                               VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <ToggleSwitch Grid.Column="1" Classes="settings-switch" IsChecked="{Binding IsGift}" />
+                </Grid>
+
+                <StackPanel Spacing="12" IsVisible="{Binding IsGift}">
+                    <CheckBox IsChecked="{Binding IsReceipted}" Content="{Binding ReceiptLabel}" />
+
+                    <StackPanel Spacing="12" IsVisible="{Binding ShowGiftFields}">
+                        <Grid ColumnDefinitions="180,16,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="field-label" Text="{Binding AdvantageLabel}" />
+                                <TextBox Text="{Binding AdvantageText}" Classes="form-input" PlaceholderText="0.00"
+                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="field-label" Text="{Binding AdvantageWhatLabel}" />
+                                <TextBox Text="{Binding AdvantageDescription}" Classes="form-input" MaxLength="120"
+                                         PlaceholderText="{loc:Loc 'Such as a dinner, a ticket or an auction item'}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <CheckBox IsChecked="{Binding IsNonCash}" Content="{loc:Loc 'A gift of property, not money'}" />
+                        <StackPanel Spacing="12" IsVisible="{Binding IsNonCash}">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'What was given'}" />
+                                <TextBox Text="{Binding PropertyDescription}" Classes="form-input" MaxLength="200" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="*,16,*">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Appraised by'}" />
+                                    <TextBox Text="{Binding AppraiserName}" Classes="form-input" MaxLength="100" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Appraiser\'s address'}" />
+                                    <TextBox Text="{Binding AppraiserAddress}" Classes="form-input" MaxLength="160" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+
+                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="12,10">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding EligibleLabel}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding EligibleText}" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </Grid>
+                                <TextBlock Classes="hint" Text="{Binding EligibleHint}"
+                                           IsVisible="{Binding EligibleHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

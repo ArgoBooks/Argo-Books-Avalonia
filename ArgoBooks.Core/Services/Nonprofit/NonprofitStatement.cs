@@ -44,6 +44,13 @@ public static class NonprofitStatement
             : ByFundKind(ledger, from, to, country == NonprofitCountry.UnitedKingdom);
     }
 
+    public static string TitleFor(NonprofitCountry country) => country switch
+    {
+        NonprofitCountry.UnitedStates => "Statement of Activities",
+        NonprofitCountry.UnitedKingdom => "Statement of Financial Activities",
+        _ => "Statement of Operations and Changes in Fund Balances"
+    };
+
     public static string PeriodText(DateTime from, DateTime to, bool dayFirst)
     {
         var culture = CultureInfo.GetCultureInfo("en-US");
@@ -57,7 +64,7 @@ public static class NonprofitStatement
     {
         var table = new NonprofitStatementTable
         {
-            Title = uk ? "Statement of Financial Activities" : "Statement of Operations and Changes in Fund Balances",
+            Title = TitleFor(uk ? NonprofitCountry.UnitedKingdom : NonprofitCountry.Canada),
             Period = PeriodText(from, to, uk),
             Columns = uk
                 ? ["Unrestricted funds", "Restricted funds", "Endowment funds", "Total funds"]
@@ -86,7 +93,7 @@ public static class NonprofitStatement
     {
         var table = new NonprofitStatementTable
         {
-            Title = "Statement of Activities",
+            Title = TitleFor(NonprofitCountry.UnitedStates),
             Period = PeriodText(from, to, dayFirst: false),
             Columns = ["Without donor restrictions", "With donor restrictions", "Total"]
         };

@@ -150,6 +150,14 @@
                                          Items="{Binding RevenueItems}"
                                          IsVisible="{Binding ShowTransactions}" />
 
+                <!-- Nonprofit Section -->
+                <controls:SidebarSection Title="{loc:Loc Nonprofit}"
+                                         SectionKey="Nonprofit"
+                                         IsCollapsed="{Binding IsCollapsed}"
+                                         IsCollapsible="True"
+                                         Items="{Binding NonprofitItems}"
+                                         IsVisible="{Binding ShowNonprofit}" />
+
                 <!-- Import Section -->
                 <controls:SidebarSection Title="{loc:Loc Import}"
                                          SectionKey="Import"

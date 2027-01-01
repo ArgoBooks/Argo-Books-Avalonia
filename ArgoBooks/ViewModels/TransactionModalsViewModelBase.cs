@@ -519,6 +519,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// <summary>The Italian self-invoice card of the expense form. Null on the revenue form.</summary>
     public virtual ItalySelfInvoiceViewModel? ItalySelfInvoice => null;
 
+    /// <summary>The fund, grant and gift fields a nonprofit's form shows.</summary>
+    public NonprofitFormViewModel Nonprofit { get; }
+
     /// <summary>
     /// Captures the current form state as original values for change detection.
     /// </summary>
@@ -1075,6 +1078,12 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         TaxPicker = new TaxCodePickerViewModel(() => TaxRules, () => TaxDate) { ForPurchases = !IsRevenue };
         TaxPicker.CodeChosen += SelectTaxCode;
         TaxPicker.CodeRemoved += OnTaxCodeRemoved;
+        Nonprofit = new NonprofitFormViewModel(IsRevenue, () => Total - TaxAmount, () => LineItems.FirstOrDefault()?.SelectedCategory?.Id);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Total))
+                Nonprofit.Refresh();
+        };
         LoadCounterpartyOptions();
         LoadCategoryOptions();
         LoadProductOptions();
@@ -1325,6 +1334,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         // Check if stored total matches recomputed total (catches AI receipt scan mismatches)
         ValidateTotalMismatch(transaction.Total);
+        Nonprofit.Load(transaction);
     }
 
     #endregion
@@ -2127,6 +2137,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         BillForPurchaseOrder = null;
         ClearValidationErrors();
         StartNewTax();
+        Nonprofit.Load(null);
     }
 
     /// <summary>

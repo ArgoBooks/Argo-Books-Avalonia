@@ -153,6 +153,15 @@ public class CompanyManager : IDisposable
         }
     }
 
+    /// <summary>The path of a file kept with the company, such as a nonprofit's receipt signature, or null when it is not there.</summary>
+    public string? CompanyFilePath(string fileName)
+    {
+        if (_currentTempDirectory == null || string.IsNullOrWhiteSpace(fileName))
+            return null;
+        var path = Path.Combine(_currentTempDirectory, Path.GetFileName(fileName));
+        return File.Exists(path) ? path : null;
+    }
+
     private const string CustomerAvatarSubdirectory = "customer_avatars";
     private const string SupplierAvatarSubdirectory = "supplier_avatars";
     private const int AvatarMaxDimension = 256;

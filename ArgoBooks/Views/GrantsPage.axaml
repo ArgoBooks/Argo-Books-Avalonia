@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="ArgoBooks.Views.GrantsPage"
+             x:DataType="vm:GrantsPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok"><Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" /></Style>
+        <Style Selector="Border.chip.ok > TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" /></Style>
+        <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{DynamicResource WarningLightBrush}" /></Style>
+        <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" /></Style>
+        <Style Selector="Border.chip.info"><Setter Property="Background" Value="{DynamicResource InfoLightBrush}" /></Style>
+        <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
+        <Style Selector="Border.chip.bad"><Setter Property="Background" Value="{DynamicResource ErrorLightBrush}" /></Style>
+        <Style Selector="Border.chip.bad > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" /></Style>
+        <Style Selector="Border.chip.primary"><Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" /></Style>
+        <Style Selector="Border.chip.primary > TextBlock"><Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" /></Style>
+        <Style Selector="TextBlock.sub">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*" Margin="24">
+        <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+            <controls:StatCard Label="{loc:Loc 'Active grants'}"
+                               Value="{Binding ActiveText}"
+                               SecondaryText="{Binding ActiveAmountText}"
+                               Icon="{x:Static icons:Icons.DocumentText}"
+                               IconColor="Primary" />
+            <controls:StatCard Label="{loc:Loc 'Left to spend'}"
+                               Value="{Binding LeftText}"
+                               SecondaryText="{loc:Loc 'Across the active grants'}"
+                               Icon="{x:Static icons:Icons.DollarCircle}"
+                               IconColor="Success" />
+            <controls:StatCard Label="{loc:Loc 'Next report due'}"
+                               Value="{Binding NextReportText}"
+                               SecondaryText="{Binding NextReportDetail}"
+                               Icon="{x:Static icons:Icons.Calendar}"
+                               IconColor="Warning" />
+            <controls:StatCard Label="{loc:Loc 'Applied for'}"
+                               Value="{Binding AppliedText}"
+                               SecondaryText="{Binding AppliedDetail}"
+                               Icon="{x:Static icons:Icons.Clock}"
+                               IconColor="Info" />
+        </controls:StatCardsRow>
+
+        <table:ArgoTable Grid.Row="1"
+                         Title="{loc:Loc Grants}"
+                         ItemsSource="{Binding Grants}"
+                         IsLoading="{Binding IsTableLoading}"
+                         SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
+                         SearchPlaceholder="{loc:Loc 'Search grants...'}"
+                         AddCommand="{Binding AddGrantCommand}"
+                         AddButtonText="{loc:Loc 'Add grant'}"
+                         AddButtonTooltip="{loc:Loc 'Record a grant you applied for or were awarded'}"
+                         EmptyIcon="{x:Static icons:Icons.DocumentText}"
+                         EmptyTitle="{loc:Loc 'No grants yet'}"
+                         EmptyMessage="{loc:Loc 'Add each grant with its budget, and see what is left and when the funder expects a report.'}"
+                         ShowFilterButton="False"
+                         ColumnWidthsManager="{Binding ColumnWidths}"
+                         CurrentPage="{Binding CurrentPage, Mode=TwoWay}"
+                         TotalPages="{Binding TotalPages}"
+                         PageSize="{Binding PageSize, Mode=TwoWay}"
+                         PaginationText="{Binding PaginationText}"
+                         GoToPageCommand="{Binding GoToPageCommand}"
+                         GoToPreviousPageCommand="{Binding GoToPreviousPageCommand}"
+                         GoToNextPageCommand="{Binding GoToNextPageCommand}"
+                         ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}">
+
+            <table:ArgoTable.ExtraButtonsContent>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+
+                </StackPanel>
+            </table:ArgoTable.ExtraButtonsContent>
+
+            <table:ArgoTable.HeaderContent>
+                <StackPanel Orientation="Horizontal">
+                        <table:ArgoTableHeader Header="{loc:Loc Grant}" ColumnName="Grant"
+                                               ColumnWidth="{Binding ColumnWidths.GrantColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Funder}" ColumnName="Funder"
+                                               ColumnWidth="{Binding ColumnWidths.FunderColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount"
+                                               ColumnWidth="{Binding ColumnWidths.AmountColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Period}" ColumnName="Period"
+                                               ColumnWidth="{Binding ColumnWidths.PeriodColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Spent}" ColumnName="Spent"
+                                               ColumnWidth="{Binding ColumnWidths.SpentColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Left}" ColumnName="Left"
+                                               ColumnWidth="{Binding ColumnWidths.LeftColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status"
+                                               ColumnWidth="{Binding ColumnWidths.StatusColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
+                                               ColumnWidth="{Binding ColumnWidths.ActionsColumnWidth}"
+                                               IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                </StackPanel>
+            </table:ArgoTable.HeaderContent>
+
+            <table:ArgoTable.RowsContent>
+                <ItemsControl Classes="table-rows" ItemsSource="{Binding Grants}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GrantDisplayItem">
+                            <Border Padding="24,0,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" MinHeight="56">
+                                <StackPanel Orientation="Horizontal">
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).ColumnWidths.GrantColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Classes="sub" Text="{Binding FundText}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+
+                                    <table:ArgoTableCell Text="{Binding FunderText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).ColumnWidths.FunderColumnWidth}" />
+
+                                    <table:ArgoTableCell Text="{Binding AmountText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).ColumnWidths.AmountColumnWidth}" />
+
+                                    <table:ArgoTableCell Text="{Binding PeriodText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).ColumnWidths.PeriodColumnWidth}" />
+
+                                    <table:ArgoTableCell Text="{Binding SpentText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).ColumnWidths.SpentColumnWidth}" />
+
+                                    <table:ArgoTableCell Text="{Binding LeftText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).ColumnWidths.LeftColumnWidth}" />
+
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).ColumnWidths.StatusColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <Border Classes="chip" Classes.ok="{Binding IsSuccess}" Classes.warn="{Binding IsWarning}" Classes.bad="{Binding IsDanger}" Classes.info="{Binding IsInfo}">
+                                                <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                                            </Border>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).ColumnWidths.ActionsColumnWidth}" ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Budget against actual'}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).OpenBudgetCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.BarChart}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Edit}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GrantsPageViewModel)DataContext).EditGrantCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
+                                                    </Button>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </table:ArgoTable.RowsContent>
+        </table:ArgoTable>
+    </Grid>
+</UserControl>
