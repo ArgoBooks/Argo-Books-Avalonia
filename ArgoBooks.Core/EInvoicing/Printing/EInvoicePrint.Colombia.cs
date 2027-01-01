@@ -80,9 +80,9 @@ public static partial class EInvoicePrint
 
     private static void ColombianCodes(EInvoicePrintout printout, EInvoiceRecord record, string codeName)
     {
+        printout.Field("Software", "Argo Books. Proveedor tecnológico: DATAICO S.A.S., NIT 901.223.648-8");
         if (!string.IsNullOrWhiteSpace(record.Ids.Cufe))
             printout.Text(codeName, record.Ids.Cufe);
-        printout.Text("Software", "Argo Books. Proveedor tecnológico: DATAICO S.A.S., NIT 901.223.648-8.");
         if (record.Status == EInvoiceStatus.Accepted && !string.IsNullOrWhiteSpace(record.Ids.DianQrText))
             printout.Qr(record.Ids.DianQrText, "Consulte en catalogo-vpfe.dian.gov.co");
     }

@@ -67,7 +67,7 @@ public sealed class EInvoicePrintout
             sb.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse: collapse;\">");
             foreach (var field in Fields)
                 sb.Append($"<tr><td style=\"padding: 1px 14px 1px 0; font-size: 12px; font-weight: 600; color: {color}; vertical-align: top; white-space: nowrap;\">{E(field.Label)}</td>"
-                    + $"<td style=\"padding: 1px 0; font-size: 12px; color: {color}; vertical-align: top; word-break: break-all;\">{E(field.Value)}</td></tr>");
+                    + $"<td style=\"padding: 1px 0; font-size: 12px; color: {color}; vertical-align: top; overflow-wrap: anywhere;\">{E(field.Value)}</td></tr>");
             sb.Append("</table>");
         }
         sb.Append("</td>");
@@ -112,7 +112,7 @@ public sealed class EInvoicePrintout
             sb.Append($"<td style=\"vertical-align: top; text-align: center; width: {QrSize + 16}px; padding: {padding};\">");
             sb.Append($"<img src=\"{DataUri(code.Payload)}\" alt=\"QR\" width=\"{QrSize}\" height=\"{QrSize}\" style=\"display: block; width: {QrSize}px; height: {QrSize}px; margin: 0 auto; background-color: #ffffff;\">");
             if (!string.IsNullOrWhiteSpace(code.Caption))
-                sb.Append($"<div style=\"margin-top: 3px; font-size: 10px; font-family: monospace; color: {color}; word-break: break-all;\">{WebUtility.HtmlEncode(code.Caption)}</div>");
+                sb.Append($"<div style=\"margin-top: 3px; font-size: 10px; font-family: monospace; color: {color}; overflow-wrap: anywhere;\">{WebUtility.HtmlEncode(code.Caption)}</div>");
             sb.Append("</td>");
         }
     }

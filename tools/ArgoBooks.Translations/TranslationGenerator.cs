@@ -608,6 +608,10 @@ public partial class TranslationGenerator
         "IndiaSalaryTdsReturns.cs",
         "IndiaIncomeTaxRulesService.cs",
         "SatCatalogs.cs",
+        "ColombiaInvoiceHtml.cs",
+        "EInvoicePrint.Colombia.cs",
+        "DianCodes.cs",
+        "CoPayslipPdfRenderer.cs",
     };
 
     /// <summary>The short runs of capitals that really are shown to people.</summary>

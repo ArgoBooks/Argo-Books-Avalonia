@@ -159,8 +159,8 @@ public static class ColombiaInvoiceHtml
     {
         private static readonly Dictionary<string, string> Spanish = new(StringComparer.Ordinal)
         {
-            ["Exempt"] = "Exento",
-            ["Outside the scope of tax"] = "Excluido",
+            ["Exempt"] = "Excluido",
+            ["Outside the scope of tax"] = "No sujeto",
             ["Zero rated"] = "Tarifa 0 %",
             ["Reverse charge"] = "Autorretención",
             ["Rate"] = "Tarifa",

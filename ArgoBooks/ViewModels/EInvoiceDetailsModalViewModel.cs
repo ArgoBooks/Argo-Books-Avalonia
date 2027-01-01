@@ -440,7 +440,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
 
         Add("Customer".Translate(), _customer?.Name);
-        Add(EInvoiceTexts.TaxIdLabel(record.Country), _customer?.TaxNumber);
+        Add(EInvoiceTexts.TaxIdLabel(record.Country), record.Country == EInvoiceCountry.Colombia ? DianIds.Format(_customer?.TaxNumber) : _customer?.TaxNumber);
         Add("Issue date".Translate(), DateFormatService.Format(invoice.IssueDate));
         Add("Due date".Translate(), DateFormatService.Format(invoice.DueDate));
         if (record.Country == EInvoiceCountry.Italy)
