@@ -60,6 +60,7 @@ public partial class AppShellViewModel : ViewModelBase
     private ZaPayrollHubViewModel? _zaPayrollHub;
     private SgPayrollHubViewModel? _sgPayrollHub;
     private IePayrollHubViewModel? _iePayrollHub;
+    private CoPayrollHubViewModel? _coPayrollHub;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -786,6 +787,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _sgPayrollHub;
+        }
+    }
+
+    public CoPayrollHubViewModel CoPayrollHub
+    {
+        get
+        {
+            if (_coPayrollHub == null)
+            {
+                _coPayrollHub = new CoPayrollHubViewModel();
+                OnPropertyChanged();
+            }
+            return _coPayrollHub;
         }
     }
 

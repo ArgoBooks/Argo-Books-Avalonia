@@ -78,6 +78,18 @@ public class CoEmployee
     [JsonPropertyName("workCity")]
     public string WorkCity { get; set; } = "05001";
 
+    /// <summary>The cesantías owed for the last year paid outside Argo Books, which its interest and the fund deposit are worked out from.</summary>
+    [JsonPropertyName("openingCesantias")]
+    public decimal OpeningCesantias { get; set; }
+
+    /// <summary>The days of that year the cesantías cover, 360 for a full year.</summary>
+    [JsonPropertyName("openingDays")]
+    public int OpeningDays { get; set; } = 360;
+
+    /// <summary>The year those cesantías are for.</summary>
+    [JsonPropertyName("openingYear")]
+    public int OpeningYear { get; set; }
+
     public CoEmployee Copy() => (CoEmployee)MemberwiseClone();
 }
 

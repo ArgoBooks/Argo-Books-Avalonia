@@ -1,0 +1,323 @@
+using System.Collections.ObjectModel;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Co;
+using ArgoBooks.Core.Services.Payroll.Co;
+using ArgoBooks.Localization;
+using ArgoBooks.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace ArgoBooks.ViewModels;
+
+/// <summary>One nómina electrónica document in the month's list.</summary>
+public partial class CoNominaRow : ObservableObject
+{
+    public CoNominaDocument Document { get; init; } = null!;
+
+    public string Number { get; init; } = string.Empty;
+
+    /// <summary>The start and end of the CUNE, enough to match it against DIAN's catalogue.</summary>
+    public string ShortCune { get; init; } = string.Empty;
+
+    public string Employee { get; init; } = string.Empty;
+
+    public string IdNumber { get; init; } = string.Empty;
+
+    public string Earned { get; init; } = string.Empty;
+
+    public string Deductions { get; init; } = string.Empty;
+
+    public string Net { get; init; } = string.Empty;
+
+    public string Status { get; init; } = string.Empty;
+
+    public string StatusDetail { get; init; } = string.Empty;
+
+    public bool IsAccepted { get; init; }
+
+    public bool IsReplaced { get; init; }
+
+    public bool CanAdjust { get; init; }
+
+    public Action<CoNominaRow>? OnAdjust { get; init; }
+
+    [RelayCommand]
+    private void Adjust() => OnAdjust?.Invoke(this);
+}
+
+/// <summary>A detail a nota de ajuste changes: what the document said, and what the replacement says.</summary>
+public partial class CoNominaAdjustField : ObservableObject
+{
+    public string Label { get; init; } = string.Empty;
+
+    public string Was { get; init; } = string.Empty;
+
+    [ObservableProperty]
+    private string _now = string.Empty;
+
+    public bool IsChanged => Now != Was;
+
+    partial void OnNowChanged(string value) => OnPropertyChanged(nameof(IsChanged));
+}
+
+/// <summary>The month's nómina electrónica: one document per employee sent to DIAN through the business's proveedor tecnológico, and the notas de ajuste that replace or delete one.</summary>
+public partial class CoNominaModalViewModel : ViewModelBase
+{
+    private readonly List<DateTime> _months = [];
+    private CoNominaDocument? _adjusting;
+
+    public event EventHandler? Changed;
+
+    public DateTime? AsOf { get; set; }
+
+    private DateTime Today => (AsOf ?? DateTime.Today).Date;
+
+    private static CompanyData? Data => App.CompanyManager?.CompanyData;
+
+    private static string Money(decimal amount) => EmployeesPageViewModel.CoMoney(amount);
+
+    [ObservableProperty]
+    private bool _isOpen;
+
+    public ObservableCollection<string> MonthChoices { get; } = [];
+
+    [ObservableProperty]
+    private int _monthIndex = -1;
+
+    [ObservableProperty]
+    private string _statusTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _statusLine = string.Empty;
+
+    [ObservableProperty]
+    private bool _isAllAccepted;
+
+    public ObservableCollection<CoNominaRow> Rows { get; } = [];
+
+    [ObservableProperty]
+    private bool _canSend;
+
+    [ObservableProperty]
+    private string _sendText = string.Empty;
+
+    [ObservableProperty]
+    private bool _isAdjusting;
+
+    [ObservableProperty]
+    private string _adjustTitle = string.Empty;
+
+    public IReadOnlyList<string> AdjustKinds { get; } = ["Replace it (reemplazar)".Translate(), "Delete it (eliminar)".Translate()];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsReplacing))]
+    private int _adjustKindIndex;
+
+    public bool IsReplacing => AdjustKindIndex == 0;
+
+    public ObservableCollection<CoNominaAdjustField> AdjustFields { get; } = [];
+
+    [ObservableProperty]
+    private string _adjustNumber = string.Empty;
+
+    [ObservableProperty]
+    private string _adjustCites = string.Empty;
+
+    [ObservableProperty]
+    private string _adjustNote = string.Empty;
+
+    [ObservableProperty]
+    private string _adjustReason = string.Empty;
+
+    public void Open()
+    {
+        var current = new DateTime(Today.Year, Today.Month, 1);
+        _months.Clear();
+        MonthChoices.Clear();
+        foreach (DateTime month in new[] { current.AddMonths(-2), current.AddMonths(-1), current })
+        {
+            _months.Add(month);
+            MonthChoices.Add(PayrollDateText.MonthYear(month));
+        }
+        IsAdjusting = false;
+        MonthIndex = -1;
+        MonthIndex = Data != null && CoPayrollService.LinesFor(Data, current).Count == 0 ? 1 : 2;
+        IsOpen = true;
+    }
+
+    /// <summary>Opens the nota de ajuste panel on a document, for a test or the screens tool.</summary>
+    public void OpenAdjustment(string number) => StartAdjusting(Rows.Single(r => r.Number == number));
+
+    private DateTime Month => _months[Math.Clamp(MonthIndex, 0, _months.Count - 1)];
+
+    partial void OnMonthIndexChanged(int value)
+    {
+        if (value >= 0 && _months.Count > 0)
+            Load();
+    }
+
+    [RelayCommand]
+    private void RequestClose() => IsOpen = false;
+
+    private void Load()
+    {
+        if (Data is not { } data)
+            return;
+        string provider = data.Settings.EInvoicing?.Colombia?.Provider is { Length: > 0 } name ? name : "your proveedor tecnológico".Translate();
+        List<PayRunLine> lines = CoPayrollService.LinesFor(data, Month);
+        List<CoNominaDocument> documents = CoPayrollService.Documents(data, Month).OrderBy(d => d.Kind != CoNominaKind.Individual).ThenBy(d => d.Number).ToList();
+        DateTime due = CoPayrollService.NominaDueDate(Month);
+
+        Rows.Clear();
+        foreach (CoNominaDocument document in documents)
+        {
+            string? replacedBy = documents.FirstOrDefault(d => d.Adjusts == document.Number && d.Status == CoNominaStatus.Accepted)?.Number;
+            Rows.Add(new CoNominaRow
+            {
+                Document = document,
+                Number = document.Number,
+                ShortCune = document.Cune.Length > 12 ? $"CUNE {document.Cune[..6]}…{document.Cune[^6..]}" : string.Empty,
+                Employee = document.EmployeeName,
+                IdNumber = "CC " + EmployeeDisplayItem.CoDots(document.DocumentNumber),
+                Earned = Money(document.Earned),
+                Deductions = Money(document.Deductions),
+                Net = Money(document.Earned - document.Deductions),
+                Status = document.Status switch
+                {
+                    CoNominaStatus.Accepted => "Accepted".Translate(),
+                    CoNominaStatus.Replaced => "Replaced".Translate(),
+                    CoNominaStatus.Deleted => "Deleted".Translate(),
+                    CoNominaStatus.Rejected => "Rejected".Translate(),
+                    CoNominaStatus.Sent => "Waiting for DIAN".Translate(),
+                    _ => "Not sent".Translate(),
+                },
+                StatusDetail = document.Status switch
+                {
+                    CoNominaStatus.Replaced when replacedBy != null => "by {0}".TranslateFormat(replacedBy),
+                    CoNominaStatus.Accepted when document.Adjusts != null => "replaces {0}".TranslateFormat(document.Adjusts),
+                    CoNominaStatus.Accepted when document.AcceptedAt is { } at => PayrollDateText.DayMonth(at.Date) + " " + at.ToString("HH:mm"),
+                    _ => string.Empty,
+                },
+                IsAccepted = document.Status == CoNominaStatus.Accepted,
+                IsReplaced = document.Status is CoNominaStatus.Replaced or CoNominaStatus.Deleted,
+                CanAdjust = document.Status == CoNominaStatus.Accepted,
+                OnAdjust = StartAdjusting,
+            });
+        }
+
+        int people = lines.Select(l => l.EmployeeId).Distinct().Count();
+        int standing = documents.Where(d => d.Status == CoNominaStatus.Accepted).Select(d => d.EmployeeId).Distinct().Count();
+        IsAllAccepted = people > 0 && standing == people;
+        int toSend = lines.Select(l => l.EmployeeId).Distinct().Count(id => documents.All(d => d.EmployeeId != id));
+        CanSend = toSend > 0;
+        SendText = "Send {0} documents to DIAN".TranslateFormat(toSend);
+
+        if (people == 0)
+        {
+            StatusTitle = "No payroll for {0}".TranslateFormat(PayrollDateText.MonthYear(Month));
+            StatusLine = "Run the month's payroll first. Each employee paid gets one document.".Translate();
+        }
+        else if (documents.Count == 0)
+        {
+            StatusTitle = "Ready to send".Translate();
+            StatusLine = "{0} documents for {1}, one per employee, through {2}. DIAN must have them by {3}.".TranslateFormat(
+                people, PayrollDateText.MonthName(Month), provider, PayrollDateText.LongDate(due));
+        }
+        else
+        {
+            DateTimeOffset sent = documents.Where(d => d.Kind == CoNominaKind.Individual).Min(d => d.IssuedAt);
+            StatusTitle = IsAllAccepted
+                ? "DIAN accepted all {0} for {1}".TranslateFormat(people, PayrollDateText.MonthName(Month))
+                : "{0} of {1} accepted for {2}".TranslateFormat(standing, people, PayrollDateText.MonthName(Month));
+            StatusLine = "Sent through {0} on {1} at {2}, before the {3} deadline. To correct one, send a nota de ajuste from its row.".TranslateFormat(
+                provider, PayrollDateText.LongDate(sent.Date), sent.ToString("HH:mm"), PayrollDateText.DayMonth(due));
+        }
+    }
+
+    [RelayCommand]
+    private void Send()
+    {
+        if (Data is not { } data)
+            return;
+        CoPayrollSetup setup = data.Settings.Company.CoPayroll ??= new CoPayrollSetup();
+        CoPayrollFilingRecords records = data.CoPayrollFilings ??= new CoPayrollFilingRecords();
+        var now = new DateTimeOffset(DateTime.Now, TimeSpan.FromHours(-5));
+        foreach (PayRunLine line in CoPayrollService.LinesFor(data, Month).Where(l => records.Documents.All(d => d.Month != Month || d.EmployeeId != l.EmployeeId)))
+        {
+            CoEmployee? co = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId)?.Co;
+            records.Documents.Add(new CoNominaDocument
+            {
+                Number = setup.NominaPrefix + setup.NextNominaNumber++,
+                Kind = CoNominaKind.Individual,
+                Month = Month,
+                EmployeeId = line.EmployeeId,
+                EmployeeName = line.EmployeeName,
+                DocumentNumber = co?.DocumentNumber ?? string.Empty,
+                Earned = line.Co!.Earned,
+                Deductions = line.Co.Deductions,
+                Status = CoNominaStatus.Sent,
+                IssuedAt = now,
+            });
+        }
+        App.CompanyManager?.MarkAsChanged();
+        Load();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void StartAdjusting(CoNominaRow row)
+    {
+        if (Data is not { } data)
+            return;
+        CoPayrollSetup setup = data.Settings.Company.CoPayroll ?? new CoPayrollSetup();
+        CoNominaDocument document = row.Document;
+        _adjusting = document;
+        CoEmployee? co = data.Employees.FirstOrDefault(e => e.Id == document.EmployeeId)?.Co;
+        AdjustTitle = "Nota de ajuste to {0}, {1}".TranslateFormat(document.Number, document.EmployeeName);
+        AdjustKindIndex = 0;
+        AdjustNumber = setup.AdjustmentPrefix + setup.NextAdjustmentNumber;
+        AdjustCites = "Cites CUNE {0}".TranslateFormat(document.Cune);
+        AdjustFields.Clear();
+        AdjustFields.Add(new CoNominaAdjustField
+        {
+            Label = "Cédula".Translate(),
+            Was = EmployeeDisplayItem.CoDots(document.DocumentNumber),
+            Now = EmployeeDisplayItem.CoDots(co?.DocumentNumber ?? document.DocumentNumber),
+        });
+        AdjustFields.Add(new CoNominaAdjustField { Label = "Earned".Translate(), Was = Money(document.Earned), Now = Money(document.Earned) });
+        AdjustFields.Add(new CoNominaAdjustField { Label = "Deductions".Translate(), Was = Money(document.Deductions), Now = Money(document.Deductions) });
+        AdjustReason = string.Empty;
+        AdjustNote = "The replacement carries the whole month again with the corrected details. {0} can't be used again.".TranslateFormat(document.Number);
+        IsAdjusting = true;
+    }
+
+    [RelayCommand]
+    private void CancelAdjusting() => IsAdjusting = false;
+
+    [RelayCommand]
+    private void SendAdjustment()
+    {
+        if (Data is not { } data || _adjusting is not { } original)
+            return;
+        CoPayrollSetup setup = data.Settings.Company.CoPayroll ??= new CoPayrollSetup();
+        CoPayrollFilingRecords records = data.CoPayrollFilings ??= new CoPayrollFilingRecords();
+        string idNumber = new(AdjustFields[0].Now.Where(char.IsAsciiDigit).ToArray());
+        records.Documents.Add(original with
+        {
+            Number = setup.AdjustmentPrefix + setup.NextAdjustmentNumber++,
+            Kind = IsReplacing ? CoNominaKind.Replace : CoNominaKind.Delete,
+            DocumentNumber = IsReplacing ? idNumber : original.DocumentNumber,
+            Cune = string.Empty,
+            Status = CoNominaStatus.Sent,
+            IssuedAt = new DateTimeOffset(DateTime.Now, TimeSpan.FromHours(-5)),
+            AcceptedAt = null,
+            Adjusts = original.Number,
+            AdjustsCune = original.Cune,
+            Reason = string.IsNullOrWhiteSpace(AdjustReason) ? null : AdjustReason.Trim(),
+        });
+        App.CompanyManager?.MarkAsChanged();
+        IsAdjusting = false;
+        Load();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+}
