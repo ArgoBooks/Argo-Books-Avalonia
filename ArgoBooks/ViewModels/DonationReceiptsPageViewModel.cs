@@ -272,6 +272,7 @@ public class DonationReceiptDisplayItem(ReceiptRow row, bool unitedStates)
     public string DonorDetail => row.Kind switch
     {
         DonationReceiptKind.NonCash => "Gift of property".Translate(),
+        _ when row.State == ReceiptState.NotAGift => "Advantage over 80% of the gift".Translate(),
         _ when row.HasQuidProQuo => unitedStates ? "Received goods or services".Translate() : "Received an advantage".Translate(),
         DonationReceiptKind.Annual => unitedStates ? "Year-end summary".Translate() : "Annual receipt".Translate(),
         _ => "Single gift".Translate()
@@ -294,7 +295,7 @@ public class DonationReceiptDisplayItem(ReceiptRow row, bool unitedStates)
             .TranslateFormat(DateFormatService.Format(row.Receipt?.SentOn ?? row.Receipt?.IssuedOn ?? DateTime.Today)),
         ReceiptState.Ready => unitedStates ? "Letter needed".Translate() : "Ready to issue".Translate(),
         ReceiptState.NeedsAddress => "Needs an address".Translate(),
-        ReceiptState.NotAGift => "No receipt: advantage over 80%".Translate(),
+        ReceiptState.NotAGift => "No receipt allowed".Translate(),
         _ => "Not required".Translate()
     };
 

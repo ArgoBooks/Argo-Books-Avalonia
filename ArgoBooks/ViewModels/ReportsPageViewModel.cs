@@ -145,7 +145,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     }
 
     private static string StatementTitle() =>
-        NonprofitStatement.TitleFor(NonprofitPack.CountryOf(App.CompanyManager?.CompanyData?.Settings.Company.Country));
+        NonprofitStatement.ShortTitleFor(NonprofitPack.CountryOf(App.CompanyManager?.CompanyData?.Settings.Company.Country));
 
     private const string TaxReturnSummaryKey = "action:tax-return-summary";
     private const string SendToAccountantKey = "action:send-to-accountant";
@@ -589,6 +589,10 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         if (IsSalesByCustomer)
             LoadSalesCustomers();
         LoadTemplate(value);
+
+        // A nonprofit's statement reports a whole year, usually the one just finished.
+        if (value == ReportTemplateFactory.TemplateNames.StatementOfActivities)
+            SelectDatePreset(DatePresets.FirstOrDefault(o => o.Name == DatePresetNames.LastYear));
 
         // Clear radio button selection for point-in-time reports where date range is disabled
         if (!IsDateRangeEnabled)

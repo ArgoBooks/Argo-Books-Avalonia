@@ -115,11 +115,13 @@ public partial class FundsPageViewModel : SortablePageViewModelBase
         TotalText = CurrencyService.Format(activity.Sum(a => a.Closing));
         GeneralText = CurrencyService.Format(general.Sum(a => a.Closing));
         var change = general.Sum(a => a.Closing - a.Opening);
-        GeneralChangeText = "{0} {1} this year".TranslateFormat(change >= 0 ? "+" : "-", CurrencyService.Format(Math.Abs(change)));
+        GeneralChangeText = year == today.Year
+            ? "{0} {1} this year".TranslateFormat(change >= 0 ? "+" : "-", CurrencyService.Format(Math.Abs(change)))
+            : "{0} {1} in {2}".TranslateFormat(change >= 0 ? "+" : "-", CurrencyService.Format(Math.Abs(change)), year);
         RestrictedText = CurrencyService.Format(restricted.Sum(a => a.Closing));
         RestrictedCountText = restricted.Count == 1 ? "1 fund held for a purpose".Translate() : "{0} funds held for a purpose".TranslateFormat(restricted.Count);
         EndowmentText = CurrencyService.Format(endowment.Sum(a => a.Closing));
-        EndowmentNote = "Kept as capital; its income goes to the general fund".Translate();
+        EndowmentNote = "Its income goes to the general fund".Translate();
         OpeningHeader = "Start of {0}".TranslateFormat(year);
         ClosingHeader = year == today.Year ? "Balance".Translate() : "End of {0}".TranslateFormat(year);
         Filter();

@@ -147,13 +147,13 @@ public class GrantDisplayItem
         Left = grant.Stage == GrantStage.Awarded ? grant.Amount - spent : 0;
         SpentText = grant.Stage == GrantStage.Awarded && grant.StartDate.Date <= today ? CurrencyService.Format(spent) : "-";
         LeftText = grant.Stage == GrantStage.Awarded ? CurrencyService.Format(Left) : "-";
-        PeriodText = $"{DateFormatService.Format(grant.StartDate)} - {DateFormatService.Format(grant.EndDate)}";
+        PeriodText = $"{Month(grant.StartDate)} - {Month(grant.EndDate)}";
 
         switch (grant.Stage)
         {
             case GrantStage.Applied:
                 StatusText = grant.DecisionExpected is { } decision
-                    ? "Applied, decision {0}".TranslateFormat(decision.ToString("MMM yyyy", System.Globalization.CultureInfo.CurrentCulture))
+                    ? "Applied, decision {0}".TranslateFormat(Day(decision))
                     : "Applied".Translate();
                 IsInfo = true;
                 break;
@@ -178,12 +178,12 @@ public class GrantDisplayItem
                 }
                 else if (due != null && due.DueDate.Date <= today.AddDays(GrantsPageViewModel.ReportWarningDays))
                 {
-                    StatusText = "Report due {0}".TranslateFormat(DateFormatService.Format(due.DueDate));
+                    StatusText = "Report due {0}".TranslateFormat(Day(due.DueDate));
                     IsWarning = true;
                 }
                 else if (grant.EndDate.Date < today)
                 {
-                    StatusText = due != null ? "Ended, report due {0}".TranslateFormat(DateFormatService.Format(due.DueDate)) : "Ended".Translate();
+                    StatusText = due != null ? "Ended, report due {0}".TranslateFormat(Day(due.DueDate)) : "Ended".Translate();
                     IsInfo = due != null;
                     IsNeutral = due == null;
                 }
@@ -195,6 +195,11 @@ public class GrantDisplayItem
                 break;
         }
     }
+
+    // A table cell has room for a month and day; the report's full date is in the grant window.
+    private static string Day(DateTime date) => date.ToString("MMM d", System.Globalization.CultureInfo.CurrentCulture);
+
+    private static string Month(DateTime date) => date.ToString("MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
 
     public static string ReportName(GrantReport report) => report.Kind == GrantReportKind.Final ? "final report".Translate() : "interim report".Translate();
 

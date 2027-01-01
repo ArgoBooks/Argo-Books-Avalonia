@@ -213,7 +213,7 @@
 
                                     <StackPanel Spacing="0">
                                         <Border Classes="table-head">
-                                            <Grid ColumnDefinitions="*,104,104,104,104,110">
+                                            <Grid ColumnDefinitions="*,98,98,98,98,100">
                                                 <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc 'Budget line'}" />
                                                 <TextBlock Grid.Column="1" Classes="head num" Text="{loc:Loc Budget}" />
                                                 <TextBlock Grid.Column="2" Classes="head num" Text="{loc:Loc 'This period'}" />
@@ -226,7 +226,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:GrantBudgetRow">
                                                     <Border Classes="table-row">
-                                                        <Grid ColumnDefinitions="*,104,104,104,104,110">
+                                                        <Grid ColumnDefinitions="*,98,98,98,98,100">
                                                             <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Label}" />
                                                             <TextBlock Grid.Column="1" Classes="cell num" Text="{Binding BudgetText}" />
                                                             <TextBlock Grid.Column="2" Classes="cell num" Text="{Binding InPeriodText}" />
@@ -245,7 +245,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <Border Padding="12,10">
-                                            <Grid ColumnDefinitions="*,104,104,104,104,110">
+                                            <Grid ColumnDefinitions="*,98,98,98,98,100">
                                                 <TextBlock Grid.Column="0" Classes="cell" Text="{loc:Loc Total}" FontWeight="SemiBold" />
                                                 <TextBlock Grid.Column="1" Classes="cell num" Text="{Binding BudgetTotal}" FontWeight="SemiBold" />
                                                 <TextBlock Grid.Column="2" Classes="cell num" Text="{Binding InPeriodTotal}" FontWeight="SemiBold" />
@@ -282,6 +282,13 @@
                                             </StackPanel>
                                         </Grid>
                                     </Border>
+
+                                    <StackPanel Spacing="6" IsVisible="{Binding IsReportPeriod}">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Notes for the funder'}" />
+                                        <TextBox Text="{Binding ReportNotes, Mode=TwoWay}" Classes="form-input" MaxLength="1000"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+                                        <TextBlock Classes="note" Text="{loc:Loc 'Printed on this report, such as why a line is over its budget.'}" />
+                                    </StackPanel>
                                 </StackPanel>
 
                                 <!-- Payments and reports -->

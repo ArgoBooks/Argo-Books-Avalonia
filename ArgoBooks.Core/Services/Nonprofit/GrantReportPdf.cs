@@ -64,13 +64,13 @@ public static class GrantReportPdf
                 {
                     row.RelativeItem().Column(c =>
                     {
-                        Field(c, "Funder", funder, 110);
-                        Field(c, "Grant reference", grant.FunderReference ?? string.Empty, 110);
-                        Field(c, "Grant period", $"{MonthDayYear(grant.StartDate)} to {MonthDayYear(grant.EndDate)}", 110);
-                        Field(c, "This report covers", $"{MonthDayYear(report.PeriodStart)} to {MonthDayYear(report.PeriodEnd)}", 110);
+                        Field(c, "Funder", funder, 100);
+                        Field(c, "Grant reference", grant.FunderReference ?? string.Empty, 100);
+                        Field(c, "Grant period", $"{MonthDayYear(grant.StartDate)} to {MonthDayYear(grant.EndDate)}", 100);
+                        Field(c, "This report covers", $"{MonthDayYear(report.PeriodStart)} to {MonthDayYear(report.PeriodEnd)}", 100);
                     });
-                    row.ConstantItem(24);
-                    row.ConstantItem(220).Column(c =>
+                    row.ConstantItem(16);
+                    row.ConstantItem(190).Column(c =>
                     {
                         Figure(c, "Grant amount", Money(issuer, grant.Amount));
                         Figure(c, "Received to date", Money(issuer, received));

@@ -134,6 +134,14 @@
                                          IsCollapsible="True"
                                          Items="{Binding MainItems}" />
 
+                <!-- Nonprofit Section, high up since funds, grants and receipts are what a nonprofit opens most -->
+                <controls:SidebarSection Title="{loc:Loc Nonprofit}"
+                                         SectionKey="Nonprofit"
+                                         IsCollapsed="{Binding IsCollapsed}"
+                                         IsCollapsible="True"
+                                         Items="{Binding NonprofitItems}"
+                                         IsVisible="{Binding ShowNonprofit}" />
+
                 <!-- Expenses Section -->
                 <controls:SidebarSection Title="{loc:Loc Expenses}"
                                          SectionKey="Expenses"
@@ -149,14 +157,6 @@
                                          IsCollapsible="True"
                                          Items="{Binding RevenueItems}"
                                          IsVisible="{Binding ShowTransactions}" />
-
-                <!-- Nonprofit Section -->
-                <controls:SidebarSection Title="{loc:Loc Nonprofit}"
-                                         SectionKey="Nonprofit"
-                                         IsCollapsed="{Binding IsCollapsed}"
-                                         IsCollapsible="True"
-                                         Items="{Binding NonprofitItems}"
-                                         IsVisible="{Binding ShowNonprofit}" />
 
                 <!-- Import Section -->
                 <controls:SidebarSection Title="{loc:Loc Import}"

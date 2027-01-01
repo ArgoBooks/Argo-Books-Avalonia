@@ -138,6 +138,22 @@ public partial class GrantModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _hasBudget;
 
+    /// <summary>What the report for the chosen period says to the funder, such as why a line is over budget.</summary>
+    [ObservableProperty]
+    private string _reportNotes = string.Empty;
+
+    partial void OnReportNotesChanged(string value)
+    {
+        if (_notesReport != null)
+            _notes[_notesReport] = value;
+    }
+
+    [ObservableProperty]
+    private bool _isReportPeriod;
+
+    private readonly Dictionary<GrantReport, string> _notes = [];
+    private GrantReport? _notesReport;
+
     #endregion
 
     #region Payments and reports
@@ -201,6 +217,7 @@ public partial class GrantModalViewModel : ViewModelBase
             .Select((r, i) => new NamedOption { Id = i.ToString(CultureInfo.InvariantCulture), Name = PeriodName(grant, r) }).ToList();
         periods.Add(new NamedOption { Id = "all", Name = "Whole grant, {0} to {1}".TranslateFormat(Day(grant.StartDate), Day(grant.EndDate)) });
         Periods = periods;
+        _notes.Clear();
         // The report being worked on next is the one a person opens the budget to check.
         var next = grant.Reports.OrderBy(r => r.PeriodEnd).ToList().FindIndex(r => r.SentOn == null);
         Period = next >= 0 ? Periods[next] : Periods[^1];
@@ -229,13 +246,14 @@ public partial class GrantModalViewModel : ViewModelBase
         "{0}: {1} to {2}".TranslateFormat(report.Kind == GrantReportKind.Final ? "Final report".Translate() : "Interim report".Translate(),
             Day(report.PeriodStart), Day(report.PeriodEnd));
 
-    private (DateTime From, DateTime To) SelectedPeriod(Grant grant)
+    private GrantReport? SelectedReport(Grant grant)
     {
         var reports = grant.Reports.OrderBy(r => r.PeriodEnd).ToList();
-        return int.TryParse(Period?.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i < reports.Count
-            ? (reports[i].PeriodStart, reports[i].PeriodEnd)
-            : (grant.StartDate, grant.EndDate);
+        return int.TryParse(Period?.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i < reports.Count ? reports[i] : null;
     }
+
+    private (DateTime From, DateTime To) SelectedPeriod(Grant grant) =>
+        SelectedReport(grant) is { } report ? (report.PeriodStart, report.PeriodEnd) : (grant.StartDate, grant.EndDate);
 
     private void FillBudget()
     {
@@ -247,6 +265,11 @@ public partial class GrantModalViewModel : ViewModelBase
         }
         var ledger = new NonprofitLedger(data);
         var (from, to) = SelectedPeriod(grant);
+        var report = SelectedReport(grant);
+        _notesReport = null;
+        IsReportPeriod = report != null;
+        ReportNotes = report == null ? string.Empty : _notes.TryGetValue(report, out var notes) ? notes : report.Explanation ?? string.Empty;
+        _notesReport = report;
         var lines = ledger.BudgetAgainstActual(grant, from, to);
         BudgetRows = lines.Select(l => new GrantBudgetRow(l)).ToList();
         HasBudget = lines.Count > 0;
@@ -267,7 +290,8 @@ public partial class GrantModalViewModel : ViewModelBase
             : "{0} is over its budget. Most funders ask for the reason in the report, and some for approval before moving money between lines.".TranslateFormat(string.Join(", ", over.Select(l => l.Label)));
     }
 
-    private string Snapshot() => string.Join("|", Name, Funder?.Id, FunderReference, Fund?.Id, AmountText, StartDate, EndDate, StageIndex, DecisionExpected, Contact, Purpose);
+    private string Snapshot() => string.Join("|", Name, Funder?.Id, FunderReference, Fund?.Id, AmountText, StartDate, EndDate, StageIndex, DecisionExpected, Contact, Purpose,
+        string.Join("|", _notes.Values));
 
     [RelayCommand]
     private async Task RequestCloseAsync()
@@ -302,6 +326,8 @@ public partial class GrantModalViewModel : ViewModelBase
         grant.DecisionExpected = IsApplied ? DecisionExpected?.Date : null;
         grant.Contact = string.IsNullOrWhiteSpace(Contact) ? null : Contact.Trim();
         grant.Purpose = string.IsNullOrWhiteSpace(Purpose) ? null : Purpose.Trim();
+        foreach (var (report, notes) in _notes)
+            report.Explanation = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
         if (_editing == null)
             books.Grants.Add(grant);
 
@@ -316,9 +342,16 @@ public partial class GrantModalViewModel : ViewModelBase
         var grant = row?.Grant ?? _editing;
         if (grant == null || Data is not { } data)
             return;
-        var report = row?.Report ?? grant.Reports.OrderBy(r => r.PeriodEnd).FirstOrDefault(r => r.SentOn == null) ?? grant.Reports.LastOrDefault();
+        var report = row?.Report ?? SelectedReport(grant) ?? grant.Reports.OrderBy(r => r.PeriodEnd).FirstOrDefault(r => r.SentOn == null) ?? grant.Reports.LastOrDefault();
         if (report == null)
             return;
+        // Notes typed but not saved yet still print, without changing the saved report.
+        if (_notes.TryGetValue(report, out var notes))
+            report = new GrantReport
+            {
+                Kind = report.Kind, PeriodStart = report.PeriodStart, PeriodEnd = report.PeriodEnd, DueDate = report.DueDate, SentOn = report.SentOn,
+                Explanation = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()
+            };
         if (string.IsNullOrWhiteSpace(data.Settings.Company.Nonprofit?.SignatoryName))
         {
             SetupRequested?.Invoke(this, EventArgs.Empty);

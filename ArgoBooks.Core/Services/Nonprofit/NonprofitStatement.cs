@@ -51,6 +51,14 @@ public static class NonprofitStatement
         _ => "Statement of Operations and Changes in Fund Balances"
     };
 
+    /// <summary>The statement's everyday name, short enough for the report list and the page heading; the table carries the full title.</summary>
+    public static string ShortTitleFor(NonprofitCountry country) => country switch
+    {
+        NonprofitCountry.UnitedStates => "Statement of Activities",
+        NonprofitCountry.UnitedKingdom => "Statement of Financial Activities",
+        _ => "Statement of Operations"
+    };
+
     public static string PeriodText(DateTime from, DateTime to, bool dayFirst)
     {
         var culture = CultureInfo.GetCultureInfo("en-US");

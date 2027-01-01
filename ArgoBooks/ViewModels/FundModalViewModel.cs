@@ -148,7 +148,7 @@ public partial class FundModalViewModel : ViewModelBase
             ActivitySpent = CurrencyService.Format(activity.Spent);
             ActivityClosing = CurrencyService.Format(activity.Closing);
             var grants = ledger.Books.Grants.Where(g => g.FundId == fund.Id && g.Stage != GrantStage.Declined).Select(g => g.Name).ToList();
-            GrantsLine = grants.Count == 0 ? string.Empty : "Grants paid into this fund: {0}".TranslateFormat(string.Join(", ", grants));
+            GrantsLine = grants.Count == 0 ? string.Empty : "Grants for this fund: {0}".TranslateFormat(string.Join(", ", grants));
             GoalLine = fund.Goal is { } goal ? "{0} raised of the {1} goal".TranslateFormat(CurrencyService.Format(activity.Closing), CurrencyService.Format(goal)) : string.Empty;
             GoalProgress = fund.Goal is { } g2 && g2 > 0 ? (double)Math.Min(1m, activity.Closing / g2) * 100 : 0;
         }
