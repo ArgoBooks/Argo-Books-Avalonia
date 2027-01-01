@@ -623,7 +623,7 @@
                     <Border Classes="box" Padding="12,9">
                         <TextBlock Text="{Binding ServiceNameText}" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                     </Border>
-                    <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'On IMDA's list of accredited InvoiceNow access points.'}" />
+                    <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'Listed by IMDA as an accredited InvoiceNow access point.'}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6">
                     <TextBlock Classes="label" Text="{loc:Loc 'API key'}" />
@@ -652,7 +652,7 @@
                 <Border Classes="settings-row">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Send each day&#x27;s till sales as one summary'}" />
+                            <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Send the till sales of each day as one summary'}" />
                             <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'Sales to people without an invoice, such as counter takings, go to IRAS as one record for the day. Sales to businesses always go one invoice at a time.'}" />
                         </StackPanel>
                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding SummariseDailySales, Mode=TwoWay}" VerticalAlignment="Center" />
