@@ -59,10 +59,10 @@ public partial class InvoicesPageViewModel
             return;
         }
 
-        var system = EInvoiceCountries.SystemName(country);
-        EInvoiceColumnTitle = country == EInvoiceCountry.France && FranceModule.Settings(data) is { } france
+        var system = country == EInvoiceCountry.France && FranceModule.Settings(data) is { } france
             ? FrenchPlatforms.For(france.Platform).Name
-            : system;
+            : EInvoiceCountries.SystemName(country);
+        EInvoiceColumnTitle = system;
 
         var bySystem = EInvoiceAttention.RejectedBySystem(data);
         var byCustomer = EInvoiceAttention.RejectedByCustomer(data);

@@ -137,10 +137,11 @@ public partial class FrenchSendModalViewModel : ViewModelBase
         new FranceModule().Prepare(data, _document);
         var platform = FrenchPlatforms.For(FranceModule.Settings(data)?.Platform ?? FrenchPlatform.SuperPdp).Name;
         var total = CurrencyInfo.FormatAmount(invoice.Total, invoice.OriginalCurrency);
+        var name = customer?.CompanyName is { Length: > 0 } company ? company : customer?.Name ?? string.Empty;
 
         IsEInvoice = FranceModule.NeedsEInvoice(_document);
         Title = IsEInvoice ? "Send through {0}".TranslateFormat(platform) : "Send invoice {0}".TranslateFormat(invoice.InvoiceNumber);
-        Subtitle = "Facture {0} · {1} · {2}".TranslateFormat(invoice.InvoiceNumber, customer?.Name ?? string.Empty, total);
+        Subtitle = "Facture {0} · {1} · {2}".TranslateFormat(invoice.InvoiceNumber, name, total);
         SendText = IsEInvoice ? "Send through {0}".TranslateFormat(platform) : "Email the invoice".Translate();
 
         RecipientName = _document.Buyer.Name;
@@ -193,7 +194,7 @@ public partial class FrenchSendModalViewModel : ViewModelBase
             FillChecks(data, _document, entry);
         }
         else
-            FillReport(data, _document, customer?.Name ?? string.Empty);
+            FillReport(data, _document, name);
         IsOpen = true;
     }
 

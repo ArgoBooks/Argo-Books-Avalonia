@@ -135,7 +135,7 @@ public partial class IncomingEInvoicesModalViewModel
             return;
         void Choice(int code, string text, bool danger = false)
         {
-            if (!track.Has(code) || code is FrenchStatuses.Disputed or FrenchStatuses.Suspended)
+            if (latest?.Code != code && (!track.Has(code) || code is FrenchStatuses.Disputed or FrenchStatuses.Suspended))
                 FrenchChoices.Add(new FrenchBuyerChoice(code, text, danger));
         }
         if (!track.Has(FrenchStatuses.Approved))

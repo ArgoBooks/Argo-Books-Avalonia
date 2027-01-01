@@ -30,7 +30,7 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style Selector="Button.pill.selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="Border.status">
@@ -68,7 +68,7 @@
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
         <Style Selector="ListBox.incoming ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
         </Style>
         <Style Selector="TextBlock.head">
             <Setter Property="FontSize" Value="13" />
@@ -322,16 +322,16 @@
                                                         <ItemsControl ItemsSource="{Binding FrenchChoices}">
                                                             <ItemsControl.ItemsPanel>
                                                                 <ItemsPanelTemplate>
-                                                                    <WrapPanel />
+                                                                    <UniformGrid Columns="2" />
                                                                 </ItemsPanelTemplate>
                                                             </ItemsControl.ItemsPanel>
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:FrenchBuyerChoice">
-                                                                    <Panel Margin="0,0,8,0">
-                                                                        <Button Classes="secondary-button" Content="{Binding Text}" IsVisible="{Binding !IsDanger}"
+                                                                    <Panel Margin="0,0,8,8">
+                                                                        <Button Classes="secondary-button" Content="{Binding Text}" IsVisible="{Binding !IsDanger}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                                                                 Command="{Binding $parent[ItemsControl].((vm:IncomingEInvoicesModalViewModel)DataContext).SetFrenchStatusCommand}"
                                                                                 CommandParameter="{Binding}" />
-                                                                        <Button Classes="secondary-button" Content="{Binding Text}" IsVisible="{Binding IsDanger}" Foreground="{DynamicResource ErrorBrush}"
+                                                                        <Button Classes="secondary-button" Content="{Binding Text}" IsVisible="{Binding IsDanger}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Foreground="{DynamicResource ErrorBrush}"
                                                                                 Command="{Binding $parent[ItemsControl].((vm:IncomingEInvoicesModalViewModel)DataContext).SetFrenchStatusCommand}"
                                                                                 CommandParameter="{Binding}" />
                                                                     </Panel>

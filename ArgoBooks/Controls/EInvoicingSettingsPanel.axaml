@@ -712,7 +712,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Spacing="2">
                             <TextBlock FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" Text="{loc:Loc 'Send e-reporting by itself'}" />
-                            <TextBlock Classes="hint" Text="{loc:Loc 'Each period goes to your platform the day after it ends. Otherwise Argo reminds you before its deadline.'}" />
+                            <TextBlock Classes="hint" Text="{loc:Loc 'Each period goes to your platform on the first day it can. Otherwise Argo reminds you before its deadline.'}" />
                         </StackPanel>
                         <ToggleSwitch Grid.Column="1" IsChecked="{Binding FrenchSendReportsAutomatically, Mode=TwoWay}" VerticalAlignment="Center" />
                     </Grid>

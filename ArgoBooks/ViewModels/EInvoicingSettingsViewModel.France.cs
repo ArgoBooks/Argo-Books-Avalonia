@@ -89,8 +89,8 @@ public partial class EInvoicingSettingsViewModel
 
     public IReadOnlyList<EInvoicingChoice<FrenchCompanySize>> FrenchSizeChoices { get; } =
     [
-        new(FrenchCompanySize.Micro, "Micro-entreprise (under 10 staff and €2 million turnover)".Translate()),
-        new(FrenchCompanySize.Pme, "PME (under 250 staff and €50 million turnover)".Translate()),
+        new(FrenchCompanySize.Micro, "Micro-entreprise (under 10 staff)".Translate()),
+        new(FrenchCompanySize.Pme, "PME (under 250 staff)".Translate()),
         new(FrenchCompanySize.Eti, "ETI (intermediate size)".Translate()),
         new(FrenchCompanySize.Large, "Grande entreprise".Translate())
     ];

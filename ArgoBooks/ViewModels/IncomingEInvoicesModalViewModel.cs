@@ -365,7 +365,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             if (search.Length > 0 && !new[] { item.SupplierName, item.Number, item.SupplierTaxId, item.SystemId }
                     .Any(t => t?.Contains(search, StringComparison.OrdinalIgnoreCase) == true))
                 continue;
-            Rows.Add(RowFor(item));
+            Rows.Add(RowFor(data, item));
         }
         RowCount = Rows.Count;
         _selectedRowKeep = true;
@@ -386,10 +386,12 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         _ => true
     };
 
-    private static IncomingEInvoiceRow RowFor(IncomingEInvoice item)
+    private static IncomingEInvoiceRow RowFor(CompanyData data, IncomingEInvoice item)
     {
         var source = item.Source switch
         {
+            IncomingEInvoiceSource.TaxSystem when item.Country == EInvoiceCountry.France && FranceModule.Settings(data) is { } france =>
+                FrenchPlatforms.For(france.Platform).Name,
             IncomingEInvoiceSource.TaxSystem when item.Country is { } country => EInvoiceCountries.SystemName(country),
             IncomingEInvoiceSource.Email => "Email".Translate(),
             _ => "File".Translate()
@@ -425,7 +427,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             EInvoiceCountry.Greece => "ΑΦΜ",
             EInvoiceCountry.Germany => id.StartsWith("DE", StringComparison.Ordinal) ? "USt-IdNr" : "Steuernummer",
             EInvoiceCountry.Mexico => "RFC",
-            EInvoiceCountry.France => "SIREN",
+            EInvoiceCountry.France => id.StartsWith("FR", StringComparison.Ordinal) ? "TVA" : "SIREN",
             _ => "VAT".Translate()
         };
     }

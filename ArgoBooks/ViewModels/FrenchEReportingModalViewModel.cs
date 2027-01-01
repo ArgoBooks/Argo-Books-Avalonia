@@ -194,11 +194,11 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
         var report = FrenchEReporting.Transactions(data, period);
         var domestic = DomesticCount(data, period);
         Tiles.Add(new FrenchReportTile(Money(report.Households.Sum(h => h.Net)), "Household sales before VAT".Translate(),
-            "{0} invoices and receipts".TranslateFormat(report.Households.Sum(h => h.Count))));
+            Counted(report.Households.Sum(h => h.Count), "1 sale", "{0} sales")));
         Tiles.Add(new FrenchReportTile(Money(report.Households.Sum(h => h.Vat) + report.Foreign.Sum(f => f.Vat)), "VAT in this report".Translate(),
             "Households and foreign businesses".Translate()));
         Tiles.Add(new FrenchReportTile(Money(report.Foreign.Sum(f => f.Net)), "Foreign businesses before VAT".Translate(),
-            "{0} invoices".TranslateFormat(report.Foreign.Count)));
+            Counted(report.Foreign.Count, "1 invoice", "{0} invoices")));
         Tiles.Add(new FrenchReportTile(domestic.ToString(CultureInfo.CurrentCulture), "E-invoices to French businesses".Translate(),
             "Went through the platforms, not reported here".Translate()));
 
@@ -225,12 +225,12 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
         var report = FrenchEReporting.Payments(data, period);
         var all = report.Households.Concat(report.Foreign).ToList();
         Tiles.Add(new FrenchReportTile(Money(report.Households.Sum(p => p.Amount)), "Received from households".Translate(),
-            "{0} payments".TranslateFormat(report.Households.Sum(p => p.Count))));
+            Counted(report.Households.Sum(p => p.Count), "1 payment", "{0} payments")));
         Tiles.Add(new FrenchReportTile(Money(report.Foreign.Sum(p => p.Amount)), "Received from foreign businesses".Translate(),
-            "{0} payments".TranslateFormat(report.Foreign.Count)));
+            Counted(report.Foreign.Count, "1 payment", "{0} payments")));
         Tiles.Add(new FrenchReportTile(Money(all.Sum(p => VatIn(p.Amount, p.Rate))), "VAT that fell due".Translate(),
             "On the payments in this report".Translate()));
-        Tiles.Add(new FrenchReportTile(CashedCount(data, period).ToString(CultureInfo.CurrentCulture), "Encaissée statuses sent".Translate(),
+        Tiles.Add(new FrenchReportTile(CashedCount(data, period).ToString(CultureInfo.CurrentCulture), "Encaissées sent".Translate(),
             "For e-invoices to French businesses".Translate()));
 
         var households = report.Households.Select(p => new FrenchReportRow(Short(p.Day), "Services".Translate(), Rate(p.Rate),
@@ -307,8 +307,11 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    // An invoice the platform rejected was never issued, so it isn't counted.
     private static int DomesticCount(CompanyData data, FrenchReportPeriod period) =>
-        data.Invoices.Count(i => i.EInvoice?.France != null && period.Contains(DateOnly.FromDateTime(i.IssueDate)));
+        data.Invoices.Count(i => i.EInvoice?.France is { } track && !track.Has(FrenchStatuses.Rejected) && period.Contains(DateOnly.FromDateTime(i.IssueDate)));
+
+    private static string Counted(int count, string one, string many) => count == 1 ? one.Translate() : many.TranslateFormat(count);
 
     private static int CashedCount(CompanyData data, FrenchReportPeriod period) =>
         data.Invoices.Sum(i => i.EInvoice?.France?.Events.Count(e => e.Code == FrenchStatuses.Cashed && period.Contains(DateOnly.FromDateTime(e.At))) ?? 0);

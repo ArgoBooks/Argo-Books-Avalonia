@@ -26,7 +26,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     /// <summary>The company's e-invoicing country, which decides the country rows; null hides the section.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
-        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId), nameof(ShowFrance))]
+        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId), nameof(ShowFrance), nameof(KindHelp))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
@@ -62,7 +62,9 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     }
 
     public string KindHelp => IsBusiness
-        ? "Their e-invoices go through the tax system with their tax number.".Translate()
+        ? ShowFrance
+            ? "Their e-invoices go through the platforms, to the address the national directory gives.".Translate()
+            : "Their e-invoices go through the tax system with their tax number.".Translate()
         : "A person buying for themselves. Some countries still record the invoice.".Translate();
 
     [ObservableProperty]

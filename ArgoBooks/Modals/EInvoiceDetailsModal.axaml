@@ -278,7 +278,7 @@
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                                             </Border>
                                                             <StackPanel Grid.Column="2" Spacing="1">
-                                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                <WrapPanel ItemSpacing="6" LineSpacing="2">
                                                                     <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium"
                                                                                Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding !IsToCome}" />
                                                                     <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsToCome}" />
@@ -286,7 +286,7 @@
                                                                     <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="4" Padding="5,0" IsVisible="{Binding ToTax}" VerticalAlignment="Center">
                                                                         <TextBlock Text="{loc:Loc 'Tax administration'}" FontSize="10" FontWeight="Medium" Foreground="{DynamicResource InfoTextBrush}" />
                                                                     </Border>
-                                                                </StackPanel>
+                                                                </WrapPanel>
                                                                 <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNote}"
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                                             </StackPanel>

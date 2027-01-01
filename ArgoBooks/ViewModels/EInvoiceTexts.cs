@@ -42,6 +42,7 @@ public static class EInvoiceTexts
         EInvoiceStatus.Rejected => "Rejected".Translate(),
         EInvoiceStatus.RejectedByCustomer => "Rejected by customer".Translate(),
         EInvoiceStatus.Exported => "Saved for upload".Translate(),
+        EInvoiceStatus.NotNeeded when record.Country == EInvoiceCountry.France => "In e-reporting".Translate(),
         _ => "Not needed".Translate()
     };
 
@@ -272,7 +273,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "OIB",
         EInvoiceCountry.Slovakia => "IČ DPH",
         EInvoiceCountry.Mexico => "RFC",
-        EInvoiceCountry.France => "SIREN",
+        EInvoiceCountry.France => "N° TVA",
         _ => "USt-IdNr."
     };
 

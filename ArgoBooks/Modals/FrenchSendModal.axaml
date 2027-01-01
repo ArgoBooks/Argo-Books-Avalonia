@@ -167,7 +167,7 @@
                                 </StackPanel>
 
                                 <!-- VAT and terms -->
-                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="14,12">
+                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                                     <Grid ColumnDefinitions="Auto,*">
                                         <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
                                                   Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,1,10,0" />

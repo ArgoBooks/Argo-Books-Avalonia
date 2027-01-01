@@ -63,6 +63,11 @@ public partial class EInvoiceDetailsModalViewModel
 
     private string PlatformName => FrenchPlatforms.For(_data?.Settings.EInvoicing?.France?.Platform ?? FrenchPlatform.SuperPdp).Name;
 
+    // French invoices go to the company, so the window names it rather than the contact person.
+    private string? FrenchCustomerName => _customer?.CompanyName is { } company && !string.IsNullOrWhiteSpace(company) ? company : _customer?.Name;
+
+    private EInvoiceAction? _hiddenMarkCashed;
+
     private void FillFrance(EInvoiceRecord record)
     {
         IsFrance = record.Country == EInvoiceCountry.France && record.France != null;
@@ -71,6 +76,7 @@ public partial class EInvoiceDetailsModalViewModel
             return;
 
         SystemTitle = PlatformName;
+        FrenchSummary();
         Chip = EInvoiceTexts.ChipFor(record);
         var latest = track.Latest;
         Sentence = latest == null
@@ -107,7 +113,7 @@ public partial class EInvoiceDetailsModalViewModel
                 ? "{0} received".TranslateFormat(CurrencyInfo.FormatAmount(cashed, "EUR"))
                 : status.Reason is { } reason ? (status.Note is { } said ? $"{reason} · “{said}”" : reason) : status.Note;
             FrenchSteps.Add(new FrenchStepRow(status.Code.ToString(CultureInfo.InvariantCulture), info?.Name ?? status.Code.ToString(CultureInfo.InvariantCulture),
-                info?.Meaning.Translate() ?? string.Empty, PartyWords(status.By, _customer?.Name), EInvoiceTexts.HistoryTime(status.At), note,
+                info?.Meaning.Translate() ?? string.Empty, PartyWords(status.By, FrenchCustomerName), EInvoiceTexts.HistoryTime(status.At), note,
                 IsDone: !failed, IsFailed: failed, ToTax: info?.ToTaxAdministration == true));
         }
         if (!ended)
@@ -115,10 +121,26 @@ public partial class EInvoiceDetailsModalViewModel
             {
                 var info = FrenchStatuses.Find(code)!;
                 FrenchSteps.Add(new FrenchStepRow(code.ToString(CultureInfo.InvariantCulture), info.Name, info.Meaning.Translate(),
-                    PartyWords(info.SetBy, _customer?.Name), string.Empty, null, IsDone: false, IsFailed: false, ToTax: info.ToTaxAdministration));
+                    PartyWords(info.SetBy, FrenchCustomerName), string.Empty, null, IsDone: false, IsFailed: false, ToTax: info.ToTaxAdministration));
             }
 
         FrenchActions(record, track);
+    }
+
+    private void FrenchSummary()
+    {
+        var company = FrenchCustomerName;
+        if (_note == null && _invoice != null && company != null)
+            Subtitle = "{0} · {1}".TranslateFormat(company, CurrencyInfo.FormatAmount(_invoice.Total, _invoice.OriginalCurrency ?? "EUR"));
+        var siren = _customer?.EInvoicing?.LegalId;
+        for (var i = 0; i < SummaryFields.Count; i++)
+        {
+            var field = SummaryFields[i];
+            if (field.Label == "Customer".Translate() && company != null)
+                SummaryFields[i] = field with { Value = company };
+            else if (field.Label == EInvoiceTexts.TaxIdLabel(EInvoiceCountry.France) && FrenchIds.IsSiren(siren))
+                SummaryFields[i] = new EInvoiceField("SIREN", FrenchIds.Spaced(siren));
+        }
     }
 
     private decimal InvoiceTotal => _invoice?.Total ?? 0m;
@@ -177,8 +199,8 @@ public partial class EInvoiceDetailsModalViewModel
         var dueOnPayment = settings is not { VatOnDebits: true } && _invoice.EInvoiceDetails?.FranceCategory != FrenchOperationCategory.Goods;
         CashHeading = "Mark as paid (Encaissée)".Translate();
         CashHint = dueOnPayment
-            ? "{0} passes this to {1} and to the tax administration. The VAT on it is then due on your return for the month you were paid.".TranslateFormat(PlatformName, _customer?.Name ?? "the customer".Translate())
-            : "You pay VAT when you invoice, so this only tells {0} the invoice is settled.".TranslateFormat(_customer?.Name ?? "the customer".Translate());
+            ? "{0} passes this to {1} and to the tax administration. The VAT on it is then due on your return for the month you were paid.".TranslateFormat(PlatformName, FrenchCustomerName ?? "the customer".Translate())
+            : "You pay VAT when you invoice, so this only tells {0} the invoice is settled.".TranslateFormat(FrenchCustomerName ?? "the customer".Translate());
         IsLegendOpen = false;
         IsCashPanelOpen = true;
     }
@@ -204,6 +226,22 @@ public partial class EInvoiceDetailsModalViewModel
             var vat = Math.Round(share * rates[i].Rate / (100m + rates[i].Rate), 2, MidpointRounding.AwayFromZero);
             CashRates.Add(new EInvoiceField("At {0}%".TranslateFormat(rates[i].Rate.ToString("0.##", CultureInfo.CurrentCulture)),
                 "{0}, of which VAT {1}".TranslateFormat(CurrencyInfo.FormatAmount(share, "EUR"), CurrencyInfo.FormatAmount(vat, "EUR"))));
+        }
+    }
+
+    // The panel has its own send button, so the footer's button that opened it steps aside while it is open.
+    partial void OnIsCashPanelOpenChanged(bool value)
+    {
+        if (value && Actions.FirstOrDefault(a => a.Key == MarkCashed) is { } mark)
+        {
+            _hiddenMarkCashed = mark;
+            Actions.Remove(mark);
+        }
+        else if (!value && _hiddenMarkCashed is { } hidden)
+        {
+            _hiddenMarkCashed = null;
+            if (!Actions.Contains(hidden))
+                Actions.Add(hidden);
         }
     }
 
