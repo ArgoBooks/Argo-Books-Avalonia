@@ -31,7 +31,11 @@ public enum EInvoiceFormat
     /// <summary>Croatia's CIS RacunZahtjev, which fiscalises a sale to a consumer that has no e-invoice.</summary>
     CisRacun,
     /// <summary>Mexico's CFDI 4.0, stamped by an authorised provider.</summary>
-    Cfdi40
+    Cfdi40,
+    /// <summary>Saudi Arabia's UBL 2.1 invoice, signed by the business and cleared or reported through ZATCA's Fatoora.</summary>
+    ZatcaUbl,
+    /// <summary>The UAE's PINT AE, sent over Peppol by an accredited service provider.</summary>
+    PintAe
 }
 
 /// <summary>How a document reaches the tax system.</summary>
@@ -124,6 +128,14 @@ public class EInvoiceRecord
     /// <summary>What stopped the document going out or made the tax system refuse it, cleared when it is sent again.</summary>
     [JsonPropertyName("problems")]
     public List<EInvoiceProblem> Problems { get; set; } = [];
+
+    /// <summary>A Saudi document's place in the company's unbroken chain of signed invoices, and ZATCA's answer to it.</summary>
+    [JsonPropertyName("zatca")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Saudi.ZatcaTrack? Zatca { get; set; }
+
+    /// <summary>A UAE e-invoice's three answers: delivery to the buyer, the buyer's reply and the report to the FTA.</summary>
+    [JsonPropertyName("uae")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Emirati.UaeTrack? Uae { get; set; }
 
     /// <summary>True while the document can't be edited, deleted or cancelled, so every change is a corrective document.</summary>
     [JsonIgnore]

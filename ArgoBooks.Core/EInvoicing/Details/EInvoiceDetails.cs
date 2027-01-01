@@ -3,6 +3,10 @@ namespace ArgoBooks.Core.EInvoicing.Details;
 /// <summary>The company identifiers e-invoices need beyond its name, address and VAT number (which stays in the home tax registration).</summary>
 public class CompanyEInvoiceIdentity
 {
+    /// <summary>The legal name in Arabic, which Saudi invoices print beside the English and UAE invoices carry as the FTA holds it.</summary>
+    [JsonPropertyName("nameArabic")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NameArabic { get; set; }
+
     /// <summary>BT-30: the trade-register or company number, such as a Slovak IČO or Hungarian cégjegyzékszám.</summary>
     [JsonPropertyName("legalRegistrationId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LegalRegistrationId { get; set; }
@@ -28,6 +32,18 @@ public class CompanyEInvoiceIdentity
     /// <summary>The electronic address scheme (EAS), such as 0245 Slovak DIČ, 9934 Croatian OIB or EM email.</summary>
     [JsonPropertyName("electronicAddressScheme")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ElectronicAddressScheme { get; set; }
+
+    /// <summary>The Saudi national address's four-digit building number, which ZATCA requires of the seller and of a business buyer.</summary>
+    [JsonPropertyName("buildingNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BuildingNumber { get; set; }
+
+    /// <summary>The Saudi national address's four-digit additional number.</summary>
+    [JsonPropertyName("additionalNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AdditionalNumber { get; set; }
+
+    /// <summary>The district of a Saudi national address, such as Al Sahafah.</summary>
+    [JsonPropertyName("district")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? District { get; set; }
 }
 
 /// <summary>The German e-invoice format a business customer gets.</summary>
@@ -42,6 +58,10 @@ public enum GermanEInvoiceFormat
 /// <summary>A customer's e-invoicing details. The VAT ID stays in <see cref="Models.Entities.Customer.TaxNumber"/>.</summary>
 public class CustomerEInvoiceDetails
 {
+    /// <summary>The customer's name in Arabic, printed beside the English on a Saudi tax invoice.</summary>
+    [JsonPropertyName("nameArabic")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NameArabic { get; set; }
+
     /// <summary>True for a private person, false for a business, null to go by whether the customer has a tax number.</summary>
     [JsonPropertyName("isConsumer")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IsConsumer { get; set; }
@@ -96,6 +116,34 @@ public class CustomerEInvoiceDetails
     /// <summary>The files a Czech customer's invoices go out as, or null for ISDOC inside the PDF.</summary>
     [JsonPropertyName("czechFile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Czech.CzechInvoiceFile? CzechFile { get; set; }
+
+    /// <summary>The Saudi national address's four-digit building number, which ZATCA requires of the seller and of a business buyer.</summary>
+    [JsonPropertyName("buildingNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BuildingNumber { get; set; }
+
+    /// <summary>The Saudi national address's four-digit additional number.</summary>
+    [JsonPropertyName("additionalNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AdditionalNumber { get; set; }
+
+    /// <summary>The district of a Saudi national address, such as Al Sahafah.</summary>
+    [JsonPropertyName("district")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? District { get; set; }
+
+    /// <summary>What a Saudi buyer's ID is when it has no VAT number: CRN commercial registration, NAT national ID, IQA iqama and the rest of ZATCA's list.</summary>
+    [JsonPropertyName("saudiIdScheme")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SaudiIdScheme { get; set; }
+
+    /// <summary>The document behind a UAE buyer's legal registration number (BTAE-16).</summary>
+    [JsonPropertyName("uaeRegistrationType")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Emirati.UaeRegistrationType? UaeRegistrationType { get; set; }
+
+    /// <summary>Who issued a UAE buyer's trade licence (BTAE-11).</summary>
+    [JsonPropertyName("uaeIssuingAuthority")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UaeIssuingAuthority { get; set; }
+
+    /// <summary>The emirate of a UAE buyer's address, as PINT AE codes it.</summary>
+    [JsonPropertyName("emirate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Emirate { get; set; }
 }
 
 /// <summary>An invoice's e-invoicing fields beyond what every invoice has.</summary>

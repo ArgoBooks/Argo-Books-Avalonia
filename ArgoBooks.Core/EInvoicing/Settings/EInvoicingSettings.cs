@@ -33,6 +33,12 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("saudiArabia")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SaudiEInvoiceSettings? SaudiArabia { get; set; }
+
+    [JsonPropertyName("uae")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UaeEInvoiceSettings? Uae { get; set; }
+
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
     public EInvoiceCredentials Credentials { get; set; } = new();
@@ -47,6 +53,8 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.SaudiArabia => SaudiArabia,
+        EInvoiceCountry.UnitedArabEmirates => Uae,
         _ => Germany
     };
 
@@ -61,6 +69,8 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.SaudiArabia => SaudiArabia ??= new SaudiEInvoiceSettings(),
+        EInvoiceCountry.UnitedArabEmirates => Uae ??= new UaeEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
 }
@@ -436,11 +446,24 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The private key this computer made for ZATCA, as PKCS#8, which never leaves the company file.</summary>
+    [JsonPropertyName("zatcaPrivateKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ZatcaPrivateKey { get; set; }
+
+    /// <summary>The secret ZATCA issued with the production certificate, sent with it on every clearance or report.</summary>
+    [JsonPropertyName("zatcaSecret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ZatcaSecret { get; set; }
+
+    /// <summary>The password of the business's own sub-account with its UAE accredited service provider.</summary>
+    [JsonPropertyName("uaeProviderPassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UaeProviderPassword { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null
+        && ZatcaPrivateKey == null && ZatcaSecret == null && UaeProviderPassword == null;
 }

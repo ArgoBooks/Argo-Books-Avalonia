@@ -20,6 +20,11 @@ public class Product : IRecord
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>The name in Arabic, which Saudi invoices print above the English one.</summary>
+    [JsonPropertyName("nameArabic")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NameArabic { get; set; }
+
     /// <summary>
     /// Stock Keeping Unit.
     /// </summary>

@@ -32,6 +32,12 @@ public static class EInvoicingRelease
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
 
+    /// <summary>Saudi invoices signed by Argo and cleared or reported through ZATCA's Fatoora, with the business's own certificate.</summary>
+    public static bool SaudiArabia { get; internal set; }
+
+    /// <summary>UAE e-invoices through an accredited service provider, on the business's own account.</summary>
+    public static bool UnitedArabEmirates { get; internal set; }
+
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
         EInvoiceCountry.Poland => Poland,
@@ -42,6 +48,8 @@ public static class EInvoicingRelease
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.SaudiArabia => SaudiArabia,
+        EInvoiceCountry.UnitedArabEmirates => UnitedArabEmirates,
         _ => Germany
     };
 
@@ -57,6 +65,8 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Croatia: Croatia = on; break;
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
             case EInvoiceCountry.Mexico: Mexico = on; break;
+            case EInvoiceCountry.SaudiArabia: SaudiArabia = on; break;
+            case EInvoiceCountry.UnitedArabEmirates: UnitedArabEmirates = on; break;
             default: Germany = on; break;
         }
     }
