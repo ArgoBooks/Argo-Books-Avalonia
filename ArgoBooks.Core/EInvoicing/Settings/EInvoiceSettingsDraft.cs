@@ -84,6 +84,7 @@ public static class EInvoiceSettingsDraft
             case SlovakiaEInvoiceSettings slovakia: eInvoicing.Slovakia = slovakia; break;
             case GermanyEInvoiceSettings germany: eInvoicing.Germany = germany; break;
             case MexicoEInvoiceSettings mexico: eInvoicing.Mexico = mexico; break;
+            case SpainEInvoiceSettings spain: eInvoicing.Spain = spain; break;
         }
     }
 }

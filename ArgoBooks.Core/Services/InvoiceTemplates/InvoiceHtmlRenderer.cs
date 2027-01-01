@@ -174,12 +174,17 @@ public partial class InvoiceHtmlRenderer(
         if (india == null)
         {
             var czech = Czech.CzechPack.IsOn(companyData);
+            var spain = Spain.SpainCompany.Is(companyData);
             if (czech)
                 labels = Czech.CzechInvoiceHtml.Labels(labels ?? DocumentLabels.Invoice, template, companyData, editable);
+            else if (spain)
+                labels = Spain.SpanishInvoiceHtml.Labels(labels ?? DocumentLabels.Invoice, template, editable);
             var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
                 taxLines, wording, companyData, marks);
             if (czech)
                 Czech.CzechInvoiceHtml.AddTo(context, invoice, template, customer, companyData, labels!, editable, _rules, labels!.Wording.TaxWords ?? _t);
+            else if (spain)
+                Spain.SpanishInvoiceHtml.AddTo(context, invoice, customer, companyData, labels!, editable);
             var page = ProcessTemplate(html, context);
             return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : page);
         }
@@ -1081,7 +1086,7 @@ public partial class InvoiceHtmlRenderer(
     private static readonly HashSet<string> RawHtmlFields = new(StringComparer.Ordinal)
     {
         "CustomerAddress", "CompanyAddress", "TaxDetailsHtml",
-        "IndiaHeaderHtml", "IndiaInfoHtml", "IndiaLinesHtml", "IndiaTotalsHtml", "EInvoiceMarksHtml"
+        "IndiaHeaderHtml", "IndiaInfoHtml", "IndiaLinesHtml", "IndiaTotalsHtml", "EInvoiceMarksHtml", "TopMarksHtml"
     };
 
     private static string ProcessVariables(string template, Dictionary<string, object?> context)

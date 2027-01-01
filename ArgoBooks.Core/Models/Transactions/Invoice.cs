@@ -102,6 +102,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Invoices.InvoiceIndia? India { get; set; }
 
+    /// <summary>The IRPF a Spanish professional's customer withholds from the invoice, or null when none is withheld.</summary>
+    [JsonPropertyName("spain")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spain.InvoiceSpain? Spain { get; set; }
+
     /// <summary>Where the invoice stands with its country's e-invoicing system, or null for an invoice that doesn't go through one.</summary>
     [JsonPropertyName("eInvoice")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
