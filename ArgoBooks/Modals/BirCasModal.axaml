@@ -1,0 +1,441 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.BirCasModal"
+             x:DataType="vm:BirCasModalViewModel">
+
+    <Design.DataContext>
+        <vm:BirCasModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.form-card">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="24,0" />
+        </Style>
+        <Style Selector="Border.table-head">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1" />
+            <Setter Property="Padding" Value="24,0,0,0" />
+        </Style>
+        <Style Selector="Border.table-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="24,0,0,0" />
+            <Setter Property="MinHeight" Value="44" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="960" MaxHeight="800">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'BIR books and CAS'}"
+                                              CloseCommand="{Binding CloseCommand}">
+                            <TextBlock Text="{Binding Subtitle}" FontSize="14" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </controls:ModalHeader>
+
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,12,Auto,*" Margin="24,0,24,0">
+                            <StackPanel Grid.Column="0" Spacing="6" MinWidth="120" IsVisible="{Binding !ShowsRegistration}">
+                                <TextBlock Text="{loc:Loc Year}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6" MinWidth="160" IsVisible="{Binding ShowsBooks}">
+                                <TextBlock Text="{loc:Loc Period}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding PeriodNames}" SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
+                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6" MinWidth="160" IsVisible="{Binding ShowsAuditTrail}">
+                                <TextBlock Text="{loc:Loc Period}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding PeriodNames}" SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
+                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <TabControl Grid.Column="3" Classes="page-tabs"
+                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                        Margin="0" Padding="0"
+                                        SelectedIndex="{Binding Tab}">
+                                <TabItem Header="{loc:Loc Registration}" />
+                                <TabItem Header="{loc:Loc Books}" />
+                                <TabItem Header="{loc:Loc 'Audit trail'}" />
+                                <TabItem Header="{loc:Loc Reports}" />
+                            </TabControl>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,20,0,20" Spacing="16">
+
+                                <!-- Registration: Argo Books as the business's CAS, and the papers the RDO needs -->
+                                <StackPanel Spacing="16" IsVisible="{Binding ShowsRegistration}">
+                                    <Border Classes="status-panel" Margin="24,0" Padding="14,12" CornerRadius="8" BorderThickness="1"
+                                            Background="{DynamicResource SuccessLightBrush}" BorderBrush="{DynamicResource SuccessBrush}"
+                                            IsVisible="{Binding IsRegistered}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Margin="0,2,12,0"
+                                                      VerticalAlignment="Top" Foreground="{DynamicResource SuccessBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{Binding RegistrationTitle}" Classes="section" />
+                                                <TextBlock Text="{Binding RegistrationText}" Classes="note" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Margin="24,0" Padding="14,12" CornerRadius="8" BorderThickness="1"
+                                            Background="{DynamicResource InfoLightBrush}" BorderBrush="{DynamicResource InfoBrush}"
+                                            IsVisible="{Binding !IsRegistered}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16" Margin="0,2,12,0"
+                                                      VerticalAlignment="Top" Foreground="{DynamicResource InfoBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{Binding RegistrationTitle}" Classes="section" />
+                                                <TextBlock Text="{Binding RegistrationText}" Classes="note" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Classes="form-card" IsVisible="{Binding HasChangeNotice}">
+                                        <Grid ColumnDefinitions="*,12,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{Binding ChangeNoticeTitle}" Classes="section" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding ChangeNoticeText}" Classes="note" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <Button Classes="secondary-button medium" Content="{loc:Loc 'Print the notice'}" Command="{Binding PrintChangeNoticeCommand}" />
+                                                <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as sent'}" Command="{Binding MarkNoticeSentCommand}"
+                                                        IsVisible="{Binding !IsChangeNoticeSent}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel Margin="24,0" Spacing="12">
+                                        <TextBlock Text="{loc:Loc 'Your BIR registration'}" Classes="section" />
+                                        <Grid ColumnDefinitions="*,12,110,12,90,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{loc:Loc TIN}" Classes="field-label" />
+                                                <TextBox Text="{Binding Tin, Mode=TwoWay}" Classes="form-input" MaxLength="15" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Branch code'}" Classes="field-label" />
+                                                <TextBox Text="{Binding BranchCode, Mode=TwoWay}" Classes="form-input" MaxLength="5" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="4">
+                                                <TextBlock Text="{loc:Loc RDO}" Classes="field-label" />
+                                                <TextBox Text="{Binding Rdo, Mode=TwoWay}" Classes="form-input" MaxLength="4" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="6" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'RDO name'}" Classes="field-label" />
+                                                <TextBox Text="{Binding RdoName, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,*,12,*,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Signs the Sworn Statement'}" Classes="field-label" />
+                                                <TextBox Text="{Binding Signatory, Mode=TwoWay}" Classes="form-input" MaxLength="60" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="{loc:Loc Position}" Classes="field-label" />
+                                                <TextBox Text="{Binding SignatoryPosition, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Invoice series from'}" Classes="field-label" />
+                                                <TextBox Text="{Binding SeriesFrom, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="6" Spacing="4">
+                                                <TextBlock Text="{loc:Loc To}" Classes="field-label" />
+                                                <TextBox Text="{Binding SeriesTo, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,200,12,*,12,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Acknowledgement Certificate number'}" Classes="field-label" />
+                                                <TextBox Text="{Binding AcNumber, Mode=TwoWay}" Classes="form-input" MaxLength="30"
+                                                         PlaceholderText="AC_050_012026_000001" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Date issued'}" Classes="field-label" />
+                                                <DatePicker SelectedDate="{Binding AcIssuedOn, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Software and version'}" Classes="field-label" />
+                                                <TextBox Text="{Binding VersionText}" Classes="form-input" IsReadOnly="True" />
+                                            </StackPanel>
+                                            <Button Grid.Column="6" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Save}"
+                                                    Command="{Binding SaveRegistrationCommand}" />
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Margin="24,0" Text="{loc:Loc 'What your RDO needs'}" Classes="section" />
+                                        <Border Classes="table-head" Height="1" />
+                                        <ItemsControl ItemsSource="{Binding Papers}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:BirPaperRow">
+                                                    <Border Classes="table-row">
+                                                        <Grid ColumnDefinitions="260,*,12,Auto" Margin="0,8,24,8">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="14" FontWeight="Medium" VerticalAlignment="Center"
+                                                                       TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Detail}" FontSize="13" VerticalAlignment="Center"
+                                                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <Button Grid.Column="3" Classes="secondary-button medium" VerticalAlignment="Center"
+                                                                    IsVisible="{Binding CanPrint}" Command="{Binding PrintCommand}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <PathIcon Data="{x:Static icons:Icons.DocumentNotes}" />
+                                                                    <TextBlock Text="{loc:Loc Print}" />
+                                                                </StackPanel>
+                                                            </Button>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Margin="24,4,24,0" Classes="note">
+                                            <Run Text="{loc:Loc 'How to send:'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Run Text="{loc:Loc 'in ORUS, choose System Registration of CAS and attach each paper as a PDF, JPG or PNG of up to 25 MB. ORUS emails you when the certificate is ready to download.'}" />
+                                        </TextBlock>
+                                    </StackPanel>
+
+                                    <StackPanel Margin="24,0" Spacing="8">
+                                        <TextBlock Text="{loc:Loc 'People who use the books'}" Classes="section" />
+                                        <ItemsControl ItemsSource="{Binding Users}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:BirUserRow">
+                                                    <Grid ColumnDefinitions="260,*" Margin="0,3">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Role}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding ThisComputerText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Books: each book for the chosen period, and the year's registration through ORUS -->
+                                <StackPanel Spacing="16" IsVisible="{Binding ShowsBooks}">
+                                    <Border Margin="24,0" Padding="14,12" CornerRadius="8" BorderThickness="1"
+                                            Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                                        <Grid ColumnDefinitions="Auto,*,12,Auto">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="16" Height="16" Margin="0,2,12,0"
+                                                      VerticalAlignment="Top" Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding !IsOrusDone}" />
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Margin="0,2,12,0"
+                                                      VerticalAlignment="Top" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsOrusDone}" />
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{Binding OrusTitle}" Classes="section" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding OrusText}" Classes="note" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Spacing="8" VerticalAlignment="Center">
+                                                <Button Classes="primary-button medium" HorizontalAlignment="Stretch" Content="{loc:Loc 'Save the books for ORUS'}"
+                                                        Command="{Binding SaveForOrusCommand}" />
+                                                <Button Classes="secondary-button medium" HorizontalAlignment="Stretch" Content="{loc:Loc 'Mark as registered'}"
+                                                        Command="{Binding MarkBooksRegisteredCommand}" IsVisible="{Binding !IsOrusDone}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel>
+                                        <Border Classes="table-head">
+                                            <StackPanel Orientation="Horizontal">
+                                                <table:ArgoTableHeader Header="{loc:Loc Book}" ColumnName="Book" ColumnWidth="260"
+                                                                       IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc 'In this period'}" ColumnName="Detail" ColumnWidth="650"
+                                                                       IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                            </StackPanel>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding BookRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:BirBookRow">
+                                                    <Border Classes="table-row">
+                                                        <Grid ColumnDefinitions="260,*,12,Auto" Margin="0,6,24,6">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Detail}" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+                                                                <Button Classes="secondary-button medium" Command="{Binding PrintCommand}">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <PathIcon Data="{x:Static icons:Icons.DocumentNotes}" />
+                                                                        <TextBlock Text="{loc:Loc Print}" />
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <Button Classes="secondary-button medium" Command="{Binding SaveCommand}">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <PathIcon Data="{x:Static icons:Icons.Download}" />
+                                                                        <TextBlock Text="{loc:Loc 'Save .csv'}" />
+                                                                    </StackPanel>
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <StackPanel Margin="24,0" Spacing="4">
+                                        <TextBlock Text="{Binding BalanceText}" Classes="note" />
+                                        <TextBlock Text="{loc:Loc 'Every printout carries your registered name, address and VAT REG TIN, the software version, who printed it and when, and the certificate number. Keep the books for ten years.'}"
+                                                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Audit trail: every addition, change and void in the period -->
+                                <StackPanel Spacing="12" IsVisible="{Binding ShowsAuditTrail}">
+                                    <Grid Margin="24,0" ColumnDefinitions="*,12,Auto">
+                                        <TextBlock Grid.Column="0" Classes="note" VerticalAlignment="Center"
+                                                   Text="{loc:Loc 'Posted records are voided, never changed. Each change shows who made it, when, and the values before and after.'}" />
+                                        <Button Grid.Column="2" Classes="secondary-button medium" Command="{Binding PrintAuditTrailCommand}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <PathIcon Data="{x:Static icons:Icons.DocumentNotes}" />
+                                                <TextBlock Text="{loc:Loc 'Print the audit trail'}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Margin="24,0" Classes="note" IsVisible="{Binding HasNoAuditRows}"
+                                               Text="{loc:Loc 'Nothing was added or changed in this period.'}" />
+                                    <StackPanel IsVisible="{Binding !HasNoAuditRows}">
+                                        <Border Classes="table-head">
+                                            <StackPanel Orientation="Horizontal">
+                                                <table:ArgoTableHeader Header="{loc:Loc When}" ColumnName="When" ColumnWidth="160"
+                                                                       IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc User}" ColumnName="Who" ColumnWidth="130"
+                                                                       IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc Action}" ColumnName="Action" ColumnWidth="90"
+                                                                       IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc Record}" ColumnName="Record" ColumnWidth="250"
+                                                                       IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Before and after'}" ColumnName="Details" ColumnWidth="280"
+                                                                       IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                            </StackPanel>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding AuditRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:BirAuditRow">
+                                                    <Border Classes="table-row">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <table:ArgoTableCell Text="{Binding When}" ColumnWidth="160" />
+                                                            <table:ArgoTableCell Text="{Binding Who}" ColumnWidth="130" />
+                                                            <table:ArgoTableCell Text="{Binding Action}" ColumnWidth="90" />
+                                                            <table:ArgoTableCell Text="{Binding Record}" ColumnWidth="250" />
+                                                            <table:ArgoTableCell ColumnWidth="280" ShowSeparator="False">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <TextBlock Text="{Binding Details}" FontSize="13" TextWrapping="Wrap" Margin="0,8"
+                                                                               VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Reports: the summary lists, the tax customers withheld and the void report -->
+                                <StackPanel Spacing="12" IsVisible="{Binding ShowsReports}">
+                                    <StackPanel>
+                                        <Border Classes="table-head" Height="1" />
+                                        <ItemsControl ItemsSource="{Binding Reports}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:BirReportRow">
+                                                    <Border Classes="table-row">
+                                                        <Grid ColumnDefinitions="*,12,Auto" Margin="0,10,24,10">
+                                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                    <TextBlock Text="{Binding Due}" FontSize="13" IsVisible="{Binding !IsLate}"
+                                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                    <TextBlock Text="{Binding Due}" FontSize="13" IsVisible="{Binding IsLate}"
+                                                                               Foreground="{DynamicResource ErrorBrush}" />
+                                                                </StackPanel>
+                                                                <TextBlock Text="{Binding Detail}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </StackPanel>
+                                                            <Button Grid.Column="2" Classes="secondary-button medium" VerticalAlignment="Center"
+                                                                    Content="{Binding ActionText}" Command="{Binding Command}" IsVisible="{Binding HasAction}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="8" IsVisible="{Binding IsSummaryOpen}">
+                                        <TextBlock Margin="24,0" Text="{Binding SummaryTitle}" Classes="section" />
+                                        <StackPanel>
+                                            <Border Classes="table-head">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <table:ArgoTableHeader Header="{loc:Loc TIN}" ColumnName="Tin" ColumnWidth="170"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc 'Registered name'}" ColumnName="Name" ColumnWidth="360"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc 'VATable sales'}" ColumnName="Taxable" ColumnWidth="190"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc 'Output tax'}" ColumnName="Vat" ColumnWidth="190"
+                                                                           IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding SummarySales}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:BirSummaryRow">
+                                                        <Border Classes="table-row">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <table:ArgoTableCell Text="{Binding Tin}" ColumnWidth="170" />
+                                                                <table:ArgoTableCell Text="{Binding Name}" ColumnWidth="360" />
+                                                                <table:ArgoTableCell Text="{Binding Taxable}" ColumnWidth="190" />
+                                                                <table:ArgoTableCell Text="{Binding Vat}" ColumnWidth="190" ShowSeparator="False" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <TextBlock Margin="24,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                                               Text="{loc:Loc 'The VAT return itself, BIR Form 2550Q, is on the Sales Tax page with the quarter it covers.'}" />
+                                </StackPanel>
+
+                                <TextBlock Margin="24,0" Text="{Binding StatusMessage}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding HasStatusMessage}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

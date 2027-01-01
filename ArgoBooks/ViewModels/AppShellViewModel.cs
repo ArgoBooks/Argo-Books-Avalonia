@@ -583,6 +583,7 @@ public partial class AppShellViewModel : ViewModelBase
             if (_salesTaxModalsViewModel == null)
             {
                 _salesTaxModalsViewModel = new SalesTaxModalsViewModel();
+                DueDatesModalViewModel.RegisterOpener(PhBirDueDates.Opens, _salesTaxModalsViewModel.Bir.OpenFor);
                 OnPropertyChanged();
             }
             return _salesTaxModalsViewModel;

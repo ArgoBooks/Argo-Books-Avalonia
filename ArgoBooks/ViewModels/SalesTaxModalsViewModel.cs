@@ -34,6 +34,9 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
     /// <summary>The window that shows a period on the government's own return.</summary>
     public SalesTaxFormModalViewModel FormModal { get; }
 
+    /// <summary>The BIR CAS window of a Philippine company.</summary>
+    public BirCasModalViewModel Bir { get; } = new();
+
     /// <summary>Raised when a return is filed or taken back, or that is undone or redone.</summary>
     public event EventHandler? FilingChanged;
 

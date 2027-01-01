@@ -115,5 +115,6 @@
         </controls:ModalOverlay>
 
         <modals:SalesTaxFormModal DataContext="{Binding FormModal}" />
+        <modals:BirCasModal DataContext="{Binding Bir}" />
     </Panel>
 </UserControl>

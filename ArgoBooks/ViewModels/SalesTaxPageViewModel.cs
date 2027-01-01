@@ -67,6 +67,13 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _needsState;
 
+    /// <summary>A Philippine company's line about Argo Books as its BIR-registered CAS, with what to do next.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBirBanner))]
+    private string _birBanner = string.Empty;
+
+    public bool HasBirBanner => BirBanner.Length > 0;
+
     /// <summary>Places the business sells to without a registration, for this year so far.</summary>
     public ObservableCollection<SalesTaxUnregisteredRow> UnregisteredPlaces { get; } = [];
 
@@ -146,6 +153,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         HasUnregistered = false;
         HomeNote = string.Empty;
         NeedsState = false;
+        BirBanner = string.Empty;
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
         {
@@ -161,6 +169,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         else if (RegistrationSuggestions.UncheckedRegion(data.Settings.Company, _rules) is { } region)
             HomeNote = UncheckedNote(RegionCodes.NameOf(homeCountry, region));
         NeedsState = RegistrationSuggestions.MissingRegion(data.Settings.Company, _rules);
+        BirBanner = BirBannerFor(data, today);
 
         var registrations = SalesTaxRegistrations.Of(data);
         if (registrations.Count == 0)
@@ -470,6 +479,25 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     [RelayCommand]
     private void AddState() => App.OpenEditCompanyModal();
+
+    [RelayCommand]
+    private void OpenBir() => App.SalesTaxModalsViewModel?.Bir.Open();
+
+    private static string BirBannerFor(CompanyData data, DateTime today)
+    {
+        if (!Core.Services.Philippines.BirPack.IsOn(data))
+            return string.Empty;
+        var ph = data.Settings.Company.Philippines;
+        if (ph?.Cas?.AcNumber is not { Length: > 0 } ac)
+            return "Register Argo Books with the BIR as your computerized accounting system before you issue invoices or keep books in it.".Translate();
+
+        int year = today.Year - 1;
+        var booksDue = Core.Services.DueDates.PhBirDueDates.BooksDue(year);
+        var next = ph.RegisteredBooks.All(b => b.Year != year) && today <= booksDue
+            ? "register your {0} books through ORUS by {1}.".TranslateFormat(year, booksDue.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture))
+            : "your books and reports are ready to print.".Translate();
+        return "Argo Books is your BIR-registered CAS, certificate {0}. Next: {1}".TranslateFormat(ac, next);
+    }
 
     [RelayCommand]
     private void SeeForm(SalesTaxPeriodRow? row)

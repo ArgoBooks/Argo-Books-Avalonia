@@ -84,6 +84,34 @@
                         </Grid>
                     </Border>
 
+                    <Border IsVisible="{Binding HasBirBanner}"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <PathIcon Grid.Column="0"
+                                      Data="{x:Static icons:Icons.DocumentList}"
+                                      Width="16" Height="16"
+                                      Foreground="{DynamicResource TextSecondaryBrush}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding BirBanner}"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Button Grid.Column="2"
+                                    Classes="secondary-button"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Content="{loc:Loc 'BIR books and CAS'}"
+                                    Command="{Binding OpenBirCommand}" />
+                        </Grid>
+                    </Border>
+
                     <Border IsVisible="{Binding NeedsState}"
                             Background="{DynamicResource WarningLightBrush}"
                             BorderBrush="{DynamicResource WarningBrush}"

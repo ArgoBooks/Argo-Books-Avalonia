@@ -314,6 +314,11 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Czech.CompanyCzech? Czech { get; set; }
 
+    /// <summary>A Philippine business's TIN, RDO and its registration of Argo Books as a CAS with the BIR. Null outside the Philippines until set.</summary>
+    [JsonPropertyName("philippines")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.CompanyPhilippines? Philippines { get; set; }
+
     /// <summary>The identifiers e-invoices need beyond the name, address and VAT number. Null until set.</summary>
     [JsonPropertyName("eInvoicing")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
