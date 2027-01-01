@@ -75,7 +75,7 @@
                                                   ItemsSource="{Binding MonthChoices}" SelectedIndex="{Binding MonthIndex, Mode=TwoWay}" />
                                     </StackPanel>
                                     <Border Grid.Column="1" CornerRadius="8" Padding="14,10" BorderThickness="1"
-                                            Background="{DynamicResource SuccessLightBrush}" BorderBrush="{DynamicResource SuccessBrush}"
+                                            Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource SuccessBrush}"
                                             IsVisible="{Binding IsAllAccepted}">
                                         <Grid ColumnDefinitions="Auto,*">
                                             <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Margin="0,2,10,0"
@@ -95,7 +95,7 @@
                                     </Border>
                                 </Grid>
 
-                                <Grid ColumnDefinitions="1.1*,2*,1.3*,1.1*,1.1*,1.1*,1.2*,100" Margin="0,4,0,0">
+                                <Grid ColumnDefinitions="1.3*,2*,1.2*,*,*,*,1.2*,100" Margin="0,4,0,0">
                                     <TextBlock Grid.Column="0" Classes="column" Text="{loc:Loc Number}" />
                                     <TextBlock Grid.Column="1" Classes="column" Text="{loc:Loc Employee}" />
                                     <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc Cédula}" />
@@ -108,7 +108,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:CoNominaRow">
                                             <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                                                <Grid ColumnDefinitions="1.1*,2*,1.3*,1.1*,1.1*,1.1*,1.2*,100">
+                                                <Grid ColumnDefinitions="1.3*,2*,1.2*,*,*,*,1.2*,100">
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                         <TextBlock Classes="cell strong" Text="{Binding Number}" />
                                                         <TextBlock Text="{Binding ShortCune}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />

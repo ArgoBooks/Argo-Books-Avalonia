@@ -139,9 +139,11 @@ internal sealed class AppSession
     // A screen that opens one of the app's own windows and forgets to close it would otherwise show it behind every later screen.
     private void CloseAppWindows()
     {
-        foreach (var property in typeof(AppShellViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        object?[] owners = [Shell, App.CoPayrollHub];
+        foreach (var (owner, property) in owners.OfType<object>().SelectMany(o => o.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => (o, p))))
         {
-            if (!property.PropertyType.Name.EndsWith("ViewModel", StringComparison.Ordinal) || property.GetValue(Shell) is not { } dialog)
+            if (!property.PropertyType.Name.EndsWith("ViewModel", StringComparison.Ordinal) || property.GetIndexParameters().Length > 0
+                || property.GetValue(owner) is not { } dialog)
                 continue;
             foreach (var flag in dialog.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {

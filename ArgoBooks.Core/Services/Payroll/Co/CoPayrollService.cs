@@ -126,7 +126,7 @@ public static class CoPayrollService
     public static PayrollPayment? PilaPaid(CompanyData data, DateTime month) =>
         data.CoPayrollFilings?.Payments.FirstOrDefault(p => p.AgencyId == Pila && p.PeriodStart == new DateTime(month.Year, month.Month, 1));
 
-    /// <summary>The month's nómina electrónica documents still standing: the ones accepted and not replaced or deleted.</summary>
+    /// <summary>Every nómina electrónica document of the month, replaced ones and notas de ajuste included.</summary>
     public static List<CoNominaDocument> Documents(CompanyData data, DateTime month) =>
         data.CoPayrollFilings?.Documents.Where(d => d.Month == new DateTime(month.Year, month.Month, 1)).ToList() ?? [];
 

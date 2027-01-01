@@ -163,8 +163,8 @@ public partial class CoPrestacionesModalViewModel : ViewModelBase
             .Select(CoPayrollService.MonthOf).Distinct().OrderBy(m => m).ToList();
         ThisYearNote = months.Count == 0
             ? "Nothing yet: it builds up with each month's payroll.".Translate()
-            : "From {0} to {1}'s payroll: what the business owes so far, set aside as a cost each month.".TranslateFormat(
-                PayrollDateText.MonthName(months[0]), PayrollDateText.MonthName(months[^1]));
+            : "Up to {0}'s payroll: what the business owes so far, set aside as a cost each month.".TranslateFormat(
+                PayrollDateText.MonthName(months[^1]));
         ThisYear.Clear();
         foreach (Employee employee in people)
         {

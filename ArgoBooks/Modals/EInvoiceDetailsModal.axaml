@@ -165,10 +165,10 @@
                                         <TextBlock Text="{Binding Sentence}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
 
                                         <!-- What was wrong and what to do -->
-                                        <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource ErrorLightBrush}"
+                                        <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource SurfaceBrush}"
                                                 BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                                             <StackPanel Spacing="10">
-                                                <TextBlock Text="{Binding ProblemsHeading}" FontWeight="SemiBold" Foreground="{DynamicResource ErrorTextBrush}" />
+                                                <TextBlock Text="{Binding ProblemsHeading}" FontWeight="SemiBold" Foreground="{DynamicResource ErrorBrush}" />
                                                 <ItemsControl ItemsSource="{Binding Problems}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:EInvoiceProblemRow">
@@ -209,7 +209,7 @@
                                                 <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasDeadlineLine}">
                                                     <PathIcon Data="{x:Static icons:Icons.Clock}" Width="14" Height="14" Foreground="{DynamicResource ErrorBrush}" />
                                                     <TextBlock Text="{Binding DeadlineLine}" TextWrapping="Wrap" FontSize="13" FontWeight="Medium"
-                                                               Foreground="{DynamicResource ErrorTextBrush}" />
+                                                               Foreground="{DynamicResource ErrorBrush}" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>

@@ -166,7 +166,7 @@
                                             Content="{loc:Loc 'Record payment'}" Command="{Binding RecordCommand}" />
                                 </Grid>
                                 <Border CornerRadius="8" Padding="14,10" BorderThickness="1" IsVisible="{Binding IsPaid}"
-                                        Background="{DynamicResource SuccessLightBrush}" BorderBrush="{DynamicResource SuccessBrush}">
+                                        Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource SuccessBrush}">
                                     <TextBlock Text="{Binding PaidLine}" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 </Border>
                             </StackPanel>

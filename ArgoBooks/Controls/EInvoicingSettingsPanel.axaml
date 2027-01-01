@@ -266,7 +266,7 @@
 
             <!-- Colombia: NIT, name in the RUT, municipality and fiscal responsibilities -->
             <StackPanel Spacing="12" IsVisible="{Binding IsColombia}">
-                <Grid ColumnDefinitions="*,8,Auto,16,*">
+                <Grid ColumnDefinitions="2*,8,Auto,16,3*">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Classes="label" Text="NIT" />
                         <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="15" />
