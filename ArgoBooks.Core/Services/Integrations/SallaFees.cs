@@ -50,7 +50,8 @@ public sealed record SallaSyncPreview(
     decimal Fees,
     decimal FeesVat,
     decimal OnlinePayments,
-    int PaidElsewhere)
+    int PaidElsewhere,
+    int PaidOnDelivery)
 {
     /// <summary>What the orders paid through Salla Payments leave in the Salla balance after fees, which the payouts to the bank draw on.</summary>
     public decimal ToBePaidOut => OnlinePayments - Fees - FeesVat;
@@ -72,6 +73,7 @@ public sealed record SallaSyncPreview(
             orders.Sum(o => ArgoMoney.ToDecimal(o.Tax, o.Currency)),
             refunds.Sum(r => ArgoMoney.ToDecimal(r.Amount, "SAR")),
             fees, feesVat, online,
-            orders.Count(o => o.PaymentMethod is "tabby" or "tamara"));
+            orders.Count(o => o.PaymentMethod is "tabby" or "tamara"),
+            orders.Count(o => o.PaymentMethod is "cod" or "bank"));
     }
 }

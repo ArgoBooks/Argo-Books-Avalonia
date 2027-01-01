@@ -62,6 +62,10 @@ public static class SallaSync
             rows.Add(new ShopifyPreviewRow(preview.PaidElsewhere == 1
                 ? "Tabby or Tamara pays you directly for 1 order, with no Salla fee.".Translate()
                 : "Tabby or Tamara pays you directly for {0} orders, with no Salla fee.".TranslateFormat(preview.PaidElsewhere), string.Empty, false));
+        if (preview.PaidOnDelivery > 0)
+            rows.Add(new ShopifyPreviewRow(preview.PaidOnDelivery == 1
+                ? "1 order paid by cash on delivery or bank transfer reaches you outside Salla Payments, with no Salla fee.".Translate()
+                : "{0} orders paid by cash on delivery or bank transfer reach you outside Salla Payments, with no Salla fee.".TranslateFormat(preview.PaidOnDelivery), string.Empty, false));
         return rows;
     }
 }
