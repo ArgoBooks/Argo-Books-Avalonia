@@ -64,13 +64,13 @@ public partial class FranchiseLocationModalViewModel : ViewModelBase
     private string _phone = string.Empty;
 
     [ObservableProperty]
-    private DateTime? _opened;
+    private DateTimeOffset? _opened;
 
     [ObservableProperty]
-    private DateTime? _signed;
+    private DateTimeOffset? _signed;
 
     [ObservableProperty]
-    private DateTime? _termEnds;
+    private DateTimeOffset? _termEnds;
 
     [ObservableProperty]
     private string _taxText = string.Empty;

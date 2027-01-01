@@ -73,7 +73,7 @@ public partial class StartFromTemplateModalViewModel : ViewModelBase
     [ObservableProperty] private string _city = string.Empty;
     [ObservableProperty] private string _postalCode = string.Empty;
     [ObservableProperty] private string _email = string.Empty;
-    [ObservableProperty] private DateTime? _booksStart;
+    [ObservableProperty] private DateTimeOffset? _booksStart;
     [ObservableProperty] private bool _enablePassword;
     [ObservableProperty] private string _password = string.Empty;
     [ObservableProperty] private string _confirmPassword = string.Empty;

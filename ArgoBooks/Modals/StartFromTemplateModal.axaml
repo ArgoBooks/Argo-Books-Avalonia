@@ -215,7 +215,7 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="6">
                                             <TextBlock Classes="field-label" Text="{loc:Loc 'Books start'}" />
-                                            <CalendarDatePicker Classes="form-input" SelectedDate="{Binding BooksStart}" HorizontalAlignment="Stretch" />
+                                            <DatePicker SelectedDate="{Binding BooksStart}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
                                         </StackPanel>
                                     </Grid>
                                     <StackPanel Spacing="6">
