@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:modals="using:ArgoBooks.Modals"
+             x:Class="ArgoBooks.Modals.FranchiseModals"
+             x:DataType="vm:FranchiseHubViewModel">
+
+    <!-- The hand-out and send windows sit last, since the template, location and statement windows open them over themselves. -->
+    <Panel>
+        <modals:CompanyTemplateModal DataContext="{Binding Template}" />
+        <modals:FranchiseLocationModal DataContext="{Binding Location}" />
+        <modals:LocationReportModal DataContext="{Binding Report}" />
+        <modals:RoyaltyStatementModal DataContext="{Binding Statement}" />
+        <modals:HandOutTemplateModal DataContext="{Binding HandOut}" />
+        <modals:SendToHeadOfficeModal DataContext="{Binding Send}" />
+    </Panel>
+</UserControl>

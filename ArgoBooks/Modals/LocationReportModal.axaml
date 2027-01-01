@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.LocationReportModal"
+             x:DataType="vm:LocationReportModalViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="TextBlock.cell.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.cell.sub">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.head.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Border.box">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+        <Style Selector="Border.table-head">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.table-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok"><Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" /></Style>
+        <Style Selector="Border.chip.ok > TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" /></Style>
+        <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{DynamicResource WarningLightBrush}" /></Style>
+        <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" /></Style>
+        <Style Selector="Border.chip.info"><Setter Property="Background" Value="{DynamicResource InfoLightBrush}" /></Style>
+        <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
+        <Style Selector="Border.chip.bad"><Setter Property="Background" Value="{DynamicResource ErrorLightBrush}" /></Style>
+        <Style Selector="Border.chip.bad > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" /></Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="760" Height="800"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" Subtitle="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" x:Name="Body" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,24" Spacing="16">
+                                <Grid ColumnDefinitions="*,12,*">
+                                    <Border Grid.Column="0" Classes="status-panel" BorderBrush="{DynamicResource SuccessBrush}" IsVisible="{Binding Matches}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.CircleCheck}" Width="16" Height="16" VerticalAlignment="Top"
+                                                      Margin="0,1,0,0" Foreground="{DynamicResource SuccessBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CheckText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="0" Classes="status-panel" BorderBrush="{DynamicResource WarningBrush}" IsVisible="{Binding !Matches}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="16" Height="16" VerticalAlignment="Top"
+                                                      Margin="0,1,0,0" Foreground="{DynamicResource WarningBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CheckText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Grid.Column="2" Classes="status-panel" BorderBrush="{DynamicResource SuccessBrush}" IsVisible="{Binding IsPaid}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Cash}" Width="16" Height="16" VerticalAlignment="Top"
+                                                      Margin="0,1,0,0" Foreground="{DynamicResource SuccessBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding PaymentState}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" Classes="status-panel" BorderBrush="{DynamicResource ErrorBrush}" IsVisible="{Binding IsReturned}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="16" Height="16" VerticalAlignment="Top"
+                                                      Margin="0,1,0,0" Foreground="{DynamicResource ErrorBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding PaymentState}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" Classes="status-panel" BorderBrush="{DynamicResource InfoBrush}" IsVisible="{Binding IsWaiting}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Clock}" Width="16" Height="16" VerticalAlignment="Top"
+                                                      Margin="0,1,0,0" Foreground="{DynamicResource InfoBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding PaymentState}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+
+                                <Border Classes="item-card" Padding="14,12" IsVisible="{Binding HasNote}">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="field-label" Text="{Binding NoteFrom}" FontWeight="Medium" />
+                                        <TextBlock Text="{Binding Note}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <controls:RoyaltyStatementView DataContext="{Binding Parts}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Command="{Binding PrintCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.FilePdf}" Width="14" Height="14" />
+                                        <TextBlock Text="{loc:Loc 'Save as PDF'}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="primary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

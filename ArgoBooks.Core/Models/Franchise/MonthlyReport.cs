@@ -1,0 +1,198 @@
+namespace ArgoBooks.Core.Models.Franchise;
+
+/// <summary>An account's amount for the month.</summary>
+public sealed class AccountAmount
+{
+    [JsonPropertyName("account")]
+    public string Account { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+
+    /// <summary>For a sales account, whether it counts toward gross sales.</summary>
+    [JsonPropertyName("counts")]
+    public bool Counts { get; set; }
+
+    [JsonPropertyName("leftOutBecause")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LeftOutBecause { get; set; }
+}
+
+/// <summary>One fee on the monthly statement, worked out at the location's rate.</summary>
+public sealed class FeeLine
+{
+    [JsonPropertyName("key")]
+    public string Key { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("basis")]
+    public FeeBasis Basis { get; set; }
+
+    [JsonPropertyName("rate")]
+    public decimal Rate { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+
+    [JsonPropertyName("account")]
+    public string Account { get; set; } = string.Empty;
+
+    [JsonPropertyName("salesTaxApplies")]
+    public bool SalesTaxApplies { get; set; }
+}
+
+/// <summary>A location's figures for one month: gross sales, the fees owed on them, and the month's profit and loss by the template's accounts.</summary>
+public sealed class MonthlyReport
+{
+    [JsonPropertyName("location")]
+    public int Location { get; set; }
+
+    [JsonPropertyName("locationName")]
+    public string LocationName { get; set; } = string.Empty;
+
+    [JsonPropertyName("legalName")]
+    public string LegalName { get; set; } = string.Empty;
+
+    [JsonPropertyName("province")]
+    public string Province { get; set; } = string.Empty;
+
+    /// <summary>The first day of the month the report covers.</summary>
+    [JsonPropertyName("month")]
+    public DateTime Month { get; set; }
+
+    [JsonPropertyName("templateVersion")]
+    public int TemplateVersion { get; set; }
+
+    [JsonPropertyName("sales")]
+    public List<AccountAmount> Sales { get; set; } = [];
+
+    /// <summary>Refunds to customers in the month, before tax, as a positive amount.</summary>
+    [JsonPropertyName("refunds")]
+    public decimal Refunds { get; set; }
+
+    [JsonPropertyName("grossSales")]
+    public decimal GrossSales { get; set; }
+
+    [JsonPropertyName("fees")]
+    public List<FeeLine> Fees { get; set; } = [];
+
+    /// <summary>The tax's short name for the location's province, such as GST or HST.</summary>
+    [JsonPropertyName("salesTaxName")]
+    public string SalesTaxName { get; set; } = string.Empty;
+
+    [JsonPropertyName("salesTaxRate")]
+    public decimal SalesTaxRate { get; set; }
+
+    [JsonPropertyName("salesTax")]
+    public decimal SalesTax { get; set; }
+
+    [JsonPropertyName("profitAndLoss")]
+    public List<AccountAmount> ProfitAndLoss { get; set; } = [];
+
+    /// <summary>The day head office collects the fees.</summary>
+    [JsonPropertyName("paymentDate")]
+    public DateTime PaymentDate { get; set; }
+
+    [JsonPropertyName("sentAt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? SentAt { get; set; }
+
+    [JsonPropertyName("sentBy")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SentBy { get; set; }
+
+    [JsonPropertyName("note")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Note { get; set; }
+
+    public decimal FeesBeforeTax => Fees.Sum(f => f.Amount);
+
+    public decimal Total => FeesBeforeTax + SalesTax;
+
+    public decimal Fee(string key) => Fees.Where(f => f.Key == key).Sum(f => f.Amount);
+
+    public decimal SalesBeforeRefunds => Sales.Where(s => s.Counts).Sum(s => s.Amount);
+
+    public decimal ProfitAndLossTotal(IEnumerable<string> accounts)
+    {
+        var wanted = accounts.ToHashSet();
+        return ProfitAndLoss.Where(p => wanted.Contains(p.Account)).Sum(p => p.Amount);
+    }
+}
+
+/// <summary>What a location keeps about the system it belongs to: its template and agreement, and the reports it sent.</summary>
+public sealed class FranchiseLink
+{
+    [JsonPropertyName("template")]
+    public FranchiseTemplate Template { get; set; } = new();
+
+    [JsonPropertyName("location")]
+    public int Location { get; set; }
+
+    [JsonPropertyName("locationName")]
+    public string LocationName { get; set; } = string.Empty;
+
+    /// <summary>The name on the location's sign, which its statement prints under the legal name.</summary>
+    [JsonPropertyName("operatingAs")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OperatingAs { get; set; }
+
+    [JsonPropertyName("province")]
+    public string Province { get; set; } = string.Empty;
+
+    [JsonPropertyName("agreement")]
+    public FranchiseAgreement Agreement { get; set; } = new();
+
+    /// <summary>The key the location's reports are locked with, from its template file.</summary>
+    [JsonPropertyName("reportKey")]
+    public string ReportKey { get; set; } = string.Empty;
+
+    [JsonPropertyName("startedFromTemplate")]
+    public DateTime StartedFromTemplate { get; set; }
+
+    [JsonPropertyName("sent")]
+    public List<SentReport> Sent { get; set; } = [];
+}
+
+/// <summary>A monthly report the location sent, and whether its fees are paid.</summary>
+public sealed class SentReport
+{
+    [JsonPropertyName("month")]
+    public DateTime Month { get; set; }
+
+    [JsonPropertyName("sentAt")]
+    public DateTime SentAt { get; set; }
+
+    [JsonPropertyName("delivery")]
+    public ReportDelivery Delivery { get; set; }
+
+    [JsonPropertyName("total")]
+    public decimal Total { get; set; }
+
+    [JsonPropertyName("grossSales")]
+    public decimal GrossSales { get; set; }
+
+    /// <summary>The expense the payment was recorded as, once it is.</summary>
+    [JsonPropertyName("expenseId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ExpenseId { get; set; }
+}
+
+/// <summary>What one location's template file holds: head office's template, the location as head office keeps it, and when it was handed out.</summary>
+public sealed class TemplateHandOut
+{
+    [JsonPropertyName("template")]
+    public FranchiseTemplate Template { get; set; } = new();
+
+    /// <summary>The location's number, company, address and agreement, and the key its reports are locked with.</summary>
+    [JsonPropertyName("location")]
+    public FranchiseLocation Location { get; set; } = new();
+
+    [JsonPropertyName("handedOut")]
+    public DateTime HandedOut { get; set; }
+}

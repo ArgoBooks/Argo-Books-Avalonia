@@ -344,6 +344,11 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Payroll.Ie.IePayrollSetup? IePayroll { get; set; }
 
+    /// <summary>For a franchised location, the template it started from, its agreement and the reports it sent. Null otherwise.</summary>
+    [JsonPropertyName("franchise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Franchise.FranchiseLink? Franchise { get; set; }
+
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then
     /// does the dashboard remind the business of a return coming due.

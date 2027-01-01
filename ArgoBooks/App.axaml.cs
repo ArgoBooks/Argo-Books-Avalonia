@@ -1237,6 +1237,10 @@ public partial class App : Application
     public static Controls.ColumnWidths.LoansTableColumnWidths LoansColumnWidths { get; } = new();
     public static Controls.ColumnWidths.LoanEntriesTableColumnWidths LoanEntriesColumnWidths { get; } = new();
     public static Controls.ColumnWidths.MileageTableColumnWidths MileageColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.RollUpTableColumnWidths RollUpColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.CompareTableColumnWidths CompareColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.FranchiseesTableColumnWidths FranchiseesColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.RoyaltiesTableColumnWidths RoyaltiesColumnWidths { get; } = new();
     public static Controls.ColumnWidths.SalesTaxTableColumnWidths SalesTaxColumnWidths { get; } = new();
     public static Controls.ColumnWidths.EmployeesTableColumnWidths EmployeesColumnWidths { get; } = new();
 
@@ -1306,6 +1310,9 @@ public partial class App : Application
     private static OwnerMoneyPageViewModel? _ownerMoneyPageViewModel;
     private static LoansPageViewModel? _loansPageViewModel;
     private static MileagePageViewModel? _mileagePageViewModel;
+    private static RoyaltyRollUpPageViewModel? _royaltyRollUpPageViewModel;
+    private static FranchiseesPageViewModel? _franchiseesPageViewModel;
+    private static RoyaltiesPageViewModel? _royaltiesPageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static GstReturnsPageViewModel? _gstReturnsPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
@@ -1329,7 +1336,7 @@ public partial class App : Application
             _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
             _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
-            _mileagePageViewModel
+            _mileagePageViewModel, _royaltyRollUpPageViewModel, _franchiseesPageViewModel, _royaltiesPageViewModel
         })
             (vm as ICleanupViewModel)?.Cleanup();
 
@@ -1365,6 +1372,9 @@ public partial class App : Application
         _ownerMoneyPageViewModel = null;
         _loansPageViewModel = null;
         _mileagePageViewModel = null;
+        _royaltyRollUpPageViewModel = null;
+        _franchiseesPageViewModel = null;
+        _royaltiesPageViewModel = null;
 
         // The "N recurring invoices were generated" banner count is process-wide static state.
         RecurringInvoiceService.ClearPendingGenerated();
@@ -1873,6 +1883,8 @@ public partial class App : Application
             WireCompanySwitcherEvents(desktop);
 
             WireAccountantMode();
+
+            WireFranchise(desktop);
 
             WireSettingsModalEvents();
 
@@ -5941,6 +5953,24 @@ public partial class App : Application
                 _appShellViewModel?.MileagePayBackViewModel);
             _mileagePageViewModel.Open(param as int?);
             return new MileagePage { DataContext = _mileagePageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.RoyaltyRollUp, _ =>
+        {
+            _royaltyRollUpPageViewModel ??= new RoyaltyRollUpPageViewModel(_appShellViewModel?.FranchiseHub);
+            _royaltyRollUpPageViewModel.Load();
+            return new RoyaltyRollUpPage { DataContext = _royaltyRollUpPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.Franchisees, _ =>
+        {
+            _franchiseesPageViewModel ??= new FranchiseesPageViewModel(_appShellViewModel?.FranchiseHub);
+            _franchiseesPageViewModel.Load();
+            return new FranchiseesPage { DataContext = _franchiseesPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.Royalties, _ =>
+        {
+            _royaltiesPageViewModel ??= new RoyaltiesPageViewModel(_appShellViewModel?.FranchiseHub);
+            _royaltiesPageViewModel.Load();
+            return new RoyaltiesPage { DataContext = _royaltiesPageViewModel };
         });
         navigationService.RegisterPage("Quotes", param =>
         {

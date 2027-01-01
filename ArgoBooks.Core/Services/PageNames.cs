@@ -36,4 +36,7 @@ public static class PageNames
     public const string Returns = "Returns";
     public const string LostDamaged = "LostDamaged";
     public const string Receipts = "Receipts";
+    public const string RoyaltyRollUp = "RoyaltyRollUp";
+    public const string Franchisees = "Franchisees";
+    public const string Royalties = "Royalties";
 }

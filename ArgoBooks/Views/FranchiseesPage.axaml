@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
+             x:Class="ArgoBooks.Views.FranchiseesPage"
+             x:DataType="vm:FranchiseesPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok"><Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" /></Style>
+        <Style Selector="Border.chip.ok > TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" /></Style>
+        <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{DynamicResource WarningLightBrush}" /></Style>
+        <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" /></Style>
+        <Style Selector="Border.chip.info"><Setter Property="Background" Value="{DynamicResource InfoLightBrush}" /></Style>
+        <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
+        <Style Selector="Border.chip.bad"><Setter Property="Background" Value="{DynamicResource ErrorLightBrush}" /></Style>
+        <Style Selector="Border.chip.bad > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" /></Style>
+        <Style Selector="TextBlock.sub">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.total">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.average">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        </Style>
+        <Style Selector="TextBlock.high">
+            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*" Margin="24">
+        <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+            <controls:StatCard Label="{loc:Loc Locations}" Value="{Binding LocationsText}" SecondaryText="{Binding LocationsDetail}"
+                               Icon="{x:Static icons:Icons.Locations}" IconColor="Primary" />
+            <controls:StatCard Label="{loc:Loc 'Company template'}" Value="{Binding TemplateText}" SecondaryText="{Binding TemplateDetail}"
+                               Icon="{x:Static icons:Icons.DocumentText}" IconColor="Success" />
+            <controls:StatCard Label="{loc:Loc 'Report through Argo'}" Value="{Binding ThroughArgoText}" SecondaryText="{Binding ThroughArgoDetail}"
+                               Icon="{x:Static icons:Icons.CloudUpload}" IconColor="Info" />
+            <controls:StatCard Label="{loc:Loc 'Agreements to renew'}" Value="{Binding RenewText}" SecondaryText="{Binding RenewDetail}"
+                               Icon="{x:Static icons:Icons.Calendar}" IconColor="Warning" />
+        </controls:StatCardsRow>
+
+        <table:ArgoTable Grid.Row="1"
+                         ItemsSource="{Binding Rows}"
+                         Title="{loc:Loc Franchisees}"
+                         IsLoading="{Binding IsTableLoading}"
+                         ColumnWidthsManager="{Binding ColumnWidths}"
+                         CurrentPage="{Binding CurrentPage, Mode=TwoWay}"
+                         TotalPages="{Binding TotalPages}"
+                         PageSize="{Binding PageSize, Mode=TwoWay}"
+                         PaginationText="{Binding PaginationText}"
+                         GoToPageCommand="{Binding GoToPageCommand}"
+                         GoToPreviousPageCommand="{Binding GoToPreviousPageCommand}"
+                         GoToNextPageCommand="{Binding GoToNextPageCommand}"
+                         ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}"
+                         ShowFilterButton="False"
+                         SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
+                         SearchPlaceholder="{loc:Loc 'Search locations...'}"
+                         AddCommand="{Binding AddLocationCommand}"
+                         AddButtonText="{loc:Loc 'Add location'}"
+                         AddButtonTooltip="{loc:Loc 'A new location and its franchise agreement'}"
+                         EmptyIcon="{x:Static icons:Icons.Locations}"
+                         EmptyTitle="{loc:Loc 'No locations yet'}"
+                         EmptyMessage="{loc:Loc 'Add each franchised location with the terms of its agreement.'}">
+
+            <table:ArgoTable.ExtraButtonsContent>
+                <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding OpenTemplateCommand}"
+                            ToolTip.Tip="{loc:Loc 'The accounts, menu, tax codes, report and fees every location starts from'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Company template'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+            </table:ArgoTable.ExtraButtonsContent>
+
+            <table:ArgoTable.HeaderContent>
+                <StackPanel Orientation="Horizontal">
+                    <table:ArgoTableHeader Header="{loc:Loc 'Location'}" ColumnName="Location" ColumnWidth="{Binding ColumnWidths.LocationColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Franchisee'}" ColumnName="Franchisee" ColumnWidth="{Binding ColumnWidths.FranchiseeColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Agreement'}" ColumnName="Agreement" ColumnWidth="{Binding ColumnWidths.AgreementColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Term'}" ColumnName="Term" ColumnWidth="{Binding ColumnWidths.TermColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Fees collected by'}" ColumnName="Collection" ColumnWidth="{Binding ColumnWidths.CollectionColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Template'}" ColumnName="Template" ColumnWidth="{Binding ColumnWidths.TemplateColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Actions'}" ColumnName="Actions" ColumnWidth="{Binding ColumnWidths.ActionsColumnWidth}" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                </StackPanel>
+            </table:ArgoTable.HeaderContent>
+
+            <table:ArgoTable.RowsContent>
+                <ItemsControl x:Name="FranchiseeRows" Classes="table-rows" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FranchiseeRow">
+                            <Border Padding="24,0,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" MinHeight="60">
+                                <StackPanel Orientation="Horizontal">
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).ColumnWidths.LocationColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" FontWeight="Normal"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Classes="sub" Text="{Binding Place}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).ColumnWidths.FranchiseeColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding LegalName}" FontSize="14" TextTrimming="CharacterEllipsis" FontWeight="Normal"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Classes="sub" Text="{Binding Owner}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).ColumnWidths.AgreementColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="3">
+                                                <TextBlock Text="{Binding AgreementText}" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <Border Classes="chip info" IsVisible="{Binding HasOwnRates}" Padding="6,1"><TextBlock Text="{Binding OwnRatesText}" FontSize="11" /></Border>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).ColumnWidths.TermColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="3">
+                                                <TextBlock Text="{Binding TermText}" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <Border Classes="chip warn" IsVisible="{Binding RenewSoon}" Padding="6,1"><TextBlock Text="{Binding RenewText}" FontSize="11" /></Border>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell Text="{Binding CollectionText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).ColumnWidths.CollectionColumnWidth}" />
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).ColumnWidths.TemplateColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <Panel>
+                                                    <Border Classes="chip ok" IsVisible="{Binding IsCurrent}"><TextBlock Text="{Binding TemplateText}" /></Border>
+                                                    <Border Classes="chip warn" IsVisible="{Binding !IsCurrent}"><TextBlock Text="{Binding TemplateText}" /></Border>
+                                                </Panel>
+                                                <TextBlock Classes="sub" Text="{Binding TemplateDetail}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).ColumnWidths.ActionsColumnWidth}" ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Location and agreement'}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).EditLocationCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Hand out the template'}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:FranchiseesPageViewModel)DataContext).HandOutCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Send}" Width="16" Height="16" />
+                                                </Button>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </table:ArgoTable.RowsContent>
+        </table:ArgoTable>
+    </Grid>
+</UserControl>

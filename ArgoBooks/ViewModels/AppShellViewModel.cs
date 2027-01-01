@@ -60,6 +60,7 @@ public partial class AppShellViewModel : ViewModelBase
     private ZaPayrollHubViewModel? _zaPayrollHub;
     private SgPayrollHubViewModel? _sgPayrollHub;
     private IePayrollHubViewModel? _iePayrollHub;
+    private FranchiseHubViewModel? _franchiseHub;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -786,6 +787,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _sgPayrollHub;
+        }
+    }
+
+    public FranchiseHubViewModel FranchiseHub
+    {
+        get
+        {
+            if (_franchiseHub == null)
+            {
+                _franchiseHub = new FranchiseHubViewModel();
+                _franchiseHub.Changed += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _franchiseHub;
         }
     }
 
@@ -1762,7 +1777,8 @@ public partial class AppShellViewModel : ViewModelBase
             showTransactions: true,
             showInventory: visible.Inventory,
             showRentals: visible.Rentals,
-            showPayroll: visible.Payroll);
+            showPayroll: visible.Payroll,
+            franchise: Core.Services.Franchise.FranchisePack.RoleOf(App.CompanyManager?.CompanyData));
 
         // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)

@@ -139,6 +139,16 @@ public static class FilePickerTypes
         Patterns = ["*" + Core.Models.FileFormatConstants.AccountantCopyExtension]
     };
 
+    public static readonly FilePickerFileType FranchiseTemplateFileType = new("Franchise template")
+    {
+        Patterns = ["*" + Core.Services.Franchise.FranchiseFiles.TemplateExtension]
+    };
+
+    public static readonly FilePickerFileType FranchiseReportFileType = new("Franchise monthly report")
+    {
+        Patterns = ["*" + Core.Services.Franchise.FranchiseFiles.ReportExtension]
+    };
+
     public static readonly FilePickerFileType AccountantChangesFileType = new("Argo Books accountant's changes")
     {
         Patterns = ["*" + Core.Models.FileFormatConstants.AccountantChangesExtension]
