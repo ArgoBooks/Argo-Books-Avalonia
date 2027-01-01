@@ -15,7 +15,7 @@ public sealed record AcknowledgedGift(DateTime Date, string Description, decimal
     public static AcknowledgedGift From(Revenue gift)
     {
         var amount = NonprofitLedger.AmountOf(gift);
-        var benefit = gift.Gift is { AdvantageAmount: > 0 } g && !DonationReceipts.IrsInsubstantial(amount, g.AdvantageAmount) ? g.AdvantageAmount : 0;
+        var benefit = gift.Gift is { AdvantageAmount: > 0 } g && !CountryRules.UnitedStatesNonprofitRules.Insubstantial(amount, g.AdvantageAmount) ? g.AdvantageAmount : 0;
         return new AcknowledgedGift(gift.Date, gift.Description, amount, benefit > 0 ? gift.Gift!.AdvantageDescription : null, benefit);
     }
 }

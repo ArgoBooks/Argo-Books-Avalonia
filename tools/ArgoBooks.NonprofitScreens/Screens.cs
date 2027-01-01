@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 
 namespace ArgoBooks.NonprofitScreens;
@@ -34,7 +35,7 @@ internal sealed partial class ScreenList
     private static partial Regex DesignNumber();
 }
 
-/// <summary>Every registered screen, in the design's order.</summary>
+/// <summary>Every registered screen, in the design's order, from every class in the tool with a static Register(ScreenList) method.</summary>
 internal static class ScreenCatalog
 {
     public static IReadOnlyList<NpScreen> Screens { get; }
@@ -42,7 +43,10 @@ internal static class ScreenCatalog
     static ScreenCatalog()
     {
         var list = new ScreenList();
-        PackScreens.Register(list);
+        foreach (var register in typeof(ScreenCatalog).Assembly.GetTypes()
+                     .Select(t => t.GetMethod("Register", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, [typeof(ScreenList)]))
+                     .OfType<MethodInfo>())
+            register.Invoke(null, [list]);
         var twice = list.Screens.GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
         if (twice.Count > 0)
             throw new InvalidOperationException($"More than one screen is called {string.Join(", ", twice)}.");

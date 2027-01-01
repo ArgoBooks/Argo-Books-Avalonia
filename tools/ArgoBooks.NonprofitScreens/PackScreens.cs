@@ -10,7 +10,7 @@ using ArgoBooks.Views;
 
 namespace ArgoBooks.NonprofitScreens;
 
-/// <summary>The nonprofit pack's screens and printed documents, drawn by the app's own pages, windows and renderers on Friday 15 January 2027.</summary>
+/// <summary>The nonprofit pack's screens and printed documents, drawn by the app's own pages, windows and renderers on Friday 15 January 2027. Its public steps are shared with each country's screens.</summary>
 internal static class PackScreens
 {
     private static readonly DateTime Today = new(2027, 1, 15);
@@ -35,14 +35,14 @@ internal static class PackScreens
         list.Add("09-reports-statement-chosen", "Reports page with the Statement of Operations chosen, for last year", context => ShowStatementAsync(context, Sample.FoodBank, 1));
         list.Add("09b-statement-preview", "The statement for 2026 by fund, in the report preview", context => ShowStatementAsync(context, Sample.FoodBank, 3));
         list.Add("10-donation-receipts-page", "Donation receipts page for 2026: issued, ready and waiting", context => ShowPageAsync(context, PageNames.DonationReceipts));
-        list.Add("11-issue-receipts", "Issue 2026 receipts window, with the donors left out and why", OpenIssueAsync);
+        list.Add("11-issue-receipts", "Issue 2026 receipts window, with the donors left out and why", context => OpenIssueAsync(context));
         list.Add("12-nonprofit-setup-organization", "Nonprofit setup: the charity as the CRA has it on file", context => OpenSetupAsync(context, NonprofitSetupModalViewModel.OrganizationTab));
         list.Add("12b-nonprofit-setup-receipts", "Nonprofit setup: receipt numbers, the signature and the email", context => OpenSetupAsync(context, NonprofitSetupModalViewModel.ReceiptsTab));
         list.Add("13-nonprofit-setup-expense-functions", "Nonprofit setup: how each expense category splits between programs, management and fundraising",
             context => OpenSetupAsync(context, NonprofitSetupModalViewModel.FunctionsTab));
         list.Add("14-us-donor-acknowledgments-page", "US: Donor acknowledgments page for 2026, with who needs a letter",
             context => ShowPageAsync(context, PageNames.DonationReceipts, Sample.League));
-        list.Add("14b-us-send-acknowledgments", "US: Send 2026 acknowledgments window", OpenUsIssueAsync);
+        list.Add("14b-us-send-acknowledgments", "US: Send 2026 acknowledgments window", context => OpenIssueAsync(context, Sample.League));
         list.Add("15-us-statement-of-activities", "US: the Statement of Activities for 2026, in the report preview", context => ShowStatementAsync(context, Sample.League, 3));
 
         list.AddDocument("16-receipt-annual", "Annual official donation receipt listing a donor's 2026 gifts", SaveAnnualReceiptAsync);
@@ -61,7 +61,7 @@ internal static class PackScreens
 
     private static CompanyData Data => App.CompanyManager!.CompanyData!;
 
-    private static async Task ShowPageAsync(ScreenContext context, string page, Sample? sample = null)
+    public static async Task ShowPageAsync(ScreenContext context, string page, Sample? sample = null)
     {
         context.UseSample(sample ?? Sample.FoodBank);
         context.ShowAppPage(page);
@@ -126,7 +126,7 @@ internal static class PackScreens
     }
 
     /// <summary>Opens the statement from the Reports page as the Funds page's button does, on a fresh Reports page so no earlier report is still open.</summary>
-    private static async Task ShowStatementAsync(ScreenContext context, Sample sample, int step)
+    public static async Task ShowStatementAsync(ScreenContext context, Sample sample, int step)
     {
         context.UseSample(sample);
         context.ForgetReportsPage();
@@ -140,22 +140,25 @@ internal static class PackScreens
         }
     }
 
-    private static async Task OpenIssueAsync(ScreenContext context)
+    public static async Task OpenIssueAsync(ScreenContext context, Sample? sample = null)
     {
-        await ShowPageAsync(context, PageNames.DonationReceipts);
+        await ShowPageAsync(context, PageNames.DonationReceipts, sample);
         Hub(context).IssueReceipts.Open(2026);
     }
 
-    private static async Task OpenUsIssueAsync(ScreenContext context)
+    public static async Task OpenSetupAsync(ScreenContext context, int tab, Sample? sample = null)
     {
-        await ShowPageAsync(context, PageNames.DonationReceipts, Sample.League);
-        Hub(context).IssueReceipts.Open(2026);
-    }
-
-    private static async Task OpenSetupAsync(ScreenContext context, int tab)
-    {
-        await ShowPageAsync(context, PageNames.DonationReceipts);
+        await ShowPageAsync(context, PageNames.DonationReceipts, sample);
         Hub(context).Setup.Open(tab);
+    }
+
+    /// <summary>Prints the 2026 receipt or letter for the first row that <paramref name="pick"/> chooses, after <paramref name="change"/> adjusts the sample, such as its receipt language.</summary>
+    public static Task SaveReceiptAsync(DocumentContext document, Sample sample, Func<ReceiptRow, bool> pick, Action<CompanyData>? change = null)
+    {
+        var data = sample.Build();
+        change?.Invoke(data);
+        var row = DonationReceipts.For(data, 2026, LanguageServiceTranslationProvider.Instance).First(pick);
+        return document.SavePdfAsync(NonprofitDocuments.Receipt(data, row, 2026, sample.SignaturePng(), LanguageServiceTranslationProvider.Instance));
     }
 
     /// <summary>Issues every 2026 receipt that is ready, numbered from 2026-0142 on 15 January, as the Issue receipts window would.</summary>
@@ -173,11 +176,9 @@ internal static class PackScreens
         return issued;
     }
 
-    private static Task SaveCraReceiptAsync(DocumentContext document, CompanyData data, DonationReceipt receipt, ReceiptRow row)
-    {
-        var issuer = ReceiptIssuer.From(data.Settings, Sample.FoodBank.SignaturePng());
-        return document.SavePdfAsync(CraReceiptPdf.Render(issuer, receipt, row.Donor, row.Gifts, NonprofitDocuments.ThankYou(issuer, 2026)));
-    }
+    private static Task SaveCraReceiptAsync(DocumentContext document, CompanyData data, DonationReceipt receipt, ReceiptRow row) =>
+        document.SavePdfAsync(NonprofitDocuments.Receipt(data, row with { Receipt = receipt }, 2026, Sample.FoodBank.SignaturePng(),
+            LanguageServiceTranslationProvider.Instance));
 
     private static Task SaveAnnualReceiptAsync(DocumentContext document)
     {
@@ -209,19 +210,15 @@ internal static class PackScreens
         return document.SavePdfAsync(GrantReportPdf.Render(issuer, new NonprofitLedger(data), grant, report, Today));
     }
 
-    private static Task SaveUsLetterAsync(DocumentContext document, Func<Customer> donor)
-    {
-        var data = Sample.League.Build();
-        var row = DonationReceipts.For(data, 2026).Single(r => r.Donor.Id == donor().Id);
-        return document.SavePdfAsync(NonprofitDocuments.Receipt(data, row, 2026, Sample.League.SignaturePng()));
-    }
+    private static Task SaveUsLetterAsync(DocumentContext document, Func<Customer> donor) =>
+        SaveReceiptAsync(document, Sample.League, r => r.Donor.Id == donor().Id);
 
     /// <summary>Prints the statement through the report renderer, the way Export to PDF on the Reports page does.</summary>
-    private static async Task SaveStatementAsync(DocumentContext document, Sample sample)
+    public static async Task SaveStatementAsync(DocumentContext document, Sample sample)
     {
         var data = sample.Build();
         var config = ReportTemplateFactory.CreateFromTemplate(ReportTemplateFactory.TemplateNames.StatementOfActivities);
-        config.Title = NonprofitStatement.ShortTitleFor(NonprofitPack.CountryOf(data.Settings.Company.Country));
+        config.Title = NonprofitCountries.For(data).Statement(LanguageServiceTranslationProvider.Instance).ShortTitle;
         config.Filters.DatePresetName = DatePresetNames.Custom;
         config.Filters.StartDate = YearStart;
         config.Filters.EndDate = YearEnd;

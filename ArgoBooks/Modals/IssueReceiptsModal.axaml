@@ -126,6 +126,10 @@
                                         <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.FilePdf}" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="2" Classes="note" Text="{Binding MailText}" />
                                     </Grid>
+                                    <Grid ColumnDefinitions="Auto,10,*" IsVisible="{Binding HasLanguageText}">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Globe}" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="2" Classes="note" Text="{Binding LanguageText}" />
+                                    </Grid>
                                 </StackPanel>
 
                                 <Grid ColumnDefinitions="*,16,*,16,*">
@@ -133,7 +137,7 @@
                                         <TextBlock Classes="field-label" Text="{loc:Loc 'Date issued'}" />
                                         <DatePicker SelectedDate="{Binding IssuedOn, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding !IsUnitedStates}">
+                                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowsLocation}">
                                         <TextBlock Classes="field-label" Text="{loc:Loc 'Location issued'}" />
                                         <TextBox Text="{Binding LocationText}" Classes="form-input" IsReadOnly="True" />
                                     </StackPanel>

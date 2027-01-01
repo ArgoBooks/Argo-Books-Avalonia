@@ -145,7 +145,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     }
 
     private static string StatementTitle() =>
-        NonprofitStatement.ShortTitleFor(NonprofitPack.CountryOf(App.CompanyManager?.CompanyData?.Settings.Company.Country));
+        NonprofitCountries.For(App.CompanyManager?.CompanyData).Statement(LanguageServiceTranslationProvider.Instance).ShortTitle;
 
     private const string TaxReturnSummaryKey = "action:tax-return-summary";
     private const string SendToAccountantKey = "action:send-to-accountant";

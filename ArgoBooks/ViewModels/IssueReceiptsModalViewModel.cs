@@ -9,11 +9,12 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>Issues a year's donation receipts, or a US nonprofit's acknowledgment letters, in one go: numbered, signed, and emailed or printed for mail.</summary>
+/// <summary>Issues a year's donation receipts, or whatever the country's donor document is, in one go: numbered, signed, and emailed or printed for mail.</summary>
 public partial class IssueReceiptsModalViewModel : ViewModelBase
 {
     private int _year;
     private List<ReceiptRow> _ready = [];
+    private string _issuedNotice = string.Empty;
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
@@ -28,7 +29,13 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
     private string _title = string.Empty;
 
     [ObservableProperty]
-    private bool _isUnitedStates;
+    private bool _showsLocation;
+
+    [ObservableProperty]
+    private string _languageText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasLanguageText;
 
     [ObservableProperty]
     private string _countText = string.Empty;
@@ -83,46 +90,47 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
         if (Data is not { } data)
             return;
         _year = year;
-        var setup = data.Settings.Company.Nonprofit;
-        IsUnitedStates = NonprofitPack.CountryOf(data.Settings.Company.Country) == NonprofitCountry.UnitedStates;
-        var rows = DonationReceipts.For(data, year);
+        var company = data.Settings.Company;
+        var setup = company.Nonprofit;
+        var t = LanguageServiceTranslationProvider.Instance;
+        var rules = NonprofitCountries.For(data);
+        var text = rules.Text(t);
+        _issuedNotice = text.IssuedNoticeFormat;
+        var rows = DonationReceipts.For(data, year, t);
         _ready = rows.Where(r => r.State == ReceiptState.Ready).ToList();
         var first = setup?.NextReceiptNumber ?? 1;
+        var count = _ready.Count.ToString("N0", CultureInfo.CurrentCulture);
 
-        Title = IsUnitedStates ? "Send {0} acknowledgments".TranslateFormat(year) : "Issue {0} receipts".TranslateFormat(year);
-        CountText = IsUnitedStates
-            ? "{0} donors need a letter".TranslateFormat(_ready.Count.ToString("N0", CultureInfo.CurrentCulture))
-            : "{0} receipts".TranslateFormat(_ready.Count.ToString("N0", CultureInfo.CurrentCulture));
-        CountDetail = IsUnitedStates
-            ? "Every donor who gave $250 or more in one gift, or paid over $75 and received something back."
-                .Translate()
-            : "Numbered {0} to {1}".TranslateFormat(NonprofitDocuments.NumberFor(setup, first), NonprofitDocuments.NumberFor(setup, first + _ready.Count - 1));
-        EligibleLabel = IsUnitedStates ? "Deductible in total".Translate() : "Eligible amount in total".Translate();
+        Title = string.Format(text.IssueTitleFormat, year);
+        CountText = string.Format(text.IssueCountFormat, count);
+        CountDetail = rules.IssueCountDetail(NonprofitDocuments.NumberFor(setup, first), NonprofitDocuments.NumberFor(setup, first + _ready.Count - 1), _ready.Count, t);
+        EligibleLabel = text.IssueTotalLabel;
         EligibleText = CurrencyService.Format(_ready.Sum(r => r.Eligible));
+        ShowsLocation = rules.Sections.LocationIssued;
+        var language = rules.ReceiptLanguageOf(company);
+        LanguageText = rules.ReceiptLanguages(t).FirstOrDefault(l => l.Code == language) is { } choice
+            ? "Printed in: {0}".TranslateFormat(choice.Name)
+            : string.Empty;
+        // Only a receipt that doesn't print in English says so, which keeps the everyday case uncluttered.
+        HasLanguageText = LanguageText.Length > 0 && language != ReceiptLanguage.English;
         var byEmail = _ready.Count(r => !string.IsNullOrWhiteSpace(r.Donor.Email));
         EmailText = "{0} by email, as a PDF that can't be changed".TranslateFormat(byEmail.ToString("N0", CultureInfo.CurrentCulture));
         MailText = "{0} to print and mail, in one PDF".TranslateFormat((_ready.Count - byEmail).ToString("N0", CultureInfo.CurrentCulture));
         IssuedOn = new DateTimeOffset(NonprofitPack.Today);
         SignedBy = string.Join(", ", new[] { setup?.SignatoryName, setup?.SignatoryTitle }.Where(s => !string.IsNullOrWhiteSpace(s)));
         LocationText = setup?.ReceiptLocality ?? string.Empty;
-        EmailSubject = setup?.EmailSubject ?? string.Empty;
-        EmailMessage = setup?.EmailMessage ?? string.Empty;
+        var email = rules.DefaultEmail(language, ReceiptIssuer.From(data.Settings, null).Name, year, t);
+        EmailSubject = setup?.EmailSubject ?? email.Subject;
+        EmailMessage = setup?.EmailMessage ?? email.Message;
 
-        var needsAddress = rows.Where(r => r.State == ReceiptState.NeedsAddress).ToList();
-        var notAGift = rows.Where(r => r.State == ReceiptState.NotAGift).ToList();
-        LeftOut = needsAddress.Select(r => "{0}: needs a home address".TranslateFormat(r.Donor.Name))
-            .Concat(notAGift.Select(r => "{0}: received more than 80% of the gift back, so no receipt".TranslateFormat(r.Donor.Name)))
+        LeftOut = rows.Where(r => r.State == ReceiptState.MissingDetail).Concat(rows.Where(r => r.State == ReceiptState.NotAllowed))
+            .Where(r => r.Problem != null)
+            .Select(r => string.Format(r.Problem!.LeftOut, r.Donor.Name))
             .ToList();
         HasLeftOut = LeftOut.Count > 0;
         LeftOutTitle = "{0} left out until they're sorted".TranslateFormat(LeftOut.Count);
-        IssueButtonText = IsUnitedStates
-            ? "Send {0} letters".TranslateFormat(_ready.Count.ToString("N0", CultureInfo.CurrentCulture))
-            : "Issue {0} receipts".TranslateFormat(_ready.Count.ToString("N0", CultureInfo.CurrentCulture));
-        RulesNote = IsUnitedStates
-            ? "Donors need the letter before they file, by April 15. Each letter says whether they received goods or services, and what those were worth."
-                .Translate()
-            : "Each receipt carries what the CRA requires: your registration number, the eligible amount and an authorized signature. A copy of every receipt is kept with your books."
-                .Translate();
+        IssueButtonText = string.Format(text.IssueConfirmFormat, count);
+        RulesNote = text.RulesNote;
         IsOpen = true;
     }
 
@@ -157,8 +165,7 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
             books.Receipts.Add(receipt);
         }
         IsOpen = false;
-        App.AddNotification("Success".Translate(), (IsUnitedStates ? "{0} letters recorded for {1}." : "{0} receipts issued for {1}.")
-            .TranslateFormat(_ready.Count, _year), NotificationType.Success);
+        App.AddNotification("Success".Translate(), string.Format(_issuedNotice, _ready.Count, _year), NotificationType.Success);
         Issued?.Invoke(this, EventArgs.Empty);
     }
 }

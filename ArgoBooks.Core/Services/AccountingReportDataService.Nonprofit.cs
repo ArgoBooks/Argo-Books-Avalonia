@@ -15,7 +15,7 @@ public partial class AccountingReportDataService
 
         var from = filters.StartDate?.Date ?? new DateTime(DateTime.Today.Year - 1, 1, 1);
         var to = filters.EndDate?.Date ?? from.AddYears(1).AddDays(-1);
-        var statement = NonprofitStatement.Build(companyData, from, to);
+        var statement = NonprofitStatement.Build(companyData, from, to, _translationProvider);
         var currency = GetCurrencyCode();
         var valueWidth = statement.Columns.Count == 3 ? 0.18 : 0.15;
 

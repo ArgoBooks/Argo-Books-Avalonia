@@ -8,14 +8,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>
-/// The fund and grant a nonprofit's expense or revenue belongs to, and for a gift, what its receipt or acknowledgment will show.
-/// Hidden for every other company.
-/// </summary>
+/// <summary>The fund and grant a nonprofit's expense or revenue belongs to, and for a gift, what its receipt will show; hidden for every other company.</summary>
 public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amountBeforeTax, Func<string?> categoryId) : ObservableObject
 {
     private const string NoGrant = "";
     private bool _loading;
+    private string _noneAllowed = string.Empty;
 
     public bool IsRevenue => isRevenue;
 
@@ -24,8 +22,12 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
     [ObservableProperty]
     private bool _isShown;
 
+    private NonprofitRules _rules = NonprofitCountries.General;
+
+    /// <summary>False where the donor's document states only what was given, which hides the advantage and eligible amount.</summary>
     [ObservableProperty]
-    private bool _isUnitedStates;
+    [NotifyPropertyChangedFor(nameof(ShowAdvantage))]
+    private bool _showsEligible = true;
 
     [ObservableProperty]
     private List<NamedOption> _funds = [];
@@ -75,6 +77,8 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
     partial void OnIsReceiptedChanged(bool value) => Refresh();
 
     public bool ShowGiftFields => IsGift && IsReceipted;
+
+    public bool ShowAdvantage => ShowsEligible;
 
     [ObservableProperty]
     private string _advantageText = string.Empty;
@@ -129,7 +133,8 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
 
         _loading = true;
         var ledger = new NonprofitLedger(data);
-        IsUnitedStates = NonprofitPack.CountryOf(data.Settings.Company.Country) == NonprofitCountry.UnitedStates;
+        _rules = NonprofitCountries.For(data);
+        ShowsEligible = _rules.HasEligibleAmount;
         Funds = ledger.Books.Funds.Where(f => !f.IsClosed).Select(f => new NamedOption { Id = f.Id, Name = f.Name }).ToList();
         var fund = transaction == null ? ledger.GeneralFund : ledger.FundOf(transaction);
         Fund = Funds.FirstOrDefault(f => f.Id == fund?.Id) ?? Funds.FirstOrDefault();
@@ -145,11 +150,13 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
         AppraiserName = gift?.AppraiserName ?? string.Empty;
         AppraiserAddress = gift?.AppraiserAddress ?? string.Empty;
 
+        var text = _rules.Text(LanguageServiceTranslationProvider.Instance);
         GiftLabel = "This is a donation".Translate();
-        ReceiptLabel = IsUnitedStates ? "Include it in the donor's acknowledgment".Translate() : "Issue an official receipt for it".Translate();
-        AdvantageLabel = IsUnitedStates ? "Goods or services provided".Translate() : "Advantage received".Translate();
-        AdvantageWhatLabel = IsUnitedStates ? "What the donor received".Translate() : "What the advantage was".Translate();
-        EligibleLabel = IsUnitedStates ? "Deductible amount".Translate() : "Eligible amount".Translate();
+        ReceiptLabel = text.GiftIncludeLabel;
+        AdvantageLabel = text.GiftAdvantageLabel;
+        AdvantageWhatLabel = text.GiftAdvantageWhatLabel;
+        EligibleLabel = text.GiftEligibleLabel;
+        _noneAllowed = text.NoneAllowed;
         _loading = false;
         Refresh();
     }
@@ -204,31 +211,9 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
         }
         HasFundHint = FundHint.Length > 0;
 
-        var amount = amountBeforeTax();
-        var advantage = Advantage;
-        if (IsUnitedStates)
-        {
-            var insubstantial = advantage > 0 && DonationReceipts.IrsInsubstantial(amount, advantage);
-            EligibleText = CurrencyService.Format(insubstantial ? amount : amount - advantage);
-            EligibleHint = advantage == 0
-                ? amount >= 250 ? "The acknowledgment will say no goods or services were provided.".Translate() : string.Empty
-                : insubstantial
-                    ? "Within the IRS's token-benefit limits, so the acknowledgment can leave it out.".Translate()
-                    : DonationReceipts.IrsNeedsDisclosure(amount, advantage)
-                        ? "Over $75 with goods or services back, so the acknowledgment must say what they were and what they were worth.".Translate()
-                        : string.Empty;
-            return;
-        }
-
-        var eligible = DonationReceipts.CraEligible(amount, advantage);
-        EligibleText = eligible is { } e ? CurrencyService.Format(e) : "No receipt".Translate();
-        EligibleHint = advantage == 0
-            ? string.Empty
-            : eligible == null
-                ? "The advantage is more than 80% of the gift, so it isn't a gift for tax purposes and no receipt can be issued.".Translate()
-                : advantage <= DonationReceipts.CraDeMinimis(amount)
-                    ? "The advantage is no more than $75 or 10% of the gift, so the receipt can leave it out.".Translate()
-                    : "The receipt shows the gift, the advantage and the {0} left as the eligible amount.".TranslateFormat(CurrencyService.Format(eligible.Value));
+        var check = _rules.CheckGift(amountBeforeTax(), Advantage, amount => CurrencyService.Format(amount), LanguageServiceTranslationProvider.Instance);
+        EligibleText = check.Eligible is { } eligible ? CurrencyService.Format(eligible) : _noneAllowed;
+        EligibleHint = check.Hint;
     }
 
     /// <summary>Puts the card's choices on the record being saved.</summary>

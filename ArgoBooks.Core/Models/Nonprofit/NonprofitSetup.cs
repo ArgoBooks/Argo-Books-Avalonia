@@ -13,6 +13,16 @@ public sealed class NonprofitSetup
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Ein { get; set; }
 
+    /// <summary>Registration details a country asks for beyond the registration number and EIN, by the key its setup fields give them.</summary>
+    [JsonPropertyName("registration")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Registration { get; set; }
+
+    /// <summary>The language receipts print in, such as "fr", where the country offers a choice; null for its default.</summary>
+    [JsonPropertyName("receiptLanguage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReceiptLanguage { get; set; }
+
     /// <summary>The name as on file with the tax authority, when it differs from the company name.</summary>
     [JsonPropertyName("nameOnFile")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -64,6 +74,35 @@ public sealed class NonprofitSetup
 
     [JsonPropertyName("functions")]
     public List<ExpenseFunctionSplit> Functions { get; set; } = [];
+
+    /// <summary>A registration detail by the key a country's setup field gives it.</summary>
+    public string? Field(string key) => key switch
+    {
+        "registrationNumber" => RegistrationNumber,
+        "ein" => Ein,
+        _ => Registration?.GetValueOrDefault(key)
+    };
+
+    public void SetField(string key, string? value)
+    {
+        switch (key)
+        {
+            case "registrationNumber":
+                RegistrationNumber = value;
+                break;
+            case "ein":
+                Ein = value;
+                break;
+            default:
+                if (value == null)
+                    Registration?.Remove(key);
+                else
+                    (Registration ??= [])[key] = value;
+                if (Registration is { Count: 0 })
+                    Registration = null;
+                break;
+        }
+    }
 }
 
 /// <summary>How one expense category's spending splits between programs, management and fundraising.</summary>

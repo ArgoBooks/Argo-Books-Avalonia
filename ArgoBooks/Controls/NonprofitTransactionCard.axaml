@@ -77,7 +77,7 @@
                     <CheckBox IsChecked="{Binding IsReceipted}" Content="{Binding ReceiptLabel}" />
 
                     <StackPanel Spacing="12" IsVisible="{Binding ShowGiftFields}">
-                        <Grid ColumnDefinitions="180,16,*">
+                        <Grid ColumnDefinitions="180,16,*" IsVisible="{Binding ShowAdvantage}">
                             <StackPanel Grid.Column="0" Spacing="6">
                                 <TextBlock Classes="field-label" Text="{Binding AdvantageLabel}" />
                                 <TextBox Text="{Binding AdvantageText}" Classes="form-input" PlaceholderText="0.00"
@@ -109,7 +109,7 @@
                         </StackPanel>
 
                         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="6" Padding="12,10">
+                                BorderThickness="1" CornerRadius="6" Padding="12,10" IsVisible="{Binding ShowAdvantage}">
                             <StackPanel Spacing="4">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBlock Grid.Column="0" Text="{Binding EligibleLabel}" FontSize="13" FontWeight="Medium"

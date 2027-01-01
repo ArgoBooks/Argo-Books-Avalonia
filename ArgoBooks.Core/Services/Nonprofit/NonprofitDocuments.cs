@@ -31,19 +31,19 @@ public static class NonprofitDocuments
         Delivery = string.IsNullOrWhiteSpace(row.Donor.Email) ? ReceiptDelivery.Mail : ReceiptDelivery.Email
     };
 
-    public static byte[] Receipt(CompanyData data, ReceiptRow row, int year, byte[]? signature)
+    /// <summary>What a row prints from: the organization, the receipt as issued or as it would be issued next, and the language it prints in.</summary>
+    public static ReceiptPrint Prepare(CompanyData data, ReceiptRow row, int year, byte[]? signature, ITranslationProvider? t = null)
     {
-        var setup = data.Settings.Company.Nonprofit;
-        var issuer = ReceiptIssuer.From(data.Settings, signature);
-        var today = NonprofitPack.Today;
-        if (NonprofitPack.CountryOf(data.Settings.Company.Country) == NonprofitCountry.UnitedStates)
-            return UsAcknowledgmentPdf.Render(issuer, row.Donor, year, row.Gifts.Select(AcknowledgedGift.From).ToList(),
-                row.Receipt?.IssuedOn ?? today, null);
-
-        var receipt = row.Receipt ?? Draft(row, NumberFor(setup, setup?.NextReceiptNumber ?? 1), today);
-        return CraReceiptPdf.Render(issuer, receipt, row.Donor, row.Gifts, ThankYou(issuer, year));
+        var company = data.Settings.Company;
+        var setup = company.Nonprofit;
+        var receipt = row.Receipt ?? Draft(row, NumberFor(setup, setup?.NextReceiptNumber ?? 1), NonprofitPack.Today);
+        return new ReceiptPrint(data, row, year, ReceiptIssuer.From(data.Settings, signature), receipt,
+            NonprofitCountries.For(data).ReceiptLanguageOf(company), t ?? DefaultTranslationProvider.Instance);
     }
 
-    public static string ThankYou(ReceiptIssuer issuer, int year) =>
-        $"Thank you for your support of {issuer.Name} in {year}. Please keep this receipt with your {year} income tax records.";
+    public static byte[] Receipt(CompanyData data, ReceiptRow row, int year, byte[]? signature, ITranslationProvider? t = null) =>
+        NonprofitCountries.For(data).Print(Prepare(data, row, year, signature, t));
+
+    public static string FileName(CompanyData data, ReceiptRow row, int year) =>
+        NonprofitCountries.For(data).FileName(Prepare(data, row, year, null));
 }

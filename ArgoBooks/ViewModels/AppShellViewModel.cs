@@ -1781,10 +1781,9 @@ public partial class AppShellViewModel : ViewModelBase
             showPayroll: visible.Payroll,
             showNonprofit: NonprofitPack.IsOn(settings));
 
-        // A US nonprofit sends written acknowledgments rather than receipts, so its page is named for them.
+        // The page is named for the country's donor document, such as a US nonprofit's acknowledgments.
         if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.DonationReceipts) is { } receipts)
-            receipts.Text = NonprofitPack.CountryOf(settings?.Company.Country) == NonprofitCountry.UnitedStates
-                ? "Acknowledgments" : "Donation receipts";
+            receipts.Text = NonprofitCountries.For(settings).SidebarName;
 
         // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)

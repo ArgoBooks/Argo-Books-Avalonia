@@ -7,6 +7,7 @@
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:np="using:ArgoBooks.Core.Services.Nonprofit"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
              x:Class="ArgoBooks.Modals.NonprofitSetupModal"
              x:DataType="vm:NonprofitSetupModalViewModel">
@@ -113,16 +114,23 @@
 
                                 <!-- Organization -->
                                 <StackPanel Spacing="18" IsVisible="{Binding IsOrganizationTab}">
-                                    <StackPanel Spacing="6" IsVisible="{Binding !IsUnitedStates}">
-                                        <TextBlock Classes="field-label" Text="{Binding RegistrationLabel}" />
-                                        <TextBox Text="{Binding RegistrationNumber, Mode=TwoWay}" Classes="form-input" MaxLength="20" Width="280" HorizontalAlignment="Left" />
-                                        <TextBlock Classes="field-help" Text="{Binding RegistrationHelp}" />
-                                    </StackPanel>
-                                    <StackPanel Spacing="6" IsVisible="{Binding IsUnitedStates}">
-                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Employer identification number (EIN)'}" />
-                                        <TextBox Text="{Binding Ein, Mode=TwoWay}" Classes="form-input" MaxLength="10" Width="280" HorizontalAlignment="Left" />
-                                        <TextBlock Classes="field-help" Text="{loc:Loc 'Printed on every acknowledgment letter, with the line that you are exempt under section 501(c)(3).'}" />
-                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding RegistrationFields}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="18" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RegistrationFieldRow">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Classes="field-label" Text="{Binding Label}" />
+                                                    <TextBox Text="{Binding Value, Mode=TwoWay}" Classes="form-input" MaxLength="{Binding MaxLength}" Width="280" HorizontalAlignment="Left" />
+                                                    <TextBlock Classes="field-error" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                                                    <TextBlock Classes="field-help" Text="{Binding Help}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <StackPanel Spacing="6">
                                         <TextBlock Classes="field-label" Text="{loc:Loc 'Name as registered'}" />
                                         <TextBox Text="{Binding NameOnFile, Mode=TwoWay}" Classes="form-input" MaxLength="120" />
@@ -163,7 +171,7 @@
                                         <TextBlock Classes="field-help" Text="{loc:Loc 'A picture of the signature of someone the board allows to sign. Emailed receipts carry it in a PDF that can\'t be changed.'}" />
                                     </StackPanel>
                                     <Grid ColumnDefinitions="*,16,*,16,*">
-                                        <StackPanel Grid.Column="0" Spacing="6" IsVisible="{Binding IsCanada}">
+                                        <StackPanel Grid.Column="0" Spacing="6" IsVisible="{Binding ShowsLocation}">
                                             <TextBlock Classes="field-label" Text="{loc:Loc 'Location issued'}" />
                                             <TextBox Text="{Binding ReceiptLocality, Mode=TwoWay}" Classes="form-input" MaxLength="60" />
                                         </StackPanel>
@@ -179,11 +187,24 @@
                                     </Grid>
                                     <TextBlock Classes="field-help" Margin="0,-10,0,0"
                                                Text="{loc:Loc 'Every receipt gets the next number, and a cancelled one keeps its number, so the series has no gaps.'}" />
-                                    <StackPanel Spacing="6">
-                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Don\'t receipt a year\'s gifts under'}" />
-                                        <TextBox Text="{Binding MinimumText, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Receipt every gift'}"
-                                                 Width="200" HorizontalAlignment="Left" behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="9" />
-                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Don\'t receipt a year\'s gifts under'}" />
+                                            <TextBox Text="{Binding MinimumText, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Receipt every gift'}"
+                                                     Width="200" HorizontalAlignment="Left" behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="9" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding HasLanguages}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Receipt language'}" />
+                                            <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="np:ReceiptLanguageChoice">
+                                                        <TextBlock Text="{Binding Name}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </Grid>
                                     <StackPanel Spacing="6">
                                         <TextBlock Classes="field-label" Text="{loc:Loc 'Email subject'}" />
                                         <TextBox Text="{Binding EmailSubject, Mode=TwoWay}" Classes="form-input" MaxLength="120" />
@@ -205,7 +226,7 @@
                                                 <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc 'Programs %'}" />
                                                 <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc 'Management %'}" />
                                                 <TextBlock Grid.Column="3" Classes="head" Text="{loc:Loc 'Fundraising %'}" />
-                                                <TextBlock Grid.Column="4" Classes="head" Text="{loc:Loc 'Event cost'}" IsVisible="{Binding IsUnitedStates}" Margin="12,0,0,0" />
+                                                <TextBlock Grid.Column="4" Classes="head" Text="{loc:Loc 'Event cost'}" IsVisible="{Binding ShowsEventCosts}" Margin="12,0,0,0" />
                                             </Grid>
                                         </Border>
                                         <ItemsControl ItemsSource="{Binding Functions}">

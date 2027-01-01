@@ -124,6 +124,13 @@
                                 <controls:CustomerEInvoicingFields DataContext="{Binding EInvoicingFields}" />
                             </Panel>
 
+                            <StackPanel Spacing="6" IsVisible="{Binding DonorTaxId.IsShown}">
+                                <TextBlock Text="{Binding DonorTaxId.Label}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBox Text="{Binding DonorTaxId.Value, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                <TextBlock Text="{Binding DonorTaxId.Error}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" IsVisible="{Binding DonorTaxId.HasError}" />
+                                <TextBlock Text="{Binding DonorTaxId.Help}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Email'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBox Text="{Binding ModalEmail, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter email address'}" MaxLength="254" />

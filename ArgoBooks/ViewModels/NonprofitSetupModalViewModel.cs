@@ -37,26 +37,41 @@ public partial class NonprofitSetupModalViewModel : ViewModelBase
 
     public bool IsFunctionsTab => SelectedTab == FunctionsTab;
 
+    private NonprofitRules _rules = NonprofitCountries.General;
+    private EmailText _defaultEmail = new(string.Empty, string.Empty);
+
+    /// <summary>The registration details the country's rules ask for, such as a charity number.</summary>
     [ObservableProperty]
-    private bool _isCanada;
+    private List<RegistrationFieldRow> _registrationFields = [];
 
     [ObservableProperty]
-    private bool _isUnitedStates;
+    private bool _showsLocation;
 
     [ObservableProperty]
-    private bool _isUnitedKingdom;
+    private bool _showsEventCosts;
 
     [ObservableProperty]
-    private string _registrationLabel = string.Empty;
+    private List<ReceiptLanguageChoice> _languages = [];
 
     [ObservableProperty]
-    private string _registrationHelp = string.Empty;
+    private bool _hasLanguages;
 
     [ObservableProperty]
-    private string _registrationNumber = string.Empty;
+    private ReceiptLanguageChoice? _language;
 
-    [ObservableProperty]
-    private string _ein = string.Empty;
+    // The email's default follows the receipt's language, so a subject or message still at the old default moves with it.
+    partial void OnLanguageChanged(ReceiptLanguageChoice? value)
+    {
+        if (value == null || Data is not { } data)
+            return;
+        var next = _rules.DefaultEmail(value.Code, OrganizationName(data), DonationReceiptsPageViewModel.DefaultYear(NonprofitPack.Today),
+            LanguageServiceTranslationProvider.Instance);
+        if (EmailSubject == _defaultEmail.Subject)
+            EmailSubject = next.Subject;
+        if (EmailMessage == _defaultEmail.Message)
+            EmailMessage = next.Message;
+        _defaultEmail = next;
+    }
 
     [ObservableProperty]
     private string _nameOnFile = string.Empty;
@@ -120,24 +135,11 @@ public partial class NonprofitSetupModalViewModel : ViewModelBase
             return;
         var company = data.Settings.Company;
         var setup = company.Nonprofit ?? new NonprofitSetup();
-        var country = NonprofitPack.CountryOf(company.Country);
-        IsCanada = country is NonprofitCountry.Canada or NonprofitCountry.Other;
-        IsUnitedStates = country == NonprofitCountry.UnitedStates;
-        IsUnitedKingdom = country == NonprofitCountry.UnitedKingdom;
-        RegistrationLabel = country switch
-        {
-            NonprofitCountry.Canada => "Charitable registration number".Translate(),
-            NonprofitCountry.UnitedKingdom => "Registered charity number".Translate(),
-            _ => "Registration number".Translate()
-        };
-        RegistrationHelp = country switch
-        {
-            NonprofitCountry.Canada => "As on your CRA registration letter: 9 digits, RR and 4 digits. Every official receipt prints it.".Translate(),
-            NonprofitCountry.UnitedKingdom => "From the Charity Commission's register. Gift Aid declarations print it.".Translate(),
-            _ => "Printed on every receipt.".Translate()
-        };
-        RegistrationNumber = setup.RegistrationNumber ?? string.Empty;
-        Ein = setup.Ein ?? string.Empty;
+        var t = LanguageServiceTranslationProvider.Instance;
+        _rules = NonprofitCountries.For(data);
+        RegistrationFields = _rules.RegistrationFields(t).Select(f => new RegistrationFieldRow(f, setup.Field(f.Key))).ToList();
+        ShowsLocation = _rules.Sections.LocationIssued;
+        ShowsEventCosts = _rules.Sections.EventCosts;
         NameOnFile = setup.NameOnFile ?? company.Name;
         AddressOnFile = setup.AddressOnFile ?? string.Join("\n", new[]
         {
@@ -154,24 +156,27 @@ public partial class NonprofitSetupModalViewModel : ViewModelBase
         ReceiptPrefix = setup.ReceiptPrefix ?? string.Empty;
         NextNumberText = setup.NextReceiptNumber.ToString(CultureInfo.CurrentCulture);
         MinimumText = setup.MinimumToReceipt?.ToString("0.00", CultureInfo.CurrentCulture) ?? string.Empty;
-        EmailSubject = setup.EmailSubject ?? string.Empty;
-        EmailMessage = setup.EmailMessage ?? string.Empty;
+        Languages = [.. _rules.ReceiptLanguages(t)];
+        HasLanguages = Languages.Count > 0;
+        var language = _rules.ReceiptLanguageOf(company);
+        _defaultEmail = _rules.DefaultEmail(language, OrganizationName(data), DonationReceiptsPageViewModel.DefaultYear(NonprofitPack.Today), t);
+        EmailSubject = setup.EmailSubject ?? _defaultEmail.Subject;
+        EmailMessage = setup.EmailMessage ?? _defaultEmail.Message;
+        // Set after the email fields are filled, since a change of language rewrites an email still at its default.
+        Language = Languages.FirstOrDefault(l => l.Code == language);
 
-        FunctionsHelp = country switch
-        {
-            NonprofitCountry.UnitedStates => "The statement of activities shows expenses by function, as Form 990's Part IX does. Direct costs of an event come off the event's revenue instead.".Translate(),
-            NonprofitCountry.UnitedKingdom => "The Statement of Financial Activities shows charitable activities apart from raising funds.".Translate(),
-            _ => "The T3010 asks how much went on charitable programs (line 5000), management and administration (5010) and fundraising (5020).".Translate()
-        };
+        FunctionsHelp = _rules.FunctionsHelp(t);
         var used = data.Expenses.Select(e => data.GetProduct(e.LineItems.FirstOrDefault()?.ProductId ?? string.Empty)?.CategoryId).ToHashSet();
         Functions = data.Categories.Where(c => c.Type == CategoryType.Expense && used.Contains(c.Id))
-            .Select(c => new FunctionSplitRow(c.Id, c.Name, setup.Functions.FirstOrDefault(f => f.CategoryId == c.Id) ?? new ExpenseFunctionSplit { CategoryId = c.Id }, IsUnitedStates))
+            .Select(c => new FunctionSplitRow(c.Id, c.Name, setup.Functions.FirstOrDefault(f => f.CategoryId == c.Id) ?? new ExpenseFunctionSplit { CategoryId = c.Id }, ShowsEventCosts))
             .ToList();
         _snapshot = Snapshot();
     }
 
-    private string Snapshot() => string.Join("|", RegistrationNumber, Ein, NameOnFile, AddressOnFile, ReceiptLocality, SignatoryName, SignatoryTitle,
-        ReceiptPrefix, NextNumberText, MinimumText, EmailSubject, EmailMessage,
+    private static string OrganizationName(CompanyData data) => ReceiptIssuer.From(data.Settings, null).Name;
+
+    private string Snapshot() => string.Join("|", string.Join(";", RegistrationFields.Select(f => f.Value)), NameOnFile, AddressOnFile, ReceiptLocality,
+        SignatoryName, SignatoryTitle, ReceiptPrefix, NextNumberText, MinimumText, Language?.Code, EmailSubject, EmailMessage,
         string.Join(";", Functions.Select(f => $"{f.Program}/{f.Management}/{f.Fundraising}/{f.IsEventDirectCost}")));
 
     [RelayCommand]
@@ -185,12 +190,15 @@ public partial class NonprofitSetupModalViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        if (Data is not { } data)
+        if (Data is not { } data || RegistrationFields.Any(f => f.HasError))
             return;
-        var setup = data.Settings.Company.Nonprofit ??= new NonprofitSetup();
+        var company = data.Settings.Company;
+        var setup = company.Nonprofit ??= new NonprofitSetup();
         static string? Text(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-        setup.RegistrationNumber = Text(RegistrationNumber);
-        setup.Ein = Text(Ein);
+        foreach (var field in RegistrationFields)
+            setup.SetField(field.Key, Text(field.Value));
+        // A language left at the country's default is saved as none, so it follows the province if the address changes.
+        setup.ReceiptLanguage = Language == null || Language.Code == _rules.DefaultReceiptLanguage(company) ? null : Language.Code;
         setup.NameOnFile = Text(NameOnFile);
         setup.AddressOnFile = Text(AddressOnFile);
         setup.ReceiptLocality = Text(ReceiptLocality);
@@ -199,12 +207,40 @@ public partial class NonprofitSetupModalViewModel : ViewModelBase
         setup.ReceiptPrefix = Text(ReceiptPrefix);
         setup.NextReceiptNumber = int.TryParse(NextNumberText, NumberStyles.Integer, CultureInfo.CurrentCulture, out var next) && next > 0 ? next : 1;
         setup.MinimumToReceipt = decimal.TryParse(MinimumText, NumberStyles.Number, CultureInfo.CurrentCulture, out var minimum) && minimum > 0 ? minimum : null;
-        setup.EmailSubject = Text(EmailSubject);
-        setup.EmailMessage = Text(EmailMessage);
+        setup.EmailSubject = EmailSubject == _defaultEmail.Subject ? null : Text(EmailSubject);
+        setup.EmailMessage = EmailMessage == _defaultEmail.Message ? null : Text(EmailMessage);
         setup.Functions = Functions.Select(f => f.ToSplit()).ToList();
         IsOpen = false;
         Saved?.Invoke(this, EventArgs.Empty);
     }
+}
+
+/// <summary>One registration detail in setup, checked against the country's format as it is typed.</summary>
+public partial class RegistrationFieldRow : ObservableObject
+{
+    private readonly RegistrationField _field;
+
+    public RegistrationFieldRow(RegistrationField field, string? value)
+    {
+        _field = field;
+        _value = value ?? string.Empty;
+    }
+
+    public string Key => _field.Key;
+
+    public string Label => _field.Label;
+
+    public string Help => _field.Help;
+
+    public int MaxLength => _field.MaxLength;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Error), nameof(HasError))]
+    private string _value;
+
+    public string Error => string.IsNullOrWhiteSpace(Value) || _field.IsValid == null || _field.IsValid(Value.Trim()) ? string.Empty : _field.FormatError ?? string.Empty;
+
+    public bool HasError => Error.Length > 0;
 }
 
 /// <summary>One expense category's split between programs, management and fundraising.</summary>

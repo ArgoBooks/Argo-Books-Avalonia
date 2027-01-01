@@ -6,7 +6,7 @@ using QuestPDF.Helpers;
 
 namespace ArgoBooks.Core.Services.Nonprofit;
 
-/// <summary>The organization as its receipts, letters and reports print it: the name and address on file, its registration and who signs.</summary>
+/// <summary>The organization as its receipts, letters and reports print it: the name and address on file, its registration details and who signs.</summary>
 public sealed record ReceiptIssuer(
     string Name,
     IReadOnlyList<string> AddressLines,
@@ -18,7 +18,8 @@ public sealed record ReceiptIssuer(
     byte[]? Signature,
     string Currency,
     string? Email = null,
-    string? Phone = null)
+    string? Phone = null,
+    IReadOnlyDictionary<string, string>? Registration = null)
 {
     public static ReceiptIssuer From(CompanySettings settings, byte[]? signature)
     {
@@ -31,7 +32,7 @@ public sealed record ReceiptIssuer(
             string.IsNullOrWhiteSpace(setup?.NameOnFile) ? company.Name : setup.NameOnFile,
             address, setup?.RegistrationNumber, setup?.Ein, setup?.ReceiptLocality,
             setup?.SignatoryName, setup?.SignatoryTitle, signature, settings.Localization.Currency,
-            company.Email, company.Phone);
+            company.Email, company.Phone, setup?.Registration);
     }
 
     private static List<string> CompanyAddress(CompanyInfo company)
