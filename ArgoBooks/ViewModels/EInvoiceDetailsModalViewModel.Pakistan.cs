@@ -1,0 +1,76 @@
+using System.Globalization;
+using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Pakistan;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Pakistan;
+using ArgoBooks.Localization;
+using ArgoBooks.Services;
+
+namespace ArgoBooks.ViewModels;
+
+/// <summary>The details window for an invoice or debit note posted to FBR: the buyer's registration, the 72 hours IRIS allows to cancel, and the further tax.</summary>
+public partial class EInvoiceDetailsModalViewModel
+{
+    public const string CancelledInIris = "CancelledInIris";
+
+    private FbrBuyerType PakistanBuyer(Invoice invoice) => FbrDigitalInvoicing.BuyerTypeOf(invoice, _customer);
+
+    private string PakistanTaxIdLabel(Invoice invoice) => PakistanBuyer(invoice) == FbrBuyerType.Registered ? "NTN" : "CNIC";
+
+    private void FillPakistanSummary(EInvoiceRecord record, Invoice invoice, Action<string, string?> add)
+    {
+        var seller = invoice.Pakistan?.SellerProvince ?? FbrDigitalInvoicing.SettingsOf(_data!)?.Province;
+        var buyer = invoice.Pakistan?.BuyerProvince ?? _customer?.Pakistan?.Province ?? seller;
+        add("Buyer".Translate(), PakistanBuyer(invoice) == FbrBuyerType.Registered ? "Registered for sales tax".Translate() : "Not registered, further tax charged".Translate());
+        add("Supply".Translate(), "{0} to {1}".TranslateFormat(FbrDigitalInvoicing.ProvinceName(seller), FbrDigitalInvoicing.ProvinceName(buyer)));
+        add("Sale type".Translate(), invoice.Pakistan?.SaleType ?? FbrDigitalInvoicing.StandardSaleType);
+        if (record.Status != EInvoiceStatus.Accepted || record.Ids.FbrCancelledInIrisAt != null)
+            return;
+        if (FbrDigitalInvoicing.CancelBy(record) is { } by && by > _now())
+            add("Can be cancelled in IRIS until".Translate(), EInvoiceTexts.Stamp(by));
+        add("Debit notes until".Translate(), DateFormatService.Format(FbrDigitalInvoicing.NoteBy(invoice)));
+    }
+
+    private void FillPakistanNoteSummary(Action<string, string?> add)
+    {
+        add("Against FBR invoice".Translate(), _note!.OriginalSystemId);
+        add("Reason".Translate(), _note.FbrReason?.Translate());
+        add("Remarks".Translate(), _note.ReasonText);
+    }
+
+    private void FillPakistanTotals(Invoice invoice, string currency)
+    {
+        var (netWord, vatWord, totalWord) = EInvoiceTexts.TotalWords(Core.EInvoicing.EInvoiceCountry.Pakistan);
+        var lines = FbrDigitalInvoicing.Lines(invoice, PakistanBuyer(invoice));
+        string Rate(decimal rate) => rate.ToString("0.##", CultureInfo.CurrentCulture);
+        Totals.Add(new EInvoiceField(netWord, CurrencyInfo.FormatAmount(lines.Sum(l => l.Value), currency)));
+        Totals.Add(new EInvoiceField($"{vatWord} {Rate(FbrDigitalInvoicing.StandardRate)}%", CurrencyInfo.FormatAmount(lines.Sum(l => l.SalesTax), currency)));
+        if (lines.Sum(l => l.FurtherTax) is var further and not 0)
+            Totals.Add(new EInvoiceField("Further tax {0}%".TranslateFormat(Rate(FbrDigitalInvoicing.FurtherTaxRate)), CurrencyInfo.FormatAmount(further, currency)));
+        Totals.Add(new EInvoiceField(totalWord, CurrencyInfo.FormatAmount(lines.Sum(l => l.Total), currency)));
+    }
+
+    private void AddPakistanActions(EInvoiceRecord record, Action<string, string, bool> add)
+    {
+        if (DownloadOf(record) != null)
+            add(DownloadFile, DownloadText(record), false);
+        if (_note != null)
+            return;
+        add(PrintAgain, "Print invoice".Translate(), false);
+        if (record.Ids.FbrCancelledInIrisAt != null)
+            return;
+        if (FbrDigitalInvoicing.CancelBy(record) is { } by && by > _now())
+            add(CancelledInIris, "I cancelled it in IRIS".Translate(), false);
+        add(Correct, "Post a debit note".Translate(), true);
+    }
+
+    /// <summary>Records that the owner cancelled the invoice in IRIS, which FBR offers no API for.</summary>
+    private void MarkCancelledInIris(EInvoiceRecord record)
+    {
+        var now = _now();
+        record.Ids.FbrCancelledInIrisAt = now;
+        record.Log(now, "Cancelled in IRIS");
+        Changed("Marked as cancelled in IRIS. It no longer counts for sales tax.".Translate());
+    }
+}

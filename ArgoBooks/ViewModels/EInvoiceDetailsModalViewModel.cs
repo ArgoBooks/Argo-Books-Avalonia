@@ -339,14 +339,14 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         LockLine = EInvoiceTexts.LockLine(record, _customer);
         SystemTitle = EInvoiceTexts.SystemTitle(record, _customer);
         StatusText = EInvoiceTexts.Status(record, _customer);
-        Chip = EInvoiceTexts.Chip(record.Status);
+        Chip = EInvoiceTexts.Chip(record);
         Sentence = EInvoiceTexts.Sentence(record, _customer);
 
         Identifiers.Clear();
         foreach (var field in EInvoiceTexts.Identifiers(record))
             Identifiers.Add(field);
 
-        var payload = record.Ids.QrUrl;
+        var payload = record.Ids.QrUrl ?? (record.Country == EInvoiceCountry.Pakistan ? record.Ids.FbrInvoiceNumber : null);
         if (payload != QrPayload)
         {
             QrPayload = payload;
@@ -408,7 +408,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             Add("Customer".Translate(), _customer?.Name);
             Add("Corrects".Translate(), _invoice?.InvoiceNumber);
             Add("Issue date".Translate(), DateFormatService.Format(_note.Date));
-            Add("Reason".Translate(), _note.ReasonText);
+            if (record.Country == EInvoiceCountry.Pakistan)
+                FillPakistanNoteSummary(Add);
+            else
+                Add("Reason".Translate(), _note.ReasonText);
             return;
         }
 
@@ -439,7 +442,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
 
         Add("Customer".Translate(), _customer?.Name);
-        Add(EInvoiceTexts.TaxIdLabel(record.Country), _customer?.TaxNumber);
+        Add(record.Country == EInvoiceCountry.Pakistan ? PakistanTaxIdLabel(invoice) : EInvoiceTexts.TaxIdLabel(record.Country), _customer?.TaxNumber);
         Add("Issue date".Translate(), DateFormatService.Format(invoice.IssueDate));
         Add("Due date".Translate(), DateFormatService.Format(invoice.DueDate));
         if (record.Country == EInvoiceCountry.Italy)
@@ -456,6 +459,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             Add("Payment method (método de pago)".Translate(), Coded(details?.MexicoMetodoPago, SatCatalogs.PaymentMethodName));
             Add("Payment form (forma de pago)".Translate(), Coded(details?.MexicoFormaPago, SatCatalogs.PaymentFormName));
         }
+        if (record.Country == EInvoiceCountry.Pakistan)
+            FillPakistanSummary(record, invoice, Add);
     }
 
     private static string? Coded(string? code, Func<string?, string?> name) =>
@@ -492,6 +497,11 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
 
         var invoice = _invoice!;
+        if (country == EInvoiceCountry.Pakistan)
+        {
+            FillPakistanTotals(invoice, currency);
+            return;
+        }
         var stamp = invoice.LineItems.Where(l => ItalyStampDuty.IsStampLine(l.Description)).Sum(l => l.Subtotal);
         var gross = invoice.Total - Math.Max(0m, invoice.SecurityDeposit);
         var rates = invoice.TaxParts.Select(p => p.Percent).Distinct().ToList();
@@ -600,6 +610,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered when _note == null && EInvoiceTexts.IsFiscalisedReceipt(record, _customer):
                 Add(PrintAgain, "Print again".Translate());
                 Add(RefundCreditNote, "Refund with a credit note".Translate(), primary: true);
+                break;
+
+            case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan:
+                AddPakistanActions(record, Add);
                 break;
 
             case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico:
@@ -740,6 +754,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
             case SavePdf when _note != null && _invoice != null:
                 await SaveNotePdfAsync(_data, _invoice, _note);
+                break;
+            case CancelledInIris:
+                MarkCancelledInIris(record);
                 break;
             case GermanFile when _invoice != null:
                 CloseWindow();

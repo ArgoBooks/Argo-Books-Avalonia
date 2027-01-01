@@ -34,6 +34,8 @@ public static class EInvoiceTexts
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "File made".Translate(),
         EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) != null => "Cancelled".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico => "Stamped".Translate(),
+        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan && record.Ids.FbrCancelledInIrisAt != null => "Cancelled in IRIS".Translate(),
+        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan => "Posted".Translate(),
         EInvoiceStatus.Accepted => "Accepted".Translate(),
         EInvoiceStatus.AcceptedNotDelivered => "Accepted, not delivered".Translate(),
         EInvoiceStatus.Rejected when EInvoiceAttention.StoppedByChecks(record) => "Needs fixing".Translate(),
@@ -42,6 +44,10 @@ public static class EInvoiceTexts
         EInvoiceStatus.Exported => "Saved for upload".Translate(),
         _ => "Not needed".Translate()
     };
+
+    // An invoice cancelled in IRIS no longer counts, so its chip is grey.
+    public static EInvoiceChip Chip(EInvoiceRecord record) =>
+        record is { Country: EInvoiceCountry.Pakistan, Status: EInvoiceStatus.Accepted, Ids.FbrCancelledInIrisAt: not null } ? EInvoiceChip.Neutral : Chip(record.Status);
 
     public static EInvoiceChip Chip(EInvoiceStatus status) => status switch
     {
@@ -67,7 +73,8 @@ public static class EInvoiceTexts
         ids.KsefNumber ?? ids.NavTransactionId ?? ids.SdiIdentifier ?? ids.Mark ?? ids.AnafDownloadId ?? ids.AnafUploadIndex
         ?? ids.FinaElectronicId ?? ids.Jir ?? ids.B2BrouterId ?? ids.InvopopId
         // Slovak and Croatian files carry a UUID too, but only a Mexican CFDI is known by it.
-        ?? (ids.FacturapiId != null ? ids.Uuid : null);
+        ?? (ids.FacturapiId != null ? ids.Uuid : null)
+        ?? ids.FbrInvoiceNumber;
 
     /// <summary>The panel's heading: the system's name, or Croatia's fiscalisation for a receipt to a consumer.</summary>
     public static string SystemTitle(EInvoiceRecord record, Customer? customer) =>
@@ -124,6 +131,16 @@ public static class EInvoiceTexts
             Add("SAT certificate number".Translate(), ids.SatCertificateNumber);
             Add("Facturapi ID".Translate(), ids.FacturapiId);
         }
+        if (record.Country == EInvoiceCountry.Pakistan)
+        {
+            Add("FBR invoice number".Translate(), ids.FbrInvoiceNumber);
+            if (ids.FbrItemNumbers is { Count: > 0 } items)
+                Add("Item numbers".Translate(), string.Join(", ", items));
+            if (record.Status == EInvoiceStatus.Accepted && record.DecidedAt is { } posted)
+                Add("Posted to FBR".Translate(), Stamp(posted, seconds: true));
+            if (ids.FbrCancelledInIrisAt is { } cancelled)
+                Add("Cancelled in IRIS".Translate(), Stamp(cancelled));
+        }
         return fields;
     }
 
@@ -164,6 +181,14 @@ public static class EInvoiceTexts
                 "Facturapi stamped this test CFDI on {0} at {1}. Test CFDIs never reach the SAT and don't count for tax.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico =>
                 "Facturapi stamped the CFDI on {0} at {1} and sent it to the SAT. Your customer can check it with the folio fiscal below.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan && record.Ids.FbrCancelledInIrisAt is { } gone =>
+                "You cancelled this invoice in IRIS on {0}. It no longer counts for sales tax and drops out of your Annex-C.".TranslateFormat(DateFormatService.Format(Local(gone))),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan && record.Environment == EInvoiceEnvironment.Test =>
+                "FBR's sandbox took this invoice on {0} at {1}. Sandbox invoices don't count for sales tax.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan =>
+                "FBR took the invoice through PRAL on {0} at {1} and gave it the number below, which prints with its QR code. It loads into your Annex-C for the month.".TranslateFormat(day, time),
+            EInvoiceStatus.Rejected when record.Country == EInvoiceCountry.Pakistan =>
+                "FBR refused the invoice on {0} at {1}, so it has no FBR number and doesn't count as issued. Fix what is listed below and save it to post it again.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Romania && record.Receipts.Any(r => r.Kind == "ZIP") =>
                 "ANAF accepted the invoice on {0} at {1}. Its signed copy is saved with the invoice, and for a business customer that copy is the legal invoice.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted => "{0} accepted the invoice on {1} at {2}.".TranslateFormat(system, day, time),
@@ -200,6 +225,10 @@ public static class EInvoiceTexts
                 "Cancelled with the SAT, so it stays as it is.".Translate(),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico =>
                 "Locked because it was stamped. To change it, cancel it with the SAT and issue a replacement, or issue a credit note (CFDI de egreso).".Translate(),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan && record.Ids.FbrCancelledInIrisAt != null =>
+                "Cancelled in IRIS, so it stays as it is.".Translate(),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan =>
+                "Locked because FBR has it. To take value off, post a debit note against it. To add more, issue a new invoice.".Translate(),
             EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered when record.Country == EInvoiceCountry.Poland =>
                 "Locked because KSeF accepted it. To change it, make a corrective invoice (faktura korygująca), which goes to KSeF the same way.".Translate(),
             EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered =>
@@ -216,6 +245,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Poland => "QR code I, printed with the KSeF number on every copy you give outside KSeF, so anyone can check the invoice.".Translate(),
         EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
         EInvoiceCountry.Mexico => "Printed on the invoice, so anyone can check it on the SAT's Verifica CFDI page.".Translate(),
+        EInvoiceCountry.Pakistan => "Printed beside FBR's Digital Invoicing logo. It holds the FBR invoice number, so anyone can check the invoice with FBR.".Translate(),
         _ => "Printed on the invoice, so anyone can check it with {0}.".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
     };
 
@@ -230,6 +260,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "Račun",
         EInvoiceCountry.Slovakia => "Faktúra",
         EInvoiceCountry.Mexico => "Factura",
+        EInvoiceCountry.Pakistan => "Invoice",
         _ => "Rechnung"
     };
 
@@ -244,6 +275,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "OIB",
         EInvoiceCountry.Slovakia => "IČ DPH",
         EInvoiceCountry.Mexico => "RFC",
+        EInvoiceCountry.Pakistan => "NTN",
         _ => "USt-IdNr."
     };
 
@@ -258,6 +290,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => ("Osnovica", "PDV", "Ukupno"),
         EInvoiceCountry.Slovakia => ("Základ dane", "DPH", "Spolu"),
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
+        EInvoiceCountry.Pakistan => ("Value excl. sales tax", "Sales tax", "Value incl. tax"),
         _ => ("Netto", "USt.", "Brutto")
     };
 
