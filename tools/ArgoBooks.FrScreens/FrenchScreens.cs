@@ -21,11 +21,11 @@ internal static class FrenchScreens
     {
         list.Add("01-settings-platform-connected", "Settings, E-invoicing: Lyon firm connected to Super PDP",
             context => OpenSettingsAsync(context, SampleBusiness.Lyon, null));
-        list.Add("01b-settings-vat-and-e-reporting", "Settings, E-invoicing: the platform account, VAT regime and e-reporting",
+        list.Add("01b-settings-platform-account", "Settings, E-invoicing: the platform account and the receiving address",
             context => OpenSettingsAsync(context, SampleBusiness.Lyon, "Your registered platform"));
-        list.Add("01d-settings-e-reporting-and-receiving", "Settings, E-invoicing: VAT regime, e-reporting and supplier invoices",
+        list.Add("01c-settings-vat-and-e-reporting", "Settings, E-invoicing: VAT regime, e-reporting and the first steps",
             context => OpenSettingsAsync(context, SampleBusiness.Lyon, "VAT and e-reporting"));
-        list.Add("01c-settings-sandbox-paris", "Settings, E-invoicing: Paris consultant trying Super PDP's sandbox under the franchise en base",
+        list.Add("01d-settings-sandbox-paris", "Settings, E-invoicing: Paris consultant trying Super PDP's sandbox under the franchise en base",
             context => OpenSettingsAsync(context, SampleBusiness.Paris, null, sandbox: true));
 
         list.Add("02-customer-directory-lookup", "Customer window: Hôtels Presqu'île looked up in the national directory",
