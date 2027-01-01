@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.FbrAnnexCModal"
+             x:DataType="vm:FbrAnnexCModalViewModel">
+
+    <Design.DataContext>
+        <vm:FbrAnnexCModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.sub">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.money">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="1400" MaxHeight="820"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" Subtitle="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16,24,24" Spacing="14">
+                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                    <StackPanel>
+                                        <Border Background="{DynamicResource SurfaceAltBrush}" Padding="12,8">
+                                            <Grid ColumnDefinitions="32,210,96,130,200,*,110,130,120,110,90" ColumnSpacing="10">
+                                                <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc 'Sr.'}" />
+                                                <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc 'Buyer and registration no.'}" />
+                                                <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc 'Buyer type'}" />
+                                                <TextBlock Grid.Column="3" Classes="head" Text="{loc:Loc 'Supply'}" />
+                                                <TextBlock Grid.Column="4" Classes="head" Text="{loc:Loc 'FBR invoice no. and date'}" />
+                                                <TextBlock Grid.Column="5" Classes="head" Text="{loc:Loc 'Description, HS code and rate'}" />
+                                                <TextBlock Grid.Column="6" Classes="head" Text="{loc:Loc 'Quantity'}" HorizontalAlignment="Right" />
+                                                <TextBlock Grid.Column="7" Classes="head" Text="{loc:Loc 'Value excl. ST'}" HorizontalAlignment="Right" />
+                                                <TextBlock Grid.Column="8" Classes="head" Text="{loc:Loc 'Sales tax'}" HorizontalAlignment="Right" />
+                                                <TextBlock Grid.Column="9" Classes="head" Text="{loc:Loc 'Further tax'}" HorizontalAlignment="Right" />
+                                                <TextBlock Grid.Column="10" Classes="head" Text="{loc:Loc 'ST withheld'}" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:FbrAnnexCRowView">
+                                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,7">
+                                                        <Grid ColumnDefinitions="32,210,96,130,200,*,110,130,120,110,90" ColumnSpacing="10">
+                                                            <TextBlock Grid.Column="0" Classes="sub" Text="{Binding Number}" />
+                                                            <StackPanel Grid.Column="1" Spacing="1">
+                                                                <TextBlock Classes="cell" Text="{Binding BuyerName}" />
+                                                                <TextBlock Classes="sub" Text="{Binding BuyerId}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding BuyerType}" />
+                                                            <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Supply}" />
+                                                            <StackPanel Grid.Column="4" Spacing="1">
+                                                                <TextBlock Classes="cell" Text="{Binding InvoiceNumber}" />
+                                                                <TextBlock Classes="sub" Text="{Binding Date}" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="5" Spacing="1">
+                                                                <TextBlock Classes="cell" Text="{Binding Description}" />
+                                                                <TextBlock Classes="sub" Text="{Binding HsCode}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="6" Classes="money" Text="{Binding Quantity}" />
+                                                            <TextBlock Grid.Column="7" Classes="money" Text="{Binding Value}" />
+                                                            <TextBlock Grid.Column="8" Classes="money" Text="{Binding SalesTax}" />
+                                                            <TextBlock Grid.Column="9" Classes="money" Text="{Binding FurtherTax}" />
+                                                            <TextBlock Grid.Column="10" Classes="money" Text="{Binding Withheld}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,9">
+                                            <Grid ColumnDefinitions="32,210,96,130,200,*,110,130,120,110,90" ColumnSpacing="10">
+                                                <TextBlock Grid.Column="1" Grid.ColumnSpan="5" Classes="cell total" Text="{Binding CountLine}" />
+                                                <TextBlock Grid.Column="7" Classes="money total" Text="{Binding TotalValue}" />
+                                                <TextBlock Grid.Column="8" Classes="money total" Text="{Binding TotalSalesTax}" />
+                                                <TextBlock Grid.Column="9" Classes="money total" Text="{Binding TotalFurtherTax}" />
+                                                <TextBlock Grid.Column="10" Classes="money total" Text="{Binding TotalWithheld}" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.InfoOutline}" Width="14" Height="14"
+                                                  Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding TotalsLine}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.InfoOutline}" Width="14" Height="14"
+                                                  Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding AnnexILine}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding NotPostedLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
+                                                  Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding NotPostedLine}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="primary-button" Content="{loc:Loc 'Close'}" Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+
+</UserControl>

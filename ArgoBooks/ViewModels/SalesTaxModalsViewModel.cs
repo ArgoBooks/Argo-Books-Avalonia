@@ -34,6 +34,9 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
     /// <summary>The window that shows a period on the government's own return.</summary>
     public SalesTaxFormModalViewModel FormModal { get; }
 
+    /// <summary>The window that lists a Pakistani month's invoices as IRIS loads them into Annex-C.</summary>
+    public FbrAnnexCModalViewModel AnnexCModal { get; } = new();
+
     /// <summary>Raised when a return is filed or taken back, or that is undone or redone.</summary>
     public event EventHandler? FilingChanged;
 
