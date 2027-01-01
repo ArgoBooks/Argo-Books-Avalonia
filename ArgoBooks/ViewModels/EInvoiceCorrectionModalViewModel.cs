@@ -260,6 +260,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         BuildRows();
         Recalculate();
         ShowMexico(customer);
+        ShowPakistan(customer);
         IsOpen = true;
     }
 
@@ -418,6 +419,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (IsMexico)
             return MexicoInfo(number, difference, currency);
+        if (IsPakistan)
+            return PakistanInfo(document, number, difference, currency);
         var record = _invoice!.EInvoice!;
         var system = EInvoiceCountries.SystemName(record.Country);
         var first = record.Route == EInvoiceRouteKind.FileExport
