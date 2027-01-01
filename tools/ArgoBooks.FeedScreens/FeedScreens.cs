@@ -94,7 +94,13 @@ internal static class FeedScreensList
         var page = context.All<RevenuePage>().First();
         var revenue = (RevenuePageViewModel)page.DataContext!;
         revenue.ShowSquareBanner(CafeDays.Length, CafePreview().Payouts.Count);
-        context.OnDone(() => revenue.SquareBannerVisible = false);
+        // Widens the ID column the way dragging its edge does, so the full sale numbers show.
+        revenue.ColumnWidths.ResizeColumn("Id", 32);
+        context.OnDone(() =>
+        {
+            revenue.SquareBannerVisible = false;
+            revenue.ColumnWidths.ResetWidths();
+        });
         return revenue;
     }
 
