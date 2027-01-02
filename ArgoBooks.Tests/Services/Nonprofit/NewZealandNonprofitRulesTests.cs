@@ -1,5 +1,6 @@
 using System.Text;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Nonprofit;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Nonprofit;
@@ -164,6 +165,46 @@ public class NewZealandNonprofitRulesTests
     }
 
     [Fact]
+    public void Signer_NeedsADesignation_AndASignatureForEmailedReceipts()
+    {
+        var books = Maitai();
+        books.Gift(new DateTime(2026, 1, 21), books.Donor("Aroha Walker"), 40m);
+        books.Gift(new DateTime(2026, 1, 22), books.Donor("Hemi Tane", email: "hemi@example.nz"), 40m);
+
+        var rows = DonationReceipts.For(books.Data, 2026);
+        Assert.Equal(ReceiptState.Ready, rows.Single(r => r.Donor.Name == "Aroha Walker").State);
+        Assert.Equal("Needs a signer", rows.Single(r => r.Donor.Name == "Hemi Tane").Problem?.Status);
+
+        books.Setup.SignatureFileName = "nonprofit-signature.png";
+        Assert.All(DonationReceipts.For(books.Data, 2026), r => Assert.Equal(ReceiptState.Ready, r.State));
+
+        books.Setup.SignatoryTitle = null;
+        Assert.All(DonationReceipts.For(books.Data, 2026), r => Assert.Equal("Needs a signer", r.Problem?.Status));
+    }
+
+    [Fact]
+    public void OtherCalendarYear_LendsOnlyPlainGiftsOfMoney_AndTheMinimumCountsTheTaxYear()
+    {
+        var books = Maitai();
+        books.Setup.MinimumToReceipt = 20m;
+        var aroha = books.Donor("Aroha Walker", "17 Tasman Street", "Nelson", "7010");
+        books.Gift(new DateTime(2025, 9, 1), aroha, 3m);
+        books.Gift(new DateTime(2025, 10, 3), aroha, 0m, nonCash: true);
+        books.Gift(new DateTime(2025, 11, 8), aroha, 200m, advantage: 120m);
+        books.Gift(new DateTime(2025, 12, 1), aroha, 500m);
+        books.Gift(new DateTime(2026, 1, 5), aroha, 10m);
+        books.Gift(new DateTime(2026, 2, 1), books.Donor("Tom Hayes"), 15m);
+
+        var page = DonationReceipts.For(books.Data, 2026);
+
+        var yearly = Assert.Single(page, r => r.Donor.Name == "Aroha Walker");
+        Assert.Equal((510m, 2, ReceiptState.Ready), (yearly.Eligible, yearly.Gifts.Count, yearly.State));
+        var tom = page.Single(r => r.Donor.Name == "Tom Hayes");
+        Assert.Equal((ReceiptState.NotRequired, "Under the minimum"), (tom.State, tom.Problem?.Status));
+        Assert.Equal(4, DonationReceipts.For(books.Data, 2025).Count(r => r.Donor.Name == "Aroha Walker"));
+    }
+
+    [Fact]
     public void DonationBeforeDoneeStatus_GetsNoReceipt_AndThatYearsDonationsAreReceiptedOneByOne()
     {
         var books = Maitai();
@@ -209,6 +250,7 @@ public class NewZealandNonprofitRulesTests
         var books = Maitai();
         books.General.OpeningBalance = 24_310.55m;
         books.General.OpeningDate = new DateTime(2025, 4, 1);
+        books.Data.Settings.OpeningBalance = new OpeningBalance { Amount = 24_310.55m, Currency = "NZD", Date = new DateTime(2025, 4, 1) };
         books.Restricted.OpeningDate = new DateTime(2025, 4, 1);
         books.Restricted.Name = "Chiller expansion";
         var funder = books.Donor("Nelson Bays Community Fund");
@@ -252,6 +294,50 @@ public class NewZealandNonprofitRulesTests
         Assert.Equal(26_602.60m, figures.Closing);
         Assert.True(figures.Tier4);
         Assert.True(figures.FeeDue);
+    }
+
+    [Fact]
+    public void AnnualReturn_CountsOnlyMoney_AndOpensWithTheBankBalanceWhenThereAreNoFunds()
+    {
+        var books = Maitai();
+        books.Books.Funds.Clear();
+        books.Data.Settings.OpeningBalance = new OpeningBalance { Amount = 12_000m, Currency = "NZD", Date = new DateTime(2025, 4, 1) };
+        books.Gift(new DateTime(2025, 6, 1), books.Donor("Aroha Walker"), 500m);
+        books.Gift(new DateTime(2025, 11, 12), books.Donor("Stoke Fresh Produce Limited"), 800m, nonCash: true);
+
+        var figures = NewZealandAnnualReturn.For(books.Data, 2026);
+
+        Assert.Equal((12_000m, 500m, 12_500m), (figures.Opening, figures["donations"].Current, figures.Closing));
+    }
+
+    [Fact]
+    public void AnnualReturn_OpensWithTheBalanceSheetCashOfTheDayBefore_LessGiftsOfGoods()
+    {
+        // Books kept in US dollars, so the balance sheet needs no exchange rate.
+        var books = new NonprofitTestBooks("New Zealand", "USD");
+        books.Data.Settings.OpeningBalance = new OpeningBalance { Amount = 10_000m, Currency = "USD", Date = new DateTime(2024, 4, 1) };
+        books.Gift(new DateTime(2024, 6, 1), books.Donor("Aroha Walker"), 2_000m);
+        books.Gift(new DateTime(2024, 9, 1), books.Donor("Stoke Fresh Produce Limited"), 800m, nonCash: true);
+        books.Cost(new DateTime(2025, 1, 10), 500m, books.Category(CategoryType.Expense, "Rent"));
+        books.Gift(new DateTime(2025, 5, 1), books.Donor("Grace Liu"), 1_000m);
+
+        var figures = NewZealandAnnualReturn.For(books.Data, 2026);
+
+        Assert.Equal((10_000m, 11_500m), (figures.PreviousOpening, figures.PreviousClosing));
+        Assert.Equal((11_500m, 12_500m), (figures.Opening, figures.Closing));
+    }
+
+    [Fact]
+    public void AnnualReturnFee_CountsOperatingReceiptsOnly()
+    {
+        var books = Maitai();
+        books.Gift(new DateTime(2025, 6, 1), books.Donor("Supporters"), 6_000m);
+        books.Income(new DateTime(2025, 7, 1), 10_000m, books.Category(CategoryType.Revenue, "Bank loan"));
+
+        var figures = NewZealandAnnualReturn.For(books.Data, 2026);
+
+        Assert.Equal((6_000m, 10_000m), (figures["totalReceived"].Current, figures["totalOtherReceived"].Current));
+        Assert.False(figures.FeeDue);
     }
 
     [Fact]

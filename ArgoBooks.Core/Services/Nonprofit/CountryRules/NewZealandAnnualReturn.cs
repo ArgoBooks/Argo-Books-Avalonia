@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Nonprofit;
+using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.Nonprofit.CountryRules;
@@ -100,7 +101,8 @@ public sealed record NewZealandReturnFigures(
     /// <summary>True when operating payments are under the Tier 4 limit, so the cash statement is the performance report's main statement.</summary>
     public bool Tier4 => this["totalPaid"].Current < Figures.Tier4PaymentsUnder;
 
-    public bool FeeDue => this["totalReceived"].Current + this["totalOtherReceived"].Current >= Figures.FeeFreeIncomeUnder;
+    /// <summary>True when operating receipts reach the fee limit, since loans and sales of assets are not income.</summary>
+    public bool FeeDue => this["totalReceived"].Current >= Figures.FeeFreeIncomeUnder;
 }
 
 /// <summary>Works out the Tier 4 Statement of Cash Received and Cash Paid and the Form 4B figures from the books, each receipt and payment on the line Form 4B's help describes.</summary>
@@ -125,8 +127,8 @@ public static partial class NewZealandAnnualReturn
         var ledger = new NonprofitLedger(data);
         var current = Totals(data, ledger, from, to);
         var previous = Totals(data, ledger, lastFrom, lastTo);
-        var opening = OpeningCash(ledger, from, to);
-        var previousOpening = OpeningCash(ledger, lastFrom, lastTo);
+        var opening = OpeningCash(data, ledger, from);
+        var previousOpening = OpeningCash(data, ledger, lastFrom);
 
         var answers = new List<CashAnswer>();
         var dollars = new Dictionary<string, long>();
@@ -174,9 +176,22 @@ public static partial class NewZealandAnnualReturn
 
     private static decimal Signed(string part, Func<string, decimal> value) => part.StartsWith('-') ? -value(part[1..]) : value(part);
 
-    /// <summary>What the funds held at the start of the year, which for a charity keeping cash books is the money in its bank accounts and on hand.</summary>
-    private static decimal OpeningCash(NonprofitLedger ledger, DateTime from, DateTime to) =>
-        ledger.Books.Funds.Sum(f => ledger.Activity(f, from, to).Opening);
+    /// <summary>The money in the bank accounts and on hand at the start of the year: the balance sheet's cash the day before, less the gifts of goods it counts as paid sales.</summary>
+    private static decimal OpeningCash(CompanyData data, NonprofitLedger ledger, DateTime from)
+    {
+        var balance = data.Settings.OpeningBalance;
+        // The company's opening bank balance is the cash at the start of its day, so a year starting that day opens with it.
+        if (balance != null && balance.Date.Date == from.Date)
+            return DisplayCurrency.FromNative(balance.Amount, balance.Currency, ledger.Currency, balance.Date.Date) ?? 0;
+
+        var dayBefore = from.Date.AddDays(-1);
+        var sheet = new AccountingReportDataService(data, new ReportFilters { EndDate = dayBefore }).BalanceSheetFiguresIn(ledger.Currency);
+        var counted = balance != null && balance.Date.Date <= dayBefore ? balance.Date.Date : DateTime.MinValue;
+        var goods = data.Revenues
+            .Where(r => r.Gift is { IsNonCash: true } && NonprofitLedger.IsCollected(r) && string.IsNullOrEmpty(r.InvoiceId) && NonprofitLedger.Within(r.Date, counted, dayBefore))
+            .Sum(ledger.AmountOf);
+        return (sheet?.Cash ?? 0) - goods;
+    }
 
     private sealed record LineTotals(Dictionary<string, decimal> Amounts, Dictionary<string, SortedSet<string>> Sources);
 
@@ -192,8 +207,8 @@ public static partial class NewZealandAnnualReturn
                 set.Add(source);
         }
 
-        // A cash statement counts only money received and paid.
-        foreach (var revenue in data.Revenues.Where(r => NonprofitLedger.Within(r.Date, from, to) && NonprofitLedger.IsCollected(r)))
+        // A cash statement counts only money received and paid, so a gift of goods stays out whatever value it is recorded at.
+        foreach (var revenue in data.Revenues.Where(r => NonprofitLedger.Within(r.Date, from, to) && NonprofitLedger.IsCollected(r) && r.Gift?.IsNonCash != true))
         {
             var (key, source) = ReceivedLine(ledger, revenue);
             Add(key, ledger.AmountOf(revenue), source);

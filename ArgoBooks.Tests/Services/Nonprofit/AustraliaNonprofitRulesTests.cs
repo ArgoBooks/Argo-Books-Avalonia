@@ -131,6 +131,27 @@ public class AustraliaNonprofitRulesTests
     }
 
     [Fact]
+    public void OtherCalendarYear_LendsOnlyPlainGiftsOfMoney_AndTheMinimumCountsTheIncomeYear()
+    {
+        var books = Saltbush();
+        books.Setup.MinimumToReceipt = 20m;
+        var margaret = books.Donor("Margaret A. O'Connell", "14 Berner Street", "Merewether", "2291");
+        books.Gift(new DateTime(2025, 10, 3), margaret, 0m, nonCash: true);
+        books.Gift(new DateTime(2025, 11, 8), margaret, 500m, advantage: 90m);
+        books.Gift(new DateTime(2025, 12, 1), margaret, 500m);
+        books.Gift(new DateTime(2026, 1, 5), margaret, 10m);
+        books.Gift(new DateTime(2026, 2, 1), books.Donor("Robert Tan"), 15m);
+
+        var page = DonationReceipts.For(books.Data, 2026);
+
+        var yearly = Assert.Single(page, r => r.Donor.Name == margaret.Name);
+        Assert.Equal((510m, 2, ReceiptState.Ready), (yearly.Eligible, yearly.Gifts.Count, yearly.State));
+        var robert = page.Single(r => r.Donor.Name == "Robert Tan");
+        Assert.Equal((ReceiptState.NotRequired, "Under the minimum"), (robert.State, robert.Problem?.Status));
+        Assert.Equal(3, DonationReceipts.For(books.Data, 2025).Count);
+    }
+
+    [Fact]
     public void GalaTickets_GetAContributionReceipt_OrNone()
     {
         var books = Saltbush();

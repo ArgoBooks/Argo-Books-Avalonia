@@ -11,6 +11,9 @@ public static class AustraliaReceiptPdf
 {
     public const string GiftTitle = "Receipt for a tax deductible gift";
     public const string ContributionTitle = "Receipt for a tax deductible contribution";
+
+    // Only some gifts of property are deductible under item 1 of the table in section 30-15, so the heading doesn't say it is.
+    public const string PropertyTitle = "Receipt for a gift of property";
     public const string GiftStatement = "This receipt is for a gift.";
 
     /// <summary>The statement for a ticket or entry to a fund-raising event, item 7 of the table in section 30-15.</summary>
@@ -56,7 +59,7 @@ public static class AustraliaReceiptPdf
                     col.Item().Text($"ABN {abn}").FontColor(Muted);
 
                 col.Item().PaddingVertical(12).LineHorizontal(1.5f).LineColor(Accent);
-                col.Item().Text(contribution ? ContributionTitle : GiftTitle).FontSize(15).SemiBold().FontColor(Accent);
+                col.Item().Text(contribution ? ContributionTitle : receipt.Kind == DonationReceiptKind.NonCash ? PropertyTitle : GiftTitle).FontSize(15).SemiBold().FontColor(Accent);
                 col.Item().PaddingTop(6).Text(contribution ? auction ? AuctionStatement(receipt.AdvantageDescription) : EventStatement(receipt.AdvantageDescription) : GiftStatement)
                     .SemiBold();
 
@@ -167,7 +170,8 @@ public static class AustraliaReceiptPdf
             AmountRow(c, auction
                 ? "GST inclusive market value of the goods or services, on the day the contribution was made"
                 : "GST inclusive market value of the right to attend or participate, on the day the contribution was made", money(receipt.AdvantageAmount));
-            AmountRow(c, "Amount you can claim as a deduction", money(receipt.EligibleAmount), strong: true);
+            // Items 7 and 8 of the table in section 30-15 allow the deduction to an individual only.
+            AmountRow(c, "Amount an individual contributor can claim as a deduction", money(receipt.EligibleAmount), strong: true);
         });
     }
 }

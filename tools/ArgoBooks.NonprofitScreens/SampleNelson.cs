@@ -83,6 +83,7 @@ internal static class SampleNelson
 
         var yearStart = new DateTime(2025, 4, 1);
         var balanceDate = new DateTime(2026, 3, 31);
+        data.Settings.OpeningBalance = new OpeningBalance { Amount = 24_310.55m, Currency = "NZD", Date = yearStart };
         var general = new Fund
         {
             Id = "FND-001", Name = "General fund", Kind = FundKind.Unrestricted, OpeningBalance = 24_310.55m, OpeningDate = yearStart,

@@ -18,7 +18,7 @@ public sealed record AustralianGiftFigures(int FromYearEnding, decimal MinimumGi
     [
         new(2000, 2m, 150m, 0.20m, 150m),
 
-        // Treasury Laws Amendment (Delivering an Efficient and Trusted Tax System) Act 2026 removed the $2 minimum for gifts from 1 July 2024.
+        // Schedule 1 to the Treasury Laws Amendment (Delivering an Efficient and Trusted Tax System) Act 2026 (No. 58) removes the $2 minimum for gifts made from 1 July 2024.
         new(2025, 0m, 150m, 0.20m, 150m),
     ];
 
@@ -103,17 +103,25 @@ public sealed class AustraliaNonprofitRules : NonprofitRules
     // Both fund-raising contributions and gifts of property are receipted, and the donor works out what property is worth.
     public override GiftFields GiftCard => new() { Advantage = true, Property = true };
 
+    // The rules apply the setup's minimum by income year, since the receipts page checks only the calendar year it shows.
+    public override SetupSections Sections => new() { MinimumGift = false, MinimumByTaxYear = true };
+
     public override string FunctionsHelp(ITranslationProvider t) =>
         t.Translate("The ACNC's Annual Information Statement doesn't ask for a split by function, but funders and your annual report often ask how much went on programs, management and fundraising.");
 
     public override EmailText DefaultEmail(string language, string organization, int year, ITranslationProvider t) =>
         new($"Your receipt from {organization}", $"Thank you for your support of {organization}. Your receipt is attached; keep it with your tax records.");
 
-    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t)
+    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t) =>
+        TaxYearGifts.UnderMinimum(donor, Receipts(donor, gifts, ledger, t), ledger, IncomeYearStart, t);
+
+    private static IEnumerable<ReceiptRow> Receipts(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t)
     {
         var dgrFrom = ParseDate(ledger.Data.Settings.Company.Nonprofit?.Field(DgrFromKey));
         var open = TaxYearGifts.Open(donor, gifts, ledger, IncomeYearStart);
-        foreach (var gift in open.Where(g => dgrFrom is { } from && g.Date.Date < from.Date))
+        // A gift from the other calendar year is refused on its own page, so it isn't refused twice.
+        var page = gifts.Select(g => g.Id).ToHashSet();
+        foreach (var gift in open.Where(g => page.Contains(g.Id) && dgrFrom is { } from && g.Date.Date < from.Date))
             yield return Refused(donor, gift, ledger, BeforeDgr(t));
 
         var allowed = open.Where(g => dgrFrom == null || g.Date.Date >= dgrFrom.Value.Date).ToList();
@@ -139,7 +147,7 @@ public sealed class AustraliaNonprofitRules : NonprofitRules
         }
 
         var money = allowed.Where(g => !g.Gift!.IsNonCash && ledger.AdvantageOf(g) == 0).ToList();
-        foreach (var small in money.Where(g => ledger.GiftAmount(g) < AustralianGiftFigures.For(g.Date).MinimumGift))
+        foreach (var small in money.Where(g => page.Contains(g.Id) && ledger.GiftAmount(g) < AustralianGiftFigures.For(g.Date).MinimumGift))
             yield return Refused(donor, small, ledger, UnderTwoDollars(t));
         foreach (var year in money.Where(g => ledger.GiftAmount(g) >= AustralianGiftFigures.For(g.Date).MinimumGift).GroupBy(g => IncomeYearStart(g.Date)))
         {

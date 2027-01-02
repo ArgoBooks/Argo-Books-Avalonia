@@ -145,6 +145,7 @@ public static class NewZealandAnnualReturnPdf
     private static void ReturnFacts(ColumnDescriptor col, NewZealandReturnFigures figures)
     {
         var paid = figures["totalPaid"].Current;
+        var received = figures["totalReceived"].Current;
         var money = (decimal value) => "$" + value.ToString("#,##0.00", CultureInfo.InvariantCulture);
         Field(col, "Balance date", DayMonthYear(figures.To), 110);
         Field(col, "Due", DayMonthYear(figures.DueDate), 110);
@@ -152,8 +153,8 @@ public static class NewZealandAnnualReturnPdf
             ? $"Tier 4: operating payments of {money(paid)} are under {money(figures.Figures.Tier4PaymentsUnder)}"
             : $"Tier 3: operating payments of {money(paid)} are {money(figures.Figures.Tier4PaymentsUnder)} or more, so the performance report follows the Tier 3 (NFP) Standard", 110);
         Field(col, "Annual return fee", figures.FeeDue
-            ? $"{money(figures.Figures.ReturnFee)}, since gross income is {money(figures.Figures.FeeFreeIncomeUnder)} or more"
-            : $"None, since gross income is under {money(figures.Figures.FeeFreeIncomeUnder)}", 110);
+            ? $"{money(figures.Figures.ReturnFee)}: operating receipts of {money(received)} are {money(figures.Figures.FeeFreeIncomeUnder)} or more"
+            : $"None: operating receipts of {money(received)} are under {money(figures.Figures.FeeFreeIncomeUnder)}", 110);
         col.Item().PaddingTop(10).Text("Enter each amount in whole dollars by dropping off any cents, with no dollar signs or decimal points, and a number in every box: 0 where there is nothing.")
             .FontColor(Muted);
     }

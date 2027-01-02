@@ -10,7 +10,7 @@ namespace ArgoBooks.Core.Services.Nonprofit.CountryRules;
 /// <param name="FromYearEnding">The first tax year the amounts apply to, by the calendar year it ends in on 31 March.</param>
 /// <param name="MinimumGift">The smallest gift that gets a donation tax credit (Income Tax Act 2007 s LD 3).</param>
 /// <param name="Tier4PaymentsUnder">A charity with operating payments under this may report under the XRB's Tier 4 (NFP) Standard.</param>
-/// <param name="FeeFreeIncomeUnder">A charity with gross income under this pays no annual return fee.</param>
+/// <param name="FeeFreeIncomeUnder">A charity whose cash received from operating activities is under this pays no annual return fee.</param>
 /// <param name="ReturnFee">The annual return fee Form 4B asks for otherwise.</param>
 /// <param name="ReturnDueMonths">The annual return is due this many months after the balance date.</param>
 public sealed record NewZealandFigures(int FromYearEnding, decimal MinimumGift, decimal Tier4PaymentsUnder, decimal FeeFreeIncomeUnder, decimal ReturnFee, int ReturnDueMonths)
@@ -133,6 +133,9 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
     // A payment that also bought a ticket keeps that part apart, and goods get an acknowledgment with no amount.
     public override GiftFields GiftCard => new() { Advantage = true, Property = true };
 
+    // The rules apply the setup's minimum by tax year, since the receipts page checks only the calendar year it shows.
+    public override SetupSections Sections => new() { MinimumGift = false, MinimumByTaxYear = true };
+
     public override string FunctionsHelp(ITranslationProvider t) =>
         t.Translate("The Tier 4 statement shows fundraising costs on their own line, so funders can see how much went on raising money and how much on your work.");
 
@@ -140,12 +143,17 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
         new($"Your donation receipt from {organization}",
             $"Thank you for supporting {organization}. Your donation receipt is attached. You can claim a tax credit for your donations in myIR.");
 
-    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t)
+    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t) =>
+        TaxYearGifts.UnderMinimum(donor, Receipts(donor, gifts, ledger, t), ledger, TaxYearStart, t);
+
+    private static IEnumerable<ReceiptRow> Receipts(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t)
     {
         var setup = ledger.Data.Settings.Company.Nonprofit;
         var doneeFrom = ParseDate(setup?.Field(DoneeFromKey));
         var open = TaxYearGifts.Open(donor, gifts, ledger, TaxYearStart);
-        foreach (var gift in open.Where(g => doneeFrom is { } from && g.Date.Date < from.Date))
+        // A gift from the other calendar year is refused on its own page, so it isn't refused twice.
+        var page = gifts.Select(g => g.Id).ToHashSet();
+        foreach (var gift in open.Where(g => page.Contains(g.Id) && doneeFrom is { } from && g.Date.Date < from.Date))
             yield return Refused(donor, gift, ledger, BeforeDonee(t));
 
         var allowed = open.Where(g => doneeFrom == null || g.Date.Date >= doneeFrom.Value.Date).ToList();
@@ -158,7 +166,7 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
             yield break;
         }
 
-        var waiting = !HasName(donor) ? NeedsName(t) : string.IsNullOrWhiteSpace(setup?.SignatoryName) ? NeedsSigner(t) : null;
+        var waiting = !HasName(donor) ? NeedsName(t) : HasSigner(donor, setup) ? null : NeedsSigner(t);
         var state = waiting == null ? ReceiptState.Ready : ReceiptState.MissingDetail;
 
         foreach (var gift in allowed.Where(g => g.Gift!.IsNonCash))
@@ -172,7 +180,7 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
             if (donation <= 0)
                 yield return Refused(donor, gift, ledger, NothingDonated(t));
             else if (donation < NewZealandFigures.For(gift.Date).MinimumGift)
-                yield return Refused(donor, gift, ledger, UnderFive(t));
+                yield return Refused(donor, gift, ledger, PartUnderFive(t));
             else
                 yield return new ReceiptRow(donor, DonationReceiptKind.Single, [gift], paid, bought, donation, null, state, HasQuidProQuo: true, Problem: waiting);
         }
@@ -186,7 +194,7 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
             if (instalments && small.Sum(ledger.GiftAmount) >= minimum)
                 counted = [.. year];
             else
-                foreach (var gift in small)
+                foreach (var gift in small.Where(g => page.Contains(g.Id)))
                     yield return Refused(donor, gift, ledger, UnderFive(t));
             if (counted.Count == 0)
                 continue;
@@ -205,6 +213,11 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
         }
     }
 
+    /// <summary>True when the setup names who signs and their designation, as IR255 asks, with a signature image for a receipt sent by email.</summary>
+    private static bool HasSigner(Customer donor, NonprofitSetup? setup) =>
+        !string.IsNullOrWhiteSpace(setup?.SignatoryName) && !string.IsNullOrWhiteSpace(setup.SignatoryTitle)
+        && (string.IsNullOrWhiteSpace(donor.Email) || !string.IsNullOrWhiteSpace(setup.SignatureFileName));
+
     private static ReceiptRow Refused(Customer donor, Revenue gift, NonprofitLedger ledger, ReceiptProblem problem) =>
         new(donor, DonationReceiptKind.Single, [gift], ledger.GiftAmount(gift), ledger.AdvantageOf(gift), 0, null, ReceiptState.NotAllowed,
             ledger.AdvantageOf(gift) > 0, problem);
@@ -214,8 +227,12 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
         t.Translate("{0} before donee status"), t.Translate("Made before your donee status started"));
 
     private static ReceiptProblem UnderFive(ITranslationProvider t) => new(
-        t.Translate("No receipt"), t.Translate("{0}: a donation under $5 only counts under an instalment arrangement"),
-        t.Translate("{0} under $5"), t.Translate("Under $5, with no instalment arrangement"));
+        t.Translate("No receipt"), string.Format(t.Translate("{0}: a donation under $5 counts only when the donor has the tag \"{1}\""), "{0}", InstalmentTag),
+        t.Translate("{0} under $5"), string.Format(t.Translate("Under $5. Tag the donor \"{0}\" in Customers if they give by instalments"), InstalmentTag));
+
+    private static ReceiptProblem PartUnderFive(ITranslationProvider t) => new(
+        t.Translate("No receipt"), t.Translate("{0}: the donation part of the payment is under $5"),
+        t.Translate("{0} under $5"), t.Translate("The donation part is under $5"));
 
     private static ReceiptProblem NothingDonated(ITranslationProvider t) => new(
         t.Translate("No receipt"), t.Translate("{0}: the whole payment bought a ticket, goods or a subscription"),
@@ -227,14 +244,14 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
 
     private static ReceiptProblem NeedsSigner(ITranslationProvider t) => new(
         t.Translate("Needs a signer"), t.Translate("{0}: no one is set up to sign receipts"),
-        t.Translate("{0} needing a signer"), t.Translate("Add who signs receipts in setup"));
+        t.Translate("{0} needing a signer"), t.Translate("Add who signs receipts, their role and, for emailed receipts, their signature in setup"));
 
     public override GiftCheck CheckGift(decimal amount, decimal advantage, Func<decimal, string> money, ITranslationProvider t)
     {
         var minimum = NewZealandFigures.For(NonprofitPack.Today).MinimumGift;
         if (advantage == 0)
             return new GiftCheck(amount, amount < minimum
-                ? t.Translate("A single donation under $5 gets a receipt only when the donor gives under an instalment arrangement and the year's total reaches $5.")
+                ? string.Format(t.Translate("A donation under $5 gets a receipt only when the donor has the tag \"{0}\" in Customers and the year's total reaches $5."), InstalmentTag)
                 : string.Empty);
         var donation = amount - advantage;
         if (donation <= 0)
