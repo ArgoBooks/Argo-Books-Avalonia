@@ -1,0 +1,157 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="900"
+             x:Class="ArgoBooks.Views.Settings.SquareSettingsTab"
+             x:DataType="vm:SquareFeedViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.feed-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="0,11" />
+        </Style>
+        <Style Selector="Border.feed-row.last">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TextBlock.row-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <Style Selector="TextBlock.row-detail">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-text">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
+        <StackPanel Spacing="22">
+            <controls:FeedConnectionPanel />
+
+            <!-- What each sync brings in and where it lands -->
+            <StackPanel Spacing="4" IsVisible="{Binding IsSetUp}">
+                <TextBlock Text="{loc:Loc 'What comes in'}" FontSize="15" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{loc:Loc 'Changes apply from the next sync. What is already in your books stays as it is.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                <StackPanel IsEnabled="{Binding IsConnected}" Margin="0,4,0,0">
+                    <Border Classes="feed-row">
+                        <Grid ColumnDefinitions="150,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc Locations}" Margin="0,8,0,0" />
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Locations}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FeedToggleRow">
+                                        <CheckBox IsChecked="{Binding IsIncluded}" Content="{Binding Name}" Margin="0,0,24,0" FontSize="13" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row">
+                        <Grid ColumnDefinitions="150,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc 'Bring in sales from'}" />
+                            <DatePicker Grid.Column="1" SelectedDate="{Binding ImportFrom, Mode=TwoWay}" Classes="form-datepicker"
+                                        HorizontalAlignment="Left" Width="300" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row">
+                        <Grid ColumnDefinitions="150,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc 'Daily sales'}" />
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <ComboBox ItemsSource="{Binding RevenueCategories}" SelectedItem="{Binding SalesCategory}"
+                                          Classes="form-combobox" Width="300" HorizontalAlignment="Left" />
+                                <TextBlock Classes="row-detail"
+                                           Text="{loc:Loc 'One sale a day for each location, with a line for each item sold and the discounts taken off.'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row">
+                        <Grid ColumnDefinitions="150,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc Tips}" />
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <ComboBox ItemsSource="{Binding RevenueCategories}" SelectedItem="{Binding TipsCategory}"
+                                          Classes="form-combobox" Width="300" HorizontalAlignment="Left" />
+                                <TextBlock Classes="row-detail"
+                                           Text="{loc:Loc 'A line of their own on the day\'s sale, with no sales tax. Record what you pay out to staff as an expense in the same category.'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row">
+                        <Grid ColumnDefinitions="150,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc Refunds}" />
+                            <TextBlock Grid.Column="1" Classes="row-text"
+                                       Text="{loc:Loc 'A return on the sale of the day the refund was given, with its tax.'}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row">
+                        <Grid ColumnDefinitions="150,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc 'Card fees'}" />
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <ComboBox ItemsSource="{Binding ExpenseCategories}" SelectedItem="{Binding FeesCategory}"
+                                          Classes="form-combobox" Width="300" HorizontalAlignment="Left" />
+                                <TextBlock Classes="row-detail"
+                                           Text="{loc:Loc 'One expense a day with Square as the supplier, for the fees Square took from that day\'s card payments.'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row">
+                        <Grid ColumnDefinitions="150,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc 'Sales tax'}" />
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <ItemsControl ItemsSource="{Binding TaxRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SquareTaxRow">
+                                            <Grid ColumnDefinitions="110,*" ColumnSpacing="10" Margin="0,0,0,6">
+                                                <TextBlock Grid.Column="0" Text="{Binding SquareLabel}" FontSize="13" VerticalAlignment="Center"
+                                                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
+                                                          Classes="form-combobox" Width="200" HorizontalAlignment="Left" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="row-detail"
+                                           Text="{loc:Loc 'Each tax you set up in Square is recorded under one of your tax codes, so it reaches your sales tax return.'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row last">
+                        <Grid ColumnDefinitions="150,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc Payouts}" />
+                            <TextBlock Grid.Column="1" Classes="row-text"
+                                       Text="{loc:Loc 'Kept for Bank Matching. When a payout reaches your bank statement, its deposit is recognised as money already in your books, so it is not counted twice.'}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <controls:FeedSyncStatus IsVisible="{Binding IsSetUp}" Margin="0,0,0,12" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -494,7 +494,7 @@ public class InvoiceTaxWordingRenderTests
             Subtotal = 10m, Total = 10m, OriginalCurrency = "GBP"
         };
 
-        var pdf = ArgoBooks.Core.Services.PurchaseOrders.PurchaseOrderPdfRenderer.Render(order, data, preparedInLine: true, Rules.Value);
+        var pdf = ArgoBooks.Core.Services.PurchaseOrders.PurchaseOrderPdfRenderer.Render(order, data, freePlanLine: true, Rules.Value);
 
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
     }

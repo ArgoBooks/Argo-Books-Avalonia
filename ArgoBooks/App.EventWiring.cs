@@ -312,6 +312,7 @@ public partial class App
             _appShellViewModel.CloseCompanyWindows();
             CompanyWindows.Close(ReceiptViewerModal);
             CompanyWindows.Close(ShopifyImportPreview);
+            CompanyWindows.Close(SquareImportPreview);
 
             ReceiptTempCleanup.ClearProtected();
 

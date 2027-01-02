@@ -297,6 +297,7 @@ public RevenuePageViewModel()
                 _ = CheckShopifyPendingAsync();
                 _ = CheckSteamPendingAsync();
                 _ = CheckArgoApiPendingAsync();
+                _ = SquareFeedSchedule.RefreshBannerAsync();
             });
 
         // Subscribe to revenue modal events to refresh data
@@ -1035,6 +1036,61 @@ public RevenuePageViewModel()
 
     [RelayCommand]
     private void DismissShopifyBanner() => ShopifyBannerVisible = false;
+
+    #endregion
+
+    #region Square sync banner
+
+    [ObservableProperty]
+    private bool _squareBannerVisible;
+
+    [ObservableProperty]
+    private string _squareBannerText = string.Empty;
+
+    /// <summary>Says what Square has waiting, or hides the banner when there is nothing.</summary>
+    public void ShowSquareBanner(int days, int payouts)
+    {
+        SquareBannerVisible = days + payouts > 0;
+        SquareBannerText = payouts == 0
+            ? "Square has {0} ready to bring in.".TranslateFormat(days == 1 ? "1 day of sales".Translate() : "{0} days of sales".TranslateFormat(days))
+            : "Square has {0} and {1} ready to bring in.".TranslateFormat(
+                days == 1 ? "1 day of sales".Translate() : "{0} days of sales".TranslateFormat(days),
+                payouts == 1 ? "1 payout".Translate() : "{0} payouts".TranslateFormat(payouts));
+    }
+
+    [ObservableProperty]
+    private bool _isSyncingSquare;
+
+    [ObservableProperty]
+    private string _squareSyncStatus = string.Empty;
+
+    [RelayCommand]
+    private async Task ReviewSquareFromBannerAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (!FeedsRelease.Ready || IsSyncingSquare || data == null || !data.Settings.Integrations.Square.Connected || App.SharedHttpClient is not { } http)
+            return;
+
+        IsSyncingSquare = true;
+        try
+        {
+            await IntegrationImportFlow.RunSquareAsync(data, new FeedApiClient(http), new IntegrationImportFlow.Host
+            {
+                SetStatus = v => SquareSyncStatus = v,
+                SetBusy = busy => IsSyncingSquare = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue
+            }, SquareFeedSchedule.Kept(data));
+        }
+        finally
+        {
+            IsSyncingSquare = false;
+            SquareSyncStatus = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private void DismissSquareBanner() => SquareBannerVisible = false;
 
     #endregion
 
