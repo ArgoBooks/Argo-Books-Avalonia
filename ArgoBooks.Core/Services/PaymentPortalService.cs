@@ -198,6 +198,12 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
             publishRequest.EmailKey = emailKey;
             publishRequest.EmailRepeatOnly = emailRepeatOnly;
             publishRequest.FreePlan = FreePlanToSend;
+            // A Gulf invoice is the printout the law asks for, so the customer's email carries it rather than only a link.
+            if (publishRequest.SendEmail && !emailRepeatOnly && EInvoicing.Printing.GulfPdfFiles.EmailFiles(companyData, invoice) is { Pdf: { } pdf } files)
+            {
+                publishRequest.PdfAttachment = Convert.ToBase64String(pdf);
+                publishRequest.PdfFilename = files.PdfName;
+            }
 
             // Render the invoice HTML so the portal displays the exact desktop template
             if (template != null)

@@ -486,6 +486,15 @@ public class PortalPublishRequest
     [JsonPropertyName("customInvoiceHtml")]
     public string? CustomInvoiceHtml { get; set; }
 
+    /// <summary>The PDF the portal's email carries, base64, such as a Saudi or UAE invoice's printout in Arabic and English.</summary>
+    [JsonPropertyName("pdfAttachment")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PdfAttachment { get; set; }
+
+    [JsonPropertyName("pdfFilename")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PdfFilename { get; set; }
+
     /// <summary>
     /// Whether to pass payment processing fees to customers.
     /// When true, the portal adds a card processing fee to online payments.
