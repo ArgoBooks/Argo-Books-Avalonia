@@ -20,7 +20,8 @@ public sealed record BirSignInResult(
     int TriesLeft = 0,
     BirSession? OtherSession = null,
     bool NeedsNewPassword = false,
-    string? SessionId = null);
+    string? SessionId = null,
+    bool JustLocked = false);
 
 /// <summary>Why a new password is refused.</summary>
 public enum BirPasswordProblem
@@ -157,7 +158,7 @@ public static class BirSignIn
             if (access.FailedSignIns < MaxFailedSignIns)
                 return new BirSignInResult(BirSignInOutcome.WrongPassword, user, MaxFailedSignIns - access.FailedSignIns);
             access.LockedOn = nowUtc;
-            return new BirSignInResult(BirSignInOutcome.LockedOut, user);
+            return new BirSignInResult(BirSignInOutcome.LockedOut, user, JustLocked: true);
         }
 
         access.FailedSignIns = 0;

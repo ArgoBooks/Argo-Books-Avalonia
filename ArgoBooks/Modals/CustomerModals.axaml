@@ -142,7 +142,7 @@
                                           Classes="form-combobox" HorizontalAlignment="Stretch" PlaceholderText="{loc:Loc 'Choose a tax code'}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="ph:BirAtc">
-                                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Converter={x:Static local:BirAtcLabelConverter.Instance}}" TextTrimming="CharacterEllipsis" />
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>

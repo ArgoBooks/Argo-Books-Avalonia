@@ -15,23 +15,50 @@ public partial class BirCasModalViewModel
         if (!BirWithholding.IsWithholdingAgent(data))
             return;
         var ewt = new BirWithholdingQuarter(data, quarter);
-        string quarterName = $"{DueText.Quarter(quarter).English.Translate()} {quarter.Year}";
+        string quarterName = $"{DateFormatService.QuarterName(quarter)} {quarter.Year}";
         DateTime certificates = PhBirDueDates.CertificatesDue(quarter);
         DateTime returnDue = PhBirDueDates.WithholdingReturnDue(quarter);
         bool any = ewt.Payees.Count > 0;
 
+        for (int m = 0; m < 2; m++)
+        {
+            DateTime month = ewt.Month(m);
+            DateTime due = PhBirDueDates.MonthlyRemittanceDue(month);
+            string key = PhBirDueDates.RemittanceKey(month);
+            DateTime? filed = PhBirDueDates.FiledOn(data, key);
+            Reports.Add(new BirReportRow("BIR Form 0619-E, {0}".TranslateFormat($"{DateFormatService.MonthName(month)} {month.Year}"), "Due {0}".TranslateFormat(LongDate(due)),
+                Filed(filed, "{0} withheld in the month, to pay with this form.".TranslateFormat(Money(ewt.TaxIn(m)))),
+                filed == null && due < Today, null, null) { FiledCommand = FiledCommandFor(key, filed, month.AddMonths(1) <= Today) });
+        }
+
+        DateTime? certificatesFiled = PhBirDueDates.FiledOn(data, PhBirDueDates.CertificatesKey(quarter));
         Reports.Add(new BirReportRow("BIR Form 2307 for your suppliers, {0}".TranslateFormat(quarterName), "Due {0}".TranslateFormat(LongDate(certificates)),
-            any
+            Filed(certificatesFiled, any
                 ? "{0} payees · {1} withheld. Give each payee its certificate.".TranslateFormat(ewt.Payees.Count, Money(ewt.Tax))
-                : "No tax was withheld from suppliers this quarter.".Translate(),
-            any && certificates < Today, any ? "Print the 2307s".Translate() : null, any ? Print2307sCommand : null));
+                : "No tax was withheld from suppliers this quarter.".Translate()),
+            any && certificatesFiled == null && certificates < Today, any ? "Print the 2307s".Translate() : null, any ? Print2307sCommand : null)
+            { FiledCommand = any ? FiledCommandFor(PhBirDueDates.CertificatesKey(quarter), certificatesFiled, quarter.AddMonths(3) <= Today) : null });
+        DateTime? returnFiled = PhBirDueDates.FiledOn(data, PhBirDueDates.WithholdingReturnKey(quarter));
         Reports.Add(new BirReportRow("BIR Form 1601-EQ, {0}".TranslateFormat(quarterName), "Due {0}".TranslateFormat(LongDate(returnDue)),
-            "{0} withheld · {1} paid with the monthly 0619-E · {2} to pay with this return".TranslateFormat(Money(ewt.Tax), Money(ewt.TaxIn(0) + ewt.TaxIn(1)), Money(ewt.TaxIn(2))),
-            returnDue < Today, "Print for eBIRForms".Translate(), Print1601EqCommand));
+            Filed(returnFiled, "{0} withheld · {1} paid with the monthly 0619-E · {2} to pay with this return".TranslateFormat(Money(ewt.Tax), Money(ewt.TaxIn(0) + ewt.TaxIn(1)), Money(ewt.TaxIn(2)))),
+            returnFiled == null && returnDue < Today, "Print for eBIRForms".Translate(), Print1601EqCommand)
+            { FiledCommand = FiledCommandFor(PhBirDueDates.WithholdingReturnKey(quarter), returnFiled, quarter.AddMonths(3) <= Today) });
         Reports.Add(new BirReportRow("Quarterly Alphalist of Payees, {0}".TranslateFormat(quarterName), "Due {0}".TranslateFormat(LongDate(returnDue)),
             "{0} payees on {1} monthly lines. It goes with the 1601-EQ as three .dat files.".TranslateFormat(ewt.Payees.Count, AlphalistLines(ewt)),
             returnDue < Today, "Save the .dat files".Translate(), SaveAlphalistCommand));
     }
+
+    private string Filed(DateTime? filed, string detail) => filed is { } on ? "Recorded as filed on {0}.".TranslateFormat(LongDate(on)) : detail;
+
+    /// <summary>Records the form as filed, which is what marks its due date done, once its period is over and until it is recorded.</summary>
+    private IRelayCommand? FiledCommandFor(string key, DateTime? filed, bool periodOver) =>
+        filed != null || !periodOver
+            ? null
+            : new RelayCommand(() => Change("Recorded as filed.".Translate(), ph =>
+            {
+                ph.FiledWithholding.RemoveAll(f => f.Key == key);
+                ph.FiledWithholding.Add(new Core.Models.Philippines.BirFiledForm { Key = key, FiledOn = Today });
+            }));
 
     private static int AlphalistLines(BirWithholdingQuarter ewt) =>
         ewt.Payments.Select(p => (p.SupplierId, p.Atc, p.Rate, p.Date.Month)).Distinct().Count();

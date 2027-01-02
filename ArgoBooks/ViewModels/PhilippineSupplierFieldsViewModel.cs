@@ -9,7 +9,7 @@ namespace ArgoBooks.ViewModels;
 /// <summary>One code in the supplier window's ATC list, shown as its code, rate and what it is paid for.</summary>
 public sealed record BirAtcChoice(BirAtc Atc)
 {
-    public string Label => $"{Atc.Code} · {BirWithholdingDocuments.Rate(Atc.Rate)} · {Atc.Nature}";
+    public string Label => $"{Atc.Code} · {BirWithholdingDocuments.Rate(Atc.Rate)} · {Converters.BirAtcText.Nature(Atc)}";
 
     public override string ToString() => Label;
 }
@@ -69,7 +69,7 @@ public partial class PhilippineSupplierFieldsViewModel : ObservableObject
     public bool ShowNames => Withholds && SelectedAtc?.Atc.IsIndividual == true;
 
     /// <summary>When this code and not its pair applies, such as the payee's gross income for the year.</summary>
-    public string? AtcCondition => SelectedAtc is { Atc.Condition.Length: > 0 } choice ? "Use this code when: {0}".TranslateFormat(choice.Atc.Condition.Translate()) : null;
+    public string? AtcCondition => SelectedAtc is { Atc.Condition.Length: > 0 } choice ? "Use this code when: {0}".TranslateFormat(Converters.BirAtcText.Condition(choice.Atc)) : null;
 
     partial void OnTinChanged(string value)
     {

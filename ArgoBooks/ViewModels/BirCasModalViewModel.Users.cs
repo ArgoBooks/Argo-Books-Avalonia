@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Philippines;
 using ArgoBooks.Core.Services.Philippines;
 using ArgoBooks.Localization;
@@ -129,6 +130,7 @@ public partial class BirCasModalViewModel
         });
         if (answer != ConfirmationResult.Primary)
             return;
+        App.AuditBirUser(AuditAction.Deleted, user.Name, $"Remove user '{user.Name}'");
         Change("Removed {0}.".TranslateFormat(user.Name), ph =>
         {
             ph.Cas?.Users.Remove(user);
@@ -288,7 +290,7 @@ public partial class BirCasModalViewModel
         }
 
         bool settingPassword = _editingUser == null || EditPassword.Length > 0 || EditConfirm.Length > 0;
-        if (settingPassword && !PasswordIsValid(EditPassword, EditConfirm, _editingUser == null ? "Type a password for them." : "Type the new password."))
+        if (settingPassword && !PasswordIsValid(EditPassword, EditConfirm, _editingUser == null ? "Type a password for them.".Translate() : "Type the new password.".Translate()))
             return;
 
         string password = EditPassword;
@@ -305,7 +307,8 @@ public partial class BirCasModalViewModel
         ClearEditorTyping();
         IsUserEditorOpen = false;
 
-        Change((target == null ? "Added {0}." : "Saved {0}.").TranslateFormat(name), ph =>
+        AuditUserEdit(target, name, role, isAdmin, hash != null);
+        Change(target == null ? "Added {0}.".TranslateFormat(name) : "Saved {0}.".TranslateFormat(name), ph =>
         {
             BirCasRegistration cas = ph.Cas ??= new BirCasRegistration();
             BirUser user = target ?? new BirUser();
@@ -325,11 +328,37 @@ public partial class BirCasModalViewModel
         });
     }
 
+    /// <summary>Puts the admin's change to a user on the audit trail, field by field, with a password shown only as set.</summary>
+    private static void AuditUserEdit(BirUser? target, string name, string role, bool isAdmin, bool password)
+    {
+        if (target == null)
+        {
+            App.AuditBirUser(AuditAction.Added, name, $"Add user '{name}'", new Dictionary<string, FieldChange>
+            {
+                ["Role"] = new() { NewValue = role }, ["Admin"] = new() { NewValue = isAdmin ? "Yes" : "No" }, ["Password"] = new() { NewValue = password ? "Set" : "None" }
+            });
+            return;
+        }
+
+        var changes = new Dictionary<string, FieldChange>();
+        if (target.Name != name)
+            changes["Name"] = new() { OldValue = target.Name, NewValue = name };
+        if (target.Role != role)
+            changes["Role"] = new() { OldValue = target.Role, NewValue = role };
+        bool wasAdmin = target.Access?.IsAdmin == true;
+        if (wasAdmin != isAdmin)
+            changes["Admin"] = new() { OldValue = wasAdmin ? "Yes" : "No", NewValue = isAdmin ? "Yes" : "No" };
+        if (password)
+            changes["Password"] = new() { OldValue = target.Access?.LockedOn != null ? "Locked" : null, NewValue = "Set by an admin" };
+        if (changes.Count > 0)
+            App.AuditBirUser(AuditAction.Modified, name, $"Edit user '{name}'", changes);
+    }
+
     private bool PasswordIsValid(string password, string confirm, string missing)
     {
         if (password.Length == 0)
         {
-            EditPasswordError = missing.Translate();
+            EditPasswordError = missing;
             return false;
         }
         BirPasswordProblem problem = BirSignIn.PasswordProblem(password);
@@ -355,7 +384,7 @@ public partial class BirCasModalViewModel
             EditPasswordError = "Type your current password.".Translate();
             return;
         }
-        if (!PasswordIsValid(EditPassword, EditConfirm, "Type the new password."))
+        if (!PasswordIsValid(EditPassword, EditConfirm, "Type the new password.".Translate()))
             return;
 
         (string current, string password) = (EditCurrentPassword, EditPassword);
@@ -379,6 +408,7 @@ public partial class BirCasModalViewModel
         DateTime now = NowUtc;
         ClearEditorTyping();
         IsUserEditorOpen = false;
+        App.AuditBirUser(AuditAction.Modified, me.Name, $"Change password of '{me.Name}'", new Dictionary<string, FieldChange> { ["Password"] = new() { NewValue = "Changed" } }, me.Name);
         Change("Changed your password.".Translate(), _ => BirSignIn.Apply(me, hash, now, temporary: false));
     }
 

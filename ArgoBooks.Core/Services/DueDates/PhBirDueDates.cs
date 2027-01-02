@@ -148,7 +148,7 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
                     continue;
                 yield return new DueDateItem
                 {
-                    Id = $"bir-ph:ewt-0619e:{month:yyyy-MM}",
+                    Id = RemittanceKey(month),
                     Date = due,
                     Kind = DueDateKind.Gst,
                     What = new DueText("Withholding tax remittance 0619-E (BIR): file and pay"),
@@ -156,7 +156,7 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
                     Amount = withheld.TaxIn(m),
                     Task = DueDateTask.Pay,
                     IsReady = month.AddMonths(1) <= query.Today.Date,
-                    DoneOn = Passed(due, query.Today),
+                    DoneOn = FiledOn(query.Data, RemittanceKey(month)),
                     Opens = Opens,
                 };
             }
@@ -165,14 +165,14 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
             {
                 yield return new DueDateItem
                 {
-                    Id = $"bir-ph:ewt-2307:{quarter:yyyy-MM}",
+                    Id = CertificatesKey(quarter),
                     Date = CertificatesDue(quarter),
                     Kind = DueDateKind.Gst,
                     What = new DueText("Certificates 2307 (BIR): give one to each payee"),
                     For = DueText.Quarter(quarter),
                     Task = DueDateTask.File,
                     IsReady = quarter.AddMonths(3) <= query.Today.Date,
-                    DoneOn = Passed(CertificatesDue(quarter), query.Today),
+                    DoneOn = FiledOn(query.Data, CertificatesKey(quarter)),
                     Opens = Opens,
                 };
             }
@@ -181,7 +181,7 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
             {
                 yield return new DueDateItem
                 {
-                    Id = $"bir-ph:ewt-1601eq:{quarter:yyyy-MM}",
+                    Id = WithholdingReturnKey(quarter),
                     Date = WithholdingReturnDue(quarter),
                     Kind = DueDateKind.Gst,
                     What = new DueText("Withholding tax return 1601-EQ and alphalist of payees (BIR): file and pay"),
@@ -189,13 +189,20 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
                     Amount = withheld.TaxIn(2),
                     Task = DueDateTask.File,
                     IsReady = quarter.AddMonths(3) <= query.Today.Date,
-                    DoneOn = Passed(WithholdingReturnDue(quarter), query.Today),
+                    DoneOn = FiledOn(query.Data, WithholdingReturnKey(quarter)),
                     Opens = Opens,
                 };
             }
         }
     }
 
-    // Argo Books keeps no record of a 0619-E, 2307 or 1601-EQ being filed, so once its last day is over the row has nothing left to do.
-    private static DateTime? Passed(DateTime date, DateTime today) => date < today.Date ? date : null;
+    public static string RemittanceKey(DateTime month) => $"bir-ph:ewt-0619e:{month:yyyy-MM}";
+
+    public static string CertificatesKey(DateTime quarter) => $"bir-ph:ewt-2307:{quarter:yyyy-MM}";
+
+    public static string WithholdingReturnKey(DateTime quarter) => $"bir-ph:ewt-1601eq:{quarter:yyyy-MM}";
+
+    /// <summary>The day the owner recorded the form as filed, or null while it is still to do.</summary>
+    public static DateTime? FiledOn(CompanyData? data, string key) =>
+        data?.Settings.Company.Philippines?.FiledWithholding.FirstOrDefault(f => f.Key == key)?.FiledOn.Date;
 }

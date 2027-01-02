@@ -154,11 +154,12 @@ public static class BirDocuments
     public static IReadOnlyList<AuditEvent> AuditEvents(CompanyData data, DateTime from, DateTime to) =>
         [.. data.EventLog.Where(e => e.Timestamp.ToLocalTime().Date >= from.Date && e.Timestamp.ToLocalTime().Date <= to.Date).OrderBy(e => e.Timestamp)];
 
-    public static string ActionText(AuditAction action) => action switch
+    /// <summary>What the event did as the audit trail prints it: a void of a posted invoice or purchase is Voided, any other removal Deleted.</summary>
+    public static string ActionText(AuditEvent e) => e.Action switch
     {
         AuditAction.Added => "Added",
         AuditAction.Modified => "Changed",
-        AuditAction.Deleted => "Voided",
+        AuditAction.Deleted => e.Description.StartsWith("Void ", StringComparison.Ordinal) ? "Voided" : "Deleted",
         AuditAction.Undone => "Undone",
         _ => "Redone",
     };
@@ -183,7 +184,7 @@ public static class BirDocuments
         {
             sheet.Rows.Add(new BirRow(BirRowKind.Line,
             [
-                e.Timestamp.ToLocalTime().ToString("MM/dd/yyyy h:mm tt", CultureInfo.InvariantCulture), e.By ?? userOnThisComputer, ActionText(e.Action),
+                e.Timestamp.ToLocalTime().ToString("MM/dd/yyyy h:mm tt", CultureInfo.InvariantCulture), e.By ?? userOnThisComputer, ActionText(e),
                 e.EntityType, e.Description, ChangesText(e),
             ]));
         }

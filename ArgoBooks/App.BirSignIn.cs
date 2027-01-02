@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services.Philippines;
 
@@ -32,6 +33,14 @@ public partial class App
             return;
         _mainWindowViewModel.BirSignInModal.Open(data, CompanyManager.CurrentCompanyName ?? string.Empty, CompanyManager.CurrentFilePath);
     }
+
+    /// <summary>Puts a change to who may use a Philippine company's books on the audit trail, by the admin who made it, as RMC 112-2026 asks.</summary>
+    internal static void AuditBirUser(AuditAction action, string user, string description, Dictionary<string, FieldChange>? changes = null, string? by = null) =>
+        EventLogService?.AddExternalEvents([new AuditEvent
+        {
+            Id = $"evt_{Guid.NewGuid():N}", Timestamp = DateTime.UtcNow, Action = action, EntityType = "User", EntityName = user, Description = description,
+            Changes = changes, By = by ?? BirSignIn.Current?.Name ?? EventLogService.Author?.Invoke()
+        }]);
 
     /// <summary>Writes what the sign-in changed to the company file at once, so a lock or a session holds even if the company is never saved.</summary>
     internal static async Task SaveBirSignInAsync()

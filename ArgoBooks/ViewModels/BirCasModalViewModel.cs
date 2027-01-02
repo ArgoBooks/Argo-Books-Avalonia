@@ -48,6 +48,10 @@ public sealed class BirReportRow(string title, string due, string detail, bool i
     public string? ActionText { get; } = action;
     public IRelayCommand? Command { get; } = command;
     public bool HasAction => Command != null;
+
+    /// <summary>The button that records the form as filed, shown until it is.</summary>
+    public IRelayCommand? FiledCommand { get; init; }
+    public bool HasFiledAction => FiledCommand != null;
 }
 
 /// <summary>The BIR CAS window for a Philippine company: Argo Books's registration as its computerized accounting system, the books, the audit trail and the reports BIR asks for.</summary>
@@ -69,7 +73,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
 
     private static string Money(decimal amount) => Peso + amount.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
-    private static string LongDate(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+    private static string LongDate(DateTime date) => DateFormatService.Format(date);
 
     #region Window
 
@@ -434,7 +438,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
         {
             var start = new DateTime(year, month, 1);
             _periods.Add((start, start.AddMonths(1).AddDays(-1)));
-            PeriodNames.Add(DueText.Month(start).English.Translate());
+            PeriodNames.Add(DateFormatService.MonthName(start));
         }
 
         var lastMonth = new DateTime(Today.Year, Today.Month, 1).AddMonths(-1);
@@ -460,7 +464,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
                 _ => "{0} payments · {1} paid out".TranslateFormat(count, Money(books.Disbursements.Sum(r => r.Cash))),
             };
             BirBook chosen = book;
-            BookRows.Add(new BirBookRow(BirDocuments.TitleOf(book).Translate(), detail,
+            BookRows.Add(new BirBookRow(BookTitle(book), detail,
                 new AsyncRelayCommand(() => PrintBookAsync(chosen)), new AsyncRelayCommand(() => SaveBookAsync(chosen))));
         }
 
@@ -536,11 +540,31 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
         foreach (AuditEvent e in BirDocuments.AuditEvents(data, range.From, range.To).Reverse())
         {
             AuditRows.Add(new BirAuditRow(e.Timestamp.ToLocalTime().ToString("d MMM yyyy, h:mm tt", CultureInfo.InvariantCulture), e.By ?? CurrentUser,
-                BirDocuments.ActionText(e.Action).Translate(), e.Description, BirDocuments.ChangesText(e)));
+                ActionShown(e), e.Description, BirDocuments.ChangesText(e)));
         }
 
         HasNoAuditRows = AuditRows.Count == 0;
     }
+
+    private static string ActionShown(AuditEvent e) => BirDocuments.ActionText(e) switch
+    {
+        "Added" => "Added".Translate(),
+        "Changed" => "Changed".Translate(),
+        "Voided" => "Voided".Translate(),
+        "Deleted" => "Deleted".Translate(),
+        "Undone" => "Undone".Translate(),
+        _ => "Redone".Translate(),
+    };
+
+    private static string BookTitle(BirBook book) => book switch
+    {
+        BirBook.GeneralJournal => "General Journal".Translate(),
+        BirBook.GeneralLedger => "General Ledger".Translate(),
+        BirBook.SalesJournal => "Sales Journal".Translate(),
+        BirBook.PurchaseJournal => "Purchase Journal".Translate(),
+        BirBook.CashReceiptsJournal => "Cash Receipts Journal".Translate(),
+        _ => "Cash Disbursements Journal".Translate(),
+    };
 
     #endregion
 
@@ -564,7 +588,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
         DateTime quarter = LastQuarter;
         var list = new BirSummaryList(data, quarter);
         DateTime due = PhBirDueDates.SummaryListDue(quarter);
-        string quarterName = $"{DueText.Quarter(quarter).English.Translate()} {quarter.Year}";
+        string quarterName = $"{DateFormatService.QuarterName(quarter)} {quarter.Year}";
         string dueText = "Due {0}".TranslateFormat(LongDate(due));
         bool late = due < Today;
 

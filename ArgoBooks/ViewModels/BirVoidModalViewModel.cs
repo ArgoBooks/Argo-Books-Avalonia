@@ -52,7 +52,7 @@ public partial class BirVoidModalViewModel : ViewModelBase
     private static string Money(decimal amount, string currency) =>
         (currency is "PHP" or "" ? "\u20b1" : currency + " ") + amount.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
-    private static string LongDate(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+    private static string LongDate(DateTime date) => Services.DateFormatService.Format(date);
 
     public void Open(Invoice invoice)
     {

@@ -41,7 +41,7 @@ public partial class BirCasModalViewModel
     private int _reportYear;
     private Bir2307? _editingCertificate;
 
-    private static string QuarterName(int year, int quarter) => $"{DueText.Quarter(new DateTime(year, quarter * 3 - 2, 1)).English.Translate()} {year}";
+    private static string QuarterName(int year, int quarter) => $"{DateFormatService.QuarterName(new DateTime(year, quarter * 3 - 2, 1))} {year}";
 
     private static string CustomerName(CompanyData data, string customerId) =>
         data.GetCustomer(customerId) is { } customer ? customer.CompanyName is { Length: > 0 } company ? company : customer.Name : customerId;
@@ -200,7 +200,7 @@ public partial class BirCasModalViewModel
 
     public bool HasCertificateError => CertificateError.Length > 0;
 
-    private string MonthLabel(int offset) => DueText.Month(new DateTime(_reportYear > 0 ? _reportYear : Today.Year, CertificateQuarterIndex * 3 + 1 + offset, 1)).English.Translate();
+    private string MonthLabel(int offset) => DateFormatService.MonthName(new DateTime(_reportYear > 0 ? _reportYear : Today.Year, CertificateQuarterIndex * 3 + 1 + offset, 1));
 
     public string Month1Label => MonthLabel(0);
     public string Month2Label => MonthLabel(1);

@@ -225,14 +225,13 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         if (form.Kind != SalesTaxFormKind.SingaporeGstF5 || _data == null)
             return;
 
-        CultureInfo culture = CultureInfo.CurrentCulture;
         if (_filing == null && period.DueDate is { } due)
         {
-            DueTitle = "Due {0}".TranslateFormat(due.ToString("d MMMM yyyy", culture));
+            DueTitle = "Due {0}".TranslateFormat(Services.DateFormatService.Format(due));
             string giro = "File this return and pay in myTax Portal by then. If you pay by GIRO, IRAS deducts the payment on {0}."
-                .TranslateFormat(SgGstDueDates.GiroDeductionOn(due).ToString("d MMMM yyyy", culture));
+                .TranslateFormat(Services.DateFormatService.Format(SgGstDueDates.GiroDeductionOn(due)));
             DueDetail = _data.Settings.Notifications.DueDateReminders
-                ? giro + " " + "Argo Books reminds you on {0}.".TranslateFormat(due.AddDays(-DueDatesService.ReminderDays).ToString("d MMMM", culture))
+                ? giro + " " + "Argo Books reminds you on {0}.".TranslateFormat(Services.DateFormatService.Format(due.AddDays(-DueDatesService.ReminderDays)))
                 : giro;
         }
 

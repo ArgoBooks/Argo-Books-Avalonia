@@ -25,7 +25,7 @@ public partial class CustomerModalsViewModel
     partial void OnModalWithholdingAtcChanged(BirAtc? value)
     {
         if (value != null && !_loadingAtc)
-            ModalWithholdingPercent = value.Rate.ToString("0.##", CultureInfo.InvariantCulture);
+            ModalWithholdingPercent = value.EffectiveRate.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
     private void LoadAtc(BirWithholdingCustomer? withholding)
@@ -50,10 +50,7 @@ public partial class CustomerModalsViewModel
             ? w.Percent.ToString("0.##", CultureInfo.InvariantCulture) + "%" + (w.Atc is { Length: > 0 } atc ? " " + atc : string.Empty)
             : "None";
 
-    /// <summary>
-    /// Records a change to how the customer withholds as its own undo step, so the audit trail shows who changed the withholding treatment and when,
-    /// as RMC 112-2026 asks of a CAS.
-    /// </summary>
+    /// <summary>Records a change to how the customer withholds as its own undo step, so the audit trail shows who changed it and when, as RMC 112-2026 asks.</summary>
     private void RecordWithholdingChange(CompanyData data, CompanyPhilippines ph, List<BirWithholdingCustomer> before, string customerId)
     {
         var entry = ph.WithholdingCustomers.FirstOrDefault(w => w.CustomerId == customerId);

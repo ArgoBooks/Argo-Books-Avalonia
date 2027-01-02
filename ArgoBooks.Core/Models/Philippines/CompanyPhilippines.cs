@@ -34,6 +34,20 @@ public sealed partial class CompanyPhilippines
     /// <summary>Customers that withhold creditable tax from what they pay, which their invoices show as "Less: Withholding Tax".</summary>
     [JsonPropertyName("withholdingCustomers")]
     public List<BirWithholdingCustomer> WithholdingCustomers { get; set; } = [];
+
+    /// <summary>The 0619-E, 2307 and 1601-EQ the owner recorded as filed, by their due date's id.</summary>
+    [JsonPropertyName("filedWithholding")]
+    public List<BirFiledForm> FiledWithholding { get; set; } = [];
+}
+
+/// <summary>A withholding form the owner filed with the BIR or gave a payee, and the day they recorded it.</summary>
+public sealed record BirFiledForm
+{
+    [JsonPropertyName("key")]
+    public string Key { get; init; } = string.Empty;
+
+    [JsonPropertyName("filedOn")]
+    public DateTime FiledOn { get; init; }
 }
 
 /// <summary>Argo Books as the business's registered CAS: the Acknowledgement Certificate BIR issued and the invoice series it covers.</summary>

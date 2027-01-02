@@ -7,6 +7,7 @@
              xmlns:table="using:ArgoBooks.Controls.ArgoTable"
              xmlns:icons="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:conv="using:ArgoBooks.Converters"
              xmlns:ph="using:ArgoBooks.Core.Services.Philippines"
              xmlns:modals="using:ArgoBooks.Modals"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
@@ -363,7 +364,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:BirReportRow">
                                                     <Border Classes="table-row">
-                                                        <Grid ColumnDefinitions="*,12,Auto" Margin="0,10,24,10">
+                                                        <Grid ColumnDefinitions="*,12,Auto,8,Auto" Margin="0,10,24,10">
                                                             <StackPanel Grid.Column="0" Spacing="4">
                                                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                                                     <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -376,6 +377,8 @@
                                                             </StackPanel>
                                                             <Button Grid.Column="2" Classes="secondary-button medium" VerticalAlignment="Center"
                                                                     Content="{Binding ActionText}" Command="{Binding Command}" IsVisible="{Binding HasAction}" />
+                                                            <Button Grid.Column="4" Classes="secondary-button medium" VerticalAlignment="Center"
+                                                                    Content="{loc:Loc 'Record as filed'}" Command="{Binding FiledCommand}" IsVisible="{Binding HasFiledAction}" />
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -447,7 +450,7 @@
                                                                   Classes="form-combobox" HorizontalAlignment="Stretch">
                                                             <ComboBox.ItemTemplate>
                                                                 <DataTemplate x:DataType="ph:BirAtc">
-                                                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Text="{Binding Converter={x:Static conv:BirAtcLabelConverter.Instance}}" TextTrimming="CharacterEllipsis" />
                                                                 </DataTemplate>
                                                             </ComboBox.ItemTemplate>
                                                         </ComboBox>

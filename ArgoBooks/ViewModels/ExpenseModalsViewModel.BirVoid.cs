@@ -18,10 +18,7 @@ public partial class ExpenseModalsViewModel
         return true;
     }
 
-    /// <summary>
-    /// Voids a posted expense: it leaves the list, the totals, the books and the VAT return, and is kept whole with the reason, who voided it and when.
-    /// With <paramref name="enterAgain"/> the add form opens filled from it, on its date, to enter it correctly.
-    /// </summary>
+    /// <summary>Voids a posted expense, kept whole with its receipts, the reason, who voided it and when; with <paramref name="enterAgain"/> the add form opens filled from it.</summary>
     internal async Task VoidExpenseAsync(Expense purchase, string reason, string by, bool enterAgain)
     {
         var data = App.CompanyManager?.CompanyData;
@@ -42,7 +39,7 @@ public partial class ExpenseModalsViewModel
                 if (!ph.Voids.Contains(entry))
                     ph.Voids.Add(entry);
             },
-            () => ph.Voids.Remove(entry));
+            () => ph.Voids.Remove(entry), keepReceipts: true);
 
         if (enterAgain && IsAddEditModalOpen)
         {

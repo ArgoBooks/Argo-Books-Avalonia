@@ -8,8 +8,12 @@ namespace ArgoBooks.Core.Services.Philippines;
 /// <param name="Rate">The rate in percent, such as 5 for 5%.</param>
 /// <param name="Nature">What the payment is for, as the 2307's first column prints it.</param>
 /// <param name="Condition">When this code rather than its pair applies, such as the payee's gross income for the year, or empty when it has no pair.</param>
-public sealed record BirAtc(string Code, decimal Rate, string Nature, string Condition)
+/// <param name="BaseShare">The share of the payment the rate is taken on, one half for an e-marketplace's remittances.</param>
+public sealed record BirAtc(string Code, decimal Rate, string Nature, string Condition, decimal BaseShare = 1m)
 {
+    /// <summary>The rate on the whole payment, such as 0.5 for 1% on one half.</summary>
+    public decimal EffectiveRate => Rate * BaseShare;
+
     /// <summary>Whether the payee is a person (WI codes) rather than a corporation or other juridical person (WC codes).</summary>
     public bool IsIndividual => Code.StartsWith("WI", StringComparison.Ordinal);
 
@@ -57,11 +61,11 @@ public static class BirAtcs
             list.Add(new BirAtc($"WC{Next(number)}", 15m, nature, CompanyHigh));
         }
 
-        void Single(string number, decimal rate, string nature, bool corporations = true, string condition = "")
+        void Single(string number, decimal rate, string nature, bool corporations = true, string condition = "", decimal baseShare = 1m)
         {
-            list.Add(new BirAtc($"WI{number}", rate, nature, condition));
+            list.Add(new BirAtc($"WI{number}", rate, nature, condition, baseShare));
             if (corporations)
-                list.Add(new BirAtc($"WC{number}", rate, nature, condition));
+                list.Add(new BirAtc($"WC{number}", rate, nature, condition, baseShare));
         }
 
         Tiered("010", "Professional fees (lawyers, CPAs, engineers, etc.)");
@@ -108,6 +112,9 @@ public static class BirAtcs
         list.Add(new BirAtc("WC690", 1m, "Income payments received by REITs", ""));
         Single("710", 15m, "Interest from debt instruments that are not deposit substitutes");
         Single("720", 1m, "Purchases of locally produced raw sugar");
+        // RR 16-2023 Sec. 3: https://assets.kpmg.com/content/dam/kpmg/ph/pdf/InTAX/2024/RR%20No.%2016-2023.pdf
+        Single("760", 1m, "Remittances by e-marketplace operators and digital financial services providers to online sellers", condition: "On one half of the gross remittance",
+            baseShare: 0.5m);
         return list;
     }
 

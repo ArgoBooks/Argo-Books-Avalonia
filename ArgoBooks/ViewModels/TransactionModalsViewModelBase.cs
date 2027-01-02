@@ -2885,11 +2885,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// editing its lines down to nothing would, and records the undo.
     /// </summary>
     protected void DeleteTransactionWithUndo<T>(CompanyData companyData, List<T> list, T transaction, bool isExpense,
-        string? description = null, Action? alsoRemove = null, Action? alsoRestore = null)
+        string? description = null, Action? alsoRemove = null, Action? alsoRestore = null, bool keepReceipts = false)
         where T : Transaction
     {
         TrackImportedRecordDeleted(transaction);
-        var receipts = companyData.Receipts.Where(r => r.TransactionId == transaction.Id).ToList();
+        var receipts = companyData.Receipts.Where(r => !keepReceipts && r.TransactionId == transaction.Id).ToList();
         // A loss recorded against the purchase or sale goes with it, or the loss reports keep counting it.
         var lost = new TransactionLosses.Change(companyData.LostDamagedFor(transaction.Id, isExpense));
         var reason = isExpense ? "Expense deleted" : "Revenue deleted";

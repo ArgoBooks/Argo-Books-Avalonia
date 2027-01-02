@@ -68,7 +68,7 @@ internal static class BirStudio
         data.Invoices.Add(new Invoice
         {
             Id = "INV-1", InvoiceNumber = "SI-000129", CustomerId = "CUS-1", IssueDate = new DateTime(2026, 10, 3), Total = 201_600m, TaxAmount = 21_600m,
-            Status = InvoiceStatus.Sent
+            Status = InvoiceStatus.Sent, OriginalCurrency = "PHP"
         });
         return data;
     }
@@ -210,6 +210,21 @@ public class BirWithholdingTests
         Assert.DoesNotContain("bir-ph:ewt-0619e:2027-03", items.Keys);
     }
 
+    [Fact(DisplayName = "A 0619-E, 2307 or 1601-EQ stays to do after its last day until the owner records it as filed")]
+    public void DueDates_StayOpenUntilRecordedFiled()
+    {
+        using var on = new BirReleaseScope(true);
+        var data = BirStudio.Make();
+        DueDateItem Item(string id) => new PhBirDueDates().DueDates(new DueDateQuery(data, new DateTime(2027, 2, 15), new DateTime(2027, 12, 31))).Single(i => i.Id == id);
+
+        Assert.Null(Item("bir-ph:ewt-0619e:2026-10").DoneOn);
+        Assert.Null(Item("bir-ph:ewt-1601eq:2026-10").DoneOn);
+        data.Settings.Company.Philippines!.FiledWithholding.Add(new BirFiledForm { Key = PhBirDueDates.RemittanceKey(new DateTime(2026, 10, 1)), FiledOn = new DateTime(2026, 11, 9) });
+
+        Assert.Equal(new DateTime(2026, 11, 9), Item("bir-ph:ewt-0619e:2026-10").DoneOn);
+        Assert.Null(Item("bir-ph:ewt-2307:2026-10").DoneOn);
+    }
+
     [Fact(DisplayName = "The alphalist of payees: one .dat file a month, with header, a D1 line for each payee and ATC, and the totals")]
     public void Alphalist_WritesBirLayout()
     {
@@ -266,7 +281,7 @@ public class BirWithholdingTests
         data.Settings.Company.Philippines!.Tin = null;
 
         Assert.Equal(
-            [new BirDatProblem("company-tin", "Amorsolo Creative Studio, Inc."), new BirDatProblem("seller-tin", "BEA LORENZO"), new BirDatProblem("seller-address", "LEGASPI TOWERS LEASING CORP.")],
+            [new BirDatProblem("company-tin", "Amorsolo Creative Studio, Inc."), new BirDatProblem("seller-address", "Legaspi Towers Leasing Corp."), new BirDatProblem("seller-tin", "Bea Lorenzo")],
             BirRelief.Problems(data, Quarter));
     }
 

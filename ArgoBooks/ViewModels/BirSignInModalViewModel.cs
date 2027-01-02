@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Philippines;
 using ArgoBooks.Core.Services.Philippines;
 using ArgoBooks.Localization;
@@ -232,6 +233,8 @@ public partial class BirSignInModalViewModel : ViewModelBase
                 ShowSignIn();
                 Password = string.Empty;
                 ShowError(LockedText(result.User!));
+                if (result.JustLocked)
+                    App.AuditBirUser(AuditAction.Modified, name, $"Lock user '{name}' after {BirSignIn.MaxFailedSignIns} wrong passwords", by: "Argo Books");
                 await App.SaveBirSignInAsync();
                 break;
             case BirSignInOutcome.SignedInElsewhere:

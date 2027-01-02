@@ -529,7 +529,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         int year = today.Year - 1;
         var booksDue = Core.Services.DueDates.PhBirDueDates.BooksDue(year);
         var next = ph.RegisteredBooks.All(b => b.Year != year) && today <= booksDue
-            ? "register your {0} books through ORUS by {1}.".TranslateFormat(year, booksDue.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture))
+            ? "register your {0} books through ORUS by {1}.".TranslateFormat(year, DateFormatService.Format(booksDue))
             : "your books and reports are ready to print.".Translate();
         return "Argo Books is your BIR-registered CAS, certificate {0}. Next: {1}".TranslateFormat(ac, next);
     }
