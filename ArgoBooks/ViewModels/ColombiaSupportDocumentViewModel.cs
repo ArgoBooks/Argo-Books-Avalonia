@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Colombian;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Transactions;
@@ -33,6 +34,11 @@ public partial class ColombiaSupportDocumentViewModel(Func<CompanyData?> data, F
     internal Func<string, Task<byte[]?>> PrintPdf { get; set; } = InvoicePdfService.PdfAsync;
 
     internal Func<string, byte[], Task<bool>> SaveFile { get; set; } = SaveWithPickerAsync;
+
+    internal Func<Task> RunOutbox { get; set; } = () => App.RunEInvoiceOutboxAsync();
+
+    // What stopped the last try before the document had a number, which the card shows until the next try.
+    private string? _stopped;
 
     [ObservableProperty]
     private bool _isShown;
@@ -90,26 +96,29 @@ public partial class ColombiaSupportDocumentViewModel(Func<CompanyData?> data, F
             return;
 
         var self = expense?.SelfInvoice is { DocumentType: DocumentType } issued ? issued : null;
+        var again = self?.Record?.Status == EInvoiceStatus.Rejected;
         var record = self?.Record;
         _refreshing = true;
         if (self != null)
             IsNeeded = true;
         _refreshing = false;
         CanChoose = self == null;
+        if (self != null)
+            _stopped = null;
         Intro = self == null
             ? "Buying from someone who isn't required to invoice? Send DIAN a documento soporte on the day of the purchase, so the cost and its IVA count.".Translate()
             : "This purchase is backed by documento soporte {0}.".TranslateFormat(self.Number);
 
         var dian = company.Settings.EInvoicing?.Colombia;
-        var resolution = NextResolution(dian, current.Date);
+        var resolution = EInvoiceIssuer.SupportResolution(company, Now());
         var supplier = company.Suppliers.FirstOrDefault(s => s.Id == current.SupplierId);
         var problem = !IsNeeded || self != null ? null
             : resolution == null ? "Add a DIAN numbering resolution for support documents in Settings first.".Translate()
             : string.IsNullOrWhiteSpace(supplier?.TaxNumber) ? "Add the seller's NIT or cédula to the supplier first.".Translate()
-            : null;
+            : _stopped;
 
         SaveFirst = IsNeeded && self == null && expense == null ? "Save the expense first, then issue its documento soporte.".Translate() : null;
-        CanIssue = IsNeeded && self == null && expense != null && problem == null;
+        CanIssue = IsNeeded && (self == null || again) && expense != null && (problem == null || problem == _stopped);
         CanPrint = record != null;
         IsValidated = record?.Status == EInvoiceStatus.Accepted;
         Cuds = record?.Ids.Cufe;
@@ -128,9 +137,6 @@ public partial class ColombiaSupportDocumentViewModel(Func<CompanyData?> data, F
         };
     }
 
-    private static DianResolution? NextResolution(ColombiaEInvoiceSettings? dian, DateTime on) =>
-        dian?.Resolutions.FirstOrDefault(r => r.Document == DianResolutionKind.SupportDocument && r.Left > 0 && r.ValidFrom.Date <= on.Date && on.Date <= r.ValidTo.Date);
-
     [RelayCommand(CanExecute = nameof(CanIssue))]
     private async Task Issue()
     {
@@ -141,21 +147,18 @@ public partial class ColombiaSupportDocumentViewModel(Func<CompanyData?> data, F
             SaveFirst = "Save your changes to the expense first, so the documento soporte matches it.".Translate();
             return;
         }
-        if (NextResolution(company.Settings.EInvoicing?.Colombia, expense.Date) is not { } resolution)
-            return;
         IsIssuing = true;
         try
         {
-            var now = Now();
-            expense.SelfInvoice = new EInvoiceSelfInvoice
-            {
-                DocumentType = DocumentType,
-                Number = resolution.Prefix + resolution.Next,
-                IssueDate = now.Date,
-                Record = new EInvoiceRecord { Country = EInvoiceCountry.Colombia, Status = EInvoiceStatus.WaitingToSend, IssuedAt = now }
-            };
-            resolution.Next++;
+            var issue = EInvoiceIssuer.IssueSupportDocument(company, expense, Now());
+            if (issue == null)
+                return;
+            _stopped = issue.Stopped && expense.SelfInvoice == null
+                ? string.Join(" ", issue.Problems.Select(p => p.Meaning.Translate()))
+                : null;
             await Save();
+            if (!issue.Stopped)
+                await RunOutbox();
         }
         finally
         {

@@ -137,7 +137,10 @@ public static partial class EInvoiceIssuer
     /// <summary>The prepared model of a self-invoice already issued, which the outbox hands its route with the stored file.</summary>
     internal static EInvoiceDocument SelfInvoiceDocumentFor(CompanyData data, Expense expense)
     {
-        var document = SelfInvoiceDocument(data, expense, expense.SelfInvoice!, null);
+        var self = expense.SelfInvoice!;
+        if (self.DocumentType == Colombian.ColombiaDocuments.SupportDocumentType)
+            return Colombian.ColombiaSupportDocuments.FromPurchase(data, expense, self.Number, self.IssueDate);
+        var document = SelfInvoiceDocument(data, expense, self, null);
         EInvoiceModules.For(EInvoiceCountry.Italy)?.Prepare(data, document);
         return document;
     }

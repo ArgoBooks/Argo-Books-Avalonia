@@ -345,6 +345,8 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
             if (result.Ok)
             {
                 EInvoiceSettingsDraft.ApplyChanges(before, tried, _draft);
+                if (IsColombia)
+                    FillColombiaResolutions();
                 _draft.Enabled = true;
                 _draft.LastConnectedAt = DateTime.Now;
                 _draft.StartDate ??= DateTime.Today;
