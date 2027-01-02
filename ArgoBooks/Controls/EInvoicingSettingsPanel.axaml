@@ -238,7 +238,7 @@
             <StackPanel Spacing="12" IsVisible="{Binding IsSingapore}">
                 <Grid ColumnDefinitions="*,16,*">
                     <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Classes="label" Text="UEN" />
+                        <TextBlock Classes="label" Text="{loc:Loc UEN}" />
                         <TextBox Classes="form-input" Text="{Binding Uen, Mode=TwoWay}" PlaceholderText="202415877K" MaxLength="10" />
                         <TextBlock Text="{Binding UenProblem}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasUenProblem}" />
                     </StackPanel>
@@ -663,6 +663,16 @@
                         <TextBlock Grid.Column="1" Text="{Binding IrasRequirementText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                     </Grid>
                 </Border>
+                <Grid ColumnDefinitions="*,16,*" Margin="0,0,0,8">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Applies to you from'}" />
+                        <DatePicker Classes="form-datepicker" SelectedDate="{Binding RequirementFrom, Mode=TwoWay}" MinWidth="0" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Bottom">
+                        <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'The date in IRAS\'s letter, or the day your GST registration took effect if you registered voluntarily.'}" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding RequirementWarning}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding HasRequirementWarning}" />
                 <Border Classes="settings-row">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Spacing="2">

@@ -19,11 +19,12 @@ public sealed class SingaporeModule : IEInvoiceCountryModule, IEInvoiceCoreProfi
         if (SingaporeIds.Uen(document.Seller.LegalRegistrationId?.Value ?? data.Settings.Company.EInvoicing?.LegalRegistrationId) is { } uen)
         {
             document.Seller.LegalRegistrationId = new EInvoiceId(uen, null);
-            document.Seller.ElectronicAddress ??= new EInvoiceId(SingaporeIds.PeppolValue(uen), SingaporeIds.PeppolScheme);
+            document.Seller.ElectronicAddress = new EInvoiceId(SingaporeIds.PeppolValue(uen), SingaporeIds.PeppolScheme);
         }
 
-        if (!document.Buyer.IsConsumer && document.Buyer.ElectronicAddress == null && SingaporeIds.Uen(document.Buyer.LegalRegistrationId?.Value) is { } buyerUen)
-            document.Buyer.ElectronicAddress = new EInvoiceId(SingaporeIds.PeppolValue(buyerUen), SingaporeIds.PeppolScheme);
+        // A customer is on InvoiceNow only with a Peppol ID they gave under IMDA's scheme; a UEN alone doesn't say they can receive.
+        if (document.Buyer.ElectronicAddress is { } address && address.Scheme != SingaporeIds.PeppolScheme)
+            document.Buyer.ElectronicAddress = null;
 
         // PINT SG names GST categories by IRAS's own codes, such as SR and ZR, in place of EN 16931's letters.
         foreach (EInvoiceVatBreakdown row in document.VatBreakdown)
@@ -35,13 +36,14 @@ public sealed class SingaporeModule : IEInvoiceCountryModule, IEInvoiceCoreProfi
 
         if (string.IsNullOrWhiteSpace(document.BuyerReference) && string.IsNullOrWhiteSpace(document.OrderReference))
             document.BuyerReference = document.Number;
-        (document.Country.Singapore ??= new EInvoiceSingaporeData()).Uuid ??= Guid.NewGuid().ToString();
+        (document.Country.Singapore ??= new EInvoiceSingaporeData()).Uuid ??= SingaporeIds.NameGuid(SingaporeIds.CompanyKey(data), document.TypeCode, document.Number);
     }
 
     public EInvoiceFormat FormatFor(CompanyData data, EInvoiceDocument document) => OnNetwork(document) ? EInvoiceFormat.UblPeppol : EInvoiceFormat.PdfOnly;
 
-    /// <summary>True for a sale to a business with a Peppol ID, which goes over InvoiceNow; a sale to a person stays a printed tax invoice whose data goes to IRAS as a sale outside the network.</summary>
-    public static bool OnNetwork(EInvoiceDocument document) => !document.Buyer.IsConsumer && document.Buyer.ElectronicAddress is { Value.Length: > 0 };
+    /// <summary>True for a sale to a business with a Peppol ID, which goes over InvoiceNow; any other sale stays a printed tax invoice whose data goes to IRAS as a sale outside the network.</summary>
+    public static bool OnNetwork(EInvoiceDocument document) =>
+        !document.Buyer.IsConsumer && document.Buyer.ElectronicAddress is { Value.Length: > 0, Scheme: SingaporeIds.PeppolScheme };
 
     // PINT SG's category codes are outside EN 16931's list, so the module's own checks replace the shared ones.
     public EInvoiceProfile? CoreProfile(CompanyData data, EInvoiceDocument document) => null;

@@ -20,6 +20,7 @@ using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Tests.Services.EInvoicing;
 using ArgoBooks.Tests.Services.SalesTax;
+using ArgoBooks.ViewModels;
 using Xunit;
 
 namespace ArgoBooks.Tests.EInvoicing.Singapore;
@@ -107,7 +108,7 @@ public sealed class StorecoveRouteTests : IDisposable
         Assert.Equal("sub-1", submission.Record.Ids.AccessPointId);
         var body = _fake.Body("POST /document_submissions");
         Assert.Equal(318224L, (long?)body["legalEntityId"]);
-        Assert.Equal("7d5f8d9e-0000-4000-8000-000000000035", (string?)body["idempotencyGuid"]);
+        Assert.Equal(SingaporeIds.NameGuid("7d5f8d9e-0000-4000-8000-000000000035", "delivery", "0"), (string?)body["idempotencyGuid"]);
         Assert.Equal(("SG:UEN", "SGUEN201933614M"), ((string?)body["routing"]!["eIdentifiers"]![0]!["scheme"], (string?)body["routing"]!["eIdentifiers"]![0]!["id"]));
         Assert.Equal(("invoice", "ubl"), ((string?)body["document"]!["documentType"], (string?)body["document"]!["rawDocumentData"]!["parseStrategy"]));
         Assert.Equal(submission.File.Content, Convert.FromBase64String((string)body["document"]!["rawDocumentData"]!["document"]!));
@@ -152,20 +153,29 @@ public sealed class StorecoveRouteTests : IDisposable
     }
 
     [Fact]
-    public async Task TheWebhookQueue_BringsInSuppliersInvoices_AndAFailedDeliveryRejectsTheInvoice()
+    public async Task TheWebhookQueue_KeepsASuppliersInvoiceQueuedUntilItIsSaved_AndAFailedDeliveryRejectsTheInvoice()
     {
         var data = Cafe();
         var submission = Submission("sub-9");
-        _fake.On("GET /webhook_instances/",
-            (HttpStatusCode.OK, """{"guid":"w1","body":"{\"document_guid\":\"rd-1\",\"legal_entity_id\":318224}"}"""),
+        const string received = """{"guid":"w1","body":"{\"document_guid\":\"rd-1\",\"legal_entity_id\":318224}"}""";
+        _fake.On("GET /webhook_instances/", (HttpStatusCode.OK, received), (HttpStatusCode.OK, received), (HttpStatusCode.OK, received),
             (HttpStatusCode.OK, """{"guid":"w2","body":"{\"guid\":\"sub-9\",\"event\":\"failed\",\"details\":\"Receiver not found on the Peppol network\"}"}"""),
             (HttpStatusCode.NoContent, null));
         _fake.On("GET /received_documents/rd-1/original", (HttpStatusCode.OK, "<Invoice/>"));
 
         Assert.True(await Route(data).RunChoresAsync(CancellationToken.None));
-
         var incoming = Assert.Single(data.IncomingEInvoices!);
         Assert.Equal((EInvoiceCountry.Singapore, "rd-1", IncomingEInvoiceSource.TaxSystem), (incoming.Country, incoming.SystemId, incoming.Source));
+
+        // Until the file holding the invoice is saved, its webhook stays at the head of Storecove's queue.
+        data.MarkAsModified();
+        await Route(data).RunChoresAsync(CancellationToken.None);
+        Assert.DoesNotContain(_fake.Calls, c => c.Key.StartsWith("DELETE /webhook_instances/", StringComparison.Ordinal));
+
+        data.MarkAsSaved();
+        await Route(data).RunChoresAsync(CancellationToken.None);
+        Assert.Single(data.IncomingEInvoices!);
+        Assert.Single(_fake.Calls, c => c.Key == "GET /received_documents/rd-1/original");
         Assert.Contains(_fake.Calls, c => c.Key == "DELETE /webhook_instances/w1");
         Assert.Contains(_fake.Calls, c => c.Key == "DELETE /webhook_instances/w2");
 
@@ -173,6 +183,68 @@ public sealed class StorecoveRouteTests : IDisposable
         Assert.Equal(EInvoiceStatus.Rejected, result.Status);
         Assert.Equal("Receiver not found on the Peppol network", Assert.Single(result.Problems).SystemText);
         Assert.Empty(data.Settings.EInvoicing!.Singapore!.AccessPointEvents);
+    }
+
+    [Fact]
+    public async Task ARejectedDelivery_LetsGoOfItsId_AndSendingAgainUsesAKeyOfItsOwn()
+    {
+        var data = Cafe();
+        var submission = Submission("sub-9");
+        data.Settings.EInvoicing!.Singapore!.AccessPointEvents.Add(new AccessPointEvent { Id = "sub-9", Failed = true, Text = "Receiver not found", At = _clock.GetUtcNow().UtcDateTime });
+
+        var rejected = await Route(data).PollAsync(submission, CancellationToken.None);
+        Assert.Equal(EInvoiceStatus.Rejected, rejected.Status);
+        Assert.Null(submission.Record.Ids.AccessPointId);
+
+        submission.Record.Log(_clock.GetUtcNow().UtcDateTime, "Rejected", EInvoiceHistoryState.Failed);
+        _fake.On("POST /document_submissions", (HttpStatusCode.OK, """{"guid":"sub-10"}"""));
+        var again = await Route(data).SendAsync(submission, CancellationToken.None);
+
+        Assert.Equal((EInvoiceStatus.Sending, "sub-10"), (again.Status, submission.Record.Ids.AccessPointId));
+        Assert.Equal(SingaporeIds.NameGuid("7d5f8d9e-0000-4000-8000-000000000035", "delivery", "1"), (string?)_fake.Body("POST /document_submissions")["idempotencyGuid"]);
+    }
+
+    [Fact]
+    public void AnInvoice_IsOnTheNetworkForIrasOnlyOnceItIsDelivered()
+    {
+        var data = Cafe();
+        Sale(data, "SG:gst", 1000m, new DateTime(2026, 12, 2), customerId: "CUS-1", includesTax: false);
+        data.Revenues.Single().InvoiceId = "INV-35";
+        var record = Submission("sub-1").Record;
+        data.Invoices.Add(new Invoice { Id = "INV-35", InvoiceNumber = "INV-2026-0035", IssueDate = new DateTime(2026, 12, 2), CustomerId = "CUS-1", EInvoice = record });
+
+        IrasDataSubmission Planned() => Assert.Single(IrasDataPlan.For(data, new DateTime(2026, 7, 1), new DateTime(2026, 12, 9), Rules)).Submission;
+
+        Assert.Equal((IrasDataKind.SaleOffNetwork, "7d5f8d9e-0000-4000-8000-000000000035"), (Planned().Kind, Planned().Uuid));
+        record.Status = EInvoiceStatus.Accepted;
+        Assert.Equal(IrasDataKind.SaleOnNetwork, Planned().Kind);
+        record.Status = EInvoiceStatus.Rejected;
+        record.Ids.AccessPointId = null;
+        Assert.Equal(IrasDataKind.SaleOffNetwork, Planned().Kind);
+    }
+
+    [Fact]
+    public void OnlyACustomersPeppolId_PutsTheInvoiceOnTheNetwork()
+    {
+        var data = Cafe();
+        var document = new EInvoiceDocument { Number = "INV-2026-0036" };
+        document.Seller.ElectronicAddress = new EInvoiceId("old@mohguan.sg", "EM");
+        document.Buyer.LegalRegistrationId = new EInvoiceId("201933614M");
+        var module = new SingaporeModule();
+
+        module.Prepare(data, document);
+        Assert.Equal(("0195", "SGUEN202415877K"), (document.Seller.ElectronicAddress!.Scheme, document.Seller.ElectronicAddress.Value));
+        Assert.Null(document.Buyer.ElectronicAddress);
+        Assert.False(SingaporeModule.OnNetwork(document));
+
+        document.Buyer.ElectronicAddress = new EInvoiceId("201933614M", "0088");
+        module.Prepare(data, document);
+        Assert.Null(document.Buyer.ElectronicAddress);
+
+        document.Buyer.ElectronicAddress = new EInvoiceId("SGUEN201933614M", SingaporeIds.PeppolScheme);
+        module.Prepare(data, document);
+        Assert.True(SingaporeModule.OnNetwork(document));
+        Assert.Equal(SingaporeIds.NameGuid("Moh Guan Coffee Pte. Ltd.", EInvoiceTypeCodes.Invoice, "INV-2026-0036"), document.Country.Singapore!.Uuid);
     }
 
     [Fact]
@@ -241,6 +313,99 @@ public sealed class StorecoveRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task IrasData_KeepsItsUuidAfterALostAnswer_AndTakesBackASaleThatLeftTheBooks()
+    {
+        var data = Cafe();
+        Sale(data, "SG:gst", 109m, new DateTime(2026, 12, 1));
+        _fake.On("POST /document_submissions", (HttpStatusCode.ServiceUnavailable, null), (HttpStatusCode.OK, """{"guid":"sub-1"}"""));
+
+        await Route(data).RunChoresAsync(CancellationToken.None);
+        Assert.Empty(data.IrasData!);
+        _clock.Advance(TimeSpan.FromMinutes(16));
+        await Route(data).RunChoresAsync(CancellationToken.None);
+
+        var first = _fake.Bodies("POST /document_submissions");
+        Assert.Equal(2, first.Count);
+        Assert.Equal((string?)first[0]["idempotencyGuid"], (string?)first[1]["idempotencyGuid"]);
+        var uuid = SingaporeIds.NameGuid("Moh Guan Coffee Pte. Ltd.", "IRAS-DAY-20261201");
+        Assert.Equal(uuid, (string?)first[1]["document"]!["invoice"]!["documentUuid"]);
+
+        data.Revenues.Clear();
+        _fake.On("POST /document_submissions", (HttpStatusCode.OK, """{"guid":"sub-2"}"""));
+        _clock.Advance(TimeSpan.FromMinutes(16));
+        await Route(data).RunChoresAsync(CancellationToken.None);
+
+        var taken = Assert.Single(data.IrasData!);
+        Assert.Equal((uuid, 1, 0m, 0m, "sub-2"), (taken.Uuid, taken.Revision, taken.Amount, taken.Gst, taken.AccessPointId));
+        var zero = _fake.Bodies("POST /document_submissions")[^1]["document"]!["invoice"]!;
+        Assert.Equal((uuid, 0m, 9m), ((string?)zero["documentUuid"], (decimal?)zero["amountIncludingVat"], (decimal?)zero["taxSubtotals"]![0]!["percentage"]));
+
+        _clock.Advance(TimeSpan.FromMinutes(16));
+        await Route(data).RunChoresAsync(CancellationToken.None);
+        Assert.Equal(3, _fake.Bodies("POST /document_submissions").Count);
+    }
+
+    [Fact]
+    public async Task ANewApiKey_AsksFirst_ThenStartsTheCompanyAgainAtTheNewAccount()
+    {
+        var data = Cafe(authorisedOn: new DateTime(2026, 11, 2));
+        data.Settings.EInvoicing!.Singapore!.IrasRequestedOn = new DateTime(2026, 10, 30);
+        data.IrasData = [new IrasDataSubmission { Id = "IRAS-DAY-20261201", Uuid = "u-1", AccessPointId = "sub-1" }];
+        var vm = new EInvoicingSettingsViewModel { OpenUpgrade = _ => { } };
+        vm.Load(data, true, true);
+        vm.AccessPointApiKey = "sc-new-account";
+        Assert.True(vm.ReplacesAccessPointAccount);
+
+        var property = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+        var priorDialog = property.GetValue(null);
+        var priorContext = SynchronizationContext.Current;
+        var dialog = new ConfirmationDialogViewModel();
+        SynchronizationContext.SetSynchronizationContext(null);
+        property.SetValue(null, dialog);
+        try
+        {
+            var asking = vm.ConfirmAccountChangeAsync();
+            Assert.True(dialog.IsOpen);
+            dialog.PrimaryActionCommand.Execute(null);
+            Assert.True(await asking);
+        }
+        finally
+        {
+            property.SetValue(null, priorDialog);
+            SynchronizationContext.SetSynchronizationContext(priorContext);
+        }
+
+        Assert.True(vm.Save());
+        var singapore = data.Settings.EInvoicing.Singapore;
+        Assert.Equal((null, false, null, null), (singapore.LegalEntityId, singapore.PeppolIdActive, singapore.IrasRequestedOn, singapore.CorppassAuthorisedOn));
+        Assert.Null(data.IrasData);
+        Assert.Equal("sc-new-account", data.Settings.EInvoicing.Credentials.AccessPointApiKey);
+    }
+
+    [Fact]
+    public void Singapore_HasNoTestOrLiveStatus()
+    {
+        var data = Cafe();
+        data.Settings.EInvoicing!.Singapore!.Environment = EInvoiceEnvironment.Test;
+        var vm = new EInvoicingSettingsViewModel { OpenUpgrade = _ => { } };
+        vm.Load(data, true, true);
+
+        Assert.Equal(EInvoicingStatus.Connected, vm.Status);
+        Assert.Equal(EInvoiceEnvironment.Production, new SingaporeEInvoiceSettings().Environment);
+    }
+
+    [Fact]
+    public async Task TheCorppassAdmin_IsForgottenOnceBothAuthorisationsAreDone()
+    {
+        var data = Cafe(authorisedOn: new DateTime(2026, 11, 2));
+
+        await Route(data).RunChoresAsync(CancellationToken.None);
+
+        var credentials = data.Settings.EInvoicing!.Credentials;
+        Assert.Equal((null, null), (credentials.CorppassAdminName, credentials.CorppassAdminEmail));
+    }
+
+    [Fact]
     public async Task RejectingASuppliersInvoice_SendsAnInvoiceResponse()
     {
         var item = new IncomingEInvoice { Country = EInvoiceCountry.Singapore, SystemId = "rd-1", Number = "KS-2211" };
@@ -284,10 +449,9 @@ public sealed class StorecoveRouteTests : IDisposable
             Singapore = new SingaporeEInvoiceSettings
             {
                 Enabled = true, StartDate = new DateTime(2026, 7, 1), RequirementFrom = new DateTime(2026, 7, 1), LegalEntityId = entityId,
-                PeppolIdActive = peppolIdActive, SendToIras = true, CorppassAuthorisedOn = authorisedOn, FetchIncoming = true,
-                CorppassAdminName = "Tan Mei Ling", CorppassAdminEmail = "meiling@mohguan.sg"
+                PeppolIdActive = peppolIdActive, SendToIras = true, CorppassAuthorisedOn = authorisedOn, FetchIncoming = true
             },
-            Credentials = new EInvoiceCredentials { AccessPointApiKey = Key }
+            Credentials = new EInvoiceCredentials { AccessPointApiKey = Key, CorppassAdminName = "Tan Mei Ling", CorppassAdminEmail = "meiling@mohguan.sg" }
         };
         data.Customers.Add(new Customer
         {

@@ -6,6 +6,7 @@ using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Romanian;
 using ArgoBooks.Core.EInvoicing.Settings;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
@@ -37,6 +38,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     private EInvoiceCountry? _country;
     private bool _fileHasPassword;
     private bool _connectAfterPassword;
+    private bool _accountChangeConfirmed;
     private EInvoiceCountrySettings? _loaded;
     private EInvoiceCountrySettings? _draft;
     private EInvoiceCredentials _loadedCredentials = new();
@@ -89,6 +91,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         _data = data;
         _fileHasPassword = fileHasPassword;
         _connectAfterPassword = false;
+        _accountChangeConfirmed = false;
         HasPremium = hasPremium;
         _country = EInvoiceCountries.For(data);
         ConnectionMessage = null;
@@ -159,6 +162,8 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
             EInvoiceSettingsDraft.ApplyChanges(_loaded, _draft, (data.Settings.EInvoicing ??= new EInvoicingSettings()).Ensure(country));
         if (SecretsChanged)
             EInvoiceCredentialStore.Set(data, _fileHasPassword, live => EInvoiceSettingsDraft.ApplyChanges(_loadedCredentials, _credentials, live));
+        if (_accountChangeConfirmed)
+            data.IrasData = null;
         if (EInvoiceSettingsDraft.Fingerprint(_identity) != EInvoiceSettingsDraft.Fingerprint(_loadedIdentity))
             EInvoiceSettingsDraft.ApplyChanges(_loadedIdentity, _identity, data.Settings.Company.EInvoicing ??= new CompanyEInvoiceIdentity());
         if (_vat != _loadedVat && EInvoiceSettingsDraft.HomeRegistration(data) is { } home)
@@ -213,7 +218,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         nameof(HasChanges), nameof(StartDate), nameof(SavedCertificateText), nameof(SelectedCertificate),
         nameof(MexicoRegimenChoices), nameof(SelectedMexicoRegimen), nameof(FacturapiKeyHint), nameof(MexicoPendingText), nameof(HasMexicoPending),
         nameof(SingaporePeppolId), nameof(UenProblem), nameof(HasUenProblem), nameof(IrasRequirementText), nameof(CorppassText), nameof(IrasDataText),
-        nameof(NeedsCorppassAdmin), nameof(SingaporePeppolStatus),
+        nameof(NeedsCorppassAdmin), nameof(SingaporePeppolStatus), nameof(RequirementFrom), nameof(RequirementWarning), nameof(HasRequirementWarning),
         nameof(AeatCertificate)
     ];
 
@@ -236,8 +241,8 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         null => EInvoicingStatus.NotConnected,
         _ when !UsesLiveRoute => _draft.Enabled ? EInvoicingStatus.FileRoute : EInvoicingStatus.FileRouteOff,
         { Enabled: false } => EInvoicingStatus.NotConnected,
-        // Italy's PEC and Romania's certificate reach the live system straight away; neither has a test one.
-        { Environment: EInvoiceEnvironment.Test } when !IsItaly && !IsRomania => EInvoicingStatus.TestEnvironment,
+        // Italy's PEC, Romania's certificate and Singapore's access point reach the live system straight away; none has a test one.
+        { Environment: EInvoiceEnvironment.Test } when !IsItaly && !IsRomania && !IsSingapore => EInvoicingStatus.TestEnvironment,
         _ => EInvoicingStatus.Connected
     };
 
@@ -246,7 +251,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     public bool IsStatusNeutral => Status is EInvoicingStatus.NotConnected or EInvoicingStatus.FileRouteOff;
 
     public bool ShowSwitchEnvironment => Status == EInvoicingStatus.TestEnvironment;
-    public string SwitchEnvironmentText => IsGreece || IsSlovakia || IsMexico || IsSingapore ? "Switch to live".Translate() : "Switch to production".Translate();
+    public string SwitchEnvironmentText => IsGreece || IsSlovakia || IsMexico ? "Switch to live".Translate() : "Switch to production".Translate();
     public bool ShowStatusTestConnection => Status == EInvoicingStatus.Connected && !IsItaly;
     public bool ShowCheckMailbox => Status == EInvoicingStatus.Connected && IsItaly;
     public bool ShowTurnOn => Status == EInvoicingStatus.FileRouteOff;
@@ -312,7 +317,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task TestConnectionAsync()
     {
-        if (_data == null || _country is not { } country || _draft == null || IsTesting)
+        if (_data == null || _country is not { } country || _draft == null || IsTesting || !await ConfirmAccountChangeAsync())
             return;
 
         if (KeepsSecrets && !EInvoiceCredentialStore.CanStore(_fileHasPassword))
@@ -360,6 +365,9 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
             // Facturapi's list of what the organization still needs is worth showing when it can't stamp live yet.
             else if (_draft is MexicoEInvoiceSettings)
                 EInvoiceSettingsDraft.ApplyChanges(before, tried, _draft);
+            // A company Storecove made before a later step failed is kept, so the next test doesn't make a second one.
+            else if (_draft is SingaporeEInvoiceSettings singapore && tried is SingaporeEInvoiceSettings { LegalEntityId: { } entity })
+                singapore.LegalEntityId = entity;
             ConnectionOk = result.Ok;
             ConnectionMessage = string.IsNullOrWhiteSpace(result.Summary)
                 ? (result.Ok ? "Connected.".Translate() : "The connection didn't work. Check the details and try again.".Translate())
@@ -376,6 +384,35 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
             IsTesting = false;
             Refresh();
         }
+    }
+
+    /// <summary>True when the API key on the tab replaces the one the company registered with, which moves it to another access point account.</summary>
+    public bool ReplacesAccessPointAccount => !_accountChangeConfirmed && _loaded is SingaporeEInvoiceSettings { LegalEntityId: not null }
+        && _loadedCredentials.AccessPointApiKey is { Length: > 0 } saved && _credentials.AccessPointApiKey is { Length: > 0 } typed && typed != saved;
+
+    /// <summary>Asks the owner before a new API key moves the company to another account, then starts its registration and its IRAS data again there.</summary>
+    public async Task<bool> ConfirmAccountChangeAsync()
+    {
+        if (!ReplacesAccessPointAccount || Draft<SingaporeEInvoiceSettings>() is not { } singapore)
+            return true;
+        if (App.ConfirmationDialog is { } dialog && await dialog.ShowAsync(new ConfirmationDialogOptions
+            {
+                Title = "Use another access point account?".Translate(),
+                Message = "The new API key is for another account. Argo registers your company and Peppol ID there, your Corppass Admin authorises them again, and your invoice data goes to IRAS again from the date the requirement applies.".Translate(),
+                PrimaryButtonText = "Use the new key".Translate(),
+                CancelButtonText = "Cancel".Translate()
+            }) != ConfirmationResult.Primary)
+            return false;
+
+        _accountChangeConfirmed = true;
+        singapore.LegalEntityId = null;
+        singapore.PeppolIdActive = false;
+        singapore.IrasRequestedOn = null;
+        singapore.CorppassAuthorisedOn = null;
+        singapore.AccessPointEvents = [];
+        singapore.LastConnectedAt = null;
+        Refresh();
+        return true;
     }
 
     /// <summary>Moves from the test system to the real one. Sending stops until the production details pass a connection test.</summary>

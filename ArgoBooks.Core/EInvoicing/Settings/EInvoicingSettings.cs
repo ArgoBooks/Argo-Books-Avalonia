@@ -383,6 +383,9 @@ public class MexicoEInvoiceSettings : EInvoiceCountrySettings
 /// <summary>Singapore's InvoiceNow through the business's own account at an IMDA-accredited access point, which also passes the business's invoice data to IRAS.</summary>
 public class SingaporeEInvoiceSettings : EInvoiceCountrySettings
 {
+    // The access point account decides where documents go, so Singapore has no test setting of its own.
+    public SingaporeEInvoiceSettings() => Environment = EInvoiceEnvironment.Production;
+
     /// <summary>The access point the business has its account with, as IMDA's list names it.</summary>
     [JsonPropertyName("accessPoint")]
     public string AccessPoint { get; set; } = "Storecove";
@@ -409,13 +412,6 @@ public class SingaporeEInvoiceSettings : EInvoiceCountrySettings
     /// <summary>Whether a day's sales without an invoice, such as till takings, go to IRAS as one summary for the day.</summary>
     [JsonPropertyName("summariseDailySales")]
     public bool SummariseDailySales { get; set; } = true;
-
-    /// <summary>The Corppass Admin the access point emails to authorise the Peppol ID and the sending of invoice data to IRAS.</summary>
-    [JsonPropertyName("corppassAdminName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? CorppassAdminName { get; set; }
-
-    [JsonPropertyName("corppassAdminEmail")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? CorppassAdminEmail { get; set; }
 
     /// <summary>When the access point emailed the Corppass Admin to authorise sending invoice data to IRAS.</summary>
     [JsonPropertyName("irasRequestedOn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -546,6 +542,13 @@ public class EInvoiceCredentials
     [JsonPropertyName("accessPointApiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AccessPointApiKey { get; set; }
 
+    /// <summary>The Corppass Admin the access point emails to authorise the Peppol ID and the IRAS data, kept with the secrets as a person's contact details.</summary>
+    [JsonPropertyName("corppassAdminName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CorppassAdminName { get; set; }
+
+    [JsonPropertyName("corppassAdminEmail")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CorppassAdminEmail { get; set; }
+
     /// <summary>The business's electronic certificate (PKCS#12) that signs in to the AEAT's VERI*FACTU service.</summary>
     [JsonPropertyName("aeatCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public byte[]? AeatCertificate { get; set; }
@@ -560,5 +563,5 @@ public class EInvoiceCredentials
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
         && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && AeatCertificate == null
-        && AeatCertificatePassword == null && AccessPointApiKey == null;
+        && AeatCertificatePassword == null && AccessPointApiKey == null && CorppassAdminName == null && CorppassAdminEmail == null;
 }

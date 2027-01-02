@@ -130,6 +130,12 @@
                            <Panel IsVisible="{Binding IsBirCompany}">
                                <controls:PhilippineSupplierFields DataContext="{Binding Bir}" />
                            </Panel>
+                           <!-- Singapore Customs, whose import permits carry the import GST to IRAS -->
+                           <StackPanel Spacing="4" IsVisible="{Binding IsSingaporeGstCompany}">
+                               <CheckBox IsChecked="{Binding ModalIsSingaporeCustoms, Mode=TwoWay}" Content="{loc:Loc 'This is Singapore Customs'}" />
+                               <TextBlock Text="{loc:Loc 'The GST on your import permits reaches IRAS through the permits, so these bills stay out of the InvoiceNow data Argo sends.'}"
+                                          FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+                           </StackPanel>
                            <StackPanel Spacing="6">
                                <TextBlock Text="{loc:Loc 'Notes'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                <TextBox Text="{Binding ModalNotes, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter notes'}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxLength="500" />

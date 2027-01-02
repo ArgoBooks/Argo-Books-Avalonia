@@ -830,22 +830,14 @@ public partial class EInvoicingSettingsViewModel
     /// <summary>The Corppass Admin the access point emails to authorise the Peppol ID and the IRAS data, asked for until both are authorised.</summary>
     public string? CorppassAdminName
     {
-        get => Draft<SingaporeEInvoiceSettings>()?.CorppassAdminName;
-        set
-        {
-            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
-                Edit(singapore.CorppassAdminName, N(value), v => singapore.CorppassAdminName = v);
-        }
+        get => _credentials.CorppassAdminName;
+        set => Edit(_credentials.CorppassAdminName, N(value), v => _credentials.CorppassAdminName = v);
     }
 
     public string? CorppassAdminEmail
     {
-        get => Draft<SingaporeEInvoiceSettings>()?.CorppassAdminEmail;
-        set
-        {
-            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
-                Edit(singapore.CorppassAdminEmail, N(value?.Trim()), v => singapore.CorppassAdminEmail = v);
-        }
+        get => _credentials.CorppassAdminEmail;
+        set => Edit(_credentials.CorppassAdminEmail, N(value?.Trim()), v => _credentials.CorppassAdminEmail = v);
     }
 
     public bool NeedsCorppassAdmin => Draft<SingaporeEInvoiceSettings>() is { } singapore
@@ -871,8 +863,29 @@ public partial class EInvoicingSettingsViewModel
         }
     }
 
+    /// <summary>The first day IRAS's data requirement applies, as IRAS's letter gives it; until one is entered, the day the GST registration took effect.</summary>
+    public DateTimeOffset? RequirementFrom
+    {
+        get => RequirementDate is { } date ? new DateTimeOffset(date) : null;
+        set
+        {
+            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
+                Edit(singapore.RequirementFrom, value?.Date, v => singapore.RequirementFrom = v);
+        }
+    }
+
+    private DateTime? RequirementDate =>
+        Draft<SingaporeEInvoiceSettings>()?.RequirementFrom?.Date ?? (_data == null ? null : Core.Services.DueDates.SgGstDueDates.RegistrationOf(_data)?.SchemeStart?.Date);
+
+    /// <summary>A warning when the requirement starts before the books in Argo, whose earlier sales and purchases Argo can't send.</summary>
+    public string? RequirementWarning => RequirementDate is { } from && _data != null && IrasDataPlan.BooksStart(_data) is { } books && from < books
+        ? "Your books in Argo start on {0}. Send IRAS the data of anything earlier from the system you used then.".TranslateFormat(DateFormatService.Format(books))
+        : null;
+
+    public bool HasRequirementWarning => RequirementWarning != null;
+
     /// <summary>When IRAS's GST InvoiceNow Requirement reaches the business, and what it asks.</summary>
-    public string IrasRequirementText => Draft<SingaporeEInvoiceSettings>()?.RequirementFrom is { } from
+    public string IrasRequirementText => RequirementDate is { } from
         ? "The GST InvoiceNow Requirement applies to you from {0}. From then, the data of every sale and of every purchase you claim GST on goes to IRAS, by the day each GST return is filed or due, whichever is earlier."
             .TranslateFormat(DateFormatService.Format(from))
         : "The GST InvoiceNow Requirement reaches existing GST-registered businesses from 1 April 2028, starting with those whose 2025 supplies were S$200,000 or less. New voluntary registrants are covered from the day their registration takes effect.".Translate();

@@ -33,6 +33,15 @@ public partial class PhilippineSupplierFieldsViewModel : ObservableObject
     [ObservableProperty]
     private string? _tinError;
 
+    /// <summary>Whether the supplier is in the Philippines, where its tax number is a TIN; a supplier abroad keeps its number as typed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TinLabel), nameof(TinPlaceholder))]
+    private bool _isPhilippineSupplier = true;
+
+    public string TinLabel => IsPhilippineSupplier ? "TIN".Translate() : "Tax number".Translate();
+
+    public string TinPlaceholder => IsPhilippineSupplier ? "Such as 002-318-774-00000".Translate() : string.Empty;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowNames))]
     private bool _withholds;
@@ -68,6 +77,12 @@ public partial class PhilippineSupplierFieldsViewModel : ObservableObject
         TinError = null;
     }
 
+    partial void OnIsPhilippineSupplierChanged(bool value)
+    {
+        Tin = value ? BirBooks.FormatTin(Tin) : Tin;
+        TinError = null;
+    }
+
     partial void OnSelectedAtcChanged(BirAtcChoice? value) => AtcError = null;
 
     partial void OnLastNameChanged(string value) => NamesError = null;
@@ -78,7 +93,8 @@ public partial class PhilippineSupplierFieldsViewModel : ObservableObject
     public void Load(Supplier? supplier)
     {
         Clear();
-        Tin = BirBooks.FormatTin(supplier?.TaxNumber);
+        IsPhilippineSupplier = IsInPhilippines(supplier?.Address.Country);
+        Tin = IsPhilippineSupplier ? BirBooks.FormatTin(supplier?.TaxNumber) : supplier?.TaxNumber ?? string.Empty;
         if (supplier?.Philippines is { } ph)
         {
             SelectedAtc = Atcs.FirstOrDefault(a => a.Atc.Code == BirAtcs.Find(ph.Atc)?.Code);
@@ -94,6 +110,7 @@ public partial class PhilippineSupplierFieldsViewModel : ObservableObject
 
     public void Clear()
     {
+        IsPhilippineSupplier = true;
         Tin = string.Empty;
         Withholds = false;
         SelectedAtc = null;
@@ -110,14 +127,17 @@ public partial class PhilippineSupplierFieldsViewModel : ObservableObject
     /// <summary>Whether the section differs from how it opened.</summary>
     public bool HasChanges => ToSave() != _original || TinToSave != _originalTin;
 
-    /// <summary>The TIN as the supplier stores it: its digits, the branch code included.</summary>
-    public string TinToSave => new(Tin.Where(char.IsAsciiDigit).ToArray());
+    /// <summary>The TIN as the supplier stores it: its digits, the branch code included; a supplier abroad keeps its number as typed.</summary>
+    public string TinToSave => IsPhilippineSupplier ? new(Tin.Where(char.IsAsciiDigit).ToArray()) : Tin.Trim();
+
+    /// <summary>True for an address in the Philippines, or one with no country, which is the company's own.</summary>
+    public static bool IsInPhilippines(string? country) => string.IsNullOrWhiteSpace(country) || BirPack.IsPhilippines(country);
 
     /// <summary>Shows every problem that stops the supplier saving, and returns false when there is one.</summary>
     public bool Validate()
     {
         int digits = TinToSave.Length;
-        TinError = digits > 0 && digits is not (9 or 12 or 14) ? TinMessage.Translate()
+        TinError = IsPhilippineSupplier && digits > 0 && digits is not (9 or 12 or 14) ? TinMessage.Translate()
             : Withholds && digits == 0 ? MissingTinMessage.Translate()
             : null;
         AtcError = Withholds && SelectedAtc == null ? AtcMessage.Translate() : null;

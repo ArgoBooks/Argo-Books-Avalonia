@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json.Nodes;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Incoming;
@@ -67,7 +65,7 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
                 await client.DeleteAsync($"/legal_entities/{singapore.LegalEntityId}/peppol_identifiers/{SuperScheme}/{Esc(Scheme)}/{Esc(Text(identifier["identifier"]) ?? uen)}",
                     cancellationToken);
                 identifier = null;
-                if (!HasAdmin(singapore))
+                if (!HasAdmin())
                 {
                     singapore.PeppolIdActive = false;
                     return Connection(AdminRefused);
@@ -78,14 +76,14 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
             if (identifier == null)
             {
                 singapore.PeppolIdActive = false;
-                if (!HasAdmin(singapore))
+                if (!HasAdmin())
                     return Connection(NeedAdmin);
                 var made = await client.PostAsync($"/legal_entities/{singapore.LegalEntityId}/peppol_identifiers", new JsonObject
                 {
                     ["identifier"] = SingaporeIds.PeppolValue(uen), ["scheme"] = Scheme, ["superscheme"] = SuperScheme,
                     ["corppass"] = new JsonObject
                     {
-                        ["flow_type"] = "corppass_flow_email", ["signer_name"] = singapore.CorppassAdminName, ["signer_email"] = singapore.CorppassAdminEmail
+                        ["flow_type"] = "corppass_flow_email", ["signer_name"] = context.Credentials.CorppassAdminName, ["signer_email"] = context.Credentials.CorppassAdminEmail
                     }
                 }, cancellationToken);
                 if (StorecoveClient.IsKeyProblem(made))
@@ -120,13 +118,16 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
         if (submission.Document.Buyer.ElectronicAddress is not { Value.Length: > 0 } buyer)
             return Rejected([Problem(null, null, DeliveryFailed, DeliveryFailedStep)], null);
 
-        var uuid = record.Ids.Uuid ?? submission.Document.Country.Singapore?.Uuid ?? Guid.NewGuid().ToString();
+        var uuid = record.Ids.Uuid ?? submission.Document.Country.Singapore?.Uuid
+                   ?? SingaporeIds.NameGuid(SingaporeIds.CompanyKey(context.Company), submission.Document.TypeCode, submission.Document.Number);
+        // A retry after a lost answer repeats the key, so it can't deliver twice; each send after a rejection has a key of its own.
+        var attempt = record.History.Count(h => h.State == EInvoiceHistoryState.Failed).ToString(CultureInfo.InvariantCulture);
         try
         {
             var answer = await new StorecoveClient(context.Http, Key!).PostAsync("/document_submissions", new JsonObject
             {
                 ["legalEntityId"] = EntityId!.Value,
-                ["idempotencyGuid"] = uuid,
+                ["idempotencyGuid"] = SingaporeIds.NameGuid(uuid, "delivery", attempt),
                 ["routing"] = new JsonObject { ["eIdentifiers"] = new JsonArray(new JsonObject { ["scheme"] = Scheme, ["id"] = buyer.Value }) },
                 ["document"] = new JsonObject
                 {
@@ -161,7 +162,9 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
         var ids = new EInvoiceIdentifiers { AccessPointId = id, ProviderName = ProviderName };
         if (TakeEvents(id) is { Count: > 0 } failures)
         {
-            return Rejected(failures.Select(f => Problem(null, f.Text, DeliveryFailed, DeliveryFailedStep)).ToList(), id);
+            // The failed delivery's id is let go, so the invoice can be sent again once it is fixed.
+            record.Ids.AccessPointId = null;
+            return Rejected(failures.Select(f => Problem(null, f.Text, DeliveryFailed, DeliveryFailedStep)).ToList(), null);
         }
         try
         {
@@ -288,6 +291,7 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
                 }
             }
 
+            changed |= ForgetAdminOnceAuthorised(singapore);
             if (!singapore.SendToIras || !singapore.PeppolIdActive || Uen is not { } own)
                 return changed;
             if (Now - last.Value.IrasAsked >= PeppolIdCheckEvery)
@@ -300,7 +304,7 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
                 last.Value = last.Value with { IrasData = Now };
                 changed |= await PassIrasDataAsync(client, singapore, cancellationToken);
             }
-            return changed;
+            return changed | ForgetAdminOnceAuthorised(singapore);
         }
         catch (StorecoveUnreachableException)
         {
@@ -308,49 +312,63 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
         }
     }
 
-    /// <summary>Sends IRAS the data of sales and purchases outside the network, follows what went, and tracks what Storecove passed on with each delivery.</summary>
+    /// <summary>Sends IRAS the data of sales and purchases outside the network, takes back what left the books, and follows what went.</summary>
     internal async Task<bool> PassIrasDataAsync(StorecoveClient client, SingaporeEInvoiceSettings singapore, CancellationToken cancellationToken)
     {
-        if ((singapore.RequirementFrom ?? singapore.StartDate) is not { } from)
+        // Without the GST registration there is no plan to compare with, and what IRAS already has stays as it is.
+        if (IrasDataPlan.RequirementStart(context.Company) is not { } from || Services.DueDates.SgGstDueDates.RegistrationOf(context.Company) == null)
             return false;
+        var through = Today.AddDays(-1);
         var sent = context.Company.IrasData ??= [];
         var changed = false;
-        var submitted = 0;
+        var budget = SubmissionsPerPass;
         var justSent = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var item in IrasDataPlan.For(context.Company, from, Today.AddDays(-1), rules).OrderBy(i => i.Submission.DocumentDate))
+        var plan = IrasDataPlan.For(context.Company, from, through, rules).OrderBy(i => i.Submission.DocumentDate).ToList();
+        var stopped = false;
+        foreach (var item in plan)
         {
             var wanted = item.Submission;
             var had = sent.FirstOrDefault(s => s.Id == wanted.Id);
             if (wanted.Kind == IrasDataKind.SaleOnNetwork)
             {
+                // What went outside the network before the delivery is taken back, unless the delivery carried the same UUID and so replaced it.
+                if (had is { Kind: not IrasDataKind.SaleOnNetwork } && CanTakeBack(had) && had.Uuid != TrackedUuid(item))
+                {
+                    if (budget-- <= 0 || !await SendIrasAsync(client, Withdrawal(had), had, sent, justSent, cancellationToken))
+                    {
+                        stopped = true;
+                        break;
+                    }
+                    had = sent.First(s => s.Id == wanted.Id);
+                }
                 changed |= Track(item, had, sent);
                 continue;
             }
-            if (had != null && had.AccessPointId != null && !item.DiffersFrom(had))
+            if (had != null && (had.AccessPointId != null || had.Status == IrasDataStatus.Rejected) && !item.DiffersFrom(had))
                 continue;
-            if (had is { Status: IrasDataStatus.Rejected } && !item.DiffersFrom(had))
-                continue;
-            if (submitted++ >= SubmissionsPerPass)
-                break;
-
-            wanted.Uuid = had?.Uuid is { Length: > 0 } kept ? kept : Guid.NewGuid().ToString();
-            var answer = await client.PostAsync("/document_submissions", Submission(item, wanted.Uuid, selfBilled: false), cancellationToken);
-            if (!answer.Ok && wanted.Kind == IrasDataKind.PurchaseOnNetwork && answer.Status == HttpStatusCode.UnprocessableEntity)
+            if (budget-- <= 0)
             {
-                // Storecove refuses to report a received invoice whose GST codes have no purchase code, which then goes as a self-billed purchase.
-                answer = await client.PostAsync("/document_submissions", Submission(item, wanted.Uuid, selfBilled: true), cancellationToken);
-            }
-            if (StorecoveClient.IsKeyProblem(answer) || StorecoveClient.IsPassing(answer))
+                stopped = true;
                 break;
-            wanted.SubmittedAt = Now;
-            wanted.AccessPointId = answer.Ok ? Text(answer.Json?["guid"]) : null;
-            wanted.Status = answer.Ok ? IrasDataStatus.Received : IrasDataStatus.Rejected;
-            wanted.Problem = answer.Ok ? null : Said(answer);
-            justSent.Add(wanted.Id);
-            if (had != null)
-                sent[sent.IndexOf(had)] = wanted;
-            else
-                sent.Add(wanted);
+            }
+            wanted.Uuid = had?.Uuid is { Length: > 0 } kept ? kept : wanted.Uuid is { Length: > 0 } own ? own : SingaporeIds.NameGuid(SingaporeIds.CompanyKey(context.Company), wanted.Id);
+            wanted.Revision = had == null ? 0 : had.Revision + 1;
+            if (!await SendIrasAsync(client, item, had, sent, justSent, cancellationToken))
+            {
+                stopped = true;
+                break;
+            }
+            changed = true;
+        }
+
+        // A sale or purchase IRAS has that has since left the books, or moved out of the requirement's dates, goes again with nothing in it.
+        var planned = plan.Select(i => i.Submission.Id).ToHashSet(StringComparer.Ordinal);
+        List<IrasDataSubmission> gone = stopped ? [] : sent.Where(s => s.Kind != IrasDataKind.SaleOnNetwork && !planned.Contains(s.Id) && s.DocumentDate.Date <= through
+                                                  && CanTakeBack(s) && !justSent.Contains(s.Id)).ToList();
+        foreach (var left in gone)
+        {
+            if (budget-- <= 0 || !await SendIrasAsync(client, Withdrawal(left), left, sent, justSent, cancellationToken))
+                break;
             changed = true;
         }
 
@@ -378,24 +396,72 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
         return changed;
     }
 
+    /// <summary>Posts one submission and keeps what Storecove answered in place of the one it replaces; false when Storecove can't be used now.</summary>
+    private async Task<bool> SendIrasAsync(StorecoveClient client, IrasDataItem item, IrasDataSubmission? had, List<IrasDataSubmission> sent,
+        HashSet<string> justSent, CancellationToken cancellationToken)
+    {
+        var wanted = item.Submission;
+        var selfBilled = wanted.SelfBilled || (wanted.Kind == IrasDataKind.PurchaseOnNetwork && (item.ReceivedId == null || had?.SelfBilled == true));
+        var answer = await client.PostAsync("/document_submissions", Submission(item, wanted.Uuid, selfBilled), cancellationToken);
+        if (!answer.Ok && wanted.Kind == IrasDataKind.PurchaseOnNetwork && !selfBilled && answer.Status == HttpStatusCode.UnprocessableEntity)
+        {
+            // Storecove refuses to report a received invoice whose GST codes have no purchase code, which then goes as a self-billed purchase.
+            selfBilled = true;
+            answer = await client.PostAsync("/document_submissions", Submission(item, wanted.Uuid, selfBilled: true), cancellationToken);
+        }
+        if (StorecoveClient.IsKeyProblem(answer) || StorecoveClient.IsPassing(answer))
+            return false;
+        wanted.SelfBilled = selfBilled;
+        wanted.SubmittedAt = Now;
+        wanted.AccessPointId = answer.Ok ? Text(answer.Json?["guid"]) : null;
+        wanted.Status = answer.Ok ? IrasDataStatus.Received : IrasDataStatus.Rejected;
+        wanted.Problem = answer.Ok ? null : Said(answer);
+        justSent.Add(wanted.Id);
+        if (had != null)
+            sent[sent.IndexOf(had)] = wanted;
+        else
+            sent.Add(wanted);
+        return true;
+    }
+
+    /// <summary>True for data IRAS received that a correction under its UUID can take back; a reported received invoice has the supplier's UUID, not the business's.</summary>
+    private static bool CanTakeBack(IrasDataSubmission submission) =>
+        submission.AccessPointId != null && submission.Status != IrasDataStatus.Rejected && (submission.Amount != 0 || submission.Gst != 0)
+        && (submission.Kind != IrasDataKind.PurchaseOnNetwork || submission.SelfBilled);
+
+    /// <summary>The submission with nothing in it, under its UUID, which takes back what IRAS had.</summary>
+    private static IrasDataItem Withdrawal(IrasDataSubmission submission) => new(new IrasDataSubmission
+    {
+        Id = submission.Id, Kind = submission.Kind, RecordIds = [.. submission.RecordIds], DocumentDate = submission.DocumentDate,
+        DocumentNumber = submission.DocumentNumber, Party = submission.Party, PartyUen = submission.PartyUen, GstCode = submission.GstCode,
+        Uuid = submission.Uuid, Revision = submission.Revision + 1, SelfBilled = submission.SelfBilled
+    }, [new IrasDataLine(submission.GstCode, 0m, 0m)], submission.PartyUen, null);
+
+    private string? TrackedUuid(IrasDataItem item) =>
+        context.Company.Invoices.FirstOrDefault(i => i.Id == item.Submission.RecordIds.FirstOrDefault())?.EInvoice?.Ids.Uuid ?? item.Submission.Uuid;
+
     /// <summary>Keeps what Storecove passed to IRAS with a delivered invoice, with IRAS's answer as the invoice's follow-up last found it.</summary>
     private bool Track(IrasDataItem item, IrasDataSubmission? had, List<IrasDataSubmission> sent)
     {
         var invoiceId = item.Submission.RecordIds.FirstOrDefault();
         var record = context.Company.Invoices.FirstOrDefault(i => i.Id == invoiceId)?.EInvoice;
         var status = Enum.TryParse<IrasDataStatus>(record?.Ids.IrasStatus, out var said) ? said : IrasDataStatus.Received;
-        if (had == null)
+        if (had is { Kind: IrasDataKind.SaleOnNetwork })
         {
-            item.Submission.AccessPointId = record?.Ids.AccessPointId;
-            item.Submission.Uuid = record?.Ids.Uuid ?? item.Submission.Uuid;
-            item.Submission.Status = status;
-            item.Submission.SubmittedAt = record?.SentAt;
-            sent.Add(item.Submission);
+            if (had.Status == status)
+                return false;
+            had.Status = status;
             return true;
         }
-        if (had.Status == status)
-            return false;
-        had.Status = status;
+        item.Submission.AccessPointId = record?.Ids.AccessPointId;
+        item.Submission.Uuid = record?.Ids.Uuid ?? item.Submission.Uuid;
+        item.Submission.Status = status;
+        item.Submission.SubmittedAt = record?.SentAt;
+        item.Submission.Revision = had == null ? 0 : had.Revision + 1;
+        if (had != null)
+            sent[sent.IndexOf(had)] = item.Submission;
+        else
+            sent.Add(item.Submission);
         return true;
     }
 
@@ -403,9 +469,10 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
     internal JsonObject Submission(IrasDataItem item, string uuid, bool selfBilled)
     {
         var data = item.Submission;
-        // The same data always goes under the same idempotency key, so a retry after a lost answer can't report it twice.
-        var key = new Guid(MD5.HashData(Encoding.UTF8.GetBytes(string.Join("|", uuid, data.Amount.ToString(CultureInfo.InvariantCulture),
-            data.Gst.ToString(CultureInfo.InvariantCulture), data.GstCode, data.Party, data.DocumentNumber, selfBilled ? "self" : "")))).ToString();
+        // A retry after a lost answer repeats the key; each version of the data under the UUID has its own, so a change back is sent again.
+        var key = SingaporeIds.NameGuid([uuid, data.Revision.ToString(CultureInfo.InvariantCulture), data.Amount.ToString(CultureInfo.InvariantCulture),
+            data.Gst.ToString(CultureInfo.InvariantCulture), data.GstCode, data.Party, data.DocumentNumber, selfBilled ? "self" : "",
+            .. item.Lines.Select(l => $"{l.GstCode}:{l.Amount.ToString(CultureInfo.InvariantCulture)}:{l.Gst.ToString(CultureInfo.InvariantCulture)}")]);
         if (data.Kind == IrasDataKind.PurchaseOnNetwork && item.ReceivedId != null && !selfBilled)
         {
             return new JsonObject
@@ -422,8 +489,9 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
         var number = 1;
         foreach (var line in item.Lines)
         {
-            var rate = line.Amount != 0 && line.Gst != 0 ? Math.Round(line.Gst / line.Amount * 100m, 0, MidpointRounding.AwayFromZero) : 0m;
             var category = line.GstCode switch { "ZR" => "zero_rated", "ES33" => "regulation33_exempt", _ => "standard" };
+            var rate = line.Amount != 0 && line.Gst != 0 ? Math.Round(line.Gst / line.Amount * 100m, 0, MidpointRounding.AwayFromZero)
+                : line.Amount == 0 && category == "standard" ? StandardRate(data.DocumentDate) : 0m;
             lines.Add(new JsonObject
             {
                 ["lineId"] = (number++).ToString(CultureInfo.InvariantCulture), ["description"] = data.DocumentNumber, ["amountExcludingVat"] = line.Amount,
@@ -461,7 +529,10 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
         };
     }
 
-    /// <summary>Reads Storecove's queue of webhooks: suppliers' invoices come back, reports on sent documents are kept for their next check.</summary>
+    /// <summary>
+    /// Reads Storecove's queue of webhooks: suppliers' invoices come back, reports on sent documents are kept for their next check.
+    /// A supplier's invoice stays at the head of the queue until the company file holding it is saved, so closing without saving can't lose it.
+    /// </summary>
     private async Task<List<IncomingEInvoice>> DrainAsync(StorecoveClient client, bool keepIncoming, CancellationToken cancellationToken)
     {
         var found = new List<IncomingEInvoice>();
@@ -475,11 +546,15 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
             {
                 if (keepIncoming)
                 {
-                    var original = await client.GetAsync($"/received_documents/{Esc(received)}/original", cancellationToken);
-                    // A file that can't be fetched leaves its webhook in the queue for the next pass.
-                    if (!original.Ok)
+                    if (context.Company.IncomingEInvoices?.Any(e => e.Country == EInvoiceCountry.Singapore && e.SystemId == received) != true)
+                    {
+                        var original = await client.GetAsync($"/received_documents/{Esc(received)}/original", cancellationToken);
+                        if (original.Ok)
+                            found.Add(Incoming(received, original.Body));
                         break;
-                    found.Add(Incoming(received, original.Body));
+                    }
+                    if (context.Company.ChangesMade)
+                        break;
                 }
             }
             else if (body != null)
@@ -548,11 +623,11 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
     /// <summary>Asks Storecove to email the Corppass Admin to authorise the IRAS data, once; true when it asked now.</summary>
     private async Task<bool> AskIrasAsync(StorecoveClient client, SingaporeEInvoiceSettings singapore, string uen, CancellationToken cancellationToken)
     {
-        if (!singapore.SendToIras || singapore.CorppassAuthorisedOn != null || singapore.IrasRequestedOn != null || !HasAdmin(singapore))
+        if (!singapore.SendToIras || singapore.CorppassAuthorisedOn != null || singapore.IrasRequestedOn != null || !HasAdmin())
             return false;
         var asked = await client.PostAsync($"/legal_entities/{singapore.LegalEntityId}/c5/iras/email/activate", new JsonObject
         {
-            ["email"] = singapore.CorppassAdminEmail, ["name"] = singapore.CorppassAdminName,
+            ["email"] = context.Credentials.CorppassAdminEmail, ["name"] = context.Credentials.CorppassAdminName,
             ["identifier"] = SingaporeIds.PeppolValue(uen), ["scheme"] = Scheme, ["superscheme"] = SuperScheme
         }, cancellationToken);
         if (!asked.Ok)
@@ -609,8 +684,19 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
     // An identifier without a Corppass process is one Storecove registered another way, such as in its own portal.
     private static bool IsActive(string? status) => status is null or "corppass_succeeded";
 
-    private static bool HasAdmin(SingaporeEInvoiceSettings singapore) =>
-        !string.IsNullOrWhiteSpace(singapore.CorppassAdminName) && singapore.CorppassAdminEmail?.Contains('@') == true;
+    private bool HasAdmin() =>
+        !string.IsNullOrWhiteSpace(context.Credentials.CorppassAdminName) && context.Credentials.CorppassAdminEmail?.Contains('@') == true;
+
+    /// <summary>Lets go of the Corppass Admin's name and email once they authorised both the Peppol ID and the IRAS data, which is all the access point needed them for.</summary>
+    private bool ForgetAdminOnceAuthorised(SingaporeEInvoiceSettings singapore)
+    {
+        if (!singapore.PeppolIdActive || singapore.CorppassAuthorisedOn == null
+            || (context.Credentials.CorppassAdminName == null && context.Credentials.CorppassAdminEmail == null))
+            return false;
+        context.Credentials.CorppassAdminName = null;
+        context.Credentials.CorppassAdminEmail = null;
+        return true;
+    }
 
     private EInvoiceRouteResult? Usable()
     {
@@ -652,6 +738,12 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
             Status = document == null ? IncomingEInvoiceStatus.NeedsALook : IncomingEInvoiceStatus.New
         };
     }
+
+    // A correction with nothing in it still names the standard rate, which the rules give for the document's date.
+    private decimal StandardRate(DateTime date) =>
+        new Services.SalesTax.TaxCodeCatalog(context.Company, rules).Resolve("SG:gst", date) is { } code
+            ? Services.SalesTax.TaxPartMath.Tax(Services.SalesTax.TaxPartMath.Compute(code, 100m, false))
+            : 9m;
 
     private static JsonObject? Parse(string? text)
     {

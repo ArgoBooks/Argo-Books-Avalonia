@@ -40,9 +40,9 @@
         <TextBlock Classes="section" Text="{loc:Loc 'BIR'}" />
 
         <StackPanel Spacing="6">
-            <TextBlock Classes="field-label" Text="{loc:Loc 'TIN'}" />
+            <TextBlock Classes="field-label" Text="{Binding TinLabel}" />
             <TextBox Classes="form-input" Text="{Binding Tin, Mode=TwoWay}" MaxLength="20"
-                     PlaceholderText="{loc:Loc 'Such as 002-318-774-00000'}" />
+                     PlaceholderText="{Binding TinPlaceholder}" />
             <TextBlock Classes="error" Text="{Binding TinError}"
                        IsVisible="{Binding TinError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>

@@ -266,6 +266,7 @@ internal static partial class SampleData
         Supplier("SUP-006", "Orchid Car Leasing Pte. Ltd.", "200611809H");
         Supplier("SUP-007", "Bukit Merah Works Pte. Ltd.", "201524930R");
         Supplier("SUP-008", "Singapore Customs", string.Empty);
+        data.Suppliers.Single(s => s.Id == "SUP-008").IsSingaporeCustoms = true;
     }
 
     /// <summary>A quarter of the café: till takings each day with GST in the price, catering invoices, a shipment of beans abroad, and the month's bills.</summary>

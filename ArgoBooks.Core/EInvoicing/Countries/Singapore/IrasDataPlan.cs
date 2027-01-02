@@ -20,7 +20,7 @@ public sealed record IrasDataItem(IrasDataSubmission Submission, IReadOnlyList<I
 {
     /// <summary>True when what the books say now differs from what went to IRAS, so it goes again under the same UUID.</summary>
     public bool DiffersFrom(IrasDataSubmission sent) =>
-        sent.Amount != Submission.Amount || sent.Gst != Submission.Gst || sent.GstCode != Submission.GstCode || sent.Party != Submission.Party
+        sent.Kind != Submission.Kind || sent.Amount != Submission.Amount || sent.Gst != Submission.Gst || sent.GstCode != Submission.GstCode || sent.Party != Submission.Party
         || sent.DocumentNumber != Submission.DocumentNumber || sent.DocumentDate.Date != Submission.DocumentDate.Date
         || !sent.RecordIds.Order(StringComparer.Ordinal).SequenceEqual(Submission.RecordIds.Order(StringComparer.Ordinal));
 }
@@ -28,6 +28,15 @@ public sealed record IrasDataItem(IrasDataSubmission Submission, IReadOnlyList<I
 /// <summary>What IRAS should have under the GST InvoiceNow Requirement, worked out from the same figures as the GST F5.</summary>
 public static class IrasDataPlan
 {
+    /// <summary>The first day the requirement applies: the date the owner entered from IRAS's letter, else the day the GST registration took effect.</summary>
+    public static DateTime? RequirementStart(CompanyData data) =>
+        (data.Settings.EInvoicing?.Singapore?.RequirementFrom ?? SgGstDueDates.RegistrationOf(data)?.SchemeStart)?.Date;
+
+    /// <summary>The first day the company's books have a sale or purchase, or null when they have none yet.</summary>
+    public static DateTime? BooksStart(CompanyData data) =>
+        data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).Concat(data.Invoices.Select(i => i.IssueDate))
+            .Where(d => d.Year >= 1900).Select(d => (DateTime?)d.Date).Min();
+
     /// <summary>The data of each sale and each purchase GST is claimed on, dated from <paramref name="from"/> through <paramref name="through"/>.</summary>
     public static List<IrasDataItem> For(CompanyData data, DateTime from, DateTime through, SalesTaxRulesService? rules = null)
     {
@@ -43,8 +52,7 @@ public static class IrasDataPlan
             .Where(i => i.Country == EInvoiceCountry.Singapore && i.SystemId != null && i.ExpenseId != null && i.Source == Incoming.IncomingEInvoiceSource.TaxSystem)
             .GroupBy(i => i.ExpenseId!).ToDictionary(g => g.Key, g => g.First().SystemId!);
         // A credit note that went over InvoiceNow reaches IRAS with its delivery, like the invoice it corrects.
-        var creditedOnNetwork = CorrectionNotes.All(data)
-            .Where(n => n.EInvoice is { Country: EInvoiceCountry.Singapore, Ids.AccessPointId: not null }).Select(n => n.InvoiceId).ToHashSet(StringComparer.Ordinal);
+        var creditedOnNetwork = CorrectionNotes.All(data).Where(n => Delivered(n.EInvoice)).Select(n => n.InvoiceId).ToHashSet(StringComparer.Ordinal);
 
         var groups = new Dictionary<string, Group>(StringComparer.Ordinal);
         foreach (FormAmount amount in books.Amounts.Where(a => a.Own && a.RecordId != null))
@@ -62,7 +70,7 @@ public static class IrasDataPlan
                 group?.Add(amount.RecordId!, code, sign * amount.BeforeTax, sign * amount.Tax);
             }
             else if (amount.Kind == FormRecordKind.Purchase && amount.ReverseCharge == 0 && amount.Claimed != 0
-                     && expenses.TryGetValue(amount.RecordId!, out var expense) && !IsImportPermit(data.GetSupplier(expense.SupplierId ?? string.Empty)))
+                     && expenses.TryGetValue(amount.RecordId!, out var expense) && data.GetSupplier(expense.SupplierId ?? string.Empty) is not { IsSingaporeCustoms: true })
             {
                 // Only the part of the GST the business claims goes to IRAS, with the value that part was charged on.
                 var value = amount.Tax > 0 ? Math.Round(amount.BeforeTax * amount.Claimed / amount.Tax, 2, MidpointRounding.AwayFromZero) : amount.BeforeTax;
@@ -81,7 +89,7 @@ public static class IrasDataPlan
 
         Group InvoiceGroup(Invoice invoice)
         {
-            var onNetwork = invoice.EInvoice is { Country: EInvoiceCountry.Singapore, Ids.AccessPointId: not null };
+            var onNetwork = Delivered(invoice.EInvoice);
             var (party, uen) = Party(data.GetCustomer(invoice.CustomerId));
             return Take("INV-" + invoice.Id, () => new Group(onNetwork ? IrasDataKind.SaleOnNetwork : IrasDataKind.SaleOffNetwork, invoice.IssueDate,
                 invoice.InvoiceNumber, party, uen, null, invoice.EInvoice?.Ids.Uuid));
@@ -128,8 +136,9 @@ public static class IrasDataPlan
         return business ? (customer.CompanyName is { Length: > 0 } company ? company : customer.Name, uen) : (SingaporeIds.Unnamed, null);
     }
 
-    // GST on imports goes to IRAS through the Customs permit, so a bill from Singapore Customs stays out of what the business sends.
-    private static bool IsImportPermit(Supplier? supplier) => supplier?.Name.Contains("Customs", StringComparison.OrdinalIgnoreCase) == true;
+    /// <summary>True once InvoiceNow delivered the document, which passes its data to IRAS; until then, or after a failed delivery, the business sends the data itself.</summary>
+    private static bool Delivered(Records.EInvoiceRecord? record) =>
+        record is { Country: EInvoiceCountry.Singapore, Ids.AccessPointId: not null, Status: Records.EInvoiceStatus.Accepted or Records.EInvoiceStatus.RejectedByCustomer };
 
     private static string Number(string? reference, string id) => string.IsNullOrWhiteSpace(reference) ? id : reference.Trim();
 
@@ -153,7 +162,7 @@ public static class IrasDataPlan
             return new IrasDataItem(new IrasDataSubmission
             {
                 Id = "IRAS-" + key, Kind = kind, RecordIds = [.._records], DocumentDate = date.Date, DocumentNumber = number, Party = party,
-                GstCode = main.GstCode, Amount = lines.Sum(l => l.Amount), Gst = lines.Sum(l => l.Gst), Uuid = uuid ?? string.Empty
+                GstCode = main.GstCode, Amount = lines.Sum(l => l.Amount), Gst = lines.Sum(l => l.Gst), Uuid = uuid ?? string.Empty, PartyUen = uen
             }, lines, uen, receivedId);
         }
 

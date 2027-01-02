@@ -4009,7 +4009,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
             return;
         }
 
-        if (!CanSaveEInvoicingSettings())
+        if (!CanSaveEInvoicingSettings() || !await EInvoicing.ConfirmAccountChangeAsync())
             return;
 
         // Check what changed before updating original values

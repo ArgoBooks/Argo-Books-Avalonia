@@ -51,7 +51,7 @@
 
             <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowSingaporeBusiness}">
                 <StackPanel Grid.Column="0" Spacing="6">
-                    <TextBlock Text="UEN" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{loc:Loc UEN}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="10" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6">

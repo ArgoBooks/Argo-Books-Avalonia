@@ -52,6 +52,10 @@ public class IrasDataSubmission
     [JsonPropertyName("party")]
     public string Party { get; set; } = string.Empty;
 
+    /// <summary>The customer's or supplier's UEN, which a correction repeats.</summary>
+    [JsonPropertyName("partyUen")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PartyUen { get; set; }
+
     /// <summary>The GST code IRAS files the data under, such as SR for a standard-rated sale or TX and BL for purchases.</summary>
     [JsonPropertyName("gstCode")]
     public string GstCode { get; set; } = string.Empty;
@@ -65,6 +69,14 @@ public class IrasDataSubmission
     /// <summary>The UUID IRAS keeps the document's data under, which a corrected submission reuses.</summary>
     [JsonPropertyName("uuid")]
     public string Uuid { get; set; } = string.Empty;
+
+    /// <summary>How many times the data went again under the same UUID, which keeps each version's idempotency key its own.</summary>
+    [JsonPropertyName("revision")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Revision { get; set; }
+
+    /// <summary>True for a supplier's invoice reported as a self-billed purchase, which unlike a reported received invoice can be corrected under its UUID.</summary>
+    [JsonPropertyName("selfBilled")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SelfBilled { get; set; }
 
     [JsonPropertyName("status")]
     public IrasDataStatus Status { get; set; }

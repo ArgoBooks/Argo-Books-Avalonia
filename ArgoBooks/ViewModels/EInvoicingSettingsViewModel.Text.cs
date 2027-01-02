@@ -66,7 +66,6 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Slovakia => "Connected to B2Brouter's sandbox".Translate(),
             EInvoiceCountry.Mexico => "Connected to Facturapi in test mode".Translate(),
             EInvoiceCountry.Spain => "Connected to the AEAT's test environment".Translate(),
-            EInvoiceCountry.Singapore => "Connected to {0}'s sandbox".TranslateFormat(ServiceName),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
         },
         _ => _country switch
@@ -90,7 +89,7 @@ public partial class EInvoicingSettingsViewModel
             switch (Status)
             {
                 case EInvoicingStatus.NotConnected:
-                    return _draft?.Environment == EInvoiceEnvironment.Production && !IsItaly && !IsRomania
+                    return _draft?.Environment == EInvoiceEnvironment.Production && !IsItaly && !IsRomania && !IsSingapore
                         ? "Fill in the details you use for production, then press Test connection.".Translate()
                         : "Fill in the details below, then press Test connection.".Translate();
                 case EInvoicingStatus.FileRouteOff:
@@ -114,7 +113,6 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Slovakia => Join("Sandbox invoices aren't delivered.".Translate(), Plan),
                         EInvoiceCountry.Mexico => Join(Organization, "Test invoices never reach the SAT and don't count for tax.".Translate()),
                         EInvoiceCountry.Spain => "Signed with your certificate for NIF {0}. Test records don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
-                        EInvoiceCountry.Singapore => "Sandbox invoices go to test Peppol IDs only and never reach IRAS.".Translate(),
                         _ => "Test invoices don't count for tax.".Translate()
                     };
                 default:
