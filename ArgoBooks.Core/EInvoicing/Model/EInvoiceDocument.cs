@@ -559,6 +559,7 @@ public sealed class EInvoiceCountryData
     public EInvoiceCroatiaData? Croatia { get; set; }
     public EInvoiceSlovakiaData? Slovakia { get; set; }
     public EInvoiceGermanyData? Germany { get; set; }
+    public EInvoiceSingaporeData? Singapore { get; set; }
     public EInvoiceFranceData? France { get; set; }
     public EInvoiceGulfData? Gulf { get; set; }
 }
@@ -706,6 +707,12 @@ public sealed class EInvoiceCroatiaData
 }
 
 public sealed class EInvoiceSlovakiaData
+{
+    public string? Uuid { get; set; }
+}
+
+/// <summary>What a PINT SG invoice carries beyond EN 16931: the UUID IRAS keeps each invoice's data under (BT-SG-003).</summary>
+public sealed class EInvoiceSingaporeData
 {
     public string? Uuid { get; set; }
 }

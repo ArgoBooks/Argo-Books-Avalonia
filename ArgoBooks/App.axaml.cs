@@ -257,6 +257,10 @@ public partial class App : Application
     public static ZaPayrollHubViewModel? ZaPayrollHub => _appShellViewModel?.ZaPayrollHub;
     public static SgPayrollHubViewModel? SgPayrollHub => _appShellViewModel?.SgPayrollHub;
     public static IePayrollHubViewModel? IePayrollHub => _appShellViewModel?.IePayrollHub;
+
+    public static CoPayrollHubViewModel? CoPayrollHub => _appShellViewModel?.CoPayrollHub;
+
+    public static DianResolutionModalViewModel? DianResolutionModal => _appShellViewModel?.DianResolutionModalViewModel;
     public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;
     public static UsRemittanceModalViewModel? UsRemittanceModalViewModel => _appShellViewModel?.UsRemittanceModalViewModel;
     public static UsYearEndModalViewModel? UsYearEndModalViewModel => _appShellViewModel?.UsYearEndModalViewModel;
@@ -287,6 +291,8 @@ public partial class App : Application
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
     public static GifiExportModalViewModel? GifiExportModalViewModel => _appShellViewModel?.GifiExportModalViewModel;
     public static DatevExportModalViewModel? DatevExportModalViewModel => _appShellViewModel?.DatevExportModalViewModel;
+    public static DominioExportModalViewModel? DominioExportModalViewModel => _appShellViewModel?.DominioExportModalViewModel;
+    public static SimplesDasModalViewModel? SimplesDasModalViewModel => _appShellViewModel?.SimplesDasModalViewModel;
     public static PohodaExportModalViewModel? PohodaExportModalViewModel => _appShellViewModel?.PohodaExportModalViewModel;
     public static CzechFlatTaxModalViewModel? CzechFlatTaxModalViewModel => _appShellViewModel?.CzechFlatTaxModalViewModel;
 
@@ -1240,6 +1246,10 @@ public partial class App : Application
     public static Controls.ColumnWidths.LoansTableColumnWidths LoansColumnWidths { get; } = new();
     public static Controls.ColumnWidths.LoanEntriesTableColumnWidths LoanEntriesColumnWidths { get; } = new();
     public static Controls.ColumnWidths.MileageTableColumnWidths MileageColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.RollUpTableColumnWidths RollUpColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.CompareTableColumnWidths CompareColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.FranchiseesTableColumnWidths FranchiseesColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.RoyaltiesTableColumnWidths RoyaltiesColumnWidths { get; } = new();
     public static Controls.ColumnWidths.FundsTableColumnWidths FundsColumnWidths { get; } = new();
     public static Controls.ColumnWidths.GrantsTableColumnWidths GrantsColumnWidths { get; } = new();
     public static Controls.ColumnWidths.DonationReceiptsTableColumnWidths DonationReceiptsColumnWidths { get; } = new();
@@ -1313,6 +1323,9 @@ public partial class App : Application
     private static OwnerMoneyPageViewModel? _ownerMoneyPageViewModel;
     private static LoansPageViewModel? _loansPageViewModel;
     private static MileagePageViewModel? _mileagePageViewModel;
+    private static RoyaltyRollUpPageViewModel? _royaltyRollUpPageViewModel;
+    private static FranchiseesPageViewModel? _franchiseesPageViewModel;
+    private static RoyaltiesPageViewModel? _royaltiesPageViewModel;
     private static FundsPageViewModel? _fundsPageViewModel;
     private static GrantsPageViewModel? _grantsPageViewModel;
     private static DonationReceiptsPageViewModel? _donationReceiptsPageViewModel;
@@ -1320,6 +1333,7 @@ public partial class App : Application
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static GstReturnsPageViewModel? _gstReturnsPageViewModel;
     private static SpainReturnsPageViewModel? _spainReturnsPageViewModel;
+    private static SimplesNacionalPageViewModel? _simplesNacionalPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
     private static RentalRecordsPageViewModel? _rentalRecordsPageViewModel;
     private static ReturnsPageViewModel? _returnsPageViewModel;
@@ -1338,10 +1352,11 @@ public partial class App : Application
             _revenuePageViewModel, _expensesPageViewModel, _invoicesPageViewModel, _quotesPageViewModel,
             _bankMatchingPageViewModel, _productsPageViewModel, _stockLevelsPageViewModel, _locationsPageViewModel,
             _stockAdjustmentsPageViewModel, _purchaseOrdersPageViewModel, _categoriesPageViewModel,
-            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _spainReturnsPageViewModel, _rentalInventoryPageViewModel,
+            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _spainReturnsPageViewModel, _simplesNacionalPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
             _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
-            _mileagePageViewModel, _fundsPageViewModel, _grantsPageViewModel, _donationReceiptsPageViewModel, _giftAidPageViewModel
+            _mileagePageViewModel, _royaltyRollUpPageViewModel, _franchiseesPageViewModel, _royaltiesPageViewModel,
+            _fundsPageViewModel, _grantsPageViewModel, _donationReceiptsPageViewModel, _giftAidPageViewModel
         })
             (vm as ICleanupViewModel)?.Cleanup();
 
@@ -1368,6 +1383,7 @@ public partial class App : Application
         _salesTaxPageViewModel = null;
         _gstReturnsPageViewModel = null;
         _spainReturnsPageViewModel = null;
+        _simplesNacionalPageViewModel = null;
         _rentalInventoryPageViewModel = null;
         _rentalRecordsPageViewModel = null;
         _returnsPageViewModel = null;
@@ -1378,6 +1394,9 @@ public partial class App : Application
         _ownerMoneyPageViewModel = null;
         _loansPageViewModel = null;
         _mileagePageViewModel = null;
+        _royaltyRollUpPageViewModel = null;
+        _franchiseesPageViewModel = null;
+        _royaltiesPageViewModel = null;
         _fundsPageViewModel = null;
         _grantsPageViewModel = null;
         _donationReceiptsPageViewModel = null;
@@ -1821,6 +1840,7 @@ public partial class App : Application
             _mainWindowViewModel.NavigateTo(appShell);
 
             WireCompanyManagerEvents();
+            WireBirSignIn();
 
             // Wire up pending conversion events
             PendingConversionService.PendingConversionsProcessed += (_, args) =>
@@ -1883,6 +1903,13 @@ public partial class App : Application
             CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
             WireAccountantBooks(filedPeriodGuard.Rebaseline);
 
+            // Puts back any step that changed a posted record of a company whose books are registered with the BIR.
+            var birPostedGuard = new BirPostedGuard(UndoRedoManager, () => CompanyManager?.CompanyData,
+                message => _ = ShowInfoDialogAsync("Posted record".Translate(), message),
+                ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "BIR posted record guard"));
+            CompanyManager.CompanyOpened += (_, _) => birPostedGuard.Rebaseline();
+            CompanyManager.CompanySaved += (_, _) => birPostedGuard.MarkSaved();
+
             WireEInvoiceOutbox();
             WireFeedSchedule();
 
@@ -1895,6 +1922,8 @@ public partial class App : Application
             WireCompanySwitcherEvents(desktop);
 
             WireAccountantMode();
+
+            WireFranchise(desktop);
 
             WireSettingsModalEvents();
 
@@ -5978,6 +6007,24 @@ public partial class App : Application
             _mileagePageViewModel.Open(param as int?);
             return new MileagePage { DataContext = _mileagePageViewModel };
         });
+        navigationService.RegisterPage(PageNames.RoyaltyRollUp, _ =>
+        {
+            _royaltyRollUpPageViewModel ??= new RoyaltyRollUpPageViewModel(_appShellViewModel?.FranchiseHub);
+            _royaltyRollUpPageViewModel.Open();
+            return new RoyaltyRollUpPage { DataContext = _royaltyRollUpPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.Franchisees, _ =>
+        {
+            _franchiseesPageViewModel ??= new FranchiseesPageViewModel(_appShellViewModel?.FranchiseHub);
+            _franchiseesPageViewModel.Load();
+            return new FranchiseesPage { DataContext = _franchiseesPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.Royalties, _ =>
+        {
+            _royaltiesPageViewModel ??= new RoyaltiesPageViewModel(_appShellViewModel?.FranchiseHub);
+            _royaltiesPageViewModel.Load();
+            return new RoyaltiesPage { DataContext = _royaltiesPageViewModel };
+        });
         navigationService.RegisterPage(PageNames.Funds, _ =>
         {
             _fundsPageViewModel ??= new FundsPageViewModel(_appShellViewModel?.NonprofitHub);
@@ -6162,6 +6209,7 @@ public partial class App : Application
                 Core.Services.Payroll.PayrollRegion.SouthAfrica => new ZaEmployeesPage { DataContext = _employeesPageViewModel },
                 Core.Services.Payroll.PayrollRegion.Singapore => new SgEmployeesPage { DataContext = _employeesPageViewModel },
                 Core.Services.Payroll.PayrollRegion.Ireland => new IeEmployeesPage { DataContext = _employeesPageViewModel },
+                Core.Services.Payroll.PayrollRegion.Colombia => new CoEmployeesPage { DataContext = _employeesPageViewModel },
                 _ => new EmployeesPage { DataContext = _employeesPageViewModel },
             };
         });
@@ -6182,6 +6230,7 @@ public partial class App : Application
                 Core.Services.Payroll.PayrollRegion.SouthAfrica => new ZaPayRunsPage { DataContext = _payRunsPageViewModel },
                 Core.Services.Payroll.PayrollRegion.Singapore => new SgPayRunsPage { DataContext = _payRunsPageViewModel },
                 Core.Services.Payroll.PayrollRegion.Ireland => new IePayRunsPage { DataContext = _payRunsPageViewModel },
+                Core.Services.Payroll.PayrollRegion.Colombia => new CoPayRunsPage { DataContext = _payRunsPageViewModel },
                 _ => new PayRunsPage { DataContext = _payRunsPageViewModel },
             };
         });
@@ -6214,6 +6263,8 @@ public partial class App : Application
             ? new GstReturnsPage { DataContext = _gstReturnsPageViewModel ??= new GstReturnsPageViewModel() }
             : SpainReturnsPageViewModel.AppliesTo(CompanyManager?.CompanyData)
                 ? new SpainReturnsPage { DataContext = _spainReturnsPageViewModel ??= new SpainReturnsPageViewModel() }
+            : SimplesNacionalPageViewModel.AppliesTo(CompanyManager?.CompanyData)
+                ? new SimplesNacionalPage { DataContext = _simplesNacionalPageViewModel ??= new SimplesNacionalPageViewModel() }
                 : new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
 
         // Rentals Section

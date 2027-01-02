@@ -292,6 +292,36 @@
                                         </Grid>
                                     </Border>
 
+                                    <Border Classes="settings-row" IsVisible="{Binding IsFranchiseOffered}">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !IsFranchiseLocation}">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Text="{loc:Loc 'Franchise head office'}" FontSize="14" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{loc:Loc 'A company template for your locations, their monthly royalty reports and the roll-up'}"
+                                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsFranchiseHeadOffice}" VerticalAlignment="Center" />
+                                            </Grid>
+                                            <StackPanel Spacing="4" IsVisible="{Binding ShowFranchiseGstNumber}">
+                                                <TextBlock Text="{loc:Loc 'GST/HST number on royalty statements'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Classes="form-input" Text="{Binding FranchiseGstNumber}" PlaceholderText="123456789 RT0001" MaxWidth="260" HorizontalAlignment="Left" />
+                                                <TextBlock Text="{Binding FranchiseGstNumberProblem}" IsVisible="{Binding HasFranchiseGstNumberProblem}" FontSize="12"
+                                                           TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+                                            </StackPanel>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding !IsFranchiseHeadOffice}">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Text="{loc:Loc 'Franchise template'}" FontSize="14" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding FranchiseLocationText}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="secondary-button" VerticalAlignment="Center"
+                                                        Content="{loc:Loc 'Apply a template file'}" Command="{Binding ApplyFranchiseTemplateCommand}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
                                   </StackPanel>
                                 </Border>
 

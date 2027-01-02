@@ -164,6 +164,11 @@ public class Employee : BaseEntity
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IeEmployee? Ie { get; set; }
 
+    /// <summary>The Colombia-only details. Null for every other country.</summary>
+    [JsonPropertyName("co")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Co.CoEmployee? Co { get; set; }
+
     /// <summary>Pay already made this year before the business started using Argo Books.</summary>
     [JsonPropertyName("earlierThisYear")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

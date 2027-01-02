@@ -54,6 +54,9 @@ public sealed class EInvoiceIssue
     /// <summary>True once the tax system has recorded the document, such as a JIR from CIS, so its number can never be given back.</summary>
     public bool KeepsNumber { get; private set; }
 
+    /// <summary>True when this issue took a new number from the series, such as a Chilean folio.</summary>
+    public bool TookNumber => Claimed != null;
+
     internal SeriesNumber? Claimed { get; set; }
     internal string? DraftId { get; set; }
     internal DateTime IssuedOn => Note?.Date ?? Invoice.IssueDate;
@@ -87,6 +90,8 @@ public sealed class EInvoiceIssue
         }
         if (EInvoiceModules.For(Country) is IEInvoiceAfterIssue after)
             after.Issued(Data, Invoice, Note, record);
+        if (Country == EInvoiceCountry.Peru && _recordBefore != null && Claimed != null)
+            PeruChileNumbers.Renumbered(Data, Invoice, Note, _numberBefore);
         Data.MarkAsModified();
     }
 
@@ -154,12 +159,12 @@ public sealed class EInvoiceIssue
         if (result.TryAgain)
         {
             Record.Offline = true;
-            Record.Deadline = EInvoiceDeadlines.ToSend(Country, IssuedOn, offline: true);
+            Record.Deadline = EInvoiceDeadlines.ToSend(Country, IssuedOn, offline: true) ?? EInvoiceIssuer.OwnDeadline(Record, IssuedOn);
             Record.Log(now, EInvoiceResults.IssuedOffline, EInvoiceHistoryState.Waiting);
             return;
         }
         EInvoiceResults.Apply(Record, result, now, IssuedOn);
-        KeepsNumber = Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered;
+        KeepsNumber = Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered || EInvoiceIssuer.HoldsNumber(Record);
     }
 
     internal EInvoiceIssue Stop(EInvoiceRecord? rejected, EInvoiceProblem[]? problems = null)

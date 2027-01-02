@@ -5,6 +5,7 @@ using ArgoBooks.Core.Services;
 using ArgoBooks.Controls;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Helpers;
+using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Utilities;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -274,8 +275,18 @@ public partial class CategoriesPageViewModel : SortablePageViewModelBase
             ProductCount = productCount,
             ChildCount = childCount,
             IsChild = isChild,
-            Type = category.Type
+            Type = category.Type,
+            TemplateText = TemplateTextFor(category)
         };
+    }
+
+    /// <summary>For a category a franchise template made, its account number and whose template it is; head office keeps these the same in every location.</summary>
+    private static string? TemplateTextFor(Category category)
+    {
+        if (category.FranchiseAccount == null || Core.Services.Franchise.FranchisePack.RoleOf(App.CompanyManager?.CompanyData) != Core.Services.Franchise.FranchiseRole.Location)
+            return null;
+        var system = App.CompanyManager?.CompanyData?.Settings.Company.Franchise?.Template.SystemName ?? string.Empty;
+        return "{0} · from the {1} template".TranslateFormat(category.FranchiseAccount, system);
     }
 
     private int CountChildren(string parentId)
@@ -385,4 +396,10 @@ public partial class CategoryDisplayItem : ObservableObject
     [ObservableProperty]
     private CategoryType _type;
 
+    /// <summary>The account number and template a franchise location's category came from, or null for the company's own.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFromTemplate))]
+    private string? _templateText;
+
+    public bool IsFromTemplate => TemplateText != null;
 }

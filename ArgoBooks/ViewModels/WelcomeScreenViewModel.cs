@@ -108,6 +108,12 @@ public partial class WelcomeScreenViewModel : ViewModelBase
         OpenRecentCompanyRequested?.Invoke(this, company);
     }
 
+    /// <summary>Whether a franchisee can start a company from the template head office handed out.</summary>
+    public bool ShowFranchiseTemplate => Core.Services.Franchise.FranchiseRelease.Ready;
+
+    [RelayCommand]
+    private void StartFromTemplate() => StartFromTemplateRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>
     /// Opens the sample company for exploration.
     /// </summary>
@@ -168,6 +174,7 @@ public partial class WelcomeScreenViewModel : ViewModelBase
     public event EventHandler<RecentCompanyItem>? RemoveFromRecentRequested;
     public event EventHandler? ClearRecentRequested;
     public event EventHandler? OpenSampleCompanyRequested;
+    public event EventHandler? StartFromTemplateRequested;
 
     #endregion
 

@@ -30,8 +30,6 @@ public partial class EInvoiceCorrectionModalViewModel
 
     public string ReasonChoiceLabel => IsSaudiNote ? "ZATCA's reason".Translate() : "Reason code".Translate();
 
-    public string ReasonTextLabel => ShowsReasonChoice ? "More detail, for your records (optional)".Translate() : "Reason, printed on the document".Translate();
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ReasonChoiceHelp))]
     private EInvoicingChoice<string>? _gulfReason;
@@ -58,7 +56,7 @@ public partial class EInvoiceCorrectionModalViewModel
     private void FollowGulfKind()
     {
         OnPropertyChanged(nameof(ShowsReasonChoice));
-        OnPropertyChanged(nameof(ReasonTextLabel));
+        OnPropertyChanged(nameof(ReasonLabel));
         if (!ShowsReasonChoice)
         {
             GulfReason = null;

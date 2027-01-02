@@ -145,6 +145,8 @@ public static class CraFormat
 
     public static bool IsIreland(string? country) => Alpha3Country(country) == "IRL";
 
+    public static bool IsColombia(string? country) => Alpha3Country(country) == "COL";
+
     #endregion
 
     #region Postal codes

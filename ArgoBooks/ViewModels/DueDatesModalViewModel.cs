@@ -212,11 +212,15 @@ public partial class DueDatesModalViewModel : ViewModelBase
         _ => today.AddDays(60),
     };
 
-    /// <summary>The last day of the tax year holding the date: the end of February in South Africa, 31 December in Singapore, Ireland and Czechia, and 31 March, India's, for any other company.</summary>
+    /// <summary>The last day of the tax year holding the date: the end of February in South Africa, 31 December in Singapore, Ireland, Czechia and the Philippines, and 31 March, India's, for any other company.</summary>
     public static DateTime TaxYearEnd(DateTime today, string? country) =>
         CraFormat.IsSouthAfrica(country) ? new DateTime(today.Month >= 3 ? today.Year + 1 : today.Year, 3, 1).AddDays(-1)
-        : CraFormat.IsSingapore(country) || CraFormat.IsIreland(country) || CzechIds.IsCzechia(country) ? new DateTime(today.Year, 12, 31)
+        : IsCalendarYear(country) ? new DateTime(today.Year, 12, 31)
         : IndiaFinancialYear.EndOf(today);
+
+    private static bool IsCalendarYear(string? country) =>
+        CraFormat.IsSingapore(country) || CraFormat.IsIreland(country) || CzechIds.IsCzechia(country)
+        || (Core.Services.SgPhRelease.Ready && Core.Services.Philippines.BirPack.IsPhilippines(country));
 
     private static IReadOnlyList<string> SpansFor(DateTime today, string? country) =>
         ["Next 30 days".Translate(), "Next 60 days".Translate(), "Next 90 days".Translate(), RestOfTaxYear(today, country)];
@@ -224,7 +228,7 @@ public partial class DueDatesModalViewModel : ViewModelBase
     // SARS names a tax year by the year it ends in, so 1 March 2026 to 28 February 2027 is the 2027 tax year.
     private static string RestOfTaxYear(DateTime today, string? country) =>
         CraFormat.IsSouthAfrica(country) ? "Rest of the {0} tax year".TranslateFormat(TaxYearEnd(today, country).Year.ToString(CultureInfo.InvariantCulture))
-        : CraFormat.IsSingapore(country) || CraFormat.IsIreland(country) || CzechIds.IsCzechia(country) ? "Rest of {0}".TranslateFormat(today.Year.ToString(CultureInfo.InvariantCulture))
+        : IsCalendarYear(country) ? "Rest of {0}".TranslateFormat(today.Year.ToString(CultureInfo.InvariantCulture))
         : "Rest of {0}".TranslateFormat(IndiaFinancialYear.NameOf(today));
 
     private static IReadOnlyList<string> KindLabels(IEnumerable<DueDateKind> kinds) => ["All".Translate(), .. kinds.Select(KindLabel)];

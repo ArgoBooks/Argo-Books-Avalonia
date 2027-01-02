@@ -314,10 +314,19 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Czech.CompanyCzech? Czech { get; set; }
 
+    /// <summary>A Philippine business's TIN, RDO and its registration of Argo Books as a CAS with the BIR. Null outside the Philippines until set.</summary>
+    [JsonPropertyName("philippines")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.CompanyPhilippines? Philippines { get; set; }
     /// <summary>A Spanish business's income tax method, activity and IRPF facts. Null outside Spain until set.</summary>
     [JsonPropertyName("spain")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Spain.CompanySpain? Spain { get; set; }
+
+    /// <summary>A Brazilian company's Simples Nacional facts. Null outside Brazil until set.</summary>
+    [JsonPropertyName("brazil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Brazil.CompanyBrazil? Brazil { get; set; }
 
     /// <summary>The identifiers e-invoices need beyond the name, address and VAT number. Null until set.</summary>
     [JsonPropertyName("eInvoicing")]
@@ -348,6 +357,16 @@ public class CompanyInfo
     [JsonPropertyName("iePayroll")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Payroll.Ie.IePayrollSetup? IePayroll { get; set; }
+
+    /// <summary>The employer's Colombian payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("coPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.Co.CoPayrollSetup? CoPayroll { get; set; }
+
+    /// <summary>For a franchised location, the template it started from, its agreement and the reports it sent. Null otherwise.</summary>
+    [JsonPropertyName("franchise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Franchise.FranchiseLink? Franchise { get; set; }
 
     /// <summary>A nonprofit's registration and receipt settings. Null until they are set up.</summary>
     [JsonPropertyName("nonprofit")]

@@ -63,6 +63,9 @@ public partial class EInvoiceCorrectionModalViewModel
     partial void OnKindChanged(CorrectionKind value)
     {
         FollowMexicoKind();
+        FollowColombiaKind();
+        FollowBrazilKind();
+        FollowPeruChileKind();
         FollowGulfKind();
     }
 

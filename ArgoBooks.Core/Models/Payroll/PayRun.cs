@@ -289,6 +289,11 @@ public class PayRunLine
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IePayLine? Ie { get; set; }
 
+    /// <summary>The Colombian figures. Null for every other country.</summary>
+    [JsonPropertyName("co")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Co.CoPayLine? Co { get; set; }
+
     #endregion
 
     /// <summary>Tax-free mileage paid back with the wages, kept out of gross pay so no deduction, remittance or slip sees it.</summary>
@@ -309,7 +314,7 @@ public class PayRunLine
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
         + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + HsfEmployer + FederalTax + ProvincialTax
-        + UsRemittance + IndiaRemittance + ZaRemittance + SgRemittance + IeRemittance;
+        + UsRemittance + IndiaRemittance + ZaRemittance + SgRemittance + IeRemittance + CoRemittance;
 
     /// <summary>The part of <see cref="TotalRemittance"/> paid to US agencies: the line's US taxes, split by agency when they are paid.</summary>
     [JsonIgnore]
@@ -331,6 +336,10 @@ public class PayRunLine
     [JsonIgnore]
     public decimal IeRemittance => Ie?.TotalStatutory ?? 0m;
 
+    /// <summary>The part of <see cref="TotalRemittance"/> paid through PILA and to DIAN: health, pension, ARL, the parafiscales and the withholding.</summary>
+    [JsonIgnore]
+    public decimal CoRemittance => Co?.TotalStatutory ?? 0m;
+
     /// <summary>
     /// The part of <see cref="TotalRemittance"/> paid to Revenu Quebec rather than CRA: Quebec
     /// income tax and QPP from a Quebec line, and QPIP from any line. The same split the Payroll
@@ -345,13 +354,13 @@ public class PayRunLine
 
     /// <summary>Everything else: federal tax and EI, and provincial tax and CPP outside Quebec.</summary>
     [JsonIgnore]
-    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance - IndiaRemittance - ZaRemittance - SgRemittance - IeRemittance;
+    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance - IndiaRemittance - ZaRemittance - SgRemittance - IeRemittance - CoRemittance;
 
     /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, the US employer taxes and the employer's HSA contribution, or the employer's Indian, South African, Singapore or Irish shares.</summary>
     [JsonIgnore]
     public decimal EmployerShare =>
         CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + HsfEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m)
-        + (India?.EmployerShare ?? 0m) + (Za?.EmployerShare ?? 0m) + (Sg?.EmployerShare ?? 0m) + (Ie?.EmployerShare ?? 0m);
+        + (India?.EmployerShare ?? 0m) + (Za?.EmployerShare ?? 0m) + (Sg?.EmployerShare ?? 0m) + (Ie?.EmployerShare ?? 0m) + (Co?.EmployerShare ?? 0m);
 
     /// <summary>What the line costs the business: gross pay less the cash tips the employee already held and the benefits in kind never paid out, plus the employer's contributions.</summary>
     public decimal TotalCost => GrossPay - CashTips - NotionalPay + EmployerShare;

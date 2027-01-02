@@ -69,6 +69,7 @@ public partial class InvoiceModalsViewModel
             return issue;
         }
 
+        await App.SaveClaimedFolioAsync(issue);
         if (issue.NeedsAnswerBeforePrinting)
             await issue.SendBeforePrintingAsync(AnswerBeforePrintingWait);
         issue.Attach();
@@ -78,7 +79,7 @@ public partial class InvoiceModalsViewModel
     private static string ProblemsText(EInvoiceIssue issue)
     {
         var lines = issue.Problems.Select(p =>
-            "\u2022 " + p.Meaning.Translate() + (p.WhatToDo.Count > 0 ? " " + p.WhatToDo[0].Translate() : string.Empty));
+            "\u2022 " + EInvoiceTexts.MeaningOf(p) + (p.WhatToDo.Count > 0 ? " " + EInvoiceTexts.StepsOf(p)[0] : string.Empty));
         return "This invoice can't go to {0} yet:".TranslateFormat(EInvoiceCountries.SystemName(issue.Country)) + "\n" + string.Join("\n", lines);
     }
 

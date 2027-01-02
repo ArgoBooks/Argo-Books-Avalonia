@@ -1,0 +1,159 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.ChileFoliosModal"
+             x:DataType="vm:ChileFoliosModalViewModel">
+
+    <Design.DataContext>
+        <vm:ChileFoliosModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok">
+            <Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+        </Style>
+        <Style Selector="Border.chip.warning">
+            <Setter Property="Background" Value="{DynamicResource WarningLightBrush}" />
+        </Style>
+        <Style Selector="Border.chip.warning > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.message">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.message.problem">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="940" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Folios'}"
+                                              Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="16">
+                                <TextBlock Text="{loc:Loc 'Each document Argo sends to the SII takes the next folio from a CAF, the file of numbers the SII authorises for one document type. Ask for more folios on sii.cl and load the file here.'}"
+                                           FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True"
+                                        IsVisible="{Binding HasRows}">
+                                    <StackPanel>
+                                        <Border Background="{DynamicResource SurfaceAltBrush}" Padding="14,10">
+                                            <Grid ColumnDefinitions="2.6*,1.3*,1.1*,0.8*,0.7*,0.7*,1.1*,1.2*" ColumnSpacing="12">
+                                                <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc 'Document type'}" />
+                                                <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc 'Folios'}" />
+                                                <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc 'Authorised'}" />
+                                                <TextBlock Grid.Column="3" Classes="head num" Text="{loc:Loc 'Next'}" />
+                                                <TextBlock Grid.Column="4" Classes="head num" Text="{loc:Loc 'Used'}" />
+                                                <TextBlock Grid.Column="5" Classes="head num" Text="{loc:Loc 'Left'}" />
+                                                <TextBlock Grid.Column="6" Classes="head" Margin="12,0,0,0" Text="{loc:Loc 'Expires'}" />
+                                                <TextBlock Grid.Column="7" Classes="head" Text="{loc:Loc 'Status'}" />
+                                            </Grid>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ChileCafRow">
+                                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,10">
+                                                        <Grid ColumnDefinitions="2.6*,1.3*,1.1*,0.8*,0.7*,0.7*,1.1*,1.2*" ColumnSpacing="12"
+                                                              Opacity="{Binding Opacity}">
+                                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                                <TextBlock Classes="cell" Text="{Binding Type}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding FileName}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Range}" />
+                                                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Authorised}" />
+                                                            <TextBlock Grid.Column="3" Classes="cell num" Text="{Binding Next}" />
+                                                            <TextBlock Grid.Column="4" Classes="cell num" Text="{Binding Used}" />
+                                                            <TextBlock Grid.Column="5" Classes="cell num" Text="{Binding Left}" />
+                                                            <TextBlock Grid.Column="6" Classes="cell" Margin="12,0,0,0" Text="{Binding Expires}" />
+                                                            <Border Grid.Column="7" Classes="chip" Classes.ok="{Binding IsGood}" Classes.warning="{Binding IsWarning}">
+                                                                <TextBlock Text="{Binding State}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16,14" IsVisible="{Binding !HasRows}">
+                                    <TextBlock Text="{loc:Loc 'No folios loaded yet. Argo can\'t send a DTE until a CAF for its type is loaded.'}"
+                                               FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Border>
+
+                                <Border Background="{DynamicResource PrimaryIconBgBrush}" CornerRadius="8" Padding="14,12">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
+                                                  Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,1,10,0" />
+                                        <StackPanel Grid.Column="1" Spacing="6">
+                                            <TextBlock Text="{Binding LowFoliosText}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'Folios for facturas and notes expire six months after the SII authorises them. Folios you won\'t use are voided on sii.cl, under Anulación de folios.'}"
+                                                       FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="message" Classes.problem="{Binding MessageIsProblem}"
+                                           Text="{Binding Message}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Load a CAF file...'}"
+                                            Command="{Binding LoadCafCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc Done}"
+                                            Command="{Binding CloseCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
