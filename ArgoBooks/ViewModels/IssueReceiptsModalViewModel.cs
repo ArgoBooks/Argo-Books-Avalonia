@@ -1,9 +1,13 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Models.Nonprofit;
 using ArgoBooks.Core.Services.Nonprofit;
 using ArgoBooks.Localization;
+using ArgoBooks.Helpers;
 using ArgoBooks.Services;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -15,6 +19,9 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
     private int _year;
     private List<ReceiptRow> _ready = [];
     private string _issuedNotice = string.Empty;
+    private byte[]? _printBatch;
+    private List<DonationReceipt> _mailed = [];
+    private CancellationTokenSource? _stopEmailing;
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
@@ -85,6 +92,47 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _rulesNote = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsForm))]
+    private bool _isIssuing;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsForm))]
+    private bool _isDone;
+
+    public bool IsForm => !IsIssuing && !IsDone;
+
+    [ObservableProperty]
+    private string _progressText = string.Empty;
+
+    [ObservableProperty]
+    private double _progressValue;
+
+    [ObservableProperty]
+    private double _progressMaximum = 1;
+
+    [ObservableProperty]
+    private bool _isEmailing;
+
+    [ObservableProperty]
+    private string _resultTitle = string.Empty;
+
+    public ObservableCollection<string> ResultLines { get; } = [];
+
+    public ObservableCollection<string> Failures { get; } = [];
+
+    [ObservableProperty]
+    private bool _hasFailures;
+
+    [ObservableProperty]
+    private string _failuresTitle = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasPrintBatch;
+
+    [ObservableProperty]
+    private string _printText = string.Empty;
+
     public void Open(int year)
     {
         if (Data is not { } data)
@@ -98,7 +146,7 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
         _issuedNotice = text.IssuedNoticeFormat;
         var rows = DonationReceipts.For(data, year, t);
         _ready = rows.Where(r => r.State == ReceiptState.Ready).ToList();
-        var first = setup?.NextReceiptNumber ?? 1;
+        var first = NonprofitIssuing.NextFree(setup ?? new NonprofitSetup(), NonprofitHubViewModel.BooksOf(data));
         var count = _ready.Count.ToString("N0", CultureInfo.CurrentCulture);
 
         Title = string.Format(text.IssueTitleFormat, year);
@@ -131,11 +179,27 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
         LeftOutTitle = "{0} left out until they're sorted".TranslateFormat(LeftOut.Count);
         IssueButtonText = string.Format(text.IssueConfirmFormat, count);
         RulesNote = text.RulesNote;
+        IsIssuing = IsDone = false;
+        _printBatch = null;
+        HasPrintBatch = false;
         IsOpen = true;
     }
 
     [RelayCommand]
-    private void Close() => IsOpen = false;
+    private async Task CloseAsync()
+    {
+        if (IsIssuing)
+            return;
+        if (HasPrintBatch && !await App.ConfirmDialogAsync("Close without the print file?".Translate(),
+                "The ones going by post are issued and kept with your books. You can save each from the page later.".Translate(),
+                "Close".Translate(), "Go back".Translate()))
+            return;
+        IsOpen = false;
+    }
+
+    /// <summary>Stops emailing after the one being sent; receipts not emailed stay on the page to email again.</summary>
+    [RelayCommand]
+    private void StopEmailing() => _stopEmailing?.Cancel();
 
     [RelayCommand]
     private void OpenSetup()
@@ -144,28 +208,159 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
         SetupRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Records each receipt with its number, so the page shows it as issued and the next run starts after it.</summary>
+    /// <summary>Numbers and prints every receipt, keeps a copy of each with the books, emails the ones with an address and gathers the rest into one PDF to print.</summary>
     [RelayCommand]
-    private void Issue()
+    private async Task IssueAsync()
     {
-        if (Data is not { } data || _ready.Count == 0)
+        if (Data is not { } data || _ready.Count == 0 || !NonprofitPlan.Allows() || App.CompanyManager is not { } manager)
             return;
-        var setup = data.Settings.Company.Nonprofit ??= new NonprofitSetup();
-        if (string.IsNullOrWhiteSpace(setup.SignatoryName))
+        if (string.IsNullOrWhiteSpace(data.Settings.Company.Nonprofit?.SignatoryName))
         {
             OpenSetup();
             return;
         }
-        var books = NonprofitHubViewModel.BooksOf(data);
+
         var on = IssuedOn?.Date ?? NonprofitPack.Today;
-        foreach (var row in _ready)
+        var email = new EmailText(EmailSubject, EmailMessage);
+        var t = LanguageServiceTranslationProvider.Instance;
+        IsIssuing = true;
+        IsEmailing = false;
+        ProgressMaximum = _ready.Count;
+        ProgressValue = 0;
+        ProgressText = "Preparing {0} of {1}".TranslateFormat(1, _ready.Count);
+        List<IssuedDocument> documents;
+        try
         {
-            var receipt = NonprofitDocuments.Draft(row, NonprofitDocuments.NumberFor(setup, setup.NextReceiptNumber++), on);
-            receipt.SentOn = on;
-            books.Receipts.Add(receipt);
+            var signature = NonprofitSignature.Load(data);
+            var rows = _ready;
+            var progress = new Progress<int>(done =>
+            {
+                ProgressValue = done;
+                ProgressText = "Preparing {0} of {1}".TranslateFormat(Math.Min(done + 1, rows.Count), rows.Count);
+            });
+            documents = await Task.Run(() => NonprofitIssuing.Prepare(data, rows, _year, on, signature, t, progress));
+            await manager.WriteCompanyFilesAsync(documents.Select(d => (NonprofitIssuing.StoredName(d.Receipt.Number), d.Pdf)).ToList(), NonprofitIssuing.Folder);
         }
-        IsOpen = false;
-        App.AddNotification("Success".Translate(), string.Format(_issuedNotice, _ready.Count, _year), NotificationType.Success);
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Nonprofit.IssueReceipts");
+            IsIssuing = false;
+            await App.ShowErrorDialogAsync("Error".Translate(), "Nothing was issued: {0}".TranslateFormat(ErrorText.For(ex)));
+            return;
+        }
+
+        // From here the numbers are taken: the receipts are recorded even if emailing fails, and can be emailed again from the page.
+        NonprofitIssuing.Record(data, documents);
+        manager.MarkChangedWithoutUndo();
         Issued?.Invoke(this, EventArgs.Empty);
+
+        var byEmail = documents.Where(d => d.Receipt.Delivery == ReceiptDelivery.Email).ToList();
+        var byMail = documents.Where(d => d.Receipt.Delivery == ReceiptDelivery.Mail).ToList();
+        Failures.Clear();
+        var emailed = 0;
+        if (byEmail.Count > 0)
+        {
+            IsEmailing = true;
+            ProgressMaximum = byEmail.Count;
+            ProgressValue = 0;
+            _stopEmailing = new CancellationTokenSource();
+            using var client = new ArgoEmailClient(TimeSpan.FromSeconds(60));
+            string? stoppedBy = null;
+            foreach (var document in byEmail)
+            {
+                ProgressText = "Emailing {0} of {1}".TranslateFormat(ProgressValue + 1, byEmail.Count);
+                string? error;
+                if (stoppedBy != null)
+                    error = stoppedBy;
+                else if (_stopEmailing.IsCancellationRequested)
+                    error = stoppedBy = "Stopped before it was sent".Translate();
+                else
+                {
+                    bool stops;
+                    (error, stops) = await NonprofitReceiptFiles.EmailAsync(client, data, document.Row, document.Receipt, document.Pdf, document.FileName, email,
+                        _stopEmailing.Token);
+                    if (stops)
+                        stoppedBy = error;
+                }
+                if (error == null)
+                {
+                    document.Receipt.SentOn = NonprofitPack.Today;
+                    emailed++;
+                }
+                else
+                    Failures.Add("{0}: {1}".TranslateFormat(document.Row.Donor.Name, error));
+                ProgressValue++;
+            }
+            _stopEmailing.Dispose();
+            _stopEmailing = null;
+            IsEmailing = false;
+            manager.MarkChangedWithoutUndo();
+            Issued?.Invoke(this, EventArgs.Empty);
+        }
+
+        _mailed = byMail.Select(d => d.Receipt).ToList();
+        _printBatch = null;
+        if (byMail.Count > 0)
+        {
+            try
+            {
+                ProgressText = "Putting the receipts to print in one file".Translate();
+                _printBatch = await Task.Run(() => NonprofitIssuing.PrintBatch(byMail.Select(d => d.Pdf).ToList()));
+            }
+            catch (Exception ex)
+            {
+                App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Nonprofit.PrintBatch");
+                Failures.Add("The file to print could not be made: {0}. Save each one from the page instead.".TranslateFormat(ErrorText.For(ex)));
+            }
+        }
+
+        ResultTitle = string.Format(_issuedNotice, documents.Count, _year);
+        ResultLines.Clear();
+        if (byEmail.Count > 0)
+            ResultLines.Add("{0} of {1} emailed".TranslateFormat(emailed.ToString("N0", CultureInfo.CurrentCulture), byEmail.Count.ToString("N0", CultureInfo.CurrentCulture)));
+        if (byMail.Count > 0)
+            ResultLines.Add("{0} to print and mail".TranslateFormat(byMail.Count.ToString("N0", CultureInfo.CurrentCulture)));
+        ResultLines.Add("A copy of each is kept with your books".Translate());
+        HasFailures = Failures.Count > 0;
+        FailuresTitle = "{0} not emailed. They stay on the page as Not sent, to email again once this is sorted.".TranslateFormat(
+            (byEmail.Count - emailed).ToString("N0", CultureInfo.CurrentCulture));
+        HasPrintBatch = _printBatch != null;
+        PrintText = "{0} going by post, in one PDF to print in one go.".TranslateFormat(byMail.Count.ToString("N0", CultureInfo.CurrentCulture));
+        IsIssuing = false;
+        IsDone = true;
+        App.AddNotification("Success".Translate(), ResultTitle, NotificationType.Success);
+    }
+
+    /// <summary>Saves the receipts going by post in one PDF, and counts them as sent once it is saved.</summary>
+    [RelayCommand]
+    private async Task SavePrintAsync()
+    {
+        if (_printBatch == null || App.DesktopMainWindow?.StorageProvider is not { } storage)
+            return;
+        try
+        {
+            var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Save the file to print".Translate(),
+                SuggestedFileName = $"Receipts-to-mail-{_year}.pdf",
+                DefaultExtension = "pdf",
+                FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
+            });
+            if (file == null)
+                return;
+            await File.WriteAllBytesAsync(file.Path.LocalPath, _printBatch);
+            foreach (var receipt in _mailed)
+                receipt.SentOn ??= NonprofitPack.Today;
+            App.CompanyManager?.MarkChangedWithoutUndo();
+            Issued?.Invoke(this, EventArgs.Empty);
+            _printBatch = null;
+            HasPrintBatch = false;
+            App.AddNotification("Success".Translate(), "Saved {0}.".TranslateFormat(file.Name), NotificationType.Success);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Nonprofit.PrintBatch");
+            await App.ShowErrorDialogAsync("Error".Translate(), "Could not save the PDF: {0}".TranslateFormat(ErrorText.For(ex)));
+        }
     }
 }

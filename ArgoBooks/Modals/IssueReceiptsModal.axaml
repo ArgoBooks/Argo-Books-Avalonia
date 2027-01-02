@@ -101,7 +101,8 @@
                         <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="24" Spacing="18">
+                            <Panel>
+                            <StackPanel Margin="24" Spacing="18" IsVisible="{Binding IsForm}">
                                 <Border Classes="box">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel Grid.Column="0" Spacing="2">
@@ -181,13 +182,75 @@
 
                                 <TextBlock Classes="field-help" Text="{Binding RulesNote}" />
                             </StackPanel>
+
+                            <StackPanel Margin="24,40" Spacing="12" IsVisible="{Binding IsIssuing}">
+                                <TextBlock Classes="section" Text="{Binding ProgressText}" />
+                                <ProgressBar Value="{Binding ProgressValue}" Maximum="{Binding ProgressMaximum}" Height="6" MinHeight="6" MinWidth="0" />
+                                <TextBlock Classes="note" Text="{loc:Loc 'Keep this window open until it finishes.'}" />
+                            </StackPanel>
+
+                            <StackPanel Margin="24" Spacing="18" IsVisible="{Binding IsDone}">
+                                <Border Classes="box">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,10,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.CircleCheck}" Width="18" Height="18" Foreground="{DynamicResource SuccessBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ResultTitle}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding ResultLines}" Margin="28,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Classes="note" Text="{Binding}" Margin="0,1" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Classes="box" IsVisible="{Binding HasPrintBatch}">
+                                    <Grid ColumnDefinitions="Auto,10,*,12,Auto">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.FilePdf}" Width="18" Height="18" VerticalAlignment="Center"
+                                                  Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="2" Classes="note" Text="{Binding PrintText}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="4" Classes="primary-button" Content="{loc:Loc 'Save the PDF to print'}" Command="{Binding SavePrintCommand}" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasFailures}">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,8,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                      Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding FailuresTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Failures}" Margin="21,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            </Panel>
                         </ScrollViewer>
 
                         <Border Classes="modal-footer" Grid.Row="2">
-                            <StackPanel Classes="modal-actions">
-                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
-                                <Button Classes="primary-button" Content="{Binding IssueButtonText}" Command="{Binding IssueCommand}" />
-                            </StackPanel>
+                            <Panel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsForm}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="primary-button" Content="{Binding IssueButtonText}" Command="{Binding IssueCommand}" />
+                                </StackPanel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsEmailing}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Stop emailing'}" Command="{Binding StopEmailingCommand}" />
+                                </StackPanel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsDone}">
+                                    <Button Classes="primary-button" Content="{loc:Loc Done}" Command="{Binding CloseCommand}" />
+                                </StackPanel>
+                            </Panel>
                         </Border>
                     </Grid>
                 </Border>

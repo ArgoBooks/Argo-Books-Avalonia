@@ -12,88 +12,7 @@
              x:DataType="vm:GrantModalViewModel">
 
     <UserControl.Styles>
-        <Style Selector="ProgressBar.over /template/ Border#PART_Indicator">
-            <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
-        </Style>
-        <Style Selector="TextBlock.field-label">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.field-help">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.field-error">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
-        </Style>
-        <Style Selector="TextBlock.section">
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.note">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.cell">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.cell.num">
-            <Setter Property="HorizontalAlignment" Value="Right" />
-        </Style>
-        <Style Selector="TextBlock.head">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
-        </Style>
-        <Style Selector="TextBlock.head.num">
-            <Setter Property="HorizontalAlignment" Value="Right" />
-        </Style>
-        <Style Selector="Border.box">
-            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="16,14" />
-        </Style>
-        <Style Selector="Border.table-head">
-            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="12,8" />
-        </Style>
-        <Style Selector="Border.table-row">
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="Padding" Value="12,9" />
-        </Style>
-        <Style Selector="Border.chip">
-            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-            <Setter Property="Padding" Value="8,3" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.chip > TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        </Style>
-        <Style Selector="Border.chip.ok"><Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" /></Style>
-        <Style Selector="Border.chip.ok > TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" /></Style>
-        <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{DynamicResource WarningLightBrush}" /></Style>
-        <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" /></Style>
-        <Style Selector="Border.chip.info"><Setter Property="Background" Value="{DynamicResource InfoLightBrush}" /></Style>
-        <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
+        <StyleInclude Source="avares://ArgoBooks/Styles/NonprofitModalStyles.axaml" />
     </UserControl.Styles>
 
     <Panel>
@@ -173,6 +92,8 @@
                                                       Classes="form-combobox" HorizontalAlignment="Stretch" />
                                         </StackPanel>
                                     </Grid>
+                                    <TextBlock Classes="field-error" Text="{Binding DatesError}" Margin="0,-12,0,0"
+                                               IsVisible="{Binding DatesError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <StackPanel Spacing="6" IsVisible="{Binding IsApplied}">
                                         <TextBlock Classes="field-label" Text="{loc:Loc 'Decision expected'}" />
                                         <DatePicker SelectedDate="{Binding DecisionExpected, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" Width="240" HorizontalAlignment="Left" />
@@ -190,19 +111,26 @@
 
                                 <!-- Budget against actual -->
                                 <StackPanel Spacing="14" IsVisible="{Binding IsBudgetTab}">
-                                    <Grid ColumnDefinitions="*,16,Auto">
+                                    <Grid ColumnDefinitions="*,12,Auto,8,Auto">
                                         <StackPanel Grid.Column="0" Spacing="6">
                                             <TextBlock Classes="field-label" Text="{loc:Loc 'Reporting period'}" />
                                             <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}"
-                                                          Classes="form-combobox" HorizontalAlignment="Stretch">
-                                                    <ComboBox.ItemTemplate>
-                                                        <DataTemplate x:DataType="vm:NamedOption">
-                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                        </DataTemplate>
-                                                    </ComboBox.ItemTemplate>
-                                                </ComboBox>
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:NamedOption">
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
                                         </StackPanel>
                                         <Button Grid.Column="2" Classes="secondary-button" VerticalAlignment="Bottom"
+                                                Command="{Binding ExportBudgetCommand}" ToolTip.Tip="{loc:Loc 'Save these figures as a spreadsheet'}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <PathIcon Data="{x:Static icons:Icons.ExportData}" Width="16" Height="16" />
+                                                <TextBlock Text="{loc:Loc Export}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="4" Classes="secondary-button" VerticalAlignment="Bottom"
                                                 Command="{Binding MakeReportCommand}">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <PathIcon Data="{x:Static icons:Icons.FilePdf}" Width="16" Height="16" />
@@ -210,8 +138,18 @@
                                             </StackPanel>
                                         </Button>
                                     </Grid>
+                                    <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsOtherPeriod}">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc From}" />
+                                            <DatePicker SelectedDate="{Binding OtherFrom, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc To}" />
+                                            <DatePicker SelectedDate="{Binding OtherTo, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
 
-                                    <StackPanel Spacing="0">
+                                    <StackPanel Spacing="0" IsVisible="{Binding IsShowingBudget}">
                                         <Border Classes="table-head">
                                             <Grid ColumnDefinitions="*,98,98,98,98,100">
                                                 <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc 'Budget line'}" />
@@ -254,6 +192,57 @@
                                                 <TextBlock Grid.Column="5" Classes="cell" Text="{Binding UsedTotal}" FontWeight="SemiBold" Margin="20,0,0,0" />
                                             </Grid>
                                         </Border>
+                                        <Button Classes="link-button" HorizontalAlignment="Left" Margin="12,0,0,0" Command="{Binding EditBudgetCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <PathIcon Data="{x:Static icons:Icons.Edit}" Width="13" Height="13" />
+                                                <TextBlock Text="{loc:Loc 'Edit budget lines'}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="0" IsVisible="{Binding IsEditingBudget}">
+                                        <Border Classes="table-head">
+                                            <Grid ColumnDefinitions="*,12,160,44">
+                                                <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc 'Expense category'}" />
+                                                <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc Budget}" />
+                                            </Grid>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding BudgetLines}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:GrantBudgetLineEdit">
+                                                    <Border Classes="table-row" Padding="12,6">
+                                                        <Grid ColumnDefinitions="*,12,160,44">
+                                                            <ComboBox Grid.Column="0" ItemsSource="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).Categories}"
+                                                                      SelectedItem="{Binding Category}" Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                                <ComboBox.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:NamedOption">
+                                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                                    </DataTemplate>
+                                                                </ComboBox.ItemTemplate>
+                                                            </ComboBox>
+                                                            <TextBox Grid.Column="2" Text="{Binding AmountText, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                                     behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                                            <Button Grid.Column="3" Classes="icon-button danger" HorizontalAlignment="Right" ToolTip.Tip="{loc:Loc Remove}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).RemoveBudgetLineCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
+                                                            </Button>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="field-error" Text="{Binding BudgetError}" Margin="12,8,0,0"
+                                                   IsVisible="{Binding BudgetError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
+                                            <Button Grid.Column="0" Classes="secondary-button" Command="{Binding AddBudgetLineCommand}">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                                    <TextBlock Text="{loc:Loc 'Add line'}" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Grid.Column="2" Classes="primary-button" Content="{loc:Loc Done}" Command="{Binding DoneBudgetCommand}" />
+                                        </Grid>
                                     </StackPanel>
 
                                     <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
@@ -294,71 +283,190 @@
                                 <!-- Payments and reports -->
                                 <StackPanel Spacing="18" IsVisible="{Binding IsPaymentsTab}">
                                     <StackPanel Spacing="8">
-                                        <TextBlock Classes="section" Text="{loc:Loc Payments}" />
-                                        <Border Classes="table-head">
-                                            <Grid ColumnDefinitions="120,110,*,170">
-                                                <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc Due}" />
-                                                <TextBlock Grid.Column="1" Classes="head num" Text="{loc:Loc Amount}" Margin="0,0,24,0" />
-                                                <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc Condition}" />
-                                                <TextBlock Grid.Column="3" Classes="head" Text="{loc:Loc Status}" />
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Classes="section" Text="{loc:Loc Payments}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="1" Classes="link-button" Command="{Binding EditPaymentsCommand}" IsVisible="{Binding IsShowingPayments}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <PathIcon Data="{x:Static icons:Icons.Edit}" Width="13" Height="13" />
+                                                    <TextBlock Text="{loc:Loc 'Edit payments'}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                        <StackPanel Spacing="0" IsVisible="{Binding IsShowingPayments}">
+                                            <Border Classes="table-head">
+                                                <Grid ColumnDefinitions="120,110,*,170">
+                                                    <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc Due}" />
+                                                    <TextBlock Grid.Column="1" Classes="head num" Text="{loc:Loc Amount}" Margin="0,0,24,0" />
+                                                    <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc Condition}" />
+                                                    <TextBlock Grid.Column="3" Classes="head" Text="{loc:Loc Status}" />
+                                                </Grid>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding Installments}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:GrantInstallmentRow">
+                                                        <Border Classes="table-row">
+                                                            <Grid ColumnDefinitions="120,110,*,170">
+                                                                <TextBlock Grid.Column="0" Classes="cell" Text="{Binding DueText}" />
+                                                                <TextBlock Grid.Column="1" Classes="cell num" Text="{Binding AmountText}" Margin="0,0,24,0" />
+                                                                <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Condition}" />
+                                                                <Border Grid.Column="3" Classes="chip" Classes.ok="{Binding IsReceived}">
+                                                                    <TextBlock Text="{Binding StatusText}" />
+                                                                </Border>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Border Padding="12,6" IsVisible="{Binding HasInstallments}">
+                                                <Grid ColumnDefinitions="120,110,*,170">
+                                                    <TextBlock Grid.Column="0" Classes="cell" Text="{loc:Loc Total}" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Column="1" Classes="cell num" Text="{Binding InstallmentsTotal}" FontWeight="SemiBold" Margin="0,0,24,0" />
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Spacing="0" IsVisible="{Binding IsEditingPayments}">
+                                            <Border Classes="table-head">
+                                                <Grid ColumnDefinitions="150,8,110,8,*,8,170,44">
+                                                    <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc Due}" />
+                                                    <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc Amount}" />
+                                                    <TextBlock Grid.Column="4" Classes="head" Text="{loc:Loc Condition}" />
+                                                    <TextBlock Grid.Column="6" Classes="head" Text="{loc:Loc 'Received as'}" />
+                                                </Grid>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding PaymentLines}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:GrantInstallmentEdit">
+                                                        <Border Classes="table-row" Padding="12,6">
+                                                            <Grid ColumnDefinitions="150,8,110,8,*,8,170,44">
+                                                                <DatePicker Grid.Column="0" SelectedDate="{Binding Due, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                                                <TextBox Grid.Column="2" Text="{Binding AmountText, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                                                <TextBox Grid.Column="4" Text="{Binding Condition, Mode=TwoWay}" Classes="form-input" MaxLength="120" />
+                                                                <ComboBox Grid.Column="6" ItemsSource="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).Receipts}"
+                                                                          SelectedItem="{Binding Receipt}" Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                                    <ComboBox.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:NamedOption">
+                                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                                        </DataTemplate>
+                                                                    </ComboBox.ItemTemplate>
+                                                                </ComboBox>
+                                                                <Button Grid.Column="7" Classes="icon-button danger" HorizontalAlignment="Right" ToolTip.Tip="{loc:Loc Remove}"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).RemovePaymentCommand}"
+                                                                        CommandParameter="{Binding}">
+                                                                    <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
+                                                                </Button>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="field-error" Text="{Binding PaymentsError}" Margin="12,8,0,0"
+                                                       IsVisible="{Binding PaymentsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="field-help" Margin="12,8,0,0"
+                                                       Text="{loc:Loc 'Record each payment as revenue from the funder with this grant on its nonprofit card, then pick it under Received as.'}" />
+                                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
+                                                <Button Grid.Column="0" Classes="secondary-button" Command="{Binding AddPaymentCommand}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                                        <TextBlock Text="{loc:Loc 'Add payment'}" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Grid.Column="2" Classes="primary-button" Content="{loc:Loc Done}" Command="{Binding DonePaymentsCommand}" />
                                             </Grid>
-                                        </Border>
-                                        <ItemsControl ItemsSource="{Binding Installments}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:GrantInstallmentRow">
-                                                    <Border Classes="table-row">
-                                                        <Grid ColumnDefinitions="120,110,*,170">
-                                                            <TextBlock Grid.Column="0" Classes="cell" Text="{Binding DueText}" />
-                                                            <TextBlock Grid.Column="1" Classes="cell num" Text="{Binding AmountText}" Margin="0,0,24,0" />
-                                                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Condition}" />
-                                                            <Border Grid.Column="3" Classes="chip" Classes.ok="{Binding IsReceived}">
-                                                                <TextBlock Text="{Binding StatusText}" />
-                                                            </Border>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <Border Padding="12,6">
-                                            <Grid ColumnDefinitions="120,110,*,170">
-                                                <TextBlock Grid.Column="0" Classes="cell" Text="{loc:Loc Total}" FontWeight="SemiBold" />
-                                                <TextBlock Grid.Column="1" Classes="cell num" Text="{Binding InstallmentsTotal}" FontWeight="SemiBold" Margin="0,0,24,0" />
-                                            </Grid>
-                                        </Border>
+                                        </StackPanel>
                                     </StackPanel>
 
                                     <StackPanel Spacing="8">
-                                        <TextBlock Classes="section" Text="{loc:Loc 'Reports to the funder'}" />
-                                        <Border Classes="table-head">
-                                            <Grid ColumnDefinitions="130,*,120,150,120">
-                                                <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc Report}" />
-                                                <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc Covers}" />
-                                                <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc Due}" />
-                                                <TextBlock Grid.Column="3" Classes="head" Text="{loc:Loc Status}" />
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Classes="section" Text="{loc:Loc 'Reports to the funder'}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="1" Classes="link-button" Command="{Binding EditReportsCommand}" IsVisible="{Binding IsShowingReports}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <PathIcon Data="{x:Static icons:Icons.Edit}" Width="13" Height="13" />
+                                                    <TextBlock Text="{loc:Loc 'Edit reports'}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                        <StackPanel Spacing="0" IsVisible="{Binding IsShowingReports}">
+                                            <Border Classes="table-head">
+                                                <Grid ColumnDefinitions="120,*,110,150,160">
+                                                    <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc Report}" />
+                                                    <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc Covers}" />
+                                                    <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc Due}" />
+                                                    <TextBlock Grid.Column="3" Classes="head" Text="{loc:Loc Status}" />
+                                                </Grid>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding Reports}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:GrantReportRow">
+                                                        <Border Classes="table-row">
+                                                            <Grid ColumnDefinitions="120,*,110,150,160">
+                                                                <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" />
+                                                                <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Covers}" />
+                                                                <TextBlock Grid.Column="2" Classes="cell" Text="{Binding DueText}" />
+                                                                <Border Grid.Column="3" Classes="chip" Classes.ok="{Binding IsSent}" Classes.warn="{Binding IsDueSoon}">
+                                                                    <TextBlock Text="{Binding StatusText}" />
+                                                                </Border>
+                                                                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Mark sent today'}" IsVisible="{Binding IsNotSent}"
+                                                                            Command="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).ToggleSentCommand}"
+                                                                            CommandParameter="{Binding}">
+                                                                        <PathIcon Data="{x:Static icons:Icons.Check}" Width="16" Height="16" />
+                                                                    </Button>
+                                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Mark not sent'}" IsVisible="{Binding IsSent}"
+                                                                            Command="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).ToggleSentCommand}"
+                                                                            CommandParameter="{Binding}">
+                                                                        <PathIcon Data="{x:Static icons:Icons.Undo}" Width="16" Height="16" />
+                                                                    </Button>
+                                                                    <Button Classes="secondary-button" Padding="10,5"
+                                                                            Command="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).MakeReportCommand}"
+                                                                            CommandParameter="{Binding}">
+                                                                        <TextBlock Text="{loc:Loc 'Make report'}" FontSize="13" />
+                                                                    </Button>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="field-help" Margin="0,8,0,0" Text="{loc:Loc 'Each report is a PDF of the budget against actual for its period, signed by the person set in Nonprofit setup.'}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="0" IsVisible="{Binding IsEditingReports}">
+                                            <ItemsControl ItemsSource="{Binding ReportLines}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:GrantReportEdit">
+                                                        <Border Classes="table-row" Padding="0,8,0,12">
+                                                            <Grid ColumnDefinitions="140,8,*,8,*,8,*,44" RowDefinitions="Auto,Auto">
+                                                                <TextBlock Grid.Row="0" Grid.Column="0" Classes="head" Text="{loc:Loc Report}" Margin="0,0,0,4" />
+                                                                <TextBlock Grid.Row="0" Grid.Column="2" Classes="head" Text="{loc:Loc 'Covers from'}" Margin="0,0,0,4" />
+                                                                <TextBlock Grid.Row="0" Grid.Column="4" Classes="head" Text="{loc:Loc To}" Margin="0,0,0,4" />
+                                                                <TextBlock Grid.Row="0" Grid.Column="6" Classes="head" Text="{loc:Loc Due}" Margin="0,0,0,4" />
+                                                                <ComboBox Grid.Row="1" Grid.Column="0" ItemsSource="{x:Static vm:GrantReportEdit.Kinds}" SelectedIndex="{Binding KindIndex, Mode=TwoWay}"
+                                                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                                <DatePicker Grid.Row="1" Grid.Column="2" SelectedDate="{Binding From, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                                                <DatePicker Grid.Row="1" Grid.Column="4" SelectedDate="{Binding To, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                                                <DatePicker Grid.Row="1" Grid.Column="6" SelectedDate="{Binding Due, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                                                <Button Grid.Row="1" Grid.Column="7" Classes="icon-button danger" HorizontalAlignment="Right" ToolTip.Tip="{loc:Loc Remove}"
+                                                                        Command="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).RemoveReportCommand}"
+                                                                        CommandParameter="{Binding}">
+                                                                    <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
+                                                                </Button>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="field-error" Text="{Binding ReportsError}" Margin="0,8,0,0"
+                                                       IsVisible="{Binding ReportsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
+                                                <Button Grid.Column="0" Classes="secondary-button" Command="{Binding AddReportCommand}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                                        <TextBlock Text="{loc:Loc 'Add report'}" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Grid.Column="2" Classes="primary-button" Content="{loc:Loc Done}" Command="{Binding DoneReportsCommand}" />
                                             </Grid>
-                                        </Border>
-                                        <ItemsControl ItemsSource="{Binding Reports}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:GrantReportRow">
-                                                    <Border Classes="table-row">
-                                                        <Grid ColumnDefinitions="130,*,120,150,120">
-                                                            <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" />
-                                                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Covers}" />
-                                                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding DueText}" />
-                                                            <Border Grid.Column="3" Classes="chip" Classes.ok="{Binding IsSent}" Classes.warn="{Binding IsDueSoon}">
-                                                                <TextBlock Text="{Binding StatusText}" />
-                                                            </Border>
-                                                            <Button Grid.Column="4" Classes="secondary-button" HorizontalAlignment="Right" Padding="10,5"
-                                                                    Command="{Binding $parent[ItemsControl].((vm:GrantModalViewModel)DataContext).MakeReportCommand}"
-                                                                    CommandParameter="{Binding}">
-                                                                <TextBlock Text="{loc:Loc 'Make report'}" FontSize="13" />
-                                                            </Button>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Classes="field-help" Text="{loc:Loc 'Each report is a PDF of the budget against actual for its period, signed by the person set in Nonprofit setup.'}" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
                             </StackPanel>

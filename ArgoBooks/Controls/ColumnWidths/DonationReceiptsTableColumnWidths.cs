@@ -43,7 +43,7 @@ public partial class DonationReceiptsTableColumnWidths : TableColumnWidthsBase
         RegisterColumn("Advantage", new ColumnDef { StarValue = 0.9, MinWidth = 100, PreferredWidth = 120 }, w => AdvantageColumnWidth = w);
         RegisterColumn("Eligible", new ColumnDef { StarValue = 0.9, MinWidth = 100, PreferredWidth = 120 }, w => EligibleColumnWidth = w);
         RegisterColumn("Status", new ColumnDef { StarValue = 1.2, MinWidth = 130, PreferredWidth = 170 }, w => StatusColumnWidth = w);
-        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(2), MinWidth = ActionsWidth(2) }, w => ActionsColumnWidth = w);
+        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(3), MinWidth = ActionsWidth(3) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();
     }

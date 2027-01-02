@@ -167,15 +167,17 @@
                                 <Border Classes="box" IsVisible="{Binding HasActivity}">
                                     <StackPanel Spacing="8">
                                         <TextBlock Classes="section" Text="{Binding ActivityTitle}" />
-                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
                                             <TextBlock Grid.Row="0" Grid.Column="0" Classes="note" Text="{Binding ActivityOpeningLabel}" />
                                             <TextBlock Grid.Row="0" Grid.Column="1" Classes="cell num" Text="{Binding ActivityOpening}" />
                                             <TextBlock Grid.Row="1" Grid.Column="0" Classes="note" Text="{loc:Loc Received}" />
                                             <TextBlock Grid.Row="1" Grid.Column="1" Classes="cell num" Text="{Binding ActivityIncome}" />
                                             <TextBlock Grid.Row="2" Grid.Column="0" Classes="note" Text="{loc:Loc Spent}" />
                                             <TextBlock Grid.Row="2" Grid.Column="1" Classes="cell num" Text="{Binding ActivitySpent}" />
-                                            <TextBlock Grid.Row="3" Grid.Column="0" Classes="note" Text="{loc:Loc Balance}" FontWeight="SemiBold" />
-                                            <TextBlock Grid.Row="3" Grid.Column="1" Classes="cell num" Text="{Binding ActivityClosing}" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Classes="note" Text="{loc:Loc 'Moved between funds'}" IsVisible="{Binding HasTransfers}" />
+                                            <TextBlock Grid.Row="3" Grid.Column="1" Classes="cell num" Text="{Binding ActivityTransfers}" IsVisible="{Binding HasTransfers}" />
+                                            <TextBlock Grid.Row="4" Grid.Column="0" Classes="note" Text="{loc:Loc Balance}" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Row="4" Grid.Column="1" Classes="cell num" Text="{Binding ActivityClosing}" FontWeight="SemiBold" />
                                         </Grid>
                                         <StackPanel Spacing="6" IsVisible="{Binding GoalLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,4,0,0">
                                             <ProgressBar Value="{Binding GoalProgress}" Maximum="100" Height="6" MinHeight="6" />

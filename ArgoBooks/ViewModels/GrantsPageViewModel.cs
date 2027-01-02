@@ -29,9 +29,12 @@ public partial class GrantsPageViewModel : SortablePageViewModelBase
     public override void Cleanup()
     {
         base.Cleanup();
+        Plan.Dispose();
         if (_hub != null)
             _hub.Changed -= OnChanged;
     }
+
+    public NonprofitPlan Plan { get; } = new();
 
     private void OnChanged(object? sender, EventArgs e) => Load();
 
@@ -116,19 +119,23 @@ public partial class GrantsPageViewModel : SortablePageViewModelBase
     }
 
     [RelayCommand]
-    private void AddGrant() => _hub?.Grant.OpenNew();
+    private void AddGrant()
+    {
+        if (NonprofitPlan.Allows())
+            _hub?.Grant.OpenNew();
+    }
 
     [RelayCommand]
     private void EditGrant(GrantDisplayItem? item)
     {
-        if (item != null)
+        if (item != null && NonprofitPlan.Allows())
             _hub?.Grant.OpenEdit(item.Grant, 0);
     }
 
     [RelayCommand]
     private void OpenBudget(GrantDisplayItem? item)
     {
-        if (item != null)
+        if (item != null && NonprofitPlan.Allows())
             _hub?.Grant.OpenEdit(item.Grant, GrantModalViewModel.BudgetTab);
     }
 }

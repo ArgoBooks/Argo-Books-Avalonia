@@ -29,9 +29,12 @@ public partial class FundsPageViewModel : SortablePageViewModelBase
     public override void Cleanup()
     {
         base.Cleanup();
+        Plan.Dispose();
         if (_hub != null)
             _hub.Changed -= OnChanged;
     }
+
+    public NonprofitPlan Plan { get; } = new();
 
     private void OnChanged(object? sender, EventArgs e) => Load();
 
@@ -151,21 +154,41 @@ public partial class FundsPageViewModel : SortablePageViewModelBase
     }
 
     [RelayCommand]
-    private void AddFund() => _hub?.Fund.OpenNew();
+    private void AddFund()
+    {
+        if (NonprofitPlan.Allows())
+            _hub?.Fund.OpenNew();
+    }
 
     [RelayCommand]
     private void EditFund(FundDisplayItem? item)
     {
-        if (item != null)
+        if (item != null && NonprofitPlan.Allows())
             _hub?.Fund.OpenEdit(item.Fund, SelectedYear ?? NonprofitPack.Today.Year);
     }
 
+    /// <summary>Moves money between funds on the books, such as a restriction that has been met.</summary>
     [RelayCommand]
-    private void OpenSetup() => _hub?.Setup.Open();
+    private void MoveMoney()
+    {
+        if (NonprofitPlan.Allows())
+            _hub?.Transfer.Open(SelectedYear ?? NonprofitPack.Today.Year);
+    }
 
     [RelayCommand]
-    private void OpenStatement() => App.NavigationService?.NavigateTo("Reports",
-        new ReportTemplateRequest(Core.Models.Reports.ReportTemplateFactory.TemplateNames.StatementOfActivities));
+    private void OpenSetup()
+    {
+        if (NonprofitPlan.Allows())
+            _hub?.Setup.Open();
+    }
+
+    [RelayCommand]
+    private void OpenStatement()
+    {
+        if (NonprofitPlan.Allows())
+            App.NavigationService?.NavigateTo("Reports",
+                new ReportTemplateRequest(Core.Models.Reports.ReportTemplateFactory.TemplateNames.StatementOfActivities));
+    }
 }
 
 /// <summary>One fund in the Funds table.</summary>
@@ -194,9 +217,10 @@ public class FundDisplayItem(FundActivity activity)
 
     public string OpeningText => CurrencyService.Format(activity.Opening);
 
-    public string ReceivedText => activity.Income == 0 ? "-" : CurrencyService.Format(activity.Income);
+    // Transfers count with what came in and went out, so each row adds up to its balance.
+    public string ReceivedText => activity.Income + activity.TransfersIn == 0 ? "-" : CurrencyService.Format(activity.Income + activity.TransfersIn);
 
-    public string SpentText => activity.Spent == 0 ? "-" : CurrencyService.Format(activity.Spent);
+    public string SpentText => activity.Spent + activity.TransfersOut == 0 ? "-" : CurrencyService.Format(activity.Spent + activity.TransfersOut);
 
     public string BalanceText => CurrencyService.Format(activity.Closing);
 

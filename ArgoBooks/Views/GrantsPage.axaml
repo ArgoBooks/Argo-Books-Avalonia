@@ -7,6 +7,7 @@
              xmlns:table="using:ArgoBooks.Controls.ArgoTable"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:icons="using:ArgoBooks"
+             xmlns:views="using:ArgoBooks.Views"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
              x:Class="ArgoBooks.Views.GrantsPage"
              x:DataType="vm:GrantsPageViewModel">
@@ -93,6 +94,10 @@
 
                 </StackPanel>
             </table:ArgoTable.ExtraButtonsContent>
+
+            <table:ArgoTable.InfoBannerContent>
+                <views:NonprofitUpgradeBanner DataContext="{Binding Plan}" />
+            </table:ArgoTable.InfoBannerContent>
 
             <table:ArgoTable.HeaderContent>
                 <StackPanel Orientation="Horizontal">

@@ -10,14 +10,12 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>The fund window: what a fund is for, the restriction a donor put on it, and what came in and went out of it this year.</summary>
-public partial class FundModalViewModel : ViewModelBase
+public partial class FundModalViewModel(NonprofitChanges changes) : ViewModelBase
 {
     private Fund? _editing;
     private string _snapshot = string.Empty;
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
-
-    public event EventHandler? Saved;
 
     [ObservableProperty]
     private bool _isOpen;
@@ -93,6 +91,13 @@ public partial class FundModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _activityClosing = string.Empty;
 
+    /// <summary>Money moved in or out by transfers between funds, shown only in a year that has any.</summary>
+    [ObservableProperty]
+    private string _activityTransfers = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasTransfers;
+
     [ObservableProperty]
     private string _grantsLine = string.Empty;
 
@@ -147,6 +152,8 @@ public partial class FundModalViewModel : ViewModelBase
             ActivityIncome = CurrencyService.Format(activity.Income);
             ActivitySpent = CurrencyService.Format(activity.Spent);
             ActivityClosing = CurrencyService.Format(activity.Closing);
+            HasTransfers = activity.TransfersIn != 0 || activity.TransfersOut != 0;
+            ActivityTransfers = CurrencyService.Format(activity.TransfersIn - activity.TransfersOut);
             var grants = ledger.Books.Grants.Where(g => g.FundId == fund.Id && g.Stage != GrantStage.Declined).Select(g => g.Name).ToList();
             GrantsLine = grants.Count == 0 ? string.Empty : "Grants for this fund: {0}".TranslateFormat(string.Join(", ", grants));
             GoalLine = fund.Goal is { } goal ? "{0} raised of the {1} goal".TranslateFormat(CurrencyService.Format(activity.Closing), CurrencyService.Format(goal)) : string.Empty;
@@ -174,21 +181,33 @@ public partial class FundModalViewModel : ViewModelBase
         if (NameError.Length > 0)
             return;
 
-        var books = NonprofitHubViewModel.BooksOf(data);
-        var fund = _editing ?? new Fund { Id = "FND-" + (books.Funds.Count + 1).ToString("000", CultureInfo.InvariantCulture) };
-        fund.Name = Name.Trim();
-        fund.Kind = (FundKind)KindIndex;
-        fund.Purpose = string.IsNullOrWhiteSpace(Purpose) ? null : Purpose.Trim();
-        fund.RestrictedUntil = IsRestricted ? RestrictedUntil?.Date : null;
-        fund.Goal = decimal.TryParse(GoalText, NumberStyles.Number, CultureInfo.CurrentCulture, out var goal) && goal > 0 ? goal : null;
-        fund.IncomeFundId = IsEndowment ? IncomeFund?.Id : null;
-        fund.OpeningBalance = decimal.TryParse(OpeningText, NumberStyles.Number, CultureInfo.CurrentCulture, out var opening) ? opening : 0;
-        fund.OpeningDate = OpeningDate?.Date ?? new DateTime(NonprofitPack.Today.Year, 1, 1);
-        fund.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
-        if (_editing == null)
-            books.Funds.Add(fund);
-
+        var editingId = _editing?.Id;
+        var name = Name.Trim();
+        changes.Record(editingId == null ? $"Add fund '{name}'" : $"Edit fund '{name}'", NonprofitPart.Funds, () =>
+        {
+            var books = NonprofitHubViewModel.BooksOf(data);
+            var fund = books.Funds.FirstOrDefault(f => f.Id == editingId) ?? new Fund { Id = NextId("FND-", books.Funds.Select(f => f.Id)) };
+            fund.Name = name;
+            fund.Kind = (FundKind)KindIndex;
+            fund.Purpose = string.IsNullOrWhiteSpace(Purpose) ? null : Purpose.Trim();
+            fund.RestrictedUntil = IsRestricted ? RestrictedUntil?.Date : null;
+            fund.Goal = decimal.TryParse(GoalText, NumberStyles.Number, CultureInfo.CurrentCulture, out var goal) && goal > 0 ? goal : null;
+            fund.IncomeFundId = IsEndowment ? IncomeFund?.Id : null;
+            fund.OpeningBalance = decimal.TryParse(OpeningText, NumberStyles.Number, CultureInfo.CurrentCulture, out var opening) ? opening : 0;
+            fund.OpeningDate = OpeningDate?.Date ?? new DateTime(NonprofitPack.Today.Year, 1, 1);
+            fund.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
+            if (!books.Funds.Contains(fund))
+                books.Funds.Add(fund);
+        });
         IsOpen = false;
-        Saved?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The next id in a series such as FND-001, past the highest one used.</summary>
+    public static string NextId(string prefix, IEnumerable<string> used)
+    {
+        var highest = used.Select(id => id.StartsWith(prefix, StringComparison.Ordinal)
+                && int.TryParse(id[prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0)
+            .DefaultIfEmpty(0).Max();
+        return prefix + (highest + 1).ToString("000", CultureInfo.InvariantCulture);
     }
 }

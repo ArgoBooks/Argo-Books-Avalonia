@@ -1240,6 +1240,7 @@ public partial class App : Application
     public static Controls.ColumnWidths.FundsTableColumnWidths FundsColumnWidths { get; } = new();
     public static Controls.ColumnWidths.GrantsTableColumnWidths GrantsColumnWidths { get; } = new();
     public static Controls.ColumnWidths.DonationReceiptsTableColumnWidths DonationReceiptsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.GiftAidTableColumnWidths GiftAidColumnWidths { get; } = new();
     public static Controls.ColumnWidths.SalesTaxTableColumnWidths SalesTaxColumnWidths { get; } = new();
     public static Controls.ColumnWidths.EmployeesTableColumnWidths EmployeesColumnWidths { get; } = new();
 
@@ -1312,6 +1313,7 @@ public partial class App : Application
     private static FundsPageViewModel? _fundsPageViewModel;
     private static GrantsPageViewModel? _grantsPageViewModel;
     private static DonationReceiptsPageViewModel? _donationReceiptsPageViewModel;
+    private static GiftAidPageViewModel? _giftAidPageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static GstReturnsPageViewModel? _gstReturnsPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
@@ -1335,7 +1337,7 @@ public partial class App : Application
             _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
             _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
-            _mileagePageViewModel, _fundsPageViewModel, _grantsPageViewModel, _donationReceiptsPageViewModel
+            _mileagePageViewModel, _fundsPageViewModel, _grantsPageViewModel, _donationReceiptsPageViewModel, _giftAidPageViewModel
         })
             (vm as ICleanupViewModel)?.Cleanup();
 
@@ -1374,6 +1376,7 @@ public partial class App : Application
         _fundsPageViewModel = null;
         _grantsPageViewModel = null;
         _donationReceiptsPageViewModel = null;
+        _giftAidPageViewModel = null;
 
         // The "N recurring invoices were generated" banner count is process-wide static state.
         RecurringInvoiceService.ClearPendingGenerated();
@@ -5974,6 +5977,12 @@ public partial class App : Application
             _donationReceiptsPageViewModel ??= new DonationReceiptsPageViewModel(_appShellViewModel?.NonprofitHub);
             _donationReceiptsPageViewModel.Load();
             return new DonationReceiptsPage { DataContext = _donationReceiptsPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.GiftAid, _ =>
+        {
+            _giftAidPageViewModel ??= new GiftAidPageViewModel(_appShellViewModel?.NonprofitHub);
+            _giftAidPageViewModel.Load();
+            return new GiftAidPage { DataContext = _giftAidPageViewModel };
         });
         navigationService.RegisterPage("Quotes", param =>
         {

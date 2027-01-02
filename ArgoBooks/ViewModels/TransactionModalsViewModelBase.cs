@@ -321,6 +321,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     // Called when SelectedCounterparty changes - allows derived classes to notify alias properties
     partial void OnSelectedCounterpartyChanged(CounterpartyOption? value)
     {
+        // A box made after the pick, as on the window's first opening, takes its text from here, so it carries the picked name.
+        if (value != null && CounterpartyText != value.Name)
+            CounterpartyText = value.Name;
         CustomerTagWarning = IsRevenue ? RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id) : null;
         OnCounterpartyChanged(value);
         if (_pricesIncludeTaxFollowsCounterparty && IsRevenue)
@@ -503,12 +506,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalIsAsset ||
         LineItems.Any(li => li.SelectedProduct != null || li.SelectedCategory != null || !string.IsNullOrWhiteSpace(li.Description) || (li.UnitPrice ?? 0) > 0 ||
                             !string.IsNullOrWhiteSpace(li.ItemText) || !string.IsNullOrWhiteSpace(li.CategoryText)) ||
+        Nonprofit.IsChanged ||
         HasOwnChanges;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal compared to original values.
     /// </summary>
-    public bool HasEditModalChanges => Capture() != _original || HasOwnChanges;
+    public bool HasEditModalChanges => Capture() != _original || Nonprofit.IsChanged || HasOwnChanges;
 
     /// <summary>Whether fields only one kind of record has differ from how the form opened.</summary>
     protected virtual bool HasOwnChanges => false;

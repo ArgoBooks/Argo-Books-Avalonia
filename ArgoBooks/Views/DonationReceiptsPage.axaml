@@ -7,6 +7,7 @@
              xmlns:table="using:ArgoBooks.Controls.ArgoTable"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:icons="using:ArgoBooks"
+             xmlns:views="using:ArgoBooks.Views"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
              x:Class="ArgoBooks.Views.DonationReceiptsPage"
              x:DataType="vm:DonationReceiptsPageViewModel">
@@ -131,6 +132,10 @@
                 </StackPanel>
             </table:ArgoTable.ExtraButtonsContent>
 
+            <table:ArgoTable.InfoBannerContent>
+                <views:NonprofitUpgradeBanner DataContext="{Binding Plan}" />
+            </table:ArgoTable.InfoBannerContent>
+
             <table:ArgoTable.HeaderContent>
                 <StackPanel Orientation="Horizontal">
                         <table:ArgoTableHeader Header="{loc:Loc Donor}" ColumnName="Donor"
@@ -213,6 +218,18 @@
                                                             CommandParameter="{Binding}"
                                                             IsEnabled="{Binding CanView}">
                                                         <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{Binding EmailTip}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).EmailCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanEmail}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Send}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc 'Cancel and replace'}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).CancelAndReplaceCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanCancel}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Block}" Width="16" Height="16" />
                                                     </Button>
                                             </StackPanel>
                                         </table:ArgoTableCell.CellContent>

@@ -24,6 +24,14 @@ public enum GiftAidBlock
     NeedsAddress
 }
 
+/// <summary>A donor on the Gift Aid page: their declaration, what stops a claim, and the gifts a claim could include.</summary>
+public sealed record GiftAidDonorRow(Customer Donor, GiftAidDeclaration? Declaration, GiftAidBlock Block, IReadOnlyList<Revenue> Gifts)
+{
+    public decimal Donations => Gifts.Sum(NonprofitLedger.AmountOf);
+
+    public decimal Tax => Gifts.Sum(g => GiftAid.TaxOn(NonprofitLedger.AmountOf(g)));
+}
+
 /// <summary>HMRC's Gift Aid rules: which gifts a declaration covers, the benefits a donor may receive, and what a claim reclaims.</summary>
 public static class GiftAid
 {
@@ -76,13 +84,47 @@ public static class GiftAid
 
     public static HashSet<string> Claimed(NonprofitBooks books) => books.GiftAidClaims.SelectMany(c => c.RevenueIds).ToHashSet();
 
-    /// <summary>The qualifying gifts up to a day that a declaration covers and no claim has included yet, oldest first.</summary>
+    /// <summary>The first day of the UK tax year a day falls in, which starts on 6 April.</summary>
+    public static DateTime TaxYearStart(DateTime day) =>
+        day.Date >= new DateTime(day.Year, 4, 6) ? new DateTime(day.Year, 4, 6) : new DateTime(day.Year - 1, 4, 6);
+
+    /// <summary>The last day a gift can be claimed: four years after the end of the tax year it was given in.</summary>
+    public static DateTime ClaimDeadline(DateTime gift) => TaxYearStart(gift).AddYears(5).AddDays(-1);
+
+    /// <summary>Every donor with a declaration or a gift that could still be claimed, with the gifts a claim would include once nothing blocks it.</summary>
+    public static List<GiftAidDonorRow> Donors(CompanyData data, DateTime today)
+    {
+        var books = data.Nonprofit ?? new NonprofitBooks();
+        var claimed = Claimed(books);
+        var open = data.Revenues
+            .Where(r => r.Date.Date <= today.Date && IsQualifying(r) && !claimed.Contains(r.Id) && ClaimDeadline(r.Date) >= today.Date)
+            .GroupBy(r => r.CustomerId!)
+            .ToDictionary(g => g.Key, g => g.OrderBy(r => r.Date).ToList());
+        var donorIds = open.Keys.Concat(books.GiftAidDeclarations.Select(d => d.DonorId)).Distinct();
+
+        var rows = new List<GiftAidDonorRow>();
+        foreach (var id in donorIds)
+        {
+            if (data.GetCustomer(id) is not { } donor)
+                continue;
+            var block = BlockFor(books, donor, today);
+            var gifts = open.TryGetValue(id, out var list) ? list : [];
+            // A donor who can be claimed for lists only the gifts a declaration covers; the rest show what a new declaration would bring in.
+            if (block is GiftAidBlock.None or GiftAidBlock.NeedsAddress)
+                gifts = gifts.Where(g => books.GiftAidDeclarations.Any(d => Covers(d, g))).ToList();
+            rows.Add(new GiftAidDonorRow(donor, CurrentDeclaration(books, id, today), block, gifts));
+        }
+        return rows;
+    }
+
+    /// <summary>The qualifying gifts up to a day that a declaration covers, no claim has included yet and are still in time, oldest first.</summary>
     public static List<GiftAidDonation> Unclaimed(CompanyData data, DateTime upTo)
     {
         var books = data.Nonprofit ?? new NonprofitBooks();
         var claimed = Claimed(books);
         var donations = new List<GiftAidDonation>();
-        foreach (var gift in data.Revenues.Where(r => r.Date.Date <= upTo.Date && IsQualifying(r) && !claimed.Contains(r.Id)).OrderBy(r => r.Date))
+        foreach (var gift in data.Revenues.Where(r => r.Date.Date <= upTo.Date && IsQualifying(r) && !claimed.Contains(r.Id) && ClaimDeadline(r.Date) >= upTo.Date)
+                     .OrderBy(r => r.Date))
         {
             if (data.GetCustomer(gift.CustomerId!) is not { } donor || !books.GiftAidDeclarations.Any(d => Covers(d, gift)))
                 continue;

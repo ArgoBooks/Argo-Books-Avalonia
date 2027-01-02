@@ -39,4 +39,5 @@ public static class PageNames
     public const string Funds = "Funds";
     public const string Grants = "Grants";
     public const string DonationReceipts = "DonationReceipts";
+    public const string GiftAid = "GiftAid";
 }

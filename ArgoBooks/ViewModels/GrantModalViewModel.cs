@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.Json;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Nonprofit;
 using ArgoBooks.Core.Services.Nonprofit;
 using ArgoBooks.Helpers;
@@ -12,18 +15,17 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>The grant window: the award, its budget against what was spent, and the payments and reports the funder expects.</summary>
-public partial class GrantModalViewModel : ViewModelBase
+public partial class GrantModalViewModel(NonprofitChanges changes) : ViewModelBase
 {
     public const int DetailsTab = 0;
     public const int BudgetTab = 1;
     public const int PaymentsTab = 2;
 
     private Grant? _editing;
+    private string _id = string.Empty;
     private string _snapshot = string.Empty;
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
-
-    public event EventHandler? Saved;
 
     /// <summary>Raised when the report needs the signer from Nonprofit setup first.</summary>
     public event EventHandler? SetupRequested;
@@ -51,6 +53,9 @@ public partial class GrantModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _nameError = string.Empty;
+
+    [ObservableProperty]
+    private string _datesError = string.Empty;
 
     [ObservableProperty]
     private List<NamedOption> _funders = [];
@@ -98,12 +103,26 @@ public partial class GrantModalViewModel : ViewModelBase
     #region Budget
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOtherPeriod))]
     private List<NamedOption> _periods = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOtherPeriod))]
     private NamedOption? _period;
 
     partial void OnPeriodChanged(NamedOption? value) => FillBudget();
+
+    public bool IsOtherPeriod => Period is GrantPeriodOption { IsOther: true };
+
+    [ObservableProperty]
+    private DateTimeOffset? _otherFrom;
+
+    [ObservableProperty]
+    private DateTimeOffset? _otherTo;
+
+    partial void OnOtherFromChanged(DateTimeOffset? value) => FillBudget();
+
+    partial void OnOtherToChanged(DateTimeOffset? value) => FillBudget();
 
     [ObservableProperty]
     private List<GrantBudgetRow> _budgetRows = [];
@@ -145,14 +164,31 @@ public partial class GrantModalViewModel : ViewModelBase
     partial void OnReportNotesChanged(string value)
     {
         if (_notesReport != null)
-            _notes[_notesReport] = value;
+            _notesReport.Explanation = value;
     }
 
     [ObservableProperty]
     private bool _isReportPeriod;
 
-    private readonly Dictionary<GrantReport, string> _notes = [];
-    private GrantReport? _notesReport;
+    private GrantReportEdit? _notesReport;
+
+    /// <summary>The expense categories a budget line can be set against.</summary>
+    [ObservableProperty]
+    private List<NamedOption> _categories = [];
+
+    public ObservableCollection<GrantBudgetLineEdit> BudgetLines { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsShowingBudget))]
+    private bool _isEditingBudget;
+
+    public bool IsShowingBudget => !IsEditingBudget;
+
+    [ObservableProperty]
+    private string _budgetError = string.Empty;
+
+    [ObservableProperty]
+    private string _budgetLinesTotal = string.Empty;
 
     #endregion
 
@@ -167,14 +203,49 @@ public partial class GrantModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _installmentsTotal = string.Empty;
 
+    /// <summary>The revenue records tagged with this grant, which a payment can be marked as received by.</summary>
+    [ObservableProperty]
+    private List<NamedOption> _receipts = [];
+
+    public ObservableCollection<GrantInstallmentEdit> PaymentLines { get; } = [];
+
+    public ObservableCollection<GrantReportEdit> ReportLines { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsShowingPayments))]
+    private bool _isEditingPayments;
+
+    public bool IsShowingPayments => !IsEditingPayments;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsShowingReports))]
+    private bool _isEditingReports;
+
+    public bool IsShowingReports => !IsEditingReports;
+
+    [ObservableProperty]
+    private string _paymentsError = string.Empty;
+
+    [ObservableProperty]
+    private string _reportsError = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasReports;
+
+    [ObservableProperty]
+    private bool _hasInstallments;
+
     #endregion
 
     public void OpenNew()
     {
+        if (Data is not { } data)
+            return;
         _editing = null;
+        _id = FundModalViewModel.NextId("GRT-", NonprofitHubViewModel.BooksOf(data).Grants.Select(g => g.Id));
         Title = "Add grant".Translate();
         var today = NonprofitPack.Today;
-        Fill(new Grant { StartDate = today, EndDate = today.AddYears(1).AddDays(-1), Stage = GrantStage.Applied });
+        Fill(new Grant { Id = _id, StartDate = today, EndDate = today.AddYears(1).AddDays(-1), Stage = GrantStage.Applied });
         SelectedTab = DetailsTab;
         IsOpen = true;
     }
@@ -182,6 +253,7 @@ public partial class GrantModalViewModel : ViewModelBase
     public void OpenEdit(Grant grant, int tab)
     {
         _editing = grant;
+        _id = grant.Id;
         Title = grant.Name;
         Fill(grant);
         SelectedTab = tab;
@@ -193,16 +265,16 @@ public partial class GrantModalViewModel : ViewModelBase
         if (Data is not { } data)
             return;
         var ledger = new NonprofitLedger(data);
-        var today = NonprofitPack.Today;
 
         Name = grant.Name;
         NameError = string.Empty;
+        DatesError = string.Empty;
         var funderIds = ledger.Books.Grants.Select(g => g.FunderId).Append(grant.FunderId).ToHashSet();
         Funders = data.Customers.Where(c => funderIds.Contains(c.Id) || !string.IsNullOrWhiteSpace(c.CompanyName))
             .OrderBy(c => c.Name).Select(c => new NamedOption { Id = c.Id, Name = c.Name }).ToList();
         Funder = Funders.FirstOrDefault(f => f.Id == grant.FunderId);
         FunderReference = grant.FunderReference ?? string.Empty;
-        Funds = ledger.Books.Funds.Where(f => f.Kind == FundKind.Restricted && !f.IsClosed)
+        Funds = ledger.Books.Funds.Where(f => f.Kind == FundKind.Restricted && (!f.IsClosed || f.Id == grant.FundId))
             .Select(f => new NamedOption { Id = f.Id, Name = f.Name }).ToList();
         Fund = Funds.FirstOrDefault(f => f.Id == grant.FundId);
         AmountText = grant.Amount == 0 ? string.Empty : grant.Amount.ToString("N2", CultureInfo.CurrentCulture);
@@ -213,62 +285,114 @@ public partial class GrantModalViewModel : ViewModelBase
         Contact = grant.Contact ?? string.Empty;
         Purpose = grant.Purpose ?? string.Empty;
 
-        var periods = grant.Reports.OrderBy(r => r.PeriodEnd)
-            .Select((r, i) => new NamedOption { Id = i.ToString(CultureInfo.InvariantCulture), Name = PeriodName(grant, r) }).ToList();
-        periods.Add(new NamedOption { Id = "all", Name = "Whole grant, {0} to {1}".TranslateFormat(Day(grant.StartDate), Day(grant.EndDate)) });
-        Periods = periods;
-        _notes.Clear();
-        // The report being worked on next is the one a person opens the budget to check.
-        var next = grant.Reports.OrderBy(r => r.PeriodEnd).ToList().FindIndex(r => r.SentOn == null);
-        Period = next >= 0 ? Periods[next] : Periods[^1];
+        var budgeted = grant.Budget.Select(b => b.CategoryId).ToHashSet();
+        Categories = data.Categories.Where(c => c.Type == CategoryType.Expense || budgeted.Contains(c.Id))
+            .OrderBy(c => c.Name).Select(c => new NamedOption { Id = c.Id, Name = c.Name }).ToList();
+        BudgetLines.Clear();
+        foreach (var line in grant.Budget)
+            BudgetLines.Add(new GrantBudgetLineEdit(Categories.FirstOrDefault(c => c.Id == line.CategoryId), Money(line.Amount), line.Note));
+        Receipts = [new NamedOption { Name = "Not received yet".Translate() },
+            ..data.Revenues.Where(r => r.GrantId == grant.Id).OrderBy(r => r.Date)
+                .Select(r => new NamedOption { Id = r.Id, Name = "{0}, {1}".TranslateFormat(Day(r.Date), CurrencyService.Format(NonprofitLedger.AmountOf(r))) })];
+        PaymentLines.Clear();
+        foreach (var installment in grant.Installments.OrderBy(i => i.DueDate))
+            PaymentLines.Add(new GrantInstallmentEdit(new DateTimeOffset(installment.DueDate), Money(installment.Amount), installment.Condition ?? string.Empty,
+                Receipts.FirstOrDefault(r => r.Id != null && r.Id == installment.RevenueId) ?? Receipts[0]));
+        ReportLines.Clear();
+        foreach (var report in grant.Reports.OrderBy(r => r.PeriodEnd))
+            ReportLines.Add(new GrantReportEdit(report));
+        IsEditingBudget = IsEditingPayments = IsEditingReports = false;
+        BudgetError = PaymentsError = ReportsError = string.Empty;
+        OtherFrom = new DateTimeOffset(grant.StartDate);
+        OtherTo = new DateTimeOffset(grant.EndDate);
 
-        Installments = grant.Installments.OrderBy(i => i.DueDate).Select(i =>
-        {
-            var revenue = i.RevenueId == null ? null : data.Revenues.FirstOrDefault(r => r.Id == i.RevenueId);
-            return new GrantInstallmentRow(Day(i.DueDate), CurrencyService.Format(i.Amount), i.Condition ?? string.Empty,
-                revenue != null ? "Received {0}".TranslateFormat(Day(revenue.Date)) : "Expected".Translate(), revenue != null);
-        }).ToList();
-        InstallmentsTotal = CurrencyService.Format(grant.Installments.Sum(i => i.Amount));
-        Reports = grant.Reports.OrderBy(r => r.DueDate).Select(r => new GrantReportRow(grant, r,
-            r.Kind == GrantReportKind.Final ? "Final report".Translate() : "Interim report".Translate(),
-            "{0} to {1}".TranslateFormat(Day(r.PeriodStart), Day(r.PeriodEnd)), Day(r.DueDate),
-            r.SentOn is { } sent ? "Sent {0}".TranslateFormat(Day(sent))
-            : r.DueDate.Date < today ? "Overdue".Translate()
-            : "Due in {0} days".TranslateFormat((r.DueDate.Date - today).Days),
-            r.SentOn != null, r.SentOn == null && r.DueDate.Date <= today.AddDays(GrantsPageViewModel.ReportWarningDays))).ToList();
-
+        FillPeriods();
+        FillInstallments();
+        FillReports();
         _snapshot = Snapshot();
     }
 
     private static string Day(DateTime date) => DateFormatService.Format(date);
 
-    private static string PeriodName(Grant grant, GrantReport report) =>
-        "{0}: {1} to {2}".TranslateFormat(report.Kind == GrantReportKind.Final ? "Final report".Translate() : "Interim report".Translate(),
-            Day(report.PeriodStart), Day(report.PeriodEnd));
+    private static string Money(decimal amount) => amount == 0 ? string.Empty : amount.ToString("N2", CultureInfo.CurrentCulture);
 
-    private GrantReport? SelectedReport(Grant grant)
+    private static decimal? Parse(string text) =>
+        string.IsNullOrWhiteSpace(text) ? 0
+        : decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var value) && value >= 0 ? Math.Round(value, 2) : null;
+
+    private static string KindName(GrantReportKind kind) => kind == GrantReportKind.Final ? "Final report".Translate() : "Interim report".Translate();
+
+    /// <summary>The grant as the window shows it now, saved or not.</summary>
+    private Grant Build() => new()
     {
-        var reports = grant.Reports.OrderBy(r => r.PeriodEnd).ToList();
-        return int.TryParse(Period?.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i < reports.Count ? reports[i] : null;
+        Id = _id,
+        Name = Name.Trim(),
+        FunderId = Funder?.Id ?? string.Empty,
+        FunderReference = string.IsNullOrWhiteSpace(FunderReference) ? null : FunderReference.Trim(),
+        FundId = Fund?.Id ?? string.Empty,
+        Amount = Parse(AmountText) ?? 0,
+        StartDate = StartDate?.Date ?? _editing?.StartDate ?? NonprofitPack.Today,
+        EndDate = EndDate?.Date ?? _editing?.EndDate ?? NonprofitPack.Today,
+        Stage = (GrantStage)StageIndex,
+        DecisionExpected = StageIndex == (int)GrantStage.Applied ? DecisionExpected?.Date : null,
+        Contact = string.IsNullOrWhiteSpace(Contact) ? null : Contact.Trim(),
+        Purpose = string.IsNullOrWhiteSpace(Purpose) ? null : Purpose.Trim(),
+        Budget = BudgetLines.Where(l => l.Category?.Id != null)
+            .Select(l => new GrantBudgetLine { CategoryId = l.Category!.Id!, Amount = Parse(l.AmountText) ?? 0, Note = l.Note }).ToList(),
+        Installments = PaymentLines.Select(p => new GrantInstallment
+        {
+            DueDate = p.Due?.Date ?? NonprofitPack.Today,
+            Amount = Parse(p.AmountText) ?? 0,
+            Condition = string.IsNullOrWhiteSpace(p.Condition) ? null : p.Condition.Trim(),
+            RevenueId = p.Receipt?.Id
+        }).ToList(),
+        Reports = ReportLines.Select(r => r.ToReport()).ToList(),
+        Notes = _editing?.Notes
+    };
+
+    private string Snapshot() => JsonSerializer.Serialize(Build());
+
+    private void FillPeriods()
+    {
+        var grant = Build();
+        var keep = Period as GrantPeriodOption;
+        var periods = new List<NamedOption>();
+        periods.AddRange(ReportLines.OrderBy(r => r.PeriodEnd).Select(r => new GrantPeriodOption
+        {
+            Report = r,
+            Name = "{0}: {1} to {2}".TranslateFormat(KindName(r.Kind), Day(r.PeriodStart), Day(r.PeriodEnd))
+        }));
+        periods.Add(new GrantPeriodOption { Id = "all", Name = "Whole grant, {0} to {1}".TranslateFormat(Day(grant.StartDate), Day(grant.EndDate)) });
+        periods.Add(new GrantPeriodOption { Id = "other", IsOther = true, Name = "Other dates".Translate() });
+        Periods = periods;
+        var kept = keep == null ? null
+            : periods.OfType<GrantPeriodOption>().FirstOrDefault(p => keep.Report != null ? p.Report == keep.Report : p.Id == keep.Id);
+        // The report being worked on next is the one a person opens the budget to check.
+        Period = kept ?? periods.OfType<GrantPeriodOption>().FirstOrDefault(p => p.Report is { SentOn: null }) ?? periods[^2];
     }
 
-    private (DateTime From, DateTime To) SelectedPeriod(Grant grant) =>
-        SelectedReport(grant) is { } report ? (report.PeriodStart, report.PeriodEnd) : (grant.StartDate, grant.EndDate);
+    private (DateTime From, DateTime To) SelectedPeriod(Grant grant) => Period switch
+    {
+        GrantPeriodOption { Report: { } report } => (report.PeriodStart, report.PeriodEnd),
+        GrantPeriodOption { IsOther: true } => (OtherFrom?.Date ?? grant.StartDate, OtherTo?.Date ?? grant.EndDate),
+        _ => (grant.StartDate, grant.EndDate)
+    };
 
     private void FillBudget()
     {
-        if (_editing is not { } grant || Data is not { } data)
+        if (Data is not { } data)
         {
             BudgetRows = [];
             HasBudget = false;
             return;
         }
+        var grant = Build();
         var ledger = new NonprofitLedger(data);
         var (from, to) = SelectedPeriod(grant);
-        var report = SelectedReport(grant);
+        var report = (Period as GrantPeriodOption)?.Report;
         _notesReport = null;
         IsReportPeriod = report != null;
-        ReportNotes = report == null ? string.Empty : _notes.TryGetValue(report, out var notes) ? notes : report.Explanation ?? string.Empty;
+        ReportNotes = report?.Explanation ?? string.Empty;
         _notesReport = report;
         var lines = ledger.BudgetAgainstActual(grant, from, to);
         BudgetRows = lines.Select(l => new GrantBudgetRow(l)).ToList();
@@ -287,11 +411,184 @@ public partial class GrantModalViewModel : ViewModelBase
         var over = lines.Where(l => l.Left < 0).ToList();
         BudgetNote = over.Count == 0
             ? string.Empty
-            : "{0} is over its budget. Most funders ask for the reason in the report, and some for approval before moving money between lines.".TranslateFormat(string.Join(", ", over.Select(l => l.Label)));
+            : "{0} is over its budget. Most funders ask for the reason in the report, and some for approval before moving money between lines.".TranslateFormat(string.Join(", ", over.Select(l => l.CategoryId == null ? "Not in the budget".Translate() : l.Label)));
+        BudgetLinesTotal = "Lines add up to {0}".TranslateFormat(CurrencyService.Format(grant.Budget.Sum(b => b.Amount)));
     }
 
-    private string Snapshot() => string.Join("|", Name, Funder?.Id, FunderReference, Fund?.Id, AmountText, StartDate, EndDate, StageIndex, DecisionExpected, Contact, Purpose,
-        string.Join("|", _notes.Values));
+    private void FillInstallments()
+    {
+        if (Data is not { } data)
+            return;
+        Installments = PaymentLines.OrderBy(p => p.Due).Select(p =>
+        {
+            var revenue = p.Receipt?.Id is { } id ? data.Revenues.FirstOrDefault(r => r.Id == id) : null;
+            return new GrantInstallmentRow(p.Due is { } due ? Day(due.Date) : "-", CurrencyService.Format(Parse(p.AmountText) ?? 0), p.Condition,
+                revenue != null ? "Received {0}".TranslateFormat(Day(revenue.Date)) : "Expected".Translate(), revenue != null);
+        }).ToList();
+        HasInstallments = PaymentLines.Count > 0;
+        InstallmentsTotal = CurrencyService.Format(PaymentLines.Sum(p => Parse(p.AmountText) ?? 0));
+    }
+
+    private void FillReports()
+    {
+        var today = NonprofitPack.Today;
+        Reports = ReportLines.OrderBy(r => r.DueDate).Select(r => new GrantReportRow(r, KindName(r.Kind),
+            "{0} to {1}".TranslateFormat(Day(r.PeriodStart), Day(r.PeriodEnd)), Day(r.DueDate),
+            r.SentOn is { } sent ? "Sent {0}".TranslateFormat(Day(sent))
+            : r.DueDate.Date < today ? "Overdue".Translate()
+            : "Due in {0} days".TranslateFormat((r.DueDate.Date - today).Days),
+            r.SentOn != null, r.SentOn == null && r.DueDate.Date <= today.AddDays(GrantsPageViewModel.ReportWarningDays))).ToList();
+        HasReports = ReportLines.Count > 0;
+    }
+
+    #region Editing the budget, payments and reports
+
+    [RelayCommand]
+    private void EditBudget()
+    {
+        if (BudgetLines.Count == 0)
+            AddBudgetLine();
+        IsEditingBudget = true;
+    }
+
+    [RelayCommand]
+    private void AddBudgetLine()
+    {
+        var used = BudgetLines.Select(l => l.Category?.Id).ToHashSet();
+        BudgetLines.Add(new GrantBudgetLineEdit(Categories.FirstOrDefault(c => !used.Contains(c.Id)), string.Empty, null));
+    }
+
+    [RelayCommand]
+    private void RemoveBudgetLine(GrantBudgetLineEdit? line)
+    {
+        if (line != null)
+            BudgetLines.Remove(line);
+    }
+
+    [RelayCommand]
+    private void DoneBudget()
+    {
+        if (!CheckBudget())
+            return;
+        IsEditingBudget = false;
+        FillBudget();
+    }
+
+    private bool CheckBudget()
+    {
+        var categories = BudgetLines.Select(l => l.Category?.Id).ToList();
+        BudgetError = categories.Any(c => c == null) ? "Pick a category for each budget line.".Translate()
+            : categories.Distinct().Count() != categories.Count ? "Each category can have one budget line.".Translate()
+            : BudgetLines.Any(l => Parse(l.AmountText) == null) ? "Enter each line's budget as an amount of zero or more.".Translate()
+            : string.Empty;
+        return BudgetError.Length == 0;
+    }
+
+    [RelayCommand]
+    private void EditPayments()
+    {
+        if (PaymentLines.Count == 0)
+            AddPayment();
+        IsEditingPayments = true;
+    }
+
+    [RelayCommand]
+    private void AddPayment()
+    {
+        var last = PaymentLines.Select(p => p.Due).Max() ?? StartDate;
+        var due = PaymentLines.Count == 0 ? StartDate : last?.AddMonths(3);
+        var left = (Parse(AmountText) ?? 0) - PaymentLines.Sum(p => Parse(p.AmountText) ?? 0);
+        PaymentLines.Add(new GrantInstallmentEdit(due, left > 0 ? Money(left) : string.Empty, string.Empty, Receipts[0]));
+    }
+
+    [RelayCommand]
+    private void RemovePayment(GrantInstallmentEdit? line)
+    {
+        if (line != null)
+            PaymentLines.Remove(line);
+    }
+
+    [RelayCommand]
+    private void DonePayments()
+    {
+        if (!CheckPayments())
+            return;
+        IsEditingPayments = false;
+        FillInstallments();
+    }
+
+    private bool CheckPayments()
+    {
+        var linked = PaymentLines.Where(p => p.Receipt?.Id != null).Select(p => p.Receipt!.Id).ToList();
+        PaymentsError = PaymentLines.Any(p => p.Due == null) ? "Give each payment the date it is due.".Translate()
+            : PaymentLines.Any(p => Parse(p.AmountText) is not > 0) ? "Enter an amount for each payment.".Translate()
+            : linked.Distinct().Count() != linked.Count ? "A revenue record can be the receipt of one payment only.".Translate()
+            : string.Empty;
+        return PaymentsError.Length == 0;
+    }
+
+    [RelayCommand]
+    private void EditReports()
+    {
+        if (ReportLines.Count == 0)
+            AddReport();
+        IsEditingReports = true;
+    }
+
+    [RelayCommand]
+    private void AddReport()
+    {
+        var start = StartDate?.Date ?? NonprofitPack.Today;
+        var end = EndDate?.Date ?? start.AddYears(1).AddDays(-1);
+        if (ReportLines.Count > 0)
+            start = ReportLines.Max(r => r.PeriodEnd).AddDays(1);
+        if (start > end)
+            start = end;
+        ReportLines.Add(new GrantReportEdit(new GrantReport
+        {
+            Kind = GrantReportKind.Final,
+            PeriodStart = start,
+            PeriodEnd = end,
+            DueDate = end.AddDays(30)
+        }));
+    }
+
+    [RelayCommand]
+    private void RemoveReport(GrantReportEdit? line)
+    {
+        if (line != null)
+            ReportLines.Remove(line);
+    }
+
+    [RelayCommand]
+    private void DoneReports()
+    {
+        if (!CheckReports())
+            return;
+        IsEditingReports = false;
+        FillReports();
+        FillPeriods();
+    }
+
+    private bool CheckReports()
+    {
+        ReportsError = ReportLines.Any(r => r.From == null || r.To == null || r.Due == null) ? "Give each report its period and the date it is due.".Translate()
+            : ReportLines.Any(r => r.From > r.To) ? "A report's period has to start before it ends.".Translate()
+            : string.Empty;
+        return ReportsError.Length == 0;
+    }
+
+    /// <summary>Marks a report sent to the funder today, or takes the mark off again.</summary>
+    [RelayCommand]
+    private void ToggleSent(GrantReportRow? row)
+    {
+        if (row == null)
+            return;
+        row.Edit.SentOn = row.Edit.SentOn == null ? NonprofitPack.Today : null;
+        FillReports();
+    }
+
+    #endregion
 
     [RelayCommand]
     private async Task RequestCloseAsync()
@@ -307,82 +604,144 @@ public partial class GrantModalViewModel : ViewModelBase
         if (Data is not { } data)
             return;
         NameError = string.IsNullOrWhiteSpace(Name) ? "Give the grant a name.".Translate() : string.Empty;
-        if (NameError.Length > 0)
+        DatesError = StartDate != null && EndDate != null && EndDate < StartDate ? "The grant has to start before it ends.".Translate() : string.Empty;
+        if (NameError.Length > 0 || DatesError.Length > 0)
         {
             SelectedTab = DetailsTab;
             return;
         }
-
-        var books = NonprofitHubViewModel.BooksOf(data);
-        var grant = _editing ?? new Grant { Id = "GRT-" + (books.Grants.Count + 1).ToString("000", CultureInfo.InvariantCulture) };
-        grant.Name = Name.Trim();
-        grant.FunderId = Funder?.Id ?? string.Empty;
-        grant.FunderReference = string.IsNullOrWhiteSpace(FunderReference) ? null : FunderReference.Trim();
-        grant.FundId = Fund?.Id ?? string.Empty;
-        grant.Amount = decimal.TryParse(AmountText, NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) ? amount : 0;
-        grant.StartDate = StartDate?.Date ?? grant.StartDate;
-        grant.EndDate = EndDate?.Date ?? grant.EndDate;
-        grant.Stage = (GrantStage)StageIndex;
-        grant.DecisionExpected = IsApplied ? DecisionExpected?.Date : null;
-        grant.Contact = string.IsNullOrWhiteSpace(Contact) ? null : Contact.Trim();
-        grant.Purpose = string.IsNullOrWhiteSpace(Purpose) ? null : Purpose.Trim();
-        foreach (var (report, notes) in _notes)
-            report.Explanation = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
-        if (_editing == null)
-            books.Grants.Add(grant);
-
-        IsOpen = false;
-        Saved?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>Saves the funder's financial report for the chosen period as a PDF.</summary>
-    [RelayCommand]
-    private async Task MakeReportAsync(GrantReportRow? row)
-    {
-        var grant = row?.Grant ?? _editing;
-        if (grant == null || Data is not { } data)
-            return;
-        var report = row?.Report ?? SelectedReport(grant) ?? grant.Reports.OrderBy(r => r.PeriodEnd).FirstOrDefault(r => r.SentOn == null) ?? grant.Reports.LastOrDefault();
-        if (report == null)
-            return;
-        // Notes typed but not saved yet still print, without changing the saved report.
-        if (_notes.TryGetValue(report, out var notes))
-            report = new GrantReport
-            {
-                Kind = report.Kind, PeriodStart = report.PeriodStart, PeriodEnd = report.PeriodEnd, DueDate = report.DueDate, SentOn = report.SentOn,
-                Explanation = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()
-            };
-        if (string.IsNullOrWhiteSpace(data.Settings.Company.Nonprofit?.SignatoryName))
+        if (!CheckBudget())
         {
-            SetupRequested?.Invoke(this, EventArgs.Empty);
+            IsEditingBudget = true;
+            SelectedTab = BudgetTab;
+            return;
+        }
+        if (!CheckPayments())
+        {
+            IsEditingPayments = true;
+            SelectedTab = PaymentsTab;
+            return;
+        }
+        if (!CheckReports())
+        {
+            IsEditingReports = true;
+            SelectedTab = PaymentsTab;
             return;
         }
 
+        var grant = Build();
+        var adding = _editing == null;
+        changes.Record(adding ? $"Add grant '{grant.Name}'" : $"Edit grant '{grant.Name}'", NonprofitPart.Grants, () =>
+        {
+            var grants = NonprofitHubViewModel.BooksOf(data).Grants;
+            var at = grants.FindIndex(g => g.Id == grant.Id);
+            if (at >= 0)
+                grants[at] = grant;
+            else
+                grants.Add(grant);
+        });
+        IsOpen = false;
+    }
+
+    private bool CheckSigner(CompanyData data)
+    {
+        if (!string.IsNullOrWhiteSpace(data.Settings.Company.Nonprofit?.SignatoryName))
+            return true;
+        SetupRequested?.Invoke(this, EventArgs.Empty);
+        return false;
+    }
+
+    /// <summary>Saves the funder's financial report as a PDF, for a report on the list or for any period chosen on the budget tab.</summary>
+    [RelayCommand]
+    private async Task MakeReportAsync(GrantReportRow? row)
+    {
+        if (Data is not { } data || !NonprofitPlan.Allows())
+            return;
+        var grant = Build();
+        var edit = row?.Edit ?? (Period as GrantPeriodOption)?.Report;
+        GrantReport report;
+        if (edit != null)
+            report = edit.ToReport();
+        else
+        {
+            var (from, to) = SelectedPeriod(grant);
+            if (from > to)
+            {
+                await App.ShowErrorDialogAsync("Make report".Translate(), "The period has to start before it ends.".Translate());
+                return;
+            }
+            report = new GrantReport
+            {
+                Kind = to.Date >= grant.EndDate.Date ? GrantReportKind.Final : GrantReportKind.Interim,
+                PeriodStart = from,
+                PeriodEnd = to,
+                DueDate = NonprofitPack.Today
+            };
+        }
+        if (!CheckSigner(data))
+            return;
+
+        var saved = await SaveFileAsync("Save the grant report".Translate(), GrantReportPdf.FileName(grant, report), "pdf", "PDF",
+            () => GrantReportPdf.Render(ReceiptIssuer.From(data.Settings, NonprofitSignature.Load(data)), new NonprofitLedger(data), grant, report, NonprofitPack.Today));
+        if (!saved || edit is not { SentOn: null })
+            return;
+        if (await App.ConfirmDialogAsync("Report saved".Translate(), "Mark this report as sent to the funder today? Save the grant to keep the mark.".Translate(),
+                "Mark sent".Translate(), "Not yet".Translate()))
+        {
+            edit.SentOn = NonprofitPack.Today;
+            FillReports();
+        }
+    }
+
+    /// <summary>Saves the budget against actual for the chosen period as a spreadsheet, for a funder who asks for the figures in their own template.</summary>
+    [RelayCommand]
+    private async Task ExportBudgetAsync()
+    {
+        if (Data is not { } data || !NonprofitPlan.Allows())
+            return;
+        var grant = Build();
+        var (from, to) = SelectedPeriod(grant);
+        var organization = ReceiptIssuer.From(data.Settings, null).Name;
+        await SaveFileAsync("Export the budget against actual".Translate(), GrantBudgetWorkbook.FileName(grant, to), "xlsx", "Excel",
+            () => GrantBudgetWorkbook.Write(new NonprofitLedger(data), grant, from, to, organization));
+    }
+
+    private static async Task<bool> SaveFileAsync(string title, string fileName, string extension, string kind, Func<byte[]> make)
+    {
         var topLevel = App.DesktopMainWindow;
         if (topLevel?.StorageProvider == null)
-            return;
+            return false;
         try
         {
             var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save the grant report".Translate(),
-                SuggestedFileName = GrantReportPdf.FileName(grant, report),
-                DefaultExtension = "pdf",
-                FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
+                Title = title,
+                SuggestedFileName = fileName,
+                DefaultExtension = extension,
+                FileTypeChoices = [new FilePickerFileType(kind) { Patterns = ["*." + extension] }],
             });
             if (file == null)
-                return;
-            var issuer = ReceiptIssuer.From(data.Settings, NonprofitSignature.Load(data));
-            var bytes = await Task.Run(() => GrantReportPdf.Render(issuer, new NonprofitLedger(data), grant, report, NonprofitPack.Today));
+                return false;
+            var bytes = await Task.Run(make);
             await File.WriteAllBytesAsync(file.Path.LocalPath, bytes);
             App.AddNotification("Success".Translate(), "Saved {0}.".TranslateFormat(file.Name), NotificationType.Success);
+            return true;
         }
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Nonprofit.GrantReport");
-            await App.ShowErrorDialogAsync("Error".Translate(), "Could not save the PDF: {0}".TranslateFormat(ErrorText.For(ex)));
+            await App.ShowErrorDialogAsync("Error".Translate(), "Could not save the file: {0}".TranslateFormat(ErrorText.For(ex)));
+            return false;
         }
     }
+}
+
+/// <summary>A choice of period on the budget tab: one of the grant's reports, the whole grant, or dates the person picks.</summary>
+public sealed class GrantPeriodOption : NamedOption
+{
+    public GrantReportEdit? Report { get; init; }
+
+    public bool IsOther { get; init; }
 }
 
 /// <summary>One budget line of a grant against what was spent on it.</summary>
@@ -407,12 +766,92 @@ public class GrantBudgetRow(GrantBudgetFigure figure)
     public bool IsWithin => !IsOver;
 }
 
+/// <summary>A budget line being edited.</summary>
+public partial class GrantBudgetLineEdit(NamedOption? category, string amountText, string? note) : ObservableObject
+{
+    [ObservableProperty]
+    private NamedOption? _category = category;
+
+    [ObservableProperty]
+    private string _amountText = amountText;
+
+    public string? Note { get; } = note;
+}
+
+/// <summary>A payment from the funder being edited, with the revenue record it arrived as.</summary>
+public partial class GrantInstallmentEdit(DateTimeOffset? due, string amountText, string condition, NamedOption? receipt) : ObservableObject
+{
+    [ObservableProperty]
+    private DateTimeOffset? _due = due;
+
+    [ObservableProperty]
+    private string _amountText = amountText;
+
+    [ObservableProperty]
+    private string _condition = condition;
+
+    [ObservableProperty]
+    private NamedOption? _receipt = receipt;
+}
+
+/// <summary>A report to the funder being edited.</summary>
+public partial class GrantReportEdit : ObservableObject
+{
+    public GrantReportEdit(GrantReport report)
+    {
+        _kindIndex = (int)report.Kind;
+        _from = new DateTimeOffset(report.PeriodStart);
+        _to = new DateTimeOffset(report.PeriodEnd);
+        _due = new DateTimeOffset(report.DueDate);
+        SentOn = report.SentOn;
+        Explanation = report.Explanation;
+    }
+
+    public static IReadOnlyList<string> Kinds { get; } = ["Interim report".Translate(), "Final report".Translate()];
+
+    [ObservableProperty]
+    private int _kindIndex;
+
+    [ObservableProperty]
+    private DateTimeOffset? _from;
+
+    [ObservableProperty]
+    private DateTimeOffset? _to;
+
+    [ObservableProperty]
+    private DateTimeOffset? _due;
+
+    public DateTime? SentOn { get; set; }
+
+    public string? Explanation { get; set; }
+
+    public GrantReportKind Kind => (GrantReportKind)KindIndex;
+
+    public DateTime PeriodStart => From?.Date ?? DateTime.MinValue;
+
+    public DateTime PeriodEnd => To?.Date ?? DateTime.MinValue;
+
+    public DateTime DueDate => Due?.Date ?? DateTime.MinValue;
+
+    public GrantReport ToReport() => new()
+    {
+        Kind = Kind,
+        PeriodStart = PeriodStart,
+        PeriodEnd = PeriodEnd,
+        DueDate = DueDate,
+        SentOn = SentOn,
+        Explanation = string.IsNullOrWhiteSpace(Explanation) ? null : Explanation.Trim()
+    };
+}
+
 public record GrantInstallmentRow(string DueText, string AmountText, string Condition, string StatusText, bool IsReceived)
 {
     public bool IsExpected => !IsReceived;
 }
 
-public record GrantReportRow(Grant Grant, GrantReport Report, string Name, string Covers, string DueText, string StatusText, bool IsSent, bool IsDueSoon)
+public record GrantReportRow(GrantReportEdit Edit, string Name, string Covers, string DueText, string StatusText, bool IsSent, bool IsDueSoon)
 {
     public bool IsLater => !IsSent && !IsDueSoon;
+
+    public bool IsNotSent => !IsSent;
 }

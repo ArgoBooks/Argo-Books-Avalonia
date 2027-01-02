@@ -564,6 +564,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         var state = TransactionState.Capture(revenue, revenue.CustomerId);
         state.Subtotal = revenue.Subtotal;
         state.PaymentStatus = revenue.PaymentStatus;
+        state.Gift = revenue.Gift;
         return state;
     }
 
@@ -573,6 +574,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         revenue.CustomerId = state.CounterpartyId;
         revenue.Subtotal = state.Subtotal;
         revenue.PaymentStatus = state.PaymentStatus;
+        revenue.Gift = state.Gift;
     }
 
     #endregion

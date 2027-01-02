@@ -14,6 +14,7 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
     private const string NoGrant = "";
     private bool _loading;
     private string _noneAllowed = string.Empty;
+    private string _loaded = string.Empty;
 
     public bool IsRevenue => isRevenue;
 
@@ -127,7 +128,9 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
     public void Load(Transaction? transaction)
     {
         var data = App.CompanyManager?.CompanyData;
-        IsShown = NonprofitPack.IsOn(data?.Settings);
+        // Without Premium the card is hidden and a saved record keeps the fund and grant it had.
+        IsShown = NonprofitPack.IsOn(data?.Settings) && App.HasPremiumFeatures;
+        _loaded = string.Empty;
         if (!IsShown || data == null)
             return;
 
@@ -159,7 +162,14 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
         _noneAllowed = text.NoneAllowed;
         _loading = false;
         Refresh();
+        _loaded = Snapshot();
     }
+
+    private string Snapshot() => string.Join("|", Fund?.Id, Grant?.Id, IsGift, IsReceipted, AdvantageText.Trim(), AdvantageDescription.Trim(), IsNonCash,
+        PropertyDescription.Trim(), AppraiserName.Trim(), AppraiserAddress.Trim());
+
+    /// <summary>Whether the card differs from how the form opened, for the unsaved-changes check.</summary>
+    public bool IsChanged => IsShown && Snapshot() != _loaded;
 
     private void FillGrants(string? selectedId)
     {

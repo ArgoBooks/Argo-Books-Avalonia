@@ -206,6 +206,7 @@ public partial class SidebarViewModel : ViewModelBase
         NonprofitItems.Add(CreateItem("Funds", PageNames.Funds, Icons.Cash));
         NonprofitItems.Add(CreateItem("Grants", PageNames.Grants, Icons.DocumentText));
         NonprofitItems.Add(CreateItem("Donation receipts", PageNames.DonationReceipts, Icons.Heart));
+        NonprofitItems.Add(CreateItem("Gift Aid", PageNames.GiftAid, Icons.Percent));
 
         // Payroll Section
         PayrollItems.Add(CreateItem("Employees", "Employees", Icons.Customers));

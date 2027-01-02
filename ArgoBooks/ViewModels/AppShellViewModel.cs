@@ -1784,6 +1784,9 @@ public partial class AppShellViewModel : ViewModelBase
         // The page is named for the country's donor document, such as a US nonprofit's acknowledgments.
         if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.DonationReceipts) is { } receipts)
             receipts.Text = NonprofitCountries.For(settings).SidebarName;
+        // Gift Aid is a UK scheme, so only a UK charity has the page.
+        if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.GiftAid) is { } giftAid)
+            giftAid.IsVisible = NonprofitPack.IsOn(settings) && NonprofitCountries.For(settings).Sections.GiftAid;
 
         // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)

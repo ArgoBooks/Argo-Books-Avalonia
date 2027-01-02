@@ -7,6 +7,7 @@
              xmlns:table="using:ArgoBooks.Controls.ArgoTable"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:icons="using:ArgoBooks"
+             xmlns:views="using:ArgoBooks.Views"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
              x:Class="ArgoBooks.Views.FundsPage"
              x:DataType="vm:FundsPageViewModel">
@@ -97,6 +98,16 @@
                     <Button Classes="secondary-button"
                             Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
                             Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding MoveMoneyCommand}"
+                            ToolTip.Tip="{loc:Loc 'Move money between funds, such as when a restriction has been met'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.SwapType}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Move money'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
                             Command="{Binding OpenStatementCommand}"
                             ToolTip.Tip="{loc:Loc 'The year-end statement, fund by fund'}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -116,6 +127,10 @@
                     </Button>
                 </StackPanel>
             </table:ArgoTable.ExtraButtonsContent>
+
+            <table:ArgoTable.InfoBannerContent>
+                <views:NonprofitUpgradeBanner DataContext="{Binding Plan}" />
+            </table:ArgoTable.InfoBannerContent>
 
             <table:ArgoTable.HeaderContent>
                 <StackPanel Orientation="Horizontal">

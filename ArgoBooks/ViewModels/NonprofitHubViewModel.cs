@@ -3,28 +3,43 @@ using ArgoBooks.Core.Models.Nonprofit;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>Holds every nonprofit window, so the shell and the nonprofit pages share one object for funds, grants and receipts.</summary>
+/// <summary>Holds every nonprofit window, so the shell and the nonprofit pages share one object for funds, grants, receipts and Gift Aid.</summary>
 public partial class NonprofitHubViewModel : ViewModelBase, ICompanyWindow
 {
     public NonprofitHubViewModel()
     {
-        Fund.Saved += (_, _) => RaiseChanged();
-        Grant.Saved += (_, _) => RaiseChanged();
+        Changes = new NonprofitChanges(RaiseChanged);
+        Fund = new FundModalViewModel(Changes);
+        Transfer = new FundTransferModalViewModel(Changes);
+        Grant = new GrantModalViewModel(Changes);
+        IssueReceipts = new IssueReceiptsModalViewModel();
+        Setup = new NonprofitSetupModalViewModel(Changes);
+        Declaration = new GiftAidDeclarationModalViewModel(Changes);
+        Claim = new GiftAidClaimModalViewModel(Changes);
+
         IssueReceipts.Issued += (_, _) => RaiseChanged();
-        Setup.Saved += (_, _) => RaiseChanged();
-        Grant.SetupRequested += (_, _) => Setup.Open();
-        IssueReceipts.SetupRequested += (_, _) => Setup.Open();
+        Grant.SetupRequested += (_, _) => Setup.Open(NonprofitSetupModalViewModel.ReceiptsTab);
+        IssueReceipts.SetupRequested += (_, _) => Setup.Open(NonprofitSetupModalViewModel.ReceiptsTab);
     }
 
-    public FundModalViewModel Fund { get; } = new();
+    /// <summary>Records each window's change as one undo step and reloads the pages.</summary>
+    public NonprofitChanges Changes { get; }
 
-    public GrantModalViewModel Grant { get; } = new();
+    public FundModalViewModel Fund { get; }
 
-    public IssueReceiptsModalViewModel IssueReceipts { get; } = new();
+    public FundTransferModalViewModel Transfer { get; }
 
-    public NonprofitSetupModalViewModel Setup { get; } = new();
+    public GrantModalViewModel Grant { get; }
 
-    /// <summary>Raised when a nonprofit window changes funds, grants, receipts or the setup, so the pages reload.</summary>
+    public IssueReceiptsModalViewModel IssueReceipts { get; }
+
+    public NonprofitSetupModalViewModel Setup { get; }
+
+    public GiftAidDeclarationModalViewModel Declaration { get; }
+
+    public GiftAidClaimModalViewModel Claim { get; }
+
+    /// <summary>Raised when a nonprofit window changes funds, grants, receipts, Gift Aid records or the setup, including by undo, so the pages reload.</summary>
     public event EventHandler? Changed;
 
     public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);

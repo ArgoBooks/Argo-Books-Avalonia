@@ -160,14 +160,21 @@
                                         <Border Classes="box" Padding="12" HorizontalAlignment="Stretch">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <Border Grid.Column="0" Background="White" CornerRadius="4" Padding="10,6" Height="64" HorizontalAlignment="Left" MinWidth="240">
-                                                    <Image Source="{Binding Signature}" Stretch="Uniform" HorizontalAlignment="Left" />
+                                                    <Panel>
+                                                        <Image Source="{Binding Signature}" Stretch="Uniform" HorizontalAlignment="Left" />
+                                                        <TextBlock Text="{loc:Loc 'No signature yet'}" FontSize="12" Foreground="#6B7280" VerticalAlignment="Center"
+                                                                   IsVisible="{Binding HasNoSignature}" />
+                                                    </Panel>
                                                 </Border>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                    <Button Classes="secondary-button" Content="{loc:Loc Change}" />
-                                                    <Button Classes="secondary-button" Content="{loc:Loc Remove}" IsVisible="{Binding HasSignature}" />
+                                                    <Button Classes="secondary-button" Content="{loc:Loc Change}" Command="{Binding ChangeSignatureCommand}" IsVisible="{Binding HasSignature}" />
+                                                    <Button Classes="secondary-button" Content="{loc:Loc 'Add signature'}" Command="{Binding ChangeSignatureCommand}" IsVisible="{Binding HasNoSignature}" />
+                                                    <Button Classes="secondary-button" Content="{loc:Loc Remove}" Command="{Binding RemoveSignatureCommand}" IsVisible="{Binding HasSignature}" />
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
+                                        <TextBlock Classes="field-error" Text="{Binding SignatureError}"
+                                                   IsVisible="{Binding SignatureError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         <TextBlock Classes="field-help" Text="{loc:Loc 'A picture of the signature of someone the board allows to sign. Emailed receipts carry it in a PDF that can\'t be changed.'}" />
                                     </StackPanel>
                                     <Grid ColumnDefinitions="*,16,*,16,*">
@@ -185,13 +192,19 @@
                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Classes="field-help" Margin="0,-10,0,0"
-                                               Text="{loc:Loc 'Every receipt gets the next number, and a cancelled one keeps its number, so the series has no gaps.'}" />
+                                    <StackPanel Spacing="4" Margin="0,-10,0,0">
+                                        <TextBlock Classes="field-error" Text="{Binding NextNumberError}"
+                                                   IsVisible="{Binding NextNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="field-help"
+                                                   Text="{loc:Loc 'Every receipt gets the next number, and a cancelled one keeps its number, so the series has no gaps.'}" />
+                                    </StackPanel>
                                     <Grid ColumnDefinitions="*,16,*">
-                                        <StackPanel Grid.Column="0" Spacing="6">
+                                        <StackPanel Grid.Column="0" Spacing="6" IsVisible="{Binding ShowsMinimum}">
                                             <TextBlock Classes="field-label" Text="{loc:Loc 'Don\'t receipt a year\'s gifts under'}" />
                                             <TextBox Text="{Binding MinimumText, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Receipt every gift'}"
                                                      Width="200" HorizontalAlignment="Left" behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="9" />
+                                            <TextBlock Classes="field-error" Text="{Binding MinimumError}"
+                                                       IsVisible="{Binding MinimumError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding HasLanguages}">
                                             <TextBlock Classes="field-label" Text="{loc:Loc 'Receipt language'}" />
@@ -219,6 +232,8 @@
                                 <!-- Expense functions -->
                                 <StackPanel Spacing="12" IsVisible="{Binding IsFunctionsTab}">
                                     <TextBlock Classes="note" Text="{Binding FunctionsHelp}" />
+                                    <TextBlock Classes="field-error" Text="{Binding FunctionsError}"
+                                               IsVisible="{Binding FunctionsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <StackPanel Spacing="0">
                                         <Border Classes="table-head">
                                             <Grid ColumnDefinitions="*,96,96,96,120">

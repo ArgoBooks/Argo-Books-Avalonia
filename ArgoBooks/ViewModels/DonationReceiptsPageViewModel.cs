@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Nonprofit;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Nonprofit;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -31,9 +33,12 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
     public override void Cleanup()
     {
         base.Cleanup();
+        Plan.Dispose();
         if (_hub != null)
             _hub.Changed -= OnChanged;
     }
+
+    public NonprofitPlan Plan { get; } = new();
 
     private void OnChanged(object? sender, EventArgs e) => Load();
 
@@ -169,7 +174,7 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
         var text = _rules.Text(t);
         var rows = DonationReceipts.For(data, year, t);
         _all.AddRange(rows
-            .OrderBy(r => r.State switch { ReceiptState.MissingDetail => 0, ReceiptState.NotAllowed => 1, ReceiptState.Ready => 2, ReceiptState.Issued => 3, _ => 4 })
+            .OrderBy(r => r.State switch { ReceiptState.MissingDetail => 0, ReceiptState.NotAllowed => 1, ReceiptState.Ready => 2, ReceiptState.Issued => 3, ReceiptState.Cancelled => 5, _ => 4 })
             .ThenBy(r => r.Receipt?.Number)
             .ThenBy(r => r.Donor.Name)
             .Select(r => new DonationReceiptDisplayItem(r, text)));
@@ -250,10 +255,142 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
     }
 
     [RelayCommand]
-    private void Issue() => _hub?.IssueReceipts.Open(SelectedYear ?? DefaultYear(NonprofitPack.Today));
+    private void Issue()
+    {
+        if (NonprofitPlan.Allows())
+            _hub?.IssueReceipts.Open(SelectedYear ?? DefaultYear(NonprofitPack.Today));
+    }
 
     [RelayCommand]
-    private void OpenSetup() => _hub?.Setup.Open();
+    private void OpenSetup()
+    {
+        if (NonprofitPlan.Allows())
+            _hub?.Setup.Open();
+    }
+
+    private int Year => SelectedYear ?? DefaultYear(NonprofitPack.Today);
+
+    /// <summary>Emails an issued receipt to the donor, such as one that didn't go the first time.</summary>
+    [RelayCommand]
+    private async Task EmailAsync(DonationReceiptDisplayItem? item)
+    {
+        if (item?.Row.Receipt is not { } receipt || App.CompanyManager?.CompanyData is not { } data || !NonprofitPlan.Allows())
+            return;
+        try
+        {
+            IsLoadingRecords = true;
+            var pdf = await Task.Run(() => NonprofitReceiptFiles.CopyOf(data, item.Row, Year));
+            using var client = new ArgoEmailClient(TimeSpan.FromSeconds(60));
+            var (error, _) = await NonprofitReceiptFiles.EmailAsync(client, data, item.Row, receipt, pdf, NonprofitDocuments.FileName(data, item.Row, Year),
+                NonprofitReceiptFiles.EmailFor(data, Year));
+            if (error != null)
+            {
+                await App.ShowErrorDialogAsync("Not sent".Translate(), "{0} was not emailed: {1}".TranslateFormat(receipt.Number, error));
+                return;
+            }
+            receipt.SentOn = NonprofitPack.Today;
+            receipt.Delivery = ReceiptDelivery.Email;
+            App.CompanyManager.MarkChangedWithoutUndo();
+            App.AddNotification("Success".Translate(), "Emailed {0} to {1}.".TranslateFormat(receipt.Number, item.Row.Donor.Name), NotificationType.Success);
+            Load();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Nonprofit.EmailReceipt");
+            await App.ShowErrorDialogAsync("Error".Translate(), "Could not email the receipt: {0}".TranslateFormat(ErrorText.For(ex)));
+        }
+        finally
+        {
+            IsLoadingRecords = false;
+        }
+    }
+
+    /// <summary>Cancels a receipt with a mistake on it, keeping its number and a stamped copy, and issues its replacement under a new number.</summary>
+    [RelayCommand]
+    private async Task CancelAndReplaceAsync(DonationReceiptDisplayItem? item)
+    {
+        if (item?.Row.Receipt is not { } receipt || item.Row.State != ReceiptState.Issued || App.CompanyManager?.CompanyData is not { } data
+            || App.CompanyManager is not { } manager || !NonprofitPlan.Allows())
+            return;
+        if (App.ConfirmationDialog is not { } dialog)
+            return;
+        var answer = await dialog.ShowAsync(new ConfirmationDialogOptions
+        {
+            Title = "Cancel {0} and issue a replacement?".TranslateFormat(receipt.Number),
+            Message = "The cancelled one keeps its number and a copy stamped Cancelled stays with your books. The replacement gets the next number, says which one it replaces, and goes to the donor the same way. Ask the donor to destroy the first copy.".Translate(),
+            PrimaryButtonText = "Cancel and replace".Translate(),
+            CancelButtonText = "Keep it".Translate(),
+            IsPrimaryDestructive = true
+        });
+        if (answer != ConfirmationResult.Primary)
+            return;
+
+        var today = NonprofitPack.Today;
+        var year = Year;
+        try
+        {
+            IsLoadingRecords = true;
+            var original = await Task.Run(() => NonprofitReceiptFiles.CopyOf(data, item.Row, year));
+            var stamped = await Task.Run(() => NonprofitIssuing.MarkCancelled(original, "Cancelled".Translate()));
+            await manager.WriteCompanyFilesAsync([(NonprofitIssuing.StoredName(receipt.Number), stamped)], NonprofitIssuing.Folder);
+            NonprofitIssuing.Cancel(receipt, today);
+            manager.MarkChangedWithoutUndo();
+
+            var gifts = receipt.RevenueIds.ToHashSet();
+            var t = LanguageServiceTranslationProvider.Instance;
+            var replacement = DonationReceipts.For(data, year, t)
+                .FirstOrDefault(r => r.State == ReceiptState.Ready && r.Donor.Id == receipt.DonorId && r.Gifts.Any(g => gifts.Contains(g.Id)));
+            if (replacement == null)
+            {
+                App.AddNotification("Cancelled".Translate(),
+                    "{0} is cancelled. Its replacement is ready to issue once the donor's gifts are sorted.".TranslateFormat(receipt.Number), NotificationType.Info);
+                return;
+            }
+
+            var signature = NonprofitSignature.Load(data);
+            var documents = await Task.Run(() => NonprofitIssuing.Prepare(data, [replacement], year, today, signature, t));
+            await manager.WriteCompanyFilesAsync(documents.Select(d => (NonprofitIssuing.StoredName(d.Receipt.Number), d.Pdf)).ToList(), NonprofitIssuing.Folder);
+            NonprofitIssuing.Record(data, documents);
+            manager.MarkChangedWithoutUndo();
+            var document = documents[0];
+            Load();
+
+            if (document.Receipt.Delivery == ReceiptDelivery.Email)
+            {
+                using var client = new ArgoEmailClient(TimeSpan.FromSeconds(60));
+                var (error, _) = await NonprofitReceiptFiles.EmailAsync(client, data, document.Row, document.Receipt, document.Pdf, document.FileName,
+                    NonprofitReceiptFiles.EmailFor(data, year));
+                if (error == null)
+                {
+                    document.Receipt.SentOn = NonprofitPack.Today;
+                    manager.MarkChangedWithoutUndo();
+                    App.AddNotification("Success".Translate(), "{0} replaces {1} and was emailed to {2}.".TranslateFormat(document.Receipt.Number, receipt.Number,
+                        replacement.Donor.Name), NotificationType.Success);
+                }
+                else
+                    await App.ShowErrorDialogAsync("Not sent".Translate(),
+                        "{0} replaces {1}, but was not emailed: {2}. Email it again from its row.".TranslateFormat(document.Receipt.Number, receipt.Number, error));
+            }
+            else
+            {
+                App.AddNotification("Success".Translate(), "{0} replaces {1}. Save it to print and mail.".TranslateFormat(document.Receipt.Number, receipt.Number),
+                    NotificationType.Success);
+                Load();
+                if (Receipts.FirstOrDefault(r => r.Row.Receipt == document.Receipt) is { } row)
+                    await SavePdfAsync(row);
+            }
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Nonprofit.CancelReceipt");
+            await App.ShowErrorDialogAsync("Error".Translate(), "Could not finish: {0}".TranslateFormat(ErrorText.For(ex)));
+        }
+        finally
+        {
+            IsLoadingRecords = false;
+            Load();
+        }
+    }
 
     /// <summary>Saves the year's report to the tax authority as the file the authority takes.</summary>
     [RelayCommand]
@@ -295,7 +432,7 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
             return;
         try
         {
-            var year = SelectedYear ?? DefaultYear(NonprofitPack.Today);
+            var year = Year;
             var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = _rules.Text(LanguageServiceTranslationProvider.Instance).SaveTitle,
@@ -305,8 +442,15 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
             });
             if (file == null)
                 return;
-            var bytes = await Task.Run(() => NonprofitDocuments.Receipt(data, item.Row, year, NonprofitSignature.Load(data), LanguageServiceTranslationProvider.Instance));
+            var bytes = await Task.Run(() => NonprofitReceiptFiles.CopyOf(data, item.Row, year));
             await File.WriteAllBytesAsync(file.Path.LocalPath, bytes);
+            // A receipt going by post counts as sent once it is saved to print.
+            if (item.Row is { State: ReceiptState.Issued, Receipt: { Delivery: ReceiptDelivery.Mail, SentOn: null } mailed })
+            {
+                mailed.SentOn = NonprofitPack.Today;
+                App.CompanyManager?.MarkChangedWithoutUndo();
+                Load();
+            }
             App.AddNotification("Success".Translate(), "Saved {0}.".TranslateFormat(file.Name), NotificationType.Success);
         }
         catch (Exception ex)
@@ -345,23 +489,32 @@ public class DonationReceiptDisplayItem(ReceiptRow row, DonorDocumentText text)
 
     public string StatusText => row.State switch
     {
-        ReceiptState.Issued when row.Receipt?.CancelledOn != null => "Cancelled".Translate(),
+        ReceiptState.Cancelled => "Cancelled {0}".TranslateFormat(DateFormatService.Format(row.Receipt?.CancelledOn ?? DateTime.Today)),
+        ReceiptState.Issued when row.Receipt?.SentOn == null => row.Receipt?.Delivery == ReceiptDelivery.Mail ? "To print and mail".Translate() : "Not sent".Translate(),
         ReceiptState.Issued => (row.Receipt?.Delivery == ReceiptDelivery.Mail ? "Mailed {0}" : "Emailed {0}")
-            .TranslateFormat(DateFormatService.Format(row.Receipt?.SentOn ?? row.Receipt?.IssuedOn ?? DateTime.Today)),
+            .TranslateFormat(DateFormatService.Format(row.Receipt?.SentOn ?? DateTime.Today)),
         ReceiptState.Ready => text.ReadyStatus,
         _ when row.Problem is { } problem => problem.Status,
         _ => "Not required".Translate()
     };
 
-    public bool IsIssued => row.State == ReceiptState.Issued;
+    public bool IsIssued => row.State == ReceiptState.Issued && row.Receipt?.SentOn != null;
+
+    public bool IsUnsent => row.State == ReceiptState.Issued && row.Receipt?.SentOn == null;
+
+    public bool CanEmail => row.State == ReceiptState.Issued && !string.IsNullOrWhiteSpace(row.Donor.Email);
+
+    public bool CanCancel => row.State == ReceiptState.Issued;
+
+    public string EmailTip => row.Receipt?.SentOn != null && row.Receipt.Delivery == ReceiptDelivery.Email ? "Email again".Translate() : "Email".Translate();
 
     public bool IsReady => row.State == ReceiptState.Ready;
 
-    public bool IsWarning => row.State == ReceiptState.MissingDetail;
+    public bool IsWarning => row.State == ReceiptState.MissingDetail || IsUnsent;
 
     public bool IsDanger => row.State == ReceiptState.NotAllowed;
 
     public bool IsNeutral => row.State == ReceiptState.NotRequired;
 
-    public bool CanView => row.State is ReceiptState.Issued or ReceiptState.Ready;
+    public bool CanView => row.State is ReceiptState.Issued or ReceiptState.Ready or ReceiptState.Cancelled;
 }
