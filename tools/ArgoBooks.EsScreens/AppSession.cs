@@ -103,6 +103,9 @@ internal sealed class AppSession
         Business = business;
     }
 
+    /// <summary>Makes the next <see cref="Use"/> load its business again, after a screen changed the sample company.</summary>
+    public void Forget() => Business = null;
+
     public void UseTheme(bool dark) => ThemeService.Instance.SetTheme(dark ? ThemeMode.Dark : ThemeMode.Light);
 
     public void ShowAppPage(string pageName)

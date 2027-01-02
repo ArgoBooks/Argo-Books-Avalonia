@@ -142,7 +142,7 @@ internal sealed class Options
           --theme light|dark|both   default both
           --out <folder>            default {DefaultOut}
 
-        With no --screen, everything is rendered. Screens are saved as <out>\light\<name>.png and <out>\dark\<name>.png;
+        With no --screen, everything but the 99-check screens is rendered. Screens are saved as <out>\light\<name>.png and <out>\dark\<name>.png;
         documents, which have no theme, are saved as a PDF and a PNG of each page in each theme's folder.
         """;
 
@@ -154,9 +154,10 @@ internal sealed class Options
 
     public bool[] Themes { get; private set; } = [false, true];
 
+    // The shared-window checks are drawn only when asked for, since they aren't part of the design.
     public bool Wants(string name) =>
-        _screens.Count == 0
-        || _screens.Any(wanted => wanted.EndsWith('*')
+        _screens.Count == 0 ? !name.StartsWith(SharedCheckScreens.Prefix, StringComparison.Ordinal)
+        : _screens.Any(wanted => wanted.EndsWith('*')
             ? name.StartsWith(wanted.TrimEnd('*'), StringComparison.OrdinalIgnoreCase)
             : name.Equals(wanted, StringComparison.OrdinalIgnoreCase));
 

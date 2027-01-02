@@ -21,6 +21,9 @@ internal sealed class ScreenContext(AppSession session, bool isDark)
     /// <summary>Makes the sample company the designer or the shop before the screen is drawn.</summary>
     public void Use(SpanishBusiness business) => session.Use(business);
 
+    /// <summary>Has the next screen load its business again, for a screen that changes the sample company.</summary>
+    public void Forget() => session.Forget();
+
     public Core.Data.CompanyData Data => App.CompanyManager!.CompanyData!;
 
     /// <summary>Goes to one of the app's own pages, such as "Expenses", as the sidebar would.</summary>
