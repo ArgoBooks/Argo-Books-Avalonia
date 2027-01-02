@@ -102,6 +102,10 @@ public class CompanyData
     [JsonPropertyName("iePayrollFilings")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Payroll.Ie.IePayrollFilingRecords? IePayrollFilings { get; set; }
+    /// <summary>A nonprofit's funds, grants, donation receipts and Gift Aid declarations. Null until the first fund is set up.</summary>
+    [JsonPropertyName("nonprofit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Nonprofit.NonprofitBooks? Nonprofit { get; set; }
     /// <summary>The credit and debit notes and corrective documents the business has made, saved as gstNotes.json. Null until the first one is.</summary>
     [JsonPropertyName("gstNotes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

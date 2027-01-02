@@ -3706,9 +3706,12 @@ public class ReportRenderer : IDisposable
         if (!string.IsNullOrEmpty(companyInfo.Country))
             addressParts.Add(companyInfo.Country);
 
+        var detailsRight = textStartX;
         if (addressParts.Count > 0)
         {
-            canvas.DrawShaped(string.Join(", ", addressParts), textStartX, currentY, SKTextAlign.Left, detailFont, blackPaint);
+            var address = string.Join(", ", addressParts);
+            detailsRight = Math.Max(detailsRight, textStartX + detailFont.MeasureShaped(address));
+            canvas.DrawShaped(address, textStartX, currentY, SKTextAlign.Left, detailFont, blackPaint);
             currentY += detailFontSize + 1 * _renderScale;
         }
 
@@ -3721,7 +3724,9 @@ public class ReportRenderer : IDisposable
 
         if (contactParts.Count > 0)
         {
-            canvas.DrawShaped(string.Join("  |  ", contactParts), textStartX, currentY, SKTextAlign.Left, detailFont, blackPaint);
+            var contact = string.Join("  |  ", contactParts);
+            detailsRight = Math.Max(detailsRight, textStartX + detailFont.MeasureShaped(contact));
+            canvas.DrawShaped(contact, textStartX, currentY, SKTextAlign.Left, detailFont, blackPaint);
             currentY += detailFontSize + 2 * _renderScale;
         }
 
@@ -3733,8 +3738,18 @@ public class ReportRenderer : IDisposable
             currentY = Math.Max(currentY, logoBottom);
         }
         currentY += 4 * _renderScale;
-        canvas.DrawShaped(_config.Title, width / 2f, currentY, SKTextAlign.Center, titleFont, blackPaint);
+        // A nonprofit statement's long title centred under long contact details would run into them, so it moves to the right margin when that clears them.
+        var titleWidth = titleFont.MeasureShaped(_config.Title);
+        var gap = 12 * _renderScale;
+        var rightEdge = width - (float)_config.PageMargins.Right * _renderScale;
+        if (IsNonprofitStatement && width / 2f - titleWidth / 2 < detailsRight + gap && rightEdge - titleWidth >= detailsRight + gap)
+            canvas.DrawShaped(_config.Title, rightEdge, currentY, SKTextAlign.Right, titleFont, blackPaint);
+        else
+            canvas.DrawShaped(_config.Title, width / 2f, currentY, SKTextAlign.Center, titleFont, blackPaint);
     }
+
+    private bool IsNonprofitStatement => _config.Elements.OfType<AccountingTableReportElement>()
+        .Any(e => e.ReportType is AccountingReportType.StatementOfActivities or AccountingReportType.FunctionalExpenses);
 
     private void RenderFooter(SKCanvas canvas, int width, int height)
     {

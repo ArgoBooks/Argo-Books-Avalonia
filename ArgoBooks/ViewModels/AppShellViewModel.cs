@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.DueDates;
+using ArgoBooks.Core.Services.Nonprofit;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels.Dashboard;
@@ -60,6 +61,7 @@ public partial class AppShellViewModel : ViewModelBase
     private ZaPayrollHubViewModel? _zaPayrollHub;
     private SgPayrollHubViewModel? _sgPayrollHub;
     private IePayrollHubViewModel? _iePayrollHub;
+    private NonprofitHubViewModel? _nonprofitHub;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -789,6 +791,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _sgPayrollHub;
+        }
+    }
+
+    public NonprofitHubViewModel NonprofitHub
+    {
+        get
+        {
+            if (_nonprofitHub == null)
+            {
+                _nonprofitHub = new NonprofitHubViewModel();
+                _nonprofitHub.Changed += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _nonprofitHub;
         }
     }
 
@@ -1804,7 +1820,15 @@ public partial class AppShellViewModel : ViewModelBase
             showTransactions: true,
             showInventory: visible.Inventory,
             showRentals: visible.Rentals,
-            showPayroll: visible.Payroll);
+            showPayroll: visible.Payroll,
+            showNonprofit: NonprofitPack.IsOn(settings));
+
+        // The page is named for the country's donor document, such as a US nonprofit's acknowledgments.
+        if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.DonationReceipts) is { } receipts)
+            receipts.Text = NonprofitCountries.For(settings).SidebarName;
+        // Gift Aid is a UK scheme, so only a UK charity has the page.
+        if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.GiftAid) is { } giftAid)
+            giftAid.IsVisible = NonprofitPack.IsOn(settings) && NonprofitCountries.For(settings).Sections.GiftAid;
 
         // An Indian company with a GST registration files GST returns and a Spanish company files AEAT models, so each has its own returns page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)
