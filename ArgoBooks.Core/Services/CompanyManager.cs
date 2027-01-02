@@ -2576,7 +2576,7 @@ public class CompanyManager : IDisposable
             mobileSync.SyncRevision++;
     }
 
-    /// <summary>Keeps how far the Stripe, API, Shopify and Steam imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
+    /// <summary>Keeps how far the Stripe, API, Shopify, Steam, Square and Qonto imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
     private static void KeepImportProgressAsSaved(Models.Integrations.IntegrationsSettings toWrite, Models.Integrations.IntegrationsSettings saved)
     {
         // Disconnecting starts the import over, and that is saved at once.
@@ -2599,6 +2599,12 @@ public class CompanyManager : IDisposable
             toWrite.Steam.Highwatermark = saved.Steam.Highwatermark;
             toWrite.Steam.LastSyncTime = saved.Steam.LastSyncTime;
         }
+        if (toWrite.Square.Connected)
+        {
+            toWrite.Square.LastSyncTime = saved.Square.LastSyncTime;
+            toWrite.Square.ImportedDays = saved.Square.ImportedDays;
+        }
+        toWrite.Square.ImportedPayouts = saved.Square.ImportedPayouts;
         KeepBankFeedProgressAsSaved(toWrite.Qonto, saved.Qonto);
     }
 
