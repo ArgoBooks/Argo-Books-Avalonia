@@ -43,10 +43,10 @@ public static class EInvoiceCountries
         "SK" => EInvoiceCountry.Slovakia,
         "DE" => EInvoiceCountry.Germany,
         "MX" => EInvoiceCountry.Mexico,
-        "PE" => EInvoiceCountry.Peru,
-        "CL" => EInvoiceCountry.Chile,
-        // Spain counts only once released, so a Spanish company sees no e-invoicing fields before then.
+        // Spain, Peru and Chile count only once released, so their companies see no e-invoicing fields before then.
         "ES" when Services.Spain.SpainRelease.Ready => EInvoiceCountry.Spain,
+        "PE" when Peruvian.PeruRelease.Ready => EInvoiceCountry.Peru,
+        "CL" when Chilean.ChileRelease.Ready => EInvoiceCountry.Chile,
         _ => null
     };
 

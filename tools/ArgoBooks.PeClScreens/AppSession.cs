@@ -5,7 +5,8 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
-using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Chilean;
+using ArgoBooks.Core.EInvoicing.Peruvian;
 using ArgoBooks.Modals;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
@@ -72,8 +73,8 @@ internal sealed class AppSession
         MainWindow.SampleBannerDismissed = true;
         session.Shell.UpgradeModalViewModel.IsOpen = false;
         // Peru and Chile are drawn before their release, so the tool turns the switches on for its own run only.
-        typeof(EInvoicingRelease).GetProperty(nameof(EInvoicingRelease.Peru))!.SetValue(null, true);
-        typeof(EInvoicingRelease).GetProperty(nameof(EInvoicingRelease.Chile))!.SetValue(null, true);
+        typeof(PeruRelease).GetProperty(nameof(PeruRelease.Ready))!.SetValue(null, true);
+        typeof(ChileRelease).GetProperty(nameof(ChileRelease.Ready))!.SetValue(null, true);
         session.UseBusiness(SampleBusiness.Lima);
 
         session._modalLayer = window.GetVisualDescendants().OfType<SalesTaxModals>().First().Parent as Panel

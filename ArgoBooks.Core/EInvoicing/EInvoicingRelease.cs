@@ -36,10 +36,10 @@ public static class EInvoicingRelease
     public static bool MexicoReceived { get; internal set; } = true;
 
     /// <summary>Peruvian facturas, boletas and notes issued through the business's own Nubefact account.</summary>
-    public static bool Peru { get; internal set; }
+    public static bool Peru { get => Peruvian.PeruRelease.Ready; internal set => Peruvian.PeruRelease.Ready = value; }
 
     /// <summary>Chilean DTEs signed with the business's own certificate and folios and sent to the SII through its own SimpleAPI account.</summary>
-    public static bool Chile { get; internal set; }
+    public static bool Chile { get => Chilean.ChileRelease.Ready; internal set => Chilean.ChileRelease.Ready = value; }
 
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
