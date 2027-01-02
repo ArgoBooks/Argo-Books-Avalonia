@@ -113,6 +113,10 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _canSendNow;
 
+    /// <summary>False under the débits option, where VAT on services is due on invoicing and no payment data goes out.</summary>
+    [ObservableProperty]
+    private bool _reportsPayments = true;
+
     [ObservableProperty]
     private string _sendNowText = string.Empty;
 
@@ -143,8 +147,9 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
         };
         var start = FrenchStatuses.SendingStart(settings.Size);
         Fill(SalesPeriods, data, settings, FrenchReportKind.Transactions, start, today);
-        Fill(PaymentPeriods, data, settings, FrenchReportKind.Payments, start, today);
-        var list = kind == FrenchReportKind.Transactions ? SalesPeriods : PaymentPeriods;
+        ReportsPayments = FrenchReports.ReportsPayments(settings);
+        Fill(PaymentPeriods, data, settings, FrenchReportKind.Payments, start, ReportsPayments ? today : start.AddDays(-1));
+        var list = kind == FrenchReportKind.Transactions || !ReportsPayments ? SalesPeriods : PaymentPeriods;
         Choose(day is { } d ? list.FirstOrDefault(p => p.Period.Contains(d)) ?? list.FirstOrDefault() : list.FirstOrDefault());
         IsOpen = true;
     }
@@ -164,6 +169,7 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
                 { State: FrenchReportState.Rejected } => ("Rejected".Translate(), FrenchPeriodChip.Rejected),
                 { State: FrenchReportState.Sent } => ("Sent".Translate(), FrenchPeriodChip.Waiting),
                 _ when period.To >= today => ("Open".Translate(), FrenchPeriodChip.Open),
+                _ when period.Opens > today => ("Not yet".Translate(), FrenchPeriodChip.Open),
                 _ => ("Ready to send".Translate(), FrenchPeriodChip.Waiting)
             };
             var detail = sent == null
@@ -268,7 +274,7 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
         StateIsWaiting = row.Chip == FrenchPeriodChip.Waiting;
         StateIsOpen = row.Chip == FrenchPeriodChip.Open;
         var today = DateOnly.FromDateTime(Now());
-        CanSendNow = period.To < today && row.Submission is null or { State: FrenchReportState.Rejected };
+        CanSendNow = period.To < today && period.Opens <= today && row.Submission is null or { State: FrenchReportState.Rejected };
         SendNowText = row.Submission is { State: FrenchReportState.Rejected } ? "Send again".Translate() : "Send now".Translate();
         (StateTitle, StateText) = row.Submission switch
         {
@@ -279,6 +285,9 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
             { State: FrenchReportState.Sent } s => ("Sent, waiting for the acknowledgement".Translate(),
                 "{0} took it on {1} and passed it on. The tax administration usually answers within two days.".TranslateFormat(platform, When(s.SentAt))),
             _ when period.To >= today => ("Still open".Translate(), OpenText(period, settings.SendReportsAutomatically)),
+            _ when period.Opens > today => ("Not open for sending yet".Translate(), settings.SendReportsAutomatically
+                ? "It can go from {0}, when Argo sends it by itself. It is due by {1}.".TranslateFormat(Short(period.Opens), Short(period.Due))
+                : "It can go from {0} and is due by {1}.".TranslateFormat(Short(period.Opens), Short(period.Due))),
             _ => ("Ready to send".Translate(), settings.SendReportsAutomatically
                 ? "Argo sends it by itself today. It is due by {0}.".TranslateFormat(Short(period.Due))
                 : "Send it by {0}.".TranslateFormat(Short(period.Due)))

@@ -43,6 +43,9 @@ public partial class FrenchSendModalViewModel : ViewModelBase
 
     private TaskCompletionSource<bool>? _answer;
 
+    // The directory entry looked up for a customer who had none, which goes on the customer only when the invoice is sent.
+    private FrenchDirectoryEntry? _lookedUp;
+
     [ObservableProperty]
     private bool _isOpen;
 
@@ -140,8 +143,7 @@ public partial class FrenchSendModalViewModel : ViewModelBase
     {
         _answer?.TrySetResult(false);
         var answer = _answer = new TaskCompletionSource<bool>();
-        if (_data() is { } data)
-            await LookUpMissingAddressAsync(data, invoice);
+        _lookedUp = _data() is { } data ? await LookUpMissingAddressAsync(data, invoice) : null;
         Open(invoice);
         if (!IsOpen)
             answer.TrySetResult(false);
@@ -149,31 +151,30 @@ public partial class FrenchSendModalViewModel : ViewModelBase
     }
 
     // A customer never looked up in the directory is looked up now, so the invoice goes to the address the directory holds.
-    private static async Task LookUpMissingAddressAsync(CompanyData data, Invoice invoice)
+    private static async Task<FrenchDirectoryEntry?> LookUpMissingAddressAsync(CompanyData data, Invoice invoice)
     {
         if (data.GetCustomer(invoice.CustomerId) is not { } customer || customer.EInvoicing?.FranceDirectory != null
             || FrenchIds.Digits(customer.EInvoicing?.LegalId) is not { } siren || !FrenchIds.IsSiren(siren))
-            return;
+            return null;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         try
         {
             var entries = await FrenchPlatformActions.LookUpAsync(data, siren, timeout.Token);
             var siret = FrenchIds.Digits(customer.EInvoicing?.FranceSiret);
-            var chosen = entries.FirstOrDefault(e => !string.IsNullOrEmpty(siret) && e.Identifier.EndsWith("_" + siret, StringComparison.Ordinal))
-                         ?? entries.FirstOrDefault(e => !e.Identifier.Contains('_')) ?? entries.FirstOrDefault();
-            if (chosen == null)
-                return;
-            customer.EInvoicing!.FranceDirectory = chosen;
-            data.MarkAsModified();
+            return entries.FirstOrDefault(e => !string.IsNullOrEmpty(siret) && e.Identifier.EndsWith("_" + siret, StringComparison.Ordinal))
+                   ?? entries.FirstOrDefault(e => !e.Identifier.Contains('_')) ?? entries.FirstOrDefault();
         }
         catch (Exception ex) when (ex is HttpRequestException or FrenchPlatformException or OperationCanceledException)
         {
             // The check in the window then says the customer has no live address, which the owner can look up from the customer.
+            return null;
         }
     }
 
     partial void OnIsOpenChanged(bool value)
     {
+        if (!value)
+            _lookedUp = null;
         if (!value && _answer is { } answer)
         {
             _answer = null;
@@ -190,6 +191,9 @@ public partial class FrenchSendModalViewModel : ViewModelBase
         var customer = data.GetCustomer(invoice.CustomerId);
         var details = invoice.EInvoiceDetails;
         _document = EInvoiceBuilder.FromInvoice(data, invoice);
+        var entry = customer?.EInvoicing?.FranceDirectory ?? _lookedUp;
+        if (entry is { IsActive: true } && _document.Country.France is { } found)
+            found.BuyerDirectoryAddress = entry.Identifier;
         new FranceModule().Prepare(data, _document);
         var platform = FrenchPlatforms.For(FranceModule.Settings(data)?.Platform ?? FrenchPlatform.SuperPdp).Name;
         var total = CurrencyInfo.FormatAmount(invoice.Total, invoice.OriginalCurrency);
@@ -206,7 +210,6 @@ public partial class FrenchSendModalViewModel : ViewModelBase
             FranceModule.Siren(_document.Buyer) is { } siren ? "SIREN " + FrenchIds.Spaced(siren) : null,
             _document.Buyer.VatId is { Length: > 0 } vat ? "TVA " + vat : null
         }.Where(v => v != null));
-        var entry = customer?.EInvoicing?.FranceDirectory;
         RecipientAddress = entry?.Identifier ?? string.Empty;
         RecipientSite = entry == null ? string.Empty
             : string.Join(", ", new[] { entry.Name, entry.Address, $"{entry.PostCode} {entry.City}".Trim() }.Where(v => !string.IsNullOrWhiteSpace(v)));
@@ -232,7 +235,7 @@ public partial class FrenchSendModalViewModel : ViewModelBase
             { VatRegime: FrenchVatRegime.Franchise } => "No VAT is charged. The invoice prints “{0}”.".TranslateFormat(settings.FranchiseMention),
             { VatOnDebits: true } => "You pay VAT when you invoice, so the invoice prints the débits mention.".Translate(),
             _ when france.Category == FrenchOperationCategory.Goods => "VAT on goods is due on delivery, so nothing more is needed when you are paid.".Translate(),
-            _ => "VAT on these services is due when you are paid. When the money arrives, mark the invoice paid (Encaissée).".Translate()
+            _ => "VAT on these services is due when you are paid. When the money arrives, record the payment and Argo sends the Encaissée.".Translate()
         };
         TermsLine = _document.Buyer.IsConsumer
             ? "Payment due {0}.".TranslateFormat(_document.DueDate is { } d ? DateFormatService.Format(d.ToDateTime(TimeOnly.MinValue)) : "-")
@@ -325,7 +328,7 @@ public partial class FrenchSendModalViewModel : ViewModelBase
     {
         if (_invoice == null || !CanSend)
             return;
-        if (IsEInvoice && HasDelivery)
+        if (HasDelivery)
         {
             if (string.IsNullOrWhiteSpace(DeliveryStreet) || string.IsNullOrWhiteSpace(DeliveryPostCode) || string.IsNullOrWhiteSpace(DeliveryCity))
             {
@@ -338,6 +341,12 @@ public partial class FrenchSendModalViewModel : ViewModelBase
                 Line1 = DeliveryStreet.Trim(), PostCode = DeliveryPostCode.Trim(), City = DeliveryCity.Trim()
             };
         }
+        if (_lookedUp != null && _data() is { } data && data.GetCustomer(_invoice.CustomerId) is { EInvoicing: { FranceDirectory: null } eInvoicing })
+        {
+            eInvoicing.FranceDirectory = _lookedUp;
+            data.MarkAsModified();
+        }
+        _lookedUp = null;
         var answer = _answer;
         _answer = null;
         IsOpen = false;

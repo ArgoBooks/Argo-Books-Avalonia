@@ -299,39 +299,6 @@
                                             </ItemsControl>
                                         </StackPanel>
 
-                                        <!-- France: marking the invoice paid, which sends the Encaissée status -->
-                                        <Border IsVisible="{Binding IsCashPanelOpen}" Background="{DynamicResource SurfaceBrush}"
-                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
-                                            <StackPanel Spacing="10">
-                                                <TextBlock Text="{Binding CashHeading}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <TextBlock Text="{Binding CashHint}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                <Grid ColumnDefinitions="*,12,*">
-                                                    <StackPanel Grid.Column="0" Spacing="4">
-                                                        <TextBlock Classes="label" Text="{loc:Loc 'Received on'}" />
-                                                        <DatePicker Classes="form-datepicker" SelectedDate="{Binding CashDate}" MinWidth="0" HorizontalAlignment="Stretch" />
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="2" Spacing="4">
-                                                        <TextBlock Classes="label" Text="{loc:Loc 'Amount received, VAT included'}" />
-                                                        <TextBox Classes="form-input" Text="{Binding CashAmount}" HorizontalContentAlignment="Right" />
-                                                    </StackPanel>
-                                                </Grid>
-                                                <ItemsControl ItemsSource="{Binding CashRates}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="vm:EInvoiceField">
-                                                            <Grid ColumnDefinitions="*,Auto" Margin="0,1">
-                                                                <TextBlock Classes="label" Text="{Binding Label}" />
-                                                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                            </Grid>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                                                    <Button Classes="secondary-button" Content="{loc:Loc 'Cancel'}" Command="{Binding CancelCashCommand}" />
-                                                    <Button Classes="primary-button" Content="{loc:Loc 'Send Encaissée'}" Command="{Binding SendCashedCommand}" />
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
-
                                         <!-- France: what every status means -->
                                         <Border IsVisible="{Binding IsLegendOpen}" Background="{DynamicResource SurfaceBrush}"
                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">

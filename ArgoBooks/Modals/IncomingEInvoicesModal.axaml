@@ -30,7 +30,7 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style Selector="Button.pill.selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="Border.status">
@@ -68,7 +68,7 @@
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
         <Style Selector="ListBox.incoming ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
         </Style>
         <Style Selector="TextBlock.head">
             <Setter Property="FontSize" Value="13" />
@@ -354,6 +354,13 @@
                                                               SelectedItem="{Binding SelectedFrenchReason}" />
                                                     <TextBox Classes="form-input" Text="{Binding FrenchReasonNote, Mode=TwoWay}" MaxLength="500" AcceptsReturn="True"
                                                              TextWrapping="Wrap" MinHeight="60" PlaceholderText="{loc:Loc 'A note for the supplier'}" />
+                                                    <Border Background="{DynamicResource WarningLightBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasRefusedExpense}">
+                                                        <StackPanel Spacing="8">
+                                                            <TextBlock Text="{Binding RefusedExpenseText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <CheckBox IsChecked="{Binding RemoveRefusedExpense, Mode=TwoWay}" IsVisible="{Binding CanRemoveRefusedExpense}"
+                                                                      Content="{Binding RemoveRefusedExpenseText}" />
+                                                        </StackPanel>
+                                                    </Border>
                                                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                                                         <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CancelFrenchReasonCommand}" />
                                                         <Button Classes="danger-button" Content="{Binding FrenchReasonButton}" Command="{Binding SendFrenchReasonCommand}" />

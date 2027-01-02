@@ -4,6 +4,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.French;
 using ArgoBooks.Core.EInvoicing.Incoming;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -72,6 +73,23 @@ public partial class IncomingEInvoicesModalViewModel
 
     [ObservableProperty]
     private string _frenchReasonNote = string.Empty;
+
+    /// <summary>True when the invoice being refused is already in the books as an expense, which the reason panel warns about.</summary>
+    [ObservableProperty]
+    private bool _hasRefusedExpense;
+
+    [ObservableProperty]
+    private string _refusedExpenseText = string.Empty;
+
+    /// <summary>True when Argo made the expense from this invoice, so refusing it can take the expense off again.</summary>
+    [ObservableProperty]
+    private bool _canRemoveRefusedExpense;
+
+    [ObservableProperty]
+    private bool _removeRefusedExpense;
+
+    [ObservableProperty]
+    private string _removeRefusedExpenseText = string.Empty;
 
     private int _frenchReasonCode;
 
@@ -170,7 +188,19 @@ public partial class IncomingEInvoicesModalViewModel
             FrenchReasons.Add(new FrenchReasonChoice(reason.Code, reason.Choice.Translate()));
         SelectedFrenchReason = FrenchReasons[0];
         FrenchReasonNote = string.Empty;
+        ShowRefusedExpense(code == FrenchStatuses.Refused ? SelectedRow?.Item : null);
         IsFrenchReasonOpen = true;
+    }
+
+    private void ShowRefusedExpense(IncomingEInvoice? item)
+    {
+        var added = item is { Status: IncomingEInvoiceStatus.AddedAsExpense, ExpenseId: { } };
+        HasRefusedExpense = item is { ExpenseId: { } } && (added || item.Status == IncomingEInvoiceStatus.MatchedToExpense);
+        CanRemoveRefusedExpense = RemoveRefusedExpense = added;
+        RefusedExpenseText = !HasRefusedExpense ? string.Empty
+            : added ? "This invoice is already in your books as expense {0}. Once you refuse it, you don't owe it.".TranslateFormat(item!.ExpenseId!)
+            : "This invoice is matched to expense {0}, which you entered yourself. Refusing it leaves that expense as it is, so change or delete it if you don't owe it.".TranslateFormat(item!.ExpenseId!);
+        RemoveRefusedExpenseText = added ? "Also remove expense {0}".TranslateFormat(item!.ExpenseId!) : string.Empty;
     }
 
     [RelayCommand]
@@ -212,6 +242,7 @@ public partial class IncomingEInvoicesModalViewModel
             _sendingFrench = false;
         }
         track.Events.Add(status);
+        var removeExpense = code == FrenchStatuses.Refused && CanRemoveRefusedExpense && RemoveRefusedExpense;
         if (code == FrenchStatuses.Refused)
         {
             item.Status = IncomingEInvoiceStatus.Rejected;
@@ -220,7 +251,44 @@ public partial class IncomingEInvoicesModalViewModel
         else if (code is FrenchStatuses.Disputed or FrenchStatuses.Suspended && item.Status == IncomingEInvoiceStatus.New)
             item.Status = IncomingEInvoiceStatus.NeedsALook;
         MarkChanged(false);
-        Refresh();
+        if (removeExpense && RemoveExpenseOf(data, item))
+            AfterChange();
+        else
+            Refresh();
+    }
+
+    // The refusal itself can't be taken back from the platforms, so the undo step holds only the expense coming off the books.
+    private bool RemoveExpenseOf(CompanyData data, IncomingEInvoice item)
+    {
+        if (data.Expenses.FirstOrDefault(e => e.Id == item.ExpenseId) is not { } expense)
+            return false;
+        var receipt = expense.ReceiptId is { } receiptId ? data.Receipts.FirstOrDefault(r => r.Id == receiptId) : null;
+        var expenseId = expense.Id;
+        void Remove()
+        {
+            data.Expenses.RemoveRecord(expense);
+            if (receipt != null)
+                data.Receipts.RemoveRecord(receipt);
+            UsdConversion.Set(data, UsdConversion.KeyOf(expense), null);
+            item.ExpenseId = null;
+            data.MarkAsModified();
+        }
+        void Restore()
+        {
+            data.Expenses.RestoreRecord(expense);
+            if (receipt != null)
+                data.Receipts.RestoreRecord(receipt);
+            UsdConversion.Requeue(data, expense);
+            item.ExpenseId = expenseId;
+            data.MarkAsModified();
+        }
+
+        Remove();
+        RecordUndo("Remove expense {0} of refused invoice {1}".TranslateFormat(expenseId, item.Number),
+            () => { Restore(); AfterChange(); }, () => { Remove(); AfterChange(); });
+        MarkChanged(true);
+        Message = "Refused invoice {0} and removed expense {1}.".TranslateFormat(item.Number, expenseId);
+        return true;
     }
 
     private static string? FrenchStatusText(IncomingEInvoice item) => item.Country == EInvoiceCountry.France && item.France?.Latest is { } latest

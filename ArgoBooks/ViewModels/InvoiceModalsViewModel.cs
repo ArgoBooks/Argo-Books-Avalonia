@@ -1312,6 +1312,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (await RefusedAsLockedAsync(App.CompanyManager?.CompanyData?.GetInvoice(item.Id)))
                 return;
 
+            if (!await ConfirmFrenchReportedAsync(App.CompanyManager?.CompanyData, App.CompanyManager?.CompanyData?.GetInvoice(item.Id), null, removing: true))
+                return;
+
             if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
                 && DocumentNumbering.CancelsInsteadOfDeleting(numbered))
             {
@@ -2034,6 +2037,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         if (!await ConfirmGermanPdfOnlyAsync(companyData, recipient))
+            return;
+
+        if (!string.IsNullOrEmpty(_editingInvoiceId)
+            && !await ConfirmFrenchReportedAsync(companyData, companyData.GetInvoice(_editingInvoiceId), ModalIssueDate?.DateTime, removing: false))
             return;
 
         if (await ConfirmFrenchSendAsync(companyData) is { } frenchAnswer ? !frenchAnswer : !await ConfirmSendAsync(recipient.Name, recipient.Email, Total))

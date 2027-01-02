@@ -1,10 +1,13 @@
+using System.Globalization;
 using System.Text.Json;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Details;
 using ArgoBooks.Core.EInvoicing.French;
 using ArgoBooks.Core.EInvoicing.Issuing;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Localization;
 
 namespace ArgoBooks.ViewModels;
 
@@ -40,6 +43,40 @@ public partial class InvoiceModalsViewModel
         }
         _frenchSend = (invoice.EInvoiceDetails?.FranceCategory, invoice.EInvoiceDetails?.FranceDelivery);
         return true;
+    }
+
+    /// <summary>
+    /// Warns before an invoice is changed, cancelled or deleted when its days already went to the tax administration in e-reporting,
+    /// since the figures sent stay as they were. Returns false when the owner goes back.
+    /// </summary>
+    private async Task<bool> ConfirmFrenchReportedAsync(CompanyData? data, Invoice? invoice, DateTime? newDate, bool removing)
+    {
+        if (data == null || invoice is null or { Status: InvoiceStatus.Draft } || App.ConfirmationDialog is not { } dialog
+            || EInvoiceIssuer.CountryFor(data, invoice.IssueDate) != EInvoiceCountry.France || FranceModule.Settings(data) is not { } settings)
+            return true;
+        var period = new[] { invoice.IssueDate, newDate ?? invoice.IssueDate }
+            .Select(day => FrenchReports.ReportedPeriod(settings, DateOnly.FromDateTime(day))).FirstOrDefault(p => p != null);
+        if (period == null || !FrenchEReporting.IsInSales(data, invoice))
+            return true;
+
+        IsNestedModalOpen = true;
+        try
+        {
+            var result = await dialog.ShowAsync(new ConfirmationDialogOptions
+            {
+                Title = "Already in your e-reporting".Translate(),
+                Icon = DialogIcon.Warning,
+                Message = "Invoice {0} is in your sales from {1} to {2}, which already went to the tax administration. Changing it here doesn't change what was sent, so ask your accountant how to correct that period."
+                    .TranslateFormat(invoice.InvoiceNumber, period.From.ToString(DateFormats.Short, CultureInfo.CurrentCulture), period.To.ToString(DateFormats.Short, CultureInfo.CurrentCulture)),
+                PrimaryButtonText = removing ? "Continue anyway".Translate() : "Save anyway".Translate(),
+                CancelButtonText = "Go back".Translate()
+            });
+            return result == ConfirmationResult.Primary;
+        }
+        finally
+        {
+            IsNestedModalOpen = false;
+        }
     }
 
     private void ApplyFranceTo(Invoice invoice)

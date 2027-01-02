@@ -128,7 +128,7 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <TextBlock Classes="group" Text="{loc:Loc 'PAYMENTS'}" Margin="20,20,20,6" />
+                                        <TextBlock Classes="group" Text="{loc:Loc 'PAYMENTS'}" Margin="20,20,20,6" IsVisible="{Binding ReportsPayments}" />
                                         <ItemsControl ItemsSource="{Binding PaymentPeriods}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:FrenchPeriodRow">
