@@ -1,41 +1,48 @@
 using ArgoBooks.Core.Data;
-using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.ViewModels;
 
 /// <summary>The Square, Wise and Qonto tabs under Integrations.</summary>
 public partial class SettingsModalViewModel
 {
-    // The countries Square sells its card readers and pays out in.
-    private static readonly HashSet<string> SquareCountries = ["CAN", "USA", "GBR", "IRL", "FRA", "ESP", "AUS", "JPN"];
-
-    // The countries Qonto opens business accounts in.
-    private static readonly HashSet<string> QontoCountries = ["FRA", "DEU", "ITA", "ESP", "AUT", "BEL", "NLD", "PRT"];
-
     public SquareFeedViewModel SquareFeed { get; } = new();
 
     public BankFeedViewModel WiseFeed { get; } = new(BankFeedProvider.Wise);
 
     public BankFeedViewModel QontoFeed { get; } = new(BankFeedProvider.Qonto);
 
-    public bool IsSquareTabVisible => InCountries(SquareCountries);
+    public bool IsSquareTabVisible => FeedsRelease.IsSquareOfferedTo(App.CompanyManager?.CompanyData);
 
-    public bool IsQontoTabVisible => InCountries(QontoCountries);
+    public bool IsWiseTabVisible => FeedsRelease.IsWiseOfferedTo(App.CompanyManager?.CompanyData);
 
-    private static bool InCountries(HashSet<string> countries) =>
-        CraFormat.Alpha3Country(App.CompanyManager?.CompanyData?.Settings.Company.Country) is { } code && countries.Contains(code);
+    public bool IsQontoTabVisible => FeedsRelease.IsQontoOfferedTo(App.CompanyManager?.CompanyData);
+
+    private IEnumerable<FeedConnectionViewModel> Feeds => [SquareFeed, WiseFeed, QontoFeed];
 
     /// <summary>Reads each connection from the company file, as of the moment given.</summary>
     public void LoadFeeds(CompanyData? data, DateTime now)
     {
-        if (data == null)
+        OnPropertyChanged(nameof(IsSquareTabVisible));
+        OnPropertyChanged(nameof(IsWiseTabVisible));
+        OnPropertyChanged(nameof(IsQontoTabVisible));
+        if (data == null || !FeedsRelease.Ready)
             return;
-        foreach (var feed in new FeedConnectionViewModel[] { SquareFeed, WiseFeed, QontoFeed })
+        foreach (var feed in Feeds)
         {
             feed.IsReadOnly = IsSampleCompany;
             feed.Refresh(data, now);
         }
-        OnPropertyChanged(nameof(IsSquareTabVisible));
-        OnPropertyChanged(nameof(IsQontoTabVisible));
+    }
+
+    private bool FeedSettingsChanged =>
+        FeedsRelease.Ready && App.CompanyManager?.CompanyData is { } data && !IsSampleCompany && Feeds.Any(f => f.HasChanges(data));
+
+    private void SaveFeedSettings(CompanyData? data)
+    {
+        if (data == null || !FeedsRelease.Ready || IsSampleCompany)
+            return;
+        foreach (var feed in Feeds)
+            feed.Apply(data);
     }
 }

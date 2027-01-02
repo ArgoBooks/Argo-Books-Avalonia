@@ -76,7 +76,7 @@
                         <Binding Path="IsNotConnected" />
                     </MultiBinding>
                 </StackPanel.IsVisible>
-                <TextBlock Classes="section" Text="{loc:Loc 'Or import a statement file'}" />
+                <TextBlock Classes="section" Text="{Binding FileImportHeading}" />
                 <TextBlock Text="{Binding FileImportText}" FontSize="12" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextTertiaryBrush}" />
                 <Button Classes="secondary-button" Content="{loc:Loc 'Import a Wise statement'}" HorizontalAlignment="Left"

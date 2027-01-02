@@ -3,6 +3,8 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Integrations;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -20,6 +22,9 @@ public enum BankFeedProvider
 /// <summary>One account at the bank, the name Bank Matching gives it, and whether it comes in.</summary>
 public partial class BankFeedAccountRow : ObservableObject
 {
+    /// <summary>The bank's id for the account.</summary>
+    public string Id { get; init; } = string.Empty;
+
     public required string BankName { get; init; }
 
     /// <summary>"EUR · FR76 •••• 4821".</summary>
@@ -110,6 +115,8 @@ public partial class BankFeedViewModel(BankFeedProvider provider) : FeedConnecti
     [ObservableProperty]
     private string? _approvalText;
 
+    public string FileImportHeading => CanSignIn ? "Or import a statement file".Translate() : "Import a statement file".Translate();
+
     public string FileImportText =>
         "In Wise, open Statements and reports, choose Statements, pick the currencies and download them as CAMT.053 or CSV. Each currency in the file goes to its own balance in Bank Matching.".Translate();
 
@@ -129,6 +136,7 @@ public partial class BankFeedViewModel(BankFeedProvider provider) : FeedConnecti
 
         Fill(Accounts, feed.Accounts.Select(a => new BankFeedAccountRow
         {
+            Id = a.Id,
             BankName = a.BankName,
             Detail = a.MaskedNumber is { Length: > 0 } number ? "{0} · {1}".TranslateFormat(a.Currency, number) : CurrencyName(a.Currency),
             BalanceText = CurrencyInfo.GetByCode(a.Currency).Format(a.Balance),
@@ -183,6 +191,71 @@ public partial class BankFeedViewModel(BankFeedProvider provider) : FeedConnecti
                 AttentionAction = "Connect again".Translate();
                 break;
         }
+    }
+
+    public override bool CanSignIn => !IsWise || FeedsRelease.WiseSignInReady;
+
+    protected override string ProviderKey => IsWise ? FeedProviders.Wise : FeedProviders.Qonto;
+
+    protected override string GuideUrl => IsWise ? WebsiteUrls.WiseGuide : WebsiteUrls.QontoGuide;
+
+    private BankFeedSettings FeedOf(CompanyData data) => IsWise ? data.Settings.Integrations.Wise : data.Settings.Integrations.Qonto;
+
+    protected override string? ConnectionTokenOf(CompanyData data) => FeedOf(data).ConnectionToken;
+
+    protected override void StoreConnection(CompanyData data, string connectionToken, DateTime now)
+    {
+        var feed = FeedOf(data);
+        feed.Connected = true;
+        feed.ConnectionToken = connectionToken;
+        feed.EndedReason = null;
+        feed.EndedAt = null;
+        feed.ImportFrom ??= now.Date;
+        if (IsWise)
+            feed.ApprovedOn = now.Date;
+    }
+
+    protected override void ClearConnection(CompanyData data)
+    {
+        var feed = FeedOf(data);
+        feed.Connected = false;
+        feed.ConnectionToken = null;
+        feed.EndedReason = null;
+        feed.EndedAt = null;
+    }
+
+    public override bool HasChanges(CompanyData data)
+    {
+        var feed = FeedOf(data);
+        return Accounts.Any(row => feed.Accounts.FirstOrDefault(a => a.Id == row.Id) is { } a
+                                   && (a.Included != row.IsIncluded || (a.Name != row.Name.Trim() && row.Name.Trim().Length > 0)))
+               || ImportFrom?.Date != feed.ImportFrom?.Date
+               || (FeesCategory != null && FeesCategory.Id != feed.FeesCategoryId)
+               || ConversionsAsTransfers != feed.ConversionsAsTransfers
+               || AttachReceipts != feed.AttachReceipts
+               || UseBankVat != feed.UseBankVat
+               || IncludePending != feed.IncludePending;
+    }
+
+    public override void Apply(CompanyData data)
+    {
+        var feed = FeedOf(data);
+        foreach (var row in Accounts)
+        {
+            if (feed.Accounts.FirstOrDefault(a => a.Id == row.Id) is not { } account)
+                continue;
+            account.Included = row.IsIncluded;
+            if (row.Name.Trim().Length > 0)
+                account.Name = row.Name.Trim();
+        }
+        if (ImportFrom is { } from)
+            feed.ImportFrom = from.Date;
+        if (FeesCategory != null)
+            feed.FeesCategoryId = FeesCategory.Id;
+        feed.ConversionsAsTransfers = ConversionsAsTransfers;
+        feed.AttachReceipts = AttachReceipts;
+        feed.UseBankVat = UseBankVat;
+        feed.IncludePending = IncludePending;
     }
 
     private static string CurrencyName(string code) => CurrencyInfo.GetByCode(code).Name.Translate();

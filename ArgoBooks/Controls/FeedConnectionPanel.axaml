@@ -23,7 +23,7 @@
                    Foreground="{DynamicResource TextTertiaryBrush}" />
 
         <!-- Not connected: how connecting works, what Argo Books can read, and Connect -->
-        <StackPanel Spacing="10" IsVisible="{Binding IsNotConnected}" Margin="0,4,0,0">
+        <StackPanel Spacing="10" IsVisible="{Binding ShowsConnect}" Margin="0,4,0,0">
             <Border Background="{DynamicResource TagChipBlueBgBrush}"
                     BorderBrush="{DynamicResource InfoBrush}"
                     BorderThickness="1"
@@ -66,6 +66,9 @@
                     IsEnabled="{Binding !IsReadOnly}"
                     Command="{Binding ConnectCommand}"
                     Padding="12,6" MinHeight="0" />
+            <TextBlock Text="{Binding ConnectError}" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource ErrorBrush}"
+                       IsVisible="{Binding ConnectError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
 
         <!-- Connecting: the provider's page is open in the browser -->

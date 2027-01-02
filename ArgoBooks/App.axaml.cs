@@ -1867,6 +1867,7 @@ public partial class App : Application
             WireAccountantBooks(filedPeriodGuard.Rebaseline);
 
             WireEInvoiceOutbox();
+            WireFeedSchedule();
 
             WireFileMenuEvents(desktop);
 

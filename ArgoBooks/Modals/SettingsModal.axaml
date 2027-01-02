@@ -2321,7 +2321,7 @@
                                     </ScrollViewer>
                                 </TabItem>
 
-                                <TabItem Header="{loc:Loc 'Wise'}">
+                                <TabItem Header="{loc:Loc 'Wise'}" IsVisible="{Binding IsWiseTabVisible}">
                                     <settings:BankFeedSettingsTab DataContext="{Binding WiseFeed}" />
                                 </TabItem>
 

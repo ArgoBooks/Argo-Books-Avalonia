@@ -70,6 +70,10 @@ internal sealed class AppSession
         MainWindow.SampleBannerDismissed = true;
         session.Shell.UpgradeModalViewModel.IsOpen = false;
 
+        // The connections ship switched off, and the screens show them switched on, Wise sign-in included.
+        typeof(FeedsRelease).GetProperty(nameof(FeedsRelease.Ready))!.SetValue(null, true);
+        typeof(FeedsRelease).GetProperty(nameof(FeedsRelease.WiseSignInReady))!.SetValue(null, true);
+
         // The businesses are shown as companies of their own, so the file is given a name that is not the sample's and the sample's notices stay away.
         typeof(CompanyManager).GetProperty(nameof(CompanyManager.CurrentFilePath))!
             .SetValue(App.CompanyManager, Path.Combine(AppContext.BaseDirectory, "sandbox-temp", "Feeds.argo"));

@@ -115,6 +115,36 @@ public class BankStatementLine : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<BankLineAttachment>? Attachments { get; set; }
 
+    /// <summary>The bank's own id for a line that came from a connected bank or a Wise statement, so a later sync updates it in place.</summary>
+    [JsonPropertyName("feedLineId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FeedLineId { get; set; }
+
+    /// <summary>The bank's own fee, offered as an expense with the bank as the supplier.</summary>
+    [JsonPropertyName("isFeeLine")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsFeeLine { get; set; }
+
+    /// <summary>A card payment the bank has not settled yet.</summary>
+    [JsonPropertyName("isPending")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsPending { get; set; }
+
+    /// <summary>The VAT the bank has on the line (Qonto), which an expense recorded from it starts with.</summary>
+    [JsonPropertyName("vatAmount")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? VatAmount { get; set; }
+
+    /// <summary>The VAT rate in percent the bank has on the line, or null when it has several.</summary>
+    [JsonPropertyName("vatRate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? VatRate { get; set; }
+
+    /// <summary>The Square payout this deposit was matched to, so it is set aside rather than counted again.</summary>
+    [JsonPropertyName("squarePayoutId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SquarePayoutId { get; set; }
+
     /// <summary>Zero-based source row index in the imported file (for diagnostics only).</summary>
     [JsonIgnore]
     public int SourceRowIndex { get; set; }

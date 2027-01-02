@@ -310,7 +310,9 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         var chosen = SelectedAccount?.Id;
         Accounts.Clear();
         Accounts.Add(new BankAccountOption(null, "All accounts".Translate(), null, null, null));
-        var feeds = new[] { ("Wise", "wise", data.Settings.Integrations.Wise), ("Qonto", "qonto", data.Settings.Integrations.Qonto) };
+        var feeds = FeedsRelease.Ready
+            ? new[] { ("Wise", "wise", data.Settings.Integrations.Wise), ("Qonto", "qonto", data.Settings.Integrations.Qonto) }
+            : [];
         foreach (var (provider, prefix, feed) in feeds)
         {
             foreach (var account in feed.Accounts.Where(a => a.Included))
