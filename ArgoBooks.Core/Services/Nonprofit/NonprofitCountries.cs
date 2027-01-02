@@ -18,9 +18,9 @@ public static class NonprofitCountries
 
         ["GB"] = new UnitedKingdomNonprofitRules(),
 
-        ["AU"] = General,
+        ["AU"] = new AustraliaNonprofitRules(),
 
-        ["NZ"] = General,
+        ["NZ"] = new NewZealandNonprofitRules(),
 
         ["IE"] = General,
 
