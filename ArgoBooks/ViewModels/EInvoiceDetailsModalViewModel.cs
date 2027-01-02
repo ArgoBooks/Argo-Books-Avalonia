@@ -589,7 +589,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         var italy = record.Country == EInvoiceCountry.Italy;
         void Add(string key, string text, bool primary = false) => Actions.Add(new EInvoiceAction(key, text, primary));
 
-        if (_note != null && _invoice != null && record.Status is not (EInvoiceStatus.Rejected or EInvoiceStatus.NotNeeded))
+        if (_invoice != null && record.Status is not (EInvoiceStatus.Rejected or EInvoiceStatus.NotNeeded)
+            && (_note != null || Core.EInvoicing.Printing.GulfPdfFiles.Covers(record)))
             Add(SavePdf, "Save as PDF".Translate());
 
         switch (record.Status)
@@ -768,6 +769,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
             case SavePdf when _note != null && _invoice != null:
                 await SaveNotePdfAsync(_data, _invoice, _note);
+                break;
+            case SavePdf when _invoice != null && Core.EInvoicing.Printing.GulfPdfFiles.Invoice(_data, _invoice) is { } gulfPdf:
+                await SaveFile(Core.EInvoicing.Printing.GulfPdfFiles.FileName(_invoice.InvoiceNumber), gulfPdf);
                 break;
             case GermanFile when _invoice != null:
                 CloseWindow();
@@ -975,6 +979,11 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
 
     private async Task SaveNotePdfAsync(CompanyData data, Invoice invoice, CorrectionNote note)
     {
+        if (Core.EInvoicing.Printing.GulfPdfFiles.Note(data, note, invoice) is { } gulf)
+        {
+            await SaveFile(Core.EInvoicing.Printing.GulfPdfFiles.FileName(note.Number), gulf);
+            return;
+        }
         var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared).RenderCorrectionNote(note, invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data,
             CurrencyInfo.GetSymbol(invoice.OriginalCurrency), freePlanLine: !App.HasPremiumFeatures);
         if (await PrintPdf(html) is not { } pdf)

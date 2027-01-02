@@ -238,6 +238,15 @@ public class SallaImporter(SalesTaxRulesService? rules = null)
         data.Returns.Add(ret);
         ReturnRefunds.Record(data, ret);
         creation.Returns.Add(ret);
+
+        // Salla pays an online order's refund out of the balance, so the next payout carries that much less.
+        var balance = data.Settings.Integrations.Salla.Balance;
+        if (balance.Any(e => e.OrderId == refund.OrderId && e.Net > 0))
+        {
+            var entry = new SallaBalanceEntry { OrderId = refund.OrderId, Date = ret.ReturnDate, Net = -refund.Amount };
+            balance.Add(entry);
+            creation.Balance.Add(entry);
+        }
     }
 
     private string? ResolveCustomer(CompanyData data, string? name, SallaImportCreation creation)

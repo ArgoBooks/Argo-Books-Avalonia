@@ -46,6 +46,7 @@ public class BankMatchingService
         AutoIgnoreStripePayouts(result.Lines, data, options);
         AutoIgnoreShopifyPayouts(result.Lines, data, options);
         AutoIgnoreSquarePayouts(result.Lines, data, options);
+        Integrations.SallaPayouts.AutoIgnore(result.Lines, data);
 
         // All in-scope book records, aligned to bank sign convention, that aren't already matched.
         var records = new RecordsByAmount(UnmatchedRecordRefs(data, options.Scope));

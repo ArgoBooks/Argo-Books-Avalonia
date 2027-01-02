@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Printing;
+using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
@@ -19,7 +20,7 @@ public static class SaudiPrintout
         var lines = invoice.LineItems.Select(l => Line(data, l.ProductId, l.Description, l.Quantity, l.UnitPrice, l.Subtotal, l.TaxRate)).ToList();
         var net = lines.Sum(l => l.Taxable);
         var vat = lines.Sum(l => l.Vat);
-        var issued = invoice.EInvoice?.IssuedAt ?? invoice.IssueDate;
+        var issued = Issued(invoice.EInvoice, invoice.IssueDate);
 
         return new GulfPrintout
         {
@@ -61,7 +62,7 @@ public static class SaudiPrintout
         var lines = note.Lines.Select(l => Line(data, l.ProductId, l.Description, l.Quantity,
             l.Quantity == 0 ? l.Taxable : Math.Round(l.Taxable / l.Quantity, 2), l.Taxable, l.GstRate / 100m)).ToList();
         var reason = ZatcaFacts.Reason(track?.Reason ?? note.ReasonCode);
-        var issued = note.EInvoice?.IssuedAt ?? note.Date;
+        var issued = Issued(note.EInvoice, note.Date);
         var english = credit ? "Credit Note" : "Debit Note";
         var arabic = credit ? "إشعار دائن" : "إشعار مدين";
 
@@ -98,6 +99,10 @@ public static class SaudiPrintout
             Footer = Footer(note.EInvoice?.Ids.Uuid)
         };
     }
+
+    /// <summary>The time the signed XML gives, which is Saudi time, else the record's issue time moved from UTC to Saudi time.</summary>
+    private static DateTime Issued(EInvoiceRecord? record, DateTime fallback) =>
+        record?.Zatca?.IssuedAt ?? (record?.IssuedAt is { } utc ? DateTime.SpecifyKind(utc.AddHours(3), DateTimeKind.Unspecified) : fallback);
 
     private static GulfLine Line(CompanyData data, string? productId, string description, decimal quantity, decimal unitPrice, decimal taxable, decimal rate)
     {

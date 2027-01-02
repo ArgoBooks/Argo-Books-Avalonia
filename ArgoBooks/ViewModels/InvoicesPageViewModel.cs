@@ -1512,7 +1512,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             {
                 var emailService = new InvoiceEmailService();
                 InvoiceEmailResponse response = await emailService.SendInvoiceAsync(
-                    invoice, template, companyData, companyData.Settings.InvoiceEmail, currencySymbol);
+                    invoice, template, companyData, companyData.Settings.InvoiceEmail, currencySymbol,
+                    files: Core.EInvoicing.Printing.GulfPdfFiles.EmailFiles(companyData, invoice));
                 if (!response.Success)
                 {
                     failure = response.Message;
