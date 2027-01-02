@@ -367,6 +367,7 @@
         <modals:IePayrollModals DataContext="{Binding IePayrollHub}" />
         <modals:CoPayrollModals DataContext="{Binding CoPayrollHub}" />
         <modals:DianResolutionModal DataContext="{Binding DianResolutionModalViewModel}" />
+        <modals:NonprofitModals DataContext="{Binding NonprofitHub}" />
         <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
         <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />
         <modals:UsYearEndModal DataContext="{Binding UsYearEndModalViewModel}" />

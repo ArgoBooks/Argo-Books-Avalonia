@@ -99,6 +99,9 @@ public interface ITransactionModalsViewModel
     ItalySelfInvoiceViewModel? ItalySelfInvoice { get; }
     ColombiaSupportDocumentViewModel? ColombiaSupportDocument { get; }
 
+    /// <summary>The fund, grant and gift fields, shown only for a nonprofit.</summary>
+    NonprofitFormViewModel Nonprofit { get; }
+
     string SubtotalFormatted { get; }
     string TaxAmountFormatted { get; }
     string ShippingAmountFormatted { get; }

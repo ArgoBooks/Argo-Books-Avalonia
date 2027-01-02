@@ -1244,6 +1244,10 @@ public partial class App : Application
     public static Controls.ColumnWidths.LoansTableColumnWidths LoansColumnWidths { get; } = new();
     public static Controls.ColumnWidths.LoanEntriesTableColumnWidths LoanEntriesColumnWidths { get; } = new();
     public static Controls.ColumnWidths.MileageTableColumnWidths MileageColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.FundsTableColumnWidths FundsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.GrantsTableColumnWidths GrantsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.DonationReceiptsTableColumnWidths DonationReceiptsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.GiftAidTableColumnWidths GiftAidColumnWidths { get; } = new();
     public static Controls.ColumnWidths.SalesTaxTableColumnWidths SalesTaxColumnWidths { get; } = new();
     public static Controls.ColumnWidths.EmployeesTableColumnWidths EmployeesColumnWidths { get; } = new();
 
@@ -1313,6 +1317,10 @@ public partial class App : Application
     private static OwnerMoneyPageViewModel? _ownerMoneyPageViewModel;
     private static LoansPageViewModel? _loansPageViewModel;
     private static MileagePageViewModel? _mileagePageViewModel;
+    private static FundsPageViewModel? _fundsPageViewModel;
+    private static GrantsPageViewModel? _grantsPageViewModel;
+    private static DonationReceiptsPageViewModel? _donationReceiptsPageViewModel;
+    private static GiftAidPageViewModel? _giftAidPageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static GstReturnsPageViewModel? _gstReturnsPageViewModel;
     private static SpainReturnsPageViewModel? _spainReturnsPageViewModel;
@@ -1337,7 +1345,7 @@ public partial class App : Application
             _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _spainReturnsPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
             _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
-            _mileagePageViewModel
+            _mileagePageViewModel, _fundsPageViewModel, _grantsPageViewModel, _donationReceiptsPageViewModel, _giftAidPageViewModel
         })
             (vm as ICleanupViewModel)?.Cleanup();
 
@@ -1374,6 +1382,10 @@ public partial class App : Application
         _ownerMoneyPageViewModel = null;
         _loansPageViewModel = null;
         _mileagePageViewModel = null;
+        _fundsPageViewModel = null;
+        _grantsPageViewModel = null;
+        _donationReceiptsPageViewModel = null;
+        _giftAidPageViewModel = null;
 
         // The "N recurring invoices were generated" banner count is process-wide static state.
         RecurringInvoiceService.ClearPendingGenerated();
@@ -5908,7 +5920,13 @@ public partial class App : Application
             _insightsPageViewModel.HasPremium = _appShellViewModel?.SidebarViewModel.HasTrialFeatures ?? false;
             return new InsightsPage { DataContext = _insightsPageViewModel };
         });
-        navigationService.RegisterPage("Reports", _ => new ReportsPage { DataContext = _reportsPageViewModel ??= new ReportsPageViewModel() });
+        navigationService.RegisterPage("Reports", param =>
+        {
+            _reportsPageViewModel ??= new ReportsPageViewModel();
+            if (param is ReportTemplateRequest request)
+                _reportsPageViewModel.SelectTemplateCommand.Execute(request.TemplateName);
+            return new ReportsPage { DataContext = _reportsPageViewModel };
+        });
 
         // Transactions Section
         navigationService.RegisterPage("Revenue", param =>
@@ -5963,6 +5981,30 @@ public partial class App : Application
                 _appShellViewModel?.MileagePayBackViewModel);
             _mileagePageViewModel.Open(param as int?);
             return new MileagePage { DataContext = _mileagePageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.Funds, _ =>
+        {
+            _fundsPageViewModel ??= new FundsPageViewModel(_appShellViewModel?.NonprofitHub);
+            _fundsPageViewModel.Load();
+            return new FundsPage { DataContext = _fundsPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.Grants, _ =>
+        {
+            _grantsPageViewModel ??= new GrantsPageViewModel(_appShellViewModel?.NonprofitHub);
+            _grantsPageViewModel.Load();
+            return new GrantsPage { DataContext = _grantsPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.DonationReceipts, _ =>
+        {
+            _donationReceiptsPageViewModel ??= new DonationReceiptsPageViewModel(_appShellViewModel?.NonprofitHub);
+            _donationReceiptsPageViewModel.Load();
+            return new DonationReceiptsPage { DataContext = _donationReceiptsPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.GiftAid, _ =>
+        {
+            _giftAidPageViewModel ??= new GiftAidPageViewModel(_appShellViewModel?.NonprofitHub);
+            _giftAidPageViewModel.Load();
+            return new GiftAidPage { DataContext = _giftAidPageViewModel };
         });
         navigationService.RegisterPage("Quotes", param =>
         {

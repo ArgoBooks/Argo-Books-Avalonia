@@ -42,6 +42,7 @@ public class FileService(
     private const string VerifactuFile = "verifactu.json";
     internal const string PhoneSyncFile = "phoneSync.json";
     private const string AccountantBaselineFile = "accountantBaseline.json";
+    private const string NonprofitFile = "nonprofit.json";
 
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -534,6 +535,7 @@ public class FileService(
         var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
         var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
         var accountantBaselineTask = ReadJsonAsync<Accountant.CopyBaseline>(tempDirectory, AccountantBaselineFile, cancellationToken);
+        var nonprofitTask         = ReadJsonAsync<Models.Nonprofit.NonprofitBooks>(tempDirectory, NonprofitFile, cancellationToken);
         var spainFiledReturnsTask = ReadJsonAsync<List<Models.Spain.SpainFiledReturn>>(tempDirectory, SpainFiledReturnsFile, cancellationToken);
         var verifactuTask         = ReadJsonAsync<List<EInvoicing.Spanish.VerifactuLink>>(tempDirectory, VerifactuFile, cancellationToken);
 
@@ -553,6 +555,7 @@ public class FileService(
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
             zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, iePayrollFilingsTask, coPayrollFilingsTask, accountantBaselineTask,
+            nonprofitTask,
             spainFiledReturnsTask, verifactuTask
         ];
 
@@ -632,6 +635,7 @@ public class FileService(
             EInvoiceOutbox = eInvoiceOutboxTask.Result,
             IncomingEInvoices = incomingEInvoicesTask.Result,
             AccountantBaseline = accountantBaselineTask.Result,
+            Nonprofit = nonprofitTask.Result,
             SpainFiledReturns = spainFiledReturnsTask.Result,
             Verifactu = verifactuTask.Result
         };
@@ -741,6 +745,8 @@ public class FileService(
             Add(IncomingEInvoicesFile, data.IncomingEInvoices);
         if (data.AccountantBaseline != null)
             Add(AccountantBaselineFile, data.AccountantBaseline);
+        if (data.Nonprofit != null)
+            Add(NonprofitFile, data.Nonprofit);
         if (data.SpainFiledReturns != null)
             Add(SpainFiledReturnsFile, data.SpainFiledReturns);
         if (data.Verifactu != null)
@@ -780,6 +786,8 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, IncomingEInvoicesFile));
             if (data.AccountantBaseline == null)
                 File.Delete(Path.Combine(companyDirectory, AccountantBaselineFile));
+            if (data.Nonprofit == null)
+                File.Delete(Path.Combine(companyDirectory, NonprofitFile));
             if (data.SpainFiledReturns == null)
                 File.Delete(Path.Combine(companyDirectory, SpainFiledReturnsFile));
             if (data.Verifactu == null)

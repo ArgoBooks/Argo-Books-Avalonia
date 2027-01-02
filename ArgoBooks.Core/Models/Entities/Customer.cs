@@ -37,6 +37,11 @@ public class Customer : BaseEntity, IAvatarOwner
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TaxNumber { get; set; }
 
+    /// <summary>The donor's own tax number, which a nonprofit's donor documents print in countries whose rules ask for one.</summary>
+    [JsonPropertyName("donorTaxId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DonorTaxId { get; set; }
+
     /// <summary>An Indian company's customer's GST status. Their GSTIN is <see cref="TaxNumber"/>.</summary>
     [JsonPropertyName("india")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -210,7 +210,7 @@
                                                 <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasDeadlineLine}">
                                                     <PathIcon Data="{x:Static icons:Icons.Clock}" Width="14" Height="14" Foreground="{DynamicResource ErrorBrush}" />
                                                     <TextBlock Text="{Binding DeadlineLine}" TextWrapping="Wrap" FontSize="13" FontWeight="Medium"
-                                                               Foreground="{DynamicResource ErrorBrush}" />
+                                                               Foreground="{DynamicResource ErrorTextBrush}" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>

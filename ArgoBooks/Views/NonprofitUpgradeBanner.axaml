@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             x:Class="ArgoBooks.Views.NonprofitUpgradeBanner"
+             x:DataType="vm:NonprofitPlan"
+             IsVisible="{Binding ShowUpgradePrompt}">
+    <Border Background="{DynamicResource SurfaceAltBrush}" Padding="24,14"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Loc 'The nonprofit pack is part of Premium'}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{loc:Loc 'Keep funds and grants, issue donor receipts and make the year-end statement.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="primary-button" VerticalAlignment="Center"
+                    Content="{loc:Loc Upgrade}" Command="{Binding UpgradeCommand}" />
+        </Grid>
+    </Border>
+</UserControl>
