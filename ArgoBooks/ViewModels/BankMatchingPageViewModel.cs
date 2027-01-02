@@ -126,9 +126,14 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
     public bool HasAccounts => Accounts.Count > 2;
 
     /// <summary>The line above the bank lines, naming the connected account when one is chosen.</summary>
-    public string LinesIntroText => SelectedAccount is { Provider: { } provider } account
-        ? "Lines from {0}, synced from {1}. Match each one to a recorded transaction, or ignore lines you do not need to track.".TranslateFormat(account.Name, provider)
-        : "Lines from your imported bank statement(s). Match each one to a recorded transaction, or ignore lines you do not need to track.".Translate();
+    public string LinesIntroText => SelectedAccount switch
+    {
+        { Provider: { } provider, LastSync: null, StatementUpTo: not null } account =>
+            "Lines from {0}, imported from your {1} statements. Match each one to a recorded transaction, or ignore lines you do not need to track.".TranslateFormat(account.Name, provider),
+        { Provider: { } provider } account =>
+            "Lines from {0}, synced from {1}. Match each one to a recorded transaction, or ignore lines you do not need to track.".TranslateFormat(account.Name, provider),
+        _ => "Lines from your imported bank statement(s). Match each one to a recorded transaction, or ignore lines you do not need to track.".Translate()
+    };
 
     private bool _loadingAccounts;
 
@@ -319,7 +324,8 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             {
                 var id = prefix + ":" + account.Id;
                 if (data.BankImportSessions.Any(s => s.FeedAccountId == id))
-                    Accounts.Add(new BankAccountOption(id, account.Name, account.Currency, provider, account.LastSyncTime ?? feed.LastSyncTime));
+                    Accounts.Add(new BankAccountOption(id, account.Name, account.Currency, provider, account.LastSyncTime ?? feed.LastSyncTime,
+                        account.StatementUpTo));
             }
         }
         if (data.BankImportSessions.Any(s => s.FeedAccountId == null))
@@ -339,6 +345,11 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         {
             ImportedUpToText = "Synced from {0} on {1} at {2}".TranslateFormat(provider, DateFormatService.Format(synced),
                 synced.ToString(TimeZoneService.Is24HourFormat ? "HH:mm" : "h:mm tt"));
+            return;
+        }
+        if (SelectedAccount is { Provider: { } fileProvider, StatementUpTo: { } upTo })
+        {
+            ImportedUpToText = "{0} statement imported up to {1}".TranslateFormat(fileProvider, DateFormatService.Format(upTo));
             return;
         }
         ImportedUpToText = BankImportReminder.Coverage(data) is { } coverage
@@ -1206,7 +1217,8 @@ public partial class BankLineRow : ObservableObject
 }
 
 /// <summary>An account Bank Matching can show on its own: a connected bank account, the statement files, or all of them.</summary>
-public sealed record BankAccountOption(string? Id, string Name, string? Currency, string? Provider, DateTime? LastSync)
+/// <param name="StatementUpTo">For a Wise balance whose lines came from statement files, the last day those files cover.</param>
+public sealed record BankAccountOption(string? Id, string Name, string? Currency, string? Provider, DateTime? LastSync, DateTime? StatementUpTo = null)
 {
     /// <summary>The lines imported from statement files rather than a connected bank.</summary>
     public const string FilesId = "files";

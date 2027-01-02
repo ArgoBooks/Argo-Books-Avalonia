@@ -261,5 +261,12 @@ public partial class BankFeedViewModel(BankFeedProvider provider) : FeedConnecti
     private static string CurrencyName(string code) => CurrencyInfo.GetByCode(code).Name.Translate();
 
     [RelayCommand]
-    private void ImportStatement() { }
+    private async Task ImportStatement()
+    {
+        if (!IsWise || IsReadOnly || !FeedsRelease.Ready)
+            return;
+        await App.ImportWiseStatementAsync();
+        if (App.CompanyManager?.CompanyData is { } data)
+            Refresh(data, Clock());
+    }
 }
