@@ -21,9 +21,14 @@ public class IntegrationsSettings
     [JsonPropertyName("shopify")]
     public ShopifyIntegrationSettings Shopify { get; set; } = new();
 
-    /// <summary>The merchant's Salla store, paired through the Argo Books app in Salla.</summary>
+    /// <summary>The merchant's Salla store as the file has it, left out of the file until Salla is first used.</summary>
     [JsonPropertyName("salla")]
-    public SallaIntegrationSettings Salla { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SallaIntegrationSettings? SallaIfUsed { get; set; }
+
+    /// <summary>The merchant's Salla store, paired through the Argo Books app in Salla.</summary>
+    [JsonIgnore]
+    public SallaIntegrationSettings Salla { get => SallaIfUsed ??= new(); set => SallaIfUsed = value; }
 
     /// <summary>The user's Steamworks partner account, read with a Financial API group key.</summary>
     [JsonPropertyName("steam")]

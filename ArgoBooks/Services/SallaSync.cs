@@ -16,7 +16,7 @@ public static class SallaSync
 
     /// <summary>True for a Saudi company whose store is paired, while Salla is released.</summary>
     public static bool IsConnected(CompanyData? data) =>
-        data != null && SaudiRelease.IsOn(data) && data.Settings.Integrations.Salla is { Connected: true, ConnectionToken.Length: > 0 };
+        data != null && SaudiRelease.IsOn(data) && data.Settings.Integrations.SallaIfUsed is { Connected: true, ConnectionToken.Length: > 0 };
 
     public static SallaSyncService Service(HttpClient http) => new(new SallaApiClient(http));
 

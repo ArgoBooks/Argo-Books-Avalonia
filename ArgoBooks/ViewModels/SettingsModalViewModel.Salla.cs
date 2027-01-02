@@ -60,14 +60,13 @@ public partial class SettingsModalViewModel
         IsConnectingSalla = true;
         SallaError = null;
         SallaPairResult result;
-        var salla = data.Settings.Integrations.Salla;
+        string uid;
         try
         {
             // Every integration names the company with one id, so the server sees the same books behind each.
             var api = data.Settings.Integrations.ArgoApi;
-            var uid = api.CompanyUid ?? salla.CompanyUid ?? data.Settings.Integrations.Shopify.CompanyUid ?? data.Settings.MobileSync.CompanyUid ?? Guid.NewGuid().ToString("N");
+            uid = api.CompanyUid ?? data.Settings.Integrations.SallaIfUsed?.CompanyUid ?? data.Settings.Integrations.Shopify.CompanyUid ?? data.Settings.MobileSync.CompanyUid ?? Guid.NewGuid().ToString("N");
             api.CompanyUid = uid;
-            salla.CompanyUid = uid;
             result = await client.ClaimCodeAsync(SallaCodeInput, uid, data.Settings.Company.Name,
                 LicenseAuthHelper.GetDeviceId() ?? string.Empty, LicenseAuthHelper.GetLicenseKey());
         }
@@ -83,6 +82,8 @@ public partial class SettingsModalViewModel
             IsConnectingSalla = false;
         }
 
+        var salla = data.Settings.Integrations.Salla;
+        salla.CompanyUid = uid;
         salla.Connected = true;
         salla.ConnectionToken = result.ConnectionToken;
         salla.StoreId = result.StoreId;
@@ -182,6 +183,6 @@ public partial class SettingsModalViewModel
     {
         SallaCodeInput = string.Empty;
         SallaError = null;
-        ShowSallaState(App.CompanyManager?.CompanyData?.Settings.Integrations.Salla);
+        ShowSallaState(App.CompanyManager?.CompanyData?.Settings.Integrations.SallaIfUsed);
     }
 }

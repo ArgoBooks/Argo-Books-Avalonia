@@ -23,8 +23,7 @@ public static class SallaPayouts
 
     public static void AutoIgnore(List<BankStatementLine> lines, CompanyData data)
     {
-        var balance = data.Settings.Integrations.Salla.Balance;
-        if (balance.Count == 0)
+        if (data.Settings.Integrations.SallaIfUsed is not { Balance: { Count: > 0 } balance })
             return;
         var changed = false;
 
