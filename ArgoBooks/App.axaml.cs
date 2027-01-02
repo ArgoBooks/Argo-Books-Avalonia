@@ -1692,7 +1692,7 @@ public partial class App : Application
             TelemetryManager = telemetryManager;
 
             // Initialize payment portal service
-            PaymentPortalService = new PaymentPortalService();
+            PaymentPortalService = new PaymentPortalService { IsOnFreePlan = () => !HasPremiumFeatures };
             // Resolves the company lazily: this is built once at startup but the
             // open company changes over the session.
             PortalBalanceSyncService = new PortalBalanceSyncService(
