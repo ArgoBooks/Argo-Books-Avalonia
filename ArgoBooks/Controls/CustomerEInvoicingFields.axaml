@@ -49,6 +49,19 @@
                 <TextBlock Text="{Binding KindHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
             </StackPanel>
 
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowSingaporeBusiness}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Text="{loc:Loc UEN}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="10" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Peppol ID'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding SingaporePeppolId, Mode=TwoWay}" PlaceholderText="0195:SGUEN..." MaxLength="60" />
+                </StackPanel>
+            </Grid>
+            <TextBlock IsVisible="{Binding ShowSingaporeBusiness}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                       Text="{loc:Loc 'Search the SG Peppol Directory by their UEN. With a Peppol ID, their invoices go over InvoiceNow; without one, Argo prints the tax invoice and sends its data to IRAS as a sale outside the network.'}" />
+
             <StackPanel Spacing="6" IsVisible="{Binding ShowBusinessIds}">
                 <TextBlock Text="{loc:Loc 'Company registration number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="50" />
@@ -70,6 +83,63 @@
                 </Grid>
                 <TextBlock Text="{loc:Loc 'Where their e-invoices are delivered, if they gave you one.'}"
                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+            </StackPanel>
+
+            <StackPanel Spacing="12" IsVisible="{Binding ShowFrance}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="SIREN" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="11" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'SIRET of the site you invoice'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding FranceSiret, Mode=TwoWay}" MaxLength="17" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,12,Auto">
+                    <TextBlock Grid.Column="0" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextTertiaryBrush}"
+                               Text="{loc:Loc 'Every French business has an address in the national directory, which is where its e-invoices go.'}" />
+                    <Button Grid.Column="2" Classes="secondary-button" Command="{Binding LookUpDirectoryCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{x:Static icons:Icons.Search}" Width="14" Height="14" />
+                            <TextBlock Text="{loc:Loc 'Look up in the directory'}" IsVisible="{Binding !IsLookingUpDirectory}" />
+                            <TextBlock Text="{loc:Loc 'Looking up...'}" IsVisible="{Binding IsLookingUpDirectory}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <TextBlock Text="{Binding DirectoryProblem}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasDirectoryProblem}" />
+                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="{StaticResource RadiusMd}" Padding="12" IsVisible="{Binding HasDirectoryResult}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Panel VerticalAlignment="Center">
+                                <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="16" Height="16" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding DirectoryReceives}" />
+                                <PathIcon Data="{x:Static icons:Icons.Warning}" Width="16" Height="16" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !DirectoryReceives}" />
+                            </Panel>
+                            <TextBlock Grid.Column="1" Text="{Binding DirectoryFoundText}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Grid.Column="2" Text="{Binding DirectoryCheckedText}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextTertiaryBrush}" />
+                        </Grid>
+                        <TextBlock Text="{loc:Loc 'Send their invoices to'}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   IsVisible="{Binding HasManyDirectoryOptions}" />
+                        <ItemsControl ItemsSource="{Binding DirectoryOptions}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="6" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:FrenchDirectoryOption">
+                                    <RadioButton GroupName="FrenchDirectoryAddress" IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
             <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowItaly}">
@@ -159,6 +229,58 @@
 
             <TextBlock IsVisible="{Binding ShowMexicoConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
                        Text="{loc:Loc 'Their invoices are made out to the general public (público en general), RFC XAXX010101000, unless they give you their own RFC.'}" />
+
+            <StackPanel Spacing="16" IsVisible="{Binding ShowColombia}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Document type'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding ColombiaIdTypes}" SelectedItem="{Binding SelectedColombiaIdType}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Kind of taxpayer'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding ColombiaPersonTypes}" SelectedItem="{Binding SelectedColombiaPersonType}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding ColombiaCheckDigitText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Responsibilities in their RUT'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <WrapPanel>
+                        <CheckBox Content="{loc:Loc 'O-13 · Gran contribuyente'}" IsChecked="{Binding ColombiaGranContribuyente}" Margin="0,0,20,4" />
+                        <CheckBox Content="{loc:Loc 'O-15 · Autorretenedor'}" IsChecked="{Binding ColombiaAutorretenedor}" Margin="0,0,20,4" />
+                        <CheckBox Content="{loc:Loc 'O-23 · Agente de retención IVA'}" IsChecked="{Binding ColombiaAgenteRetencionIva}" Margin="0,0,20,4" />
+                    </WrapPanel>
+                    <TextBlock Text="{loc:Loc 'A customer that withholds tax takes it off what it pays you, so the invoice shows it.'}"
+                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Municipality (DANE code)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding ColombiaMunicipality, Mode=TwoWay}" MaxLength="5" Width="140" HorizontalAlignment="Left" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="16" IsVisible="{Binding ShowBrazil}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'City (município)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding BrazilCityChoices}" SelectedItem="{Binding SelectedBrazilCity}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowBrazilBusiness}">
+                        <TextBlock Text="{loc:Loc 'City registration (IM)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding BrazilMunicipalRegistration, Mode=TwoWay}" MaxLength="15" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{loc:Loc 'The city goes on the NFS-e, and decides where ISS is due for services taxed where they happen.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                <StackPanel Spacing="6" IsVisible="{Binding ShowBrazilBusiness}">
+                    <CheckBox IsChecked="{Binding BrazilWithholdsIss, Mode=TwoWay}" Content="{loc:Loc 'Withholds ISS where the law makes them'}" />
+                    <TextBlock Text="{Binding BrazilWithholdingHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+                <TextBlock IsVisible="{Binding !ShowBrazilBusiness}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                           Text="{loc:Loc 'A person is identified on the NFS-e by their CPF, typed as the tax number above.'}" />
+            </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding ShowRomania}">
                 <TextBlock Text="{loc:Loc County}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />

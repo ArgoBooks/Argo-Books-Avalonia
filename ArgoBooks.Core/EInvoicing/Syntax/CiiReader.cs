@@ -113,7 +113,7 @@ public sealed class CiiReader : IEInvoiceReader
         foreach (var tax in settlement?.Elements(Ram + "ApplicableTradeTax") ?? [])
         {
             d.TaxPointDate ??= ParseDate(tax.Element(Ram + "TaxPointDate")?.Element(Udt + "DateString").Value());
-            d.TaxPointDateCode ??= tax.Element(Ram + "DueDateTypeCode").Value();
+            d.TaxPointDateCode ??= CiiWriter.TaxPointDateCode(tax.Element(Ram + "DueDateTypeCode").Value());
             d.VatBreakdown.Add(new EInvoiceVatBreakdown
             {
                 TaxAmount = Number(tax.Element(Ram + "CalculatedAmount")),

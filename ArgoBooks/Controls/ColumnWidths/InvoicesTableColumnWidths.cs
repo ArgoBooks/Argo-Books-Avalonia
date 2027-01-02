@@ -52,6 +52,19 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
 
     private bool _noteButtons;
     private bool _eInvoiceColumn;
+    private bool _pesoAmounts;
+    private readonly double _eInvoiceStar = Core.Services.Spain.SpainRelease.Ready ? 1.3 : 1.1;
+
+    /// <summary>Gives a Colombian company's amount column some of the DIAN column's width, since its peso totals run to nine digits.</summary>
+    public void FitPesoAmounts(bool colombian)
+    {
+        if (_pesoAmounts == colombian)
+            return;
+        _pesoAmounts = colombian;
+        Columns["Amount"].StarValue = colombian ? 1.15 : 1.0;
+        Columns["EInvoice"].StarValue = colombian ? 1.0 : _eInvoiceStar;
+        RecalculateWidths();
+    }
 
     /// <summary>Shows the tax system's status column, which only a company that issues official e-invoices has.</summary>
     public void ShowEInvoiceColumn(bool show)

@@ -31,9 +31,24 @@ public static class EInvoicingRelease
 
     /// <summary>Spanish VERI*FACTU records sent to the AEAT with the business's own electronic certificate.</summary>
     public static bool Spain { get => Services.Spain.SpainRelease.Ready; internal set => Services.Spain.SpainRelease.Ready = value; }
+    /// <summary>Brazilian NFS-e issued through the national system (Sefin Nacional) with the business's own e-CNPJ certificate.</summary>
+    public static bool Brazil { get => Services.Brazil.BrazilRelease.Ready; internal set => Services.Brazil.BrazilRelease.Ready = value; }
 
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
+
+    /// <summary>Colombian factura electrónica validated through the business's own proveedor tecnológico account.</summary>
+    public static bool Colombia { get => Services.Colombia.ColombiaRelease.Ready; internal set => Services.Colombia.ColombiaRelease.Ready = value; }
+
+    /// <summary>Singapore's InvoiceNow through the business's own account at an IMDA-accredited Peppol access point, released with the rest of Singapore's GST.</summary>
+    public static bool Singapore
+    {
+        get => Services.SgPhRelease.Ready;
+        internal set => Services.SgPhRelease.Ready = value;
+    }
+
+    /// <summary>French e-invoices, statuses and e-reporting through a registered platform, on the business's own account.</summary>
+    public static bool France { get; internal set; }
 
     /// <summary>Peruvian facturas, boletas and notes issued through the business's own Nubefact account.</summary>
     public static bool Peru { get => Peruvian.PeruRelease.Ready; internal set => Peruvian.PeruRelease.Ready = value; }
@@ -51,9 +66,13 @@ public static class EInvoicingRelease
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Colombia => Colombia,
+        EInvoiceCountry.France => France,
         EInvoiceCountry.Peru => Peru,
         EInvoiceCountry.Chile => Chile,
         EInvoiceCountry.Spain => Spain,
+        EInvoiceCountry.Singapore => Singapore,
+        EInvoiceCountry.Brazil => Brazil,
         _ => Germany
     };
 
@@ -69,9 +88,13 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Croatia: Croatia = on; break;
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
             case EInvoiceCountry.Mexico: Mexico = on; break;
+            case EInvoiceCountry.Colombia: Colombia = on; break;
+            case EInvoiceCountry.France: France = on; break;
             case EInvoiceCountry.Peru: Peru = on; break;
             case EInvoiceCountry.Chile: Chile = on; break;
             case EInvoiceCountry.Spain: Spain = on; break;
+            case EInvoiceCountry.Singapore: Singapore = on; break;
+            case EInvoiceCountry.Brazil: Brazil = on; break;
             default: Germany = on; break;
         }
     }

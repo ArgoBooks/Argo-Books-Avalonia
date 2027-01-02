@@ -7,6 +7,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Co;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
@@ -195,6 +196,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             ie.Changed += OnPayRunChanged;
         }
 
+        if (App.CoPayrollHub is { } co)
+        {
+            co.Changed += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -245,6 +251,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (App.IePayrollHub is { } ie)
         {
             ie.Changed -= OnPayRunChanged;
+        }
+
+        if (App.CoPayrollHub is { } co)
+        {
+            co.Changed -= OnPayRunChanged;
         }
 
         App.PlanStatusChanged -= OnPlanStatusChanged;
@@ -302,6 +313,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [NotifyPropertyChangedFor(nameof(IsSouthAfrica))]
     [NotifyPropertyChangedFor(nameof(IsSingapore))]
     [NotifyPropertyChangedFor(nameof(IsIreland))]
+    [NotifyPropertyChangedFor(nameof(IsColombia))]
     private PayrollRegion _region;
 
     public bool IsUnitedStates => Region == PayrollRegion.UnitedStates;
@@ -379,6 +391,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Ireland:
                 ApplyIeText();
                 break;
+            case PayrollRegion.Colombia:
+                ApplyCoText();
+                break;
         }
     }
 
@@ -419,6 +434,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Ireland:
                 IeOpen(IePayrollWindows.OpenSetup);
                 return;
+            case PayrollRegion.Colombia:
+                CoOpen(CoPayrollWindows.OpenSetup);
+                return;
         }
 
         App.UsPayrollSetupModalViewModel?.Open();
@@ -444,6 +462,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.Ireland:
                 IeOpen(IePayrollWindows.OpenSubmissions);
+                return;
+            case PayrollRegion.Colombia:
+                CoOpen(CoPayrollWindows.OpenNomina);
                 return;
             default:
                 App.YearEndModalViewModel?.Open();
@@ -485,6 +506,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.Ireland:
                 IeOpen(IePayrollWindows.OpenRecordPayments);
+                return;
+            case PayrollRegion.Colombia:
+                CoOpen(CoPayrollWindows.OpenPila);
                 return;
         }
 
@@ -562,6 +586,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Ireland:
                 IePayrollWindows.OpenRunPayroll();
                 return;
+            case PayrollRegion.Colombia:
+                CoPayrollWindows.OpenRunPayroll();
+                return;
         }
 
         if (App.CompanyManager?.CompanyData is not { } data || !PayrollCountry.IsUnitedStates(data))
@@ -631,6 +658,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             bool isSouthAfrica = run.RateEditionId.StartsWith("ZA-", StringComparison.Ordinal);
             bool isSingapore = run.RateEditionId.StartsWith("SG-", StringComparison.Ordinal);
             bool isIreland = run.RateEditionId.StartsWith("IE-", StringComparison.Ordinal);
+            bool isColombia = CoPayrollService.IsColombian(run);
 
             // One entry per employee, each holding a closure rather than bytes. Nothing is rendered until a name is chosen, and the viewer's cache keeps a second look at the same person instant.
             var documents = run.Lines.Select(line => new ViewerDocument
@@ -665,6 +693,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                     if (isIreland)
                     {
                         return IePayrollWindows.PayslipPdf(data, run, line);
+                    }
+
+                    if (isColombia)
+                    {
+                        return CoPayslipPdfRenderer.Render(data, run, line);
                     }
 
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
@@ -750,6 +783,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 else if (run.RateEditionId.StartsWith("IE-", StringComparison.Ordinal))
                 {
                     bytes = await Task.Run(() => IePayrollWindows.PayslipPdf(data, run, line));
+                }
+                else if (CoPayrollService.IsColombian(run))
+                {
+                    bytes = await Task.Run(() => CoPayslipPdfRenderer.Render(data, run, line));
                 }
                 else
                 {
@@ -996,6 +1033,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             case PayrollRegion.Ireland:
                 PopulateIeSampleData();
                 return;
+            case PayrollRegion.Colombia:
+                PopulateCoSampleData();
+                return;
         }
 
         ApprovedCount = 3;
@@ -1099,6 +1139,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                     return;
                 case PayrollRegion.Ireland:
                     UpdateIeStatistics(countryData);
+                    return;
+                case PayrollRegion.Colombia:
+                    UpdateCoStatistics(countryData);
                     return;
             }
         }
@@ -1357,6 +1400,7 @@ public partial class PayRunDisplayItem : ObservableObject
         : run.RateEditionId.StartsWith("ZA-", StringComparison.Ordinal) ? FromZa(run, data)
         : run.RateEditionId.StartsWith("SG-", StringComparison.Ordinal) ? FromSg(run, data)
         : run.RateEditionId.StartsWith("IE-", StringComparison.Ordinal) ? FromIe(run, data)
+        : CoPayrollService.IsColombian(run) ? FromCo(run, data)
         : Standard(run, data);
 
     /// <summary>A run in the Canadian and US style, which any country without a style of its own also gets.</summary>

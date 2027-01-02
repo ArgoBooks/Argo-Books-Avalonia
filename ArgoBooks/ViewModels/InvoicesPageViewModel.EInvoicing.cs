@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.French;
 using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
@@ -47,7 +48,9 @@ public partial class InvoicesPageViewModel
 
     private void LoadEInvoicing(CompanyData? data)
     {
+        LoadFrance(data);
         ShowsEInvoiceColumn = EInvoiceAttention.Shows(data);
+        ColumnWidths.FitPesoAmounts(Core.Services.Colombia.ColombiaRelease.IsOn(data));
         ColumnWidths.ShowEInvoiceColumn(ShowsEInvoiceColumn);
         if (!ShowsEInvoiceColumn || data == null || EInvoiceCountries.For(data) is not { } country)
         {
@@ -57,7 +60,9 @@ public partial class InvoicesPageViewModel
             return;
         }
 
-        var system = EInvoiceCountries.SystemName(country);
+        var system = country == EInvoiceCountry.France && FranceModule.Settings(data) is { } france
+            ? FrenchPlatforms.For(france.Platform).Name
+            : EInvoiceCountries.SystemName(country);
         EInvoiceColumnTitle = system;
 
         var bySystem = EInvoiceAttention.RejectedBySystem(data);
@@ -67,8 +72,8 @@ public partial class InvoicesPageViewModel
         if (bySystem.Count > 0)
         {
             EInvoiceRejectionTitle = bySystem.Count == 1
-                ? "1 invoice was rejected by {0}".TranslateFormat(system)
-                : "{0} invoices were rejected by {1}".TranslateFormat(bySystem.Count, system);
+                ? "1 invoice was rejected by {0}".TranslateFormat(EInvoiceCountries.Authority(country))
+                : "{0} invoices were rejected by {1}".TranslateFormat(bySystem.Count, EInvoiceCountries.Authority(country));
             // SUNAT never takes a number twice, so a Peruvian comprobante goes again under the next one.
             EInvoiceRejectionText = country == EInvoiceCountry.Peru
                 ? "Open it to see what to fix. Argo sends it again under the next number of its series when you save.".Translate()
@@ -168,7 +173,7 @@ public sealed class EInvoiceCell
     {
         StatusText = EInvoiceTexts.ListStatus(record, customer),
         Line = EInvoiceTexts.ListLine(record),
-        Chip = EInvoiceTexts.Chip(record),
+        Chip = EInvoiceTexts.ChipFor(record),
         IsLocked = record.IsLocked
     };
 }

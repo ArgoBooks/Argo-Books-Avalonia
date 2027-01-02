@@ -134,6 +134,13 @@
                                          IsCollapsible="True"
                                          Items="{Binding MainItems}" />
 
+                <!-- Franchise Section, near the top since head office works from the roll-up and a location from its royalties -->
+                <controls:SidebarSection Title="{loc:Loc Franchise}"
+                                         SectionKey="Franchise"
+                                         IsCollapsed="{Binding IsCollapsed}"
+                                         IsCollapsible="True"
+                                         Items="{Binding FranchiseItems}"
+                                         IsVisible="{Binding ShowFranchise}" />
                 <!-- Nonprofit Section, high up since funds, grants and receipts are what a nonprofit opens most -->
                 <controls:SidebarSection Title="{loc:Loc Nonprofit}"
                                          SectionKey="Nonprofit"

@@ -5,6 +5,7 @@ using ArgoBooks.Core.EInvoicing.Details;
 using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Nav;
 using ArgoBooks.Core.EInvoicing.Settings;
+using ArgoBooks.Core.EInvoicing.Singapore;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -108,6 +109,15 @@ public partial class EInvoicingSettingsViewModel
                 croatia.FiscalCertificateName = info?.Name;
                 croatia.FiscalCertificateValidTo = info?.ValidTo;
                 croatia.FiscalCertificateThumbprint = info?.Thumbprint;
+            });
+        IcpCertificate = Slot(() => _credentials.IcpCertificate, v => _credentials.IcpCertificate = v,
+            () => _credentials.IcpCertificatePassword, v => _credentials.IcpCertificatePassword = v,
+            info =>
+            {
+                if (Draft<BrazilEInvoiceSettings>() is not { } brazil)
+                    return;
+                brazil.CertificateName = info?.Name;
+                brazil.CertificateValidTo = info?.ValidTo;
             });
         AeatCertificate = Slot(() => _credentials.AeatCertificate, v => _credentials.AeatCertificate = v,
             () => _credentials.AeatCertificatePassword, v => _credentials.AeatCertificatePassword = v,
@@ -799,6 +809,126 @@ public partial class EInvoicingSettingsViewModel
 
     #endregion
 
+    #region Singapore
+
+    /// <summary>The company's UEN, which its Peppol ID and IRAS's records are made from.</summary>
+    public string? Uen
+    {
+        get => _identity.LegalRegistrationId;
+        set => Edit(_identity.LegalRegistrationId, N(value?.Trim().ToUpperInvariant()), v => _identity.LegalRegistrationId = v);
+    }
+
+    public string? UenProblem => !string.IsNullOrWhiteSpace(Uen) && SingaporeIds.Uen(Uen) == null
+        ? "A UEN is 9 or 10 characters: digits with a letter at the end, such as 202415877K.".Translate()
+        : null;
+
+    public bool HasUenProblem => UenProblem != null;
+
+    /// <summary>The Peppol ID other businesses send to, made from the UEN, such as 0195:SGUEN202415877K.</summary>
+    public string? SingaporePeppolId => SingaporeIds.Uen(Uen) is { } uen ? SingaporeIds.PeppolId(uen) : null;
+
+    public string SingaporePeppolStatus => Draft<SingaporeEInvoiceSettings>() is { PeppolIdActive: true }
+        ? "Registered and able to receive.".Translate()
+        : "Registered once your Corppass Admin authorises it.".Translate();
+
+    public string? AccessPointApiKey
+    {
+        get => _credentials.AccessPointApiKey;
+        set => Edit(_credentials.AccessPointApiKey, N(value), v => _credentials.AccessPointApiKey = v);
+    }
+
+    /// <summary>The Corppass Admin the access point emails to authorise the Peppol ID and the IRAS data, asked for until both are authorised.</summary>
+    public string? CorppassAdminName
+    {
+        get => _credentials.CorppassAdminName;
+        set => Edit(_credentials.CorppassAdminName, N(value), v => _credentials.CorppassAdminName = v);
+    }
+
+    public string? CorppassAdminEmail
+    {
+        get => _credentials.CorppassAdminEmail;
+        set => Edit(_credentials.CorppassAdminEmail, N(value?.Trim()), v => _credentials.CorppassAdminEmail = v);
+    }
+
+    public bool NeedsCorppassAdmin => Draft<SingaporeEInvoiceSettings>() is { } singapore
+                                      && (!singapore.PeppolIdActive || (singapore.SendToIras && singapore.CorppassAuthorisedOn == null));
+
+    public bool SendToIras
+    {
+        get => Draft<SingaporeEInvoiceSettings>()?.SendToIras ?? false;
+        set
+        {
+            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
+                Edit(singapore.SendToIras, value, v => singapore.SendToIras = v);
+        }
+    }
+
+    public bool SummariseDailySales
+    {
+        get => Draft<SingaporeEInvoiceSettings>()?.SummariseDailySales ?? true;
+        set
+        {
+            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
+                Edit(singapore.SummariseDailySales, value, v => singapore.SummariseDailySales = v);
+        }
+    }
+
+    /// <summary>The first day IRAS's data requirement applies, as IRAS's letter gives it; until one is entered, the day the GST registration took effect.</summary>
+    public DateTimeOffset? RequirementFrom
+    {
+        get => RequirementDate is { } date ? new DateTimeOffset(date) : null;
+        set
+        {
+            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
+                Edit(singapore.RequirementFrom, value?.Date, v => singapore.RequirementFrom = v);
+        }
+    }
+
+    private DateTime? RequirementDate =>
+        Draft<SingaporeEInvoiceSettings>()?.RequirementFrom?.Date ?? (_data == null ? null : Core.Services.DueDates.SgGstDueDates.RegistrationOf(_data)?.SchemeStart?.Date);
+
+    /// <summary>A warning when the requirement starts before the books in Argo, whose earlier sales and purchases Argo can't send.</summary>
+    public string? RequirementWarning => RequirementDate is { } from && _data != null && IrasDataPlan.BooksStart(_data) is { } books && from < books
+        ? "Your books in Argo start on {0}. Send IRAS the data of anything earlier from the system you used then.".TranslateFormat(DateFormatService.Format(books))
+        : null;
+
+    public bool HasRequirementWarning => RequirementWarning != null;
+
+    /// <summary>When IRAS's GST InvoiceNow Requirement reaches the business, and what it asks.</summary>
+    public string IrasRequirementText => RequirementDate is { } from
+        ? "The GST InvoiceNow Requirement applies to you from {0}. From then, the data of every sale and of every purchase you claim GST on goes to IRAS, by the day each GST return is filed or due, whichever is earlier."
+            .TranslateFormat(DateFormatService.Format(from))
+        : "The GST InvoiceNow Requirement reaches existing GST-registered businesses from 1 April 2028, starting with those whose 2025 supplies were S$200,000 or less. New voluntary registrants are covered from the day their registration takes effect.".Translate();
+
+    public string CorppassText => Draft<SingaporeEInvoiceSettings>() switch
+    {
+        { CorppassAuthorisedOn: { } on } => "Your Corppass Admin authorised sending to IRAS on {0}.".TranslateFormat(DateFormatService.Format(on)),
+        { IrasRequestedOn: { } asked } => "Your access point emailed your Corppass Admin on {0} to authorise sending to IRAS.".TranslateFormat(DateFormatService.Format(asked)),
+        _ => "Your Corppass Admin authorises sending to IRAS once, at your access point.".Translate()
+    };
+
+    /// <summary>What has gone to IRAS for the current GST period.</summary>
+    public string? IrasDataText
+    {
+        get
+        {
+            if (_data == null || Core.Services.DueDates.SgGstDueDates.RegistrationOf(_data) is not { } reg)
+                return null;
+            // The latest period with data, so a new quarter's first day still shows what went to IRAS for the last one.
+            var latest = Core.Services.SalesTaxPeriods.Rows(_data, reg, DateTime.Today)
+                .Where(r => r.Period.Start <= DateTime.Today)
+                .Select(r => (r.Period, Summary: IrasDataSummary.For(_data, r.Period)))
+                .FirstOrDefault(p => p.Summary is { Total: > 0 });
+            return latest.Summary is { } summary
+                ? "{0}: {1}".TranslateFormat(SalesTaxFormModalViewModel.PeriodText(latest.Period), SalesTaxFormModalViewModel.IrasDataText(summary))
+                : null;
+        }
+    }
+
+    public bool HasIrasData => IrasDataText != null;
+
+    #endregion
+
     #region Mexico
 
     /// <summary>The régimenes the company's RFC can be under, with their official names.</summary>
@@ -985,6 +1115,99 @@ public partial class EInvoicingSettingsViewModel
     {
         get => _credentials.MailboxPassword;
         set => Edit(_credentials.MailboxPassword, N(value), v => _credentials.MailboxPassword = v);
+    }
+
+    #endregion
+
+    #region Brazil
+
+    /// <summary>The company's ICP-Brasil e-CNPJ certificate, which signs each DPS and opens the connection to the Sefin Nacional.</summary>
+    public EInvoicingCertificateSlot? IcpCertificate { get; private set; }
+
+    public string? BrazilLegalName
+    {
+        get => Draft<BrazilEInvoiceSettings>()?.LegalName;
+        set
+        {
+            if (Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.LegalName, N(value), v => brazil.LegalName = v);
+        }
+    }
+
+    public string? BrazilMunicipalRegistration
+    {
+        get => Draft<BrazilEInvoiceSettings>()?.MunicipalRegistration;
+        set
+        {
+            if (Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.MunicipalRegistration, N(value), v => brazil.MunicipalRegistration = v);
+        }
+    }
+
+    public string? BrazilDpsSeries
+    {
+        get => Draft<BrazilEInvoiceSettings>()?.DpsSeries;
+        set
+        {
+            if (Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.DpsSeries, string.IsNullOrWhiteSpace(value) ? "00001" : value.Trim(), v => brazil.DpsSeries = v);
+        }
+    }
+
+    private IReadOnlyList<EInvoicingChoice<string>>? _brazilCityChoices;
+    private IReadOnlyList<EInvoicingChoice<string>>? _brazilServiceChoices;
+
+    // The official lists are read only for a Brazilian company, so no other company's settings load them.
+    public IReadOnlyList<EInvoicingChoice<string>> BrazilCityChoices => IsBrazil
+        ? _brazilCityChoices ??= Core.Services.Brazil.BrazilCities.All.Select(c => new EInvoicingChoice<string>(c.Code, $"{c.Label} · {c.Code}")).ToList()
+        : [];
+
+    public EInvoicingChoice<string>? SelectedBrazilCity
+    {
+        get => BrazilCityChoices.FirstOrDefault(c => c.Value == Draft<BrazilEInvoiceSettings>()?.MunicipalityCode);
+        set
+        {
+            if (value != null && Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.MunicipalityCode, value.Value, v => brazil.MunicipalityCode = v);
+        }
+    }
+
+    public IReadOnlyList<EInvoicingChoice<BrazilSimplesOption>> BrazilSimplesChoices { get; } =
+    [
+        new(BrazilSimplesOption.MeEpp, "Simples Nacional, microempresa or small company (ME/EPP)".Translate()),
+        new(BrazilSimplesOption.Mei, "Simples Nacional, MEI".Translate()),
+        new(BrazilSimplesOption.NotOptant, "Not in the Simples Nacional".Translate())
+    ];
+
+    public EInvoicingChoice<BrazilSimplesOption>? SelectedBrazilSimples
+    {
+        get => BrazilSimplesChoices.FirstOrDefault(c => c.Value == Draft<BrazilEInvoiceSettings>()?.Simples);
+        set
+        {
+            if (value != null && Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.Simples, value.Value, v => brazil.Simples = v);
+        }
+    }
+
+    /// <summary>What a company outside the Simples Nacional is told, since Argo issues NFS-e for the Simples only.</summary>
+    public string BrazilRegimeNotice => Draft<BrazilEInvoiceSettings>() is { Simples: BrazilSimplesOption.NotOptant } brazil
+        ? (brazil.MunicipalityCode == Core.Services.Brazil.BrazilCities.SaoPaulo
+            ? Core.EInvoicing.Brazilian.BrazilModule.SaoPauloOwnSystem
+            : Core.EInvoicing.Brazilian.BrazilModule.SimplesOnly).Translate()
+        : string.Empty;
+
+    public IReadOnlyList<EInvoicingChoice<string>> BrazilServiceChoices => IsBrazil
+        ? _brazilServiceChoices ??= Core.Services.Brazil.BrazilServices.All.Select(s => new EInvoicingChoice<string>(s.Code, s.Label)).ToList()
+        : [];
+
+    public EInvoicingChoice<string>? SelectedBrazilService
+    {
+        get => BrazilServiceChoices.FirstOrDefault(c => c.Value == Draft<BrazilEInvoiceSettings>()?.MainServiceCode);
+        set
+        {
+            if (value != null && Draft<BrazilEInvoiceSettings>() is { } brazil)
+                Edit(brazil.MainServiceCode, value.Value, v => brazil.MainServiceCode = v);
+        }
     }
 
     #endregion

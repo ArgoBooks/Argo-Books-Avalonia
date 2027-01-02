@@ -82,8 +82,8 @@ public partial class EInvoicingSettingsViewModel
     public bool IsPeru => _country == EInvoiceCountry.Peru;
     public bool IsChile => _country == EInvoiceCountry.Chile;
 
-    /// <summary>Peru and Chile number by their own series and folios, so the general invoice numbering doesn't apply.</summary>
-    public bool ShowsInvoiceNumbers => !IsPeru && !IsChile;
+    /// <summary>Colombia numbers by its DIAN resolution, and Peru and Chile by their own series and folios, so the general invoice numbering doesn't apply.</summary>
+    public bool ShowsInvoiceNumbers => !IsPeru && !IsChile && !IsColombia;
 
     /// <summary>Opens the folios window; the shell sets it.</summary>
     public static Action? OpenChileFolios { get; set; }

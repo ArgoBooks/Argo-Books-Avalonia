@@ -5,11 +5,13 @@ using System.Text;
 
 namespace ArgoBooks.Core.Services.Accountants;
 
-/// <summary>Which way a file sent through Argo goes: a copy from the client, or changes from the accountant.</summary>
+/// <summary>Which way a file sent through Argo goes: a copy from the client, changes from the accountant, a franchise template from head office, or a location's monthly report.</summary>
 public enum TransferKind
 {
     Copy,
-    Changes
+    Changes,
+    Template,
+    Report
 }
 
 /// <summary>A locked file to send through Argo, with what the website needs to email the other side.</summary>
@@ -87,7 +89,7 @@ public sealed class AccountantTransferClient(HttpClient? httpClient = null, IErr
             ["action"] = "start",
             ["license_key"] = licenceKey,
             ["device_id"] = deviceId,
-            ["kind"] = upload.Kind == TransferKind.Copy ? "copy" : "changes",
+            ["kind"] = KindName(upload.Kind),
             ["company_id"] = upload.CompanyId,
             ["company_name"] = upload.CompanyName,
             ["owner_name"] = upload.OwnerName,
@@ -192,11 +194,28 @@ public sealed class AccountantTransferClient(HttpClient? httpClient = null, IErr
         [
             .. list.EnumerateArray()
                 .Where(t => Str(t, "transfer_id") != null)
-                .Select(t => new TransferItem(Str(t, "transfer_id")!, Str(t, "kind") == "copy" ? TransferKind.Copy : TransferKind.Changes,
+                .Select(t => new TransferItem(Str(t, "transfer_id")!, KindOf(Str(t, "kind")),
                     Str(t, "copy_id"), Str(t, "from"), Str(t, "note"), Str(t, "download_url"), Date(t, "created_at"), Date(t, "accepted_at"),
                     Str(t, "state") ?? string.Empty))
         ];
     }
+
+    /// <summary>The website's name for a kind of file.</summary>
+    internal static string KindName(TransferKind kind) => kind switch
+    {
+        TransferKind.Copy => "copy",
+        TransferKind.Template => "template",
+        TransferKind.Report => "report",
+        _ => "changes"
+    };
+
+    private static TransferKind KindOf(string? name) => name switch
+    {
+        "copy" => TransferKind.Copy,
+        "template" => TransferKind.Template,
+        "report" => TransferKind.Report,
+        _ => TransferKind.Changes
+    };
 
     public async Task DownloadAsync(string downloadUrl, string outputPath, CancellationToken cancellationToken = default)
     {

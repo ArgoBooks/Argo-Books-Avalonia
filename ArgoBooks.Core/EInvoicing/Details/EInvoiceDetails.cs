@@ -28,6 +28,10 @@ public class CompanyEInvoiceIdentity
     /// <summary>The electronic address scheme (EAS), such as 0245 Slovak DIČ, 9934 Croatian OIB or EM email.</summary>
     [JsonPropertyName("electronicAddressScheme")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ElectronicAddressScheme { get; set; }
+
+    /// <summary>BT-29: the SIRET of the establishment a French company invoices from; its SIREN is the legal registration.</summary>
+    [JsonPropertyName("franceSiret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FranceSiret { get; set; }
 }
 
 /// <summary>The German e-invoice format a business customer gets.</summary>
@@ -93,6 +97,22 @@ public class CustomerEInvoiceDetails
     [JsonPropertyName("mexicoPostalCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MexicoPostalCode { get; set; }
 
+    /// <summary>A Colombian customer's identity document type by DIAN's code, such as 31 for a NIT or 13 for a cédula.</summary>
+    [JsonPropertyName("colombiaIdType")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ColombiaIdType { get; set; }
+
+    /// <summary>1 for a persona jurídica, 2 for a persona natural.</summary>
+    [JsonPropertyName("colombiaPersonType")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ColombiaPersonType { get; set; }
+
+    /// <summary>The customer's fiscal responsibilities from its RUT, such as O-13 for a gran contribuyente.</summary>
+    [JsonPropertyName("colombiaResponsibilities")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? ColombiaResponsibilities { get; set; }
+
+    /// <summary>The customer's municipality by its DANE code.</summary>
+    [JsonPropertyName("colombiaMunicipality")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ColombiaMunicipality { get; set; }
+
     /// <summary>The kind of identity document a Peruvian customer is known by, as Nubefact codes it: 6 RUC, 1 DNI, 4 carnet de extranjería, 7 pasaporte.</summary>
     [JsonPropertyName("peruIdentityType")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PeruIdentityType { get; set; }
@@ -108,6 +128,14 @@ public class CustomerEInvoiceDetails
     /// <summary>The files a Czech customer's invoices go out as, or null for ISDOC inside the PDF.</summary>
     [JsonPropertyName("czechFile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Czech.CzechInvoiceFile? CzechFile { get; set; }
+
+    /// <summary>BT-46: the SIRET of the customer's establishment invoices are made out to; the SIREN is the legal ID.</summary>
+    [JsonPropertyName("franceSiret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FranceSiret { get; set; }
+
+    /// <summary>What the French national directory said about the customer when last looked up, including the address chosen for its invoices.</summary>
+    [JsonPropertyName("franceDirectory")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public French.FrenchDirectoryEntry? FranceDirectory { get; set; }
 }
 
 /// <summary>An invoice's e-invoicing fields beyond what every invoice has.</summary>
@@ -133,6 +161,10 @@ public class InvoiceEInvoiceDetails
     /// <summary>BT-81, UNTDID 4461.</summary>
     [JsonPropertyName("paymentMeansCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PaymentMeansCode { get; set; }
+
+    /// <summary>True for a Colombian paper invoice made while the business couldn't invoice electronically, sent later as a factura de contingencia (type 03).</summary>
+    [JsonPropertyName("colombiaContingency")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ColombiaContingency { get; set; }
 
     /// <summary>BT-83, such as Croatia's HR model reference.</summary>
     [JsonPropertyName("paymentReference")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -185,6 +217,14 @@ public class InvoiceEInvoiceDetails
     /// <summary>PUE when the invoice is paid in one payment by the end of its month, PPD when it is paid later or in instalments.</summary>
     [JsonPropertyName("mexicoMetodoPago")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MexicoMetodoPago { get; set; }
+
+    /// <summary>Whether a French invoice covers goods, services or both, or null to go by its products.</summary>
+    [JsonPropertyName("franceCategory")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public French.FrenchOperationCategory? FranceCategory { get; set; }
+
+    /// <summary>Where a French invoice's goods went or its work was done, when that isn't the customer's own address.</summary>
+    [JsonPropertyName("franceDelivery")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public French.FrenchDeliveryAddress? FranceDelivery { get; set; }
 
     /// <summary>A Peruvian invoice's comprobante, factura or boleta, with its series and how it is paid.</summary>
     [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

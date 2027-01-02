@@ -382,6 +382,10 @@
                                 <controls:ItalySelfInvoiceCard DataContext="{Binding ItalySelfInvoice}" />
                             </Panel>
 
+                            <Panel IsVisible="{Binding ColombiaSupportDocument.IsShown, FallbackValue=False}">
+                                <controls:ColombiaSupportDocumentCard DataContext="{Binding ColombiaSupportDocument}" />
+                            </Panel>
+
                             <!-- Shipping, Discount, Fee Row -->
                             <Grid ColumnDefinitions="*,16,*,16,*">
                                 <!-- Shipping -->
@@ -481,6 +485,10 @@
                             <!-- TDS taken from the supplier's bill (India) -->
                             <controls:TdsOnBillCard DataContext="{Binding TdsCard}"
                                                     IsVisible="{Binding IsShown, FallbackValue=False}" />
+
+                            <!-- Expanded withholding tax kept back from the supplier's bill (Philippines) -->
+                            <controls:BirWithholdingOnBillCard DataContext="{Binding BirEwtCard}"
+                                                               IsVisible="{Binding IsShown, FallbackValue=False}" />
 
                             <!-- Paid Checkbox (revenue) -->
                             <CheckBox IsChecked="{Binding ModalPaid}"

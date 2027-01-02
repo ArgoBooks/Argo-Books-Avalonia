@@ -57,7 +57,8 @@ public static class QuoteConversionService
         };
         InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(companyData, rules), quote.IssueDate);
         India.SalesTcs.Apply(companyData, invoice, rules);
-        invoice.Balance = invoice.Total;
+        Philippines.BirWithholding.StampSale(companyData, invoice);
+        invoice.Balance = invoice.Total - (invoice.BirCwt?.Tax ?? 0m);
         invoice.History.Add(new InvoiceHistoryEntry
         {
             Action = "Created",

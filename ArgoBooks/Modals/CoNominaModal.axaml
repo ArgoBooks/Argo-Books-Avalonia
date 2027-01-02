@@ -1,0 +1,208 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.CoNominaModal"
+             x:DataType="vm:CoNominaModalViewModel">
+
+    <Design.DataContext>
+        <vm:CoNominaModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-name">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.column">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.quiet">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.strong">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="1080" MaxHeight="780"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Nómina electrónica'}" CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+                                <Grid ColumnDefinitions="220,*" ColumnSpacing="20">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Month}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding MonthChoices}" SelectedIndex="{Binding MonthIndex, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" CornerRadius="8" Padding="14,10" BorderThickness="1"
+                                            Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource SuccessBrush}"
+                                            IsVisible="{Binding IsAllAccepted}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Margin="0,2,10,0"
+                                                      VerticalAlignment="Top" Foreground="{DynamicResource SuccessBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="{Binding StatusTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding StatusLine}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="1" CornerRadius="8" Padding="14,10" Background="{DynamicResource SurfaceAltBrush}"
+                                            IsVisible="{Binding !IsAllAccepted}">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding StatusTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding StatusLine}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="1.3*,2*,1.2*,*,*,*,1.2*,100" Margin="0,4,0,0">
+                                    <TextBlock Grid.Column="0" Classes="column" Text="{loc:Loc Number}" />
+                                    <TextBlock Grid.Column="1" Classes="column" Text="{loc:Loc Employee}" />
+                                    <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc Cédula}" />
+                                    <TextBlock Grid.Column="3" Classes="column" Text="{loc:Loc Earned}" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                    <TextBlock Grid.Column="4" Classes="column" Text="{loc:Loc Deductions}" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                    <TextBlock Grid.Column="5" Classes="column" Text="{loc:Loc Net}" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                    <TextBlock Grid.Column="6" Classes="column" Text="DIAN" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Rows}" Margin="0,-8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CoNominaRow">
+                                            <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                              <StackPanel>
+                                                <Grid ColumnDefinitions="1.3*,2*,1.2*,*,*,*,1.2*,100">
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                        <TextBlock Classes="cell strong" Text="{Binding Number}" />
+                                                        <TextBlock Text="{Binding ShortCune}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Employee}" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="2" Classes="cell quiet" Text="{Binding IdNumber}" />
+                                                    <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Earned}" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                                    <TextBlock Grid.Column="4" Classes="cell quiet" Text="{Binding Deductions}" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                                    <TextBlock Grid.Column="5" Classes="cell" Text="{Binding Net}" HorizontalAlignment="Right" Margin="0,0,16,0" />
+                                                    <StackPanel Grid.Column="6" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Status}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource SuccessBrush}"
+                                                                   IsVisible="{Binding IsAccepted}" />
+                                                        <TextBlock Text="{Binding Status}" FontSize="14" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                   IsVisible="{Binding IsReplaced}" />
+                                                        <TextBlock Text="{Binding Status}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}">
+                                                            <TextBlock.IsVisible>
+                                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                    <Binding Path="!IsAccepted" />
+                                                                    <Binding Path="!IsReplaced" />
+                                                                </MultiBinding>
+                                                            </TextBlock.IsVisible>
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding StatusDetail}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="7" Classes="secondary-button" Content="{loc:Loc Adjust}" HorizontalAlignment="Right"
+                                                            IsVisible="{Binding CanAdjust}" Command="{Binding AdjustCommand}"
+                                                            ToolTip.Tip="{loc:Loc 'Send a nota de ajuste that replaces or deletes this document'}" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding Problem}" IsVisible="{Binding HasProblem}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource ErrorTextBrush}" Margin="0,6,0,0" />
+                                              </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- The nota de ajuste, opened from a row. -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="18" IsVisible="{Binding IsAdjusting}">
+                                    <StackPanel Spacing="14">
+                                        <TextBlock Classes="section-title" Text="{Binding AdjustTitle}" />
+                                        <Grid ColumnDefinitions="260,16,160,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'What to do with it'}" />
+                                                <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding AdjustKinds}" SelectedIndex="{Binding AdjustKindIndex, Mode=TwoWay}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Its number'}" />
+                                                <TextBox Classes="form-input" IsReadOnly="True" Text="{Binding AdjustNumber}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <StackPanel Spacing="6" IsVisible="{Binding IsReplacing}">
+                                            <Grid ColumnDefinitions="180,220,220">
+                                                <TextBlock Grid.Column="1" Classes="column" Text="{loc:Loc 'Sent to DIAN'}" />
+                                                <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc 'In the replacement'}" />
+                                            </Grid>
+                                            <ItemsControl ItemsSource="{Binding AdjustFields}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:CoNominaAdjustField">
+                                                        <Grid ColumnDefinitions="180,220,220" Margin="0,0,0,6">
+                                                            <TextBlock Grid.Column="0" Classes="cell quiet" Text="{Binding Label}" />
+                                                            <TextBlock Grid.Column="1" Classes="cell quiet" Text="{Binding Was}" />
+                                                            <TextBox Grid.Column="2" Classes="form-input" Text="{Binding Now, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Note for your records'}" />
+                                            <TextBox Classes="form-input" Text="{Binding AdjustReason, Mode=TwoWay}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="field-help" Text="{Binding AdjustNote}" />
+                                        <TextBlock Classes="field-help" Text="{Binding AdjustCites}" TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                            <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CancelAdjustingCommand}" />
+                                            <Button Classes="primary-button" Content="{loc:Loc 'Send nota de ajuste'}" Command="{Binding SendAdjustmentCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="primary-button" Content="{Binding SendText}" IsVisible="{Binding CanSend}" Command="{Binding SendCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

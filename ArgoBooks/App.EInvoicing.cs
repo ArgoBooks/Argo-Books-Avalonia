@@ -59,6 +59,17 @@ public partial class App
 
     public static EInvoiceCorrectionModalViewModel? EInvoiceCorrectionModalViewModel => _appShellViewModel?.EInvoiceCorrectionModalViewModel;
 
+    private static void OpenNoticePage(string page)
+    {
+        if (page != Core.EInvoicing.French.FrenchPlatformMessages.EReportingPage)
+        {
+            NavigationService?.NavigateTo(page);
+            return;
+        }
+        NavigationService?.NavigateTo("Invoices");
+        FrenchEReportingModalViewModel?.Open();
+    }
+
     private static void WireEInvoiceOutbox()
     {
         CompanyManager!.CompanyOpened += (_, _) => StartEInvoiceOutbox();
@@ -146,6 +157,9 @@ public partial class App
                     NotificationType.Warning,
                     () => NavigationService?.NavigateTo("Invoices"));
             }
+
+            foreach (var notice in pass.Notices)
+                AddNotification(notice.Title.Translate(), notice.Text.TranslateFormat([.. notice.Arguments]), NotificationType.Warning, () => OpenNoticePage(notice.Page));
 
             EInvoiceOutboxRan?.Invoke(null, pass);
             _invoicesPageViewModel?.RefreshInvoicesCommand.Execute(null);
