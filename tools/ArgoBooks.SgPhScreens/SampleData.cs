@@ -14,6 +14,7 @@ using ArgoBooks.Core.Models.Philippines;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Core.Services.Philippines;
 using ArgoBooks.Core.Services.SalesTax;
@@ -451,7 +452,8 @@ internal static partial class SampleData
                 new BirWithholdingCustomer { CustomerId = "CUS-001", Percent = 2m },
                 new BirWithholdingCustomer { CustomerId = "CUS-002", Percent = 2m },
                 new BirWithholdingCustomer { CustomerId = "CUS-003", Percent = 2m },
-            ]
+            ],
+            FiledWithholding = FiledBefore(new DateTime(2026, 12, 1))
         };
 
         StudioPeople(data);
@@ -459,6 +461,23 @@ internal static partial class SampleData
         WithholdingScreens.Apply(data);
         StudioEvents(data);
         StudioVoids(data);
+    }
+
+    private static List<BirFiledForm> FiledBefore(DateTime month)
+    {
+        var filed = new List<BirFiledForm>();
+        for (var m = new DateTime(month.Year, 1, 1); m < month; m = m.AddMonths(1))
+        {
+            if (m.Month % 3 != 0)
+                filed.Add(new BirFiledForm { Key = PhBirDueDates.RemittanceKey(m), FiledOn = new DateTime(m.Year, m.Month, 10).AddMonths(1) });
+            else
+            {
+                var quarter = m.AddMonths(-2);
+                filed.Add(new BirFiledForm { Key = PhBirDueDates.CertificatesKey(quarter), FiledOn = new DateTime(m.Year, m.Month, 20).AddMonths(1) });
+                filed.Add(new BirFiledForm { Key = PhBirDueDates.WithholdingReturnKey(quarter), FiledOn = new DateTime(m.Year, m.Month, 28).AddMonths(1) });
+            }
+        }
+        return filed;
     }
 
     private static void StudioPeople(CompanyData data)
