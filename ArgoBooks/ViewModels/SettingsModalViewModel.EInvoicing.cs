@@ -19,7 +19,7 @@ public partial class SettingsModalViewModel
             _eInvoicing.Changed += () => OnPropertyChanged(nameof(HasUnsavedChanges));
             _eInvoicing.PasswordNeeded += () => OpenAddPasswordCommand.Execute(null);
             _eInvoicing.ResolutionRequested += resolution =>
-                App.DianResolutionModal?.Open(resolution, saved => _eInvoicing.PutResolution(saved));
+                App.DianResolutionModal?.Open(resolution, saved => _eInvoicing.PutResolution(resolution, saved));
             return _eInvoicing;
         }
     }

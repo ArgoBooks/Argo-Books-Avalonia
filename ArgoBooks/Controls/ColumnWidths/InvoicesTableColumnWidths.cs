@@ -39,14 +39,12 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
         RegisterColumn("Customer", new ColumnDef { StarValue = 1.4, MinWidth = 140, PreferredWidth = 180 }, w => CustomerColumnWidth = w);
         RegisterColumn("IssueDate", new ColumnDef { StarValue = 0.9, MinWidth = 90, PreferredWidth = 110 }, w => IssueDateColumnWidth = w);
         RegisterColumn("DueDate", new ColumnDef { StarValue = 0.9, MinWidth = 90, PreferredWidth = 110 }, w => DueDateColumnWidth = w);
-        // Colombian peso totals run to nine digits, so the amount column takes some of the DIAN column's width.
-        var colombia = Core.Services.Colombia.ColombiaRelease.Ready;
-        RegisterColumn("Amount", new ColumnDef { StarValue = colombia ? 1.15 : 1.0, MinWidth = 100, PreferredWidth = 120 }, w => AmountColumnWidth = w);
+        RegisterColumn("Amount", new ColumnDef { StarValue = 1.0, MinWidth = 100, PreferredWidth = 120 }, w => AmountColumnWidth = w);
         RegisterColumn("Status", new ColumnDef { StarValue = 0.8, MinWidth = 80, PreferredWidth = 100 }, w => StatusColumnWidth = w);
         // Spain's column also carries the AEAT's receipt code.
         RegisterColumn("EInvoice", Core.Services.Spain.SpainRelease.Ready
             ? new ColumnDef { StarValue = 1.3, MinWidth = 120, PreferredWidth = 190 }
-            : new ColumnDef { StarValue = colombia ? 1.0 : 1.1, MinWidth = 120, PreferredWidth = 160 }, w => EInvoiceColumnWidth = w);
+            : new ColumnDef { StarValue = 1.1, MinWidth = 120, PreferredWidth = 160 }, w => EInvoiceColumnWidth = w);
         RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(8), MinWidth = ActionsWidth(8) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();
@@ -54,6 +52,19 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
 
     private bool _noteButtons;
     private bool _eInvoiceColumn;
+    private bool _pesoAmounts;
+    private readonly double _eInvoiceStar = Core.Services.Spain.SpainRelease.Ready ? 1.3 : 1.1;
+
+    /// <summary>Gives a Colombian company's amount column some of the DIAN column's width, since its peso totals run to nine digits.</summary>
+    public void FitPesoAmounts(bool colombian)
+    {
+        if (_pesoAmounts == colombian)
+            return;
+        _pesoAmounts = colombian;
+        Columns["Amount"].StarValue = colombian ? 1.15 : 1.0;
+        Columns["EInvoice"].StarValue = colombian ? 1.0 : _eInvoiceStar;
+        RecalculateWidths();
+    }
 
     /// <summary>Shows the tax system's status column, which only a company that issues official e-invoices has.</summary>
     public void ShowEInvoiceColumn(bool show)

@@ -55,7 +55,7 @@ public sealed partial class DataicoRoute(EInvoiceRouteContext context) : IEInvoi
         {
             return NotConnected(DataicoMessages.Unavailable);
         }
-        if (answer.Passing || (int)answer.Status >= 500)
+        if (answer.Passing)
             return NotConnected(DataicoMessages.Unavailable);
         if (!answer.Ok)
             return NotConnected(DataicoMessages.TokenRefused);
@@ -82,7 +82,7 @@ public sealed partial class DataicoRoute(EInvoiceRouteContext context) : IEInvoi
             {
                 var answer = await client.PostAsync("/numberings/sync_dian/" + module, null, cancellationToken);
                 if (answer.Ok && answer.Json is JsonObject body)
-                    read |= MergeResolutions(colombia, kind, body) > 0;
+                    read |= MergeResolutions(colombia, kind, body, IssuedNumbers(kind)) > 0;
             }
             catch (DataicoUnreachableException)
             {
@@ -92,9 +92,14 @@ public sealed partial class DataicoRoute(EInvoiceRouteContext context) : IEInvoi
         return read;
     }
 
-    /// <summary>Puts each DIAN range Dataico read in the settings, keeping the next number of one already there; returns how many it read.</summary>
-    public static int MergeResolutions(ColombiaEInvoiceSettings colombia, DianResolutionKind kind, JsonObject body)
+    /// <summary>
+    /// Puts each DIAN range Dataico read in the settings, by prefix and resolution number so an expired resolution stays beside its successor.
+    /// Dataico's answer carries no next number, so a new range takes the one after the highest of <paramref name="issued"/> in it, or none,
+    /// and waits for the business to confirm it. Returns how many ranges it read.
+    /// </summary>
+    public static int MergeResolutions(ColombiaEInvoiceSettings colombia, DianResolutionKind kind, JsonObject body, IEnumerable<string>? issued = null)
     {
+        var numbers = (issued ?? []).ToList();
         var count = 0;
         foreach (var numbering in (body["numberings"] as JsonArray ?? []).OfType<JsonObject>())
         {
@@ -103,30 +108,42 @@ public sealed partial class DataicoRoute(EInvoiceRouteContext context) : IEInvoi
             {
                 if (TextOf(found["number"]) is not { } number || Long(found["end"]) is not { } to)
                     continue;
-                var from = Long(found["start"]) ?? 1;
-                var validFrom = Day(found["start-date"] ?? found["start_date"]);
-                var validTo = Day(found["end-date"] ?? found["end_date"]);
-                var existing = colombia.Resolutions.FirstOrDefault(r => r.Document == kind && r.Prefix == prefix);
-                var resolution = new DianResolution
+                var existing = colombia.Resolutions.FirstOrDefault(r => r.Document == kind && r.Prefix == prefix && r.Number == number);
+                var from = Long(found["start"]) ?? existing?.From ?? 1;
+                var validFrom = Day(found["start-date"] ?? found["start_date"]) ?? existing?.ValidFrom;
+                var validTo = Day(found["end-date"] ?? found["end_date"]) ?? existing?.ValidTo;
+                var highest = numbers.Select(n => ConsecutiveOf(n, prefix)).Where(c => c >= from && c <= to).DefaultIfEmpty().Max();
+                long? next = highest > 0 ? highest + 1 : null;
+                var confirmed = existing is { Confirmed: true, Next: not null } && validFrom != null && validTo != null;
+                colombia.Resolutions.RemoveAll(r => r.Document == kind && r.Prefix == prefix && r.Number == number);
+                colombia.Resolutions.Add(new DianResolution
                 {
                     Document = kind,
                     Number = number,
-                    Date = existing?.Number == number ? existing.Date : validFrom ?? existing?.Date ?? DateTime.Today,
+                    Date = existing?.Date ?? validFrom ?? default,
                     Prefix = prefix,
                     From = from,
                     To = to,
-                    ValidFrom = validFrom ?? existing?.ValidFrom ?? DateTime.Today,
-                    ValidTo = validTo ?? existing?.ValidTo ?? DateTime.Today,
+                    ValidFrom = validFrom ?? default,
+                    ValidTo = validTo ?? default,
                     TechnicalKey = TextOf(found["technical-key"] ?? found["technical_key"]) ?? existing?.TechnicalKey,
-                    Next = existing?.Number == number ? Math.Max(existing.Next, from) : from
-                };
-                colombia.Resolutions.RemoveAll(r => r.Document == kind && r.Prefix == prefix);
-                colombia.Resolutions.Add(resolution);
+                    Next = confirmed ? Math.Max(existing!.Next!.Value, next ?? 0) : next,
+                    Confirmed = confirmed
+                });
                 count++;
             }
         }
         return count;
     }
+
+    /// <summary>The numbers this company already gave documents of a kind, which a range read from Dataico takes its next number after.</summary>
+    private IEnumerable<string> IssuedNumbers(DianResolutionKind kind) => kind == DianResolutionKind.Invoice
+        ? context.Company.Invoices.Select(i => i.InvoiceNumber)
+        : context.Company.Expenses.Select(e => e.SelfInvoice).Where(s => s is { DocumentType: ColombiaDocuments.SupportDocumentType }).Select(s => s!.Number);
+
+    private static long ConsecutiveOf(string number, string prefix) =>
+        number.StartsWith(prefix, StringComparison.Ordinal)
+        && long.TryParse(number[prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out var consecutive) ? consecutive : 0;
 
     public Task<EInvoiceRouteResult> SendAsync(EInvoiceSubmission submission, CancellationToken cancellationToken) =>
         SendOrFollowAsync(submission, resend: true, cancellationToken);
@@ -177,16 +194,18 @@ public sealed partial class DataicoRoute(EInvoiceRouteContext context) : IEInvoi
         var client = new DataicoClient(context.Http, Token!);
         try
         {
-            var (earlier, busy) = await EarlierAsync(client, kind, submission, cancellationToken);
-            if (busy != null)
-                return busy;
+            var (earlier, stop) = await EarlierAsync(client, kind, submission, cancellationToken);
+            if (stop != null)
+                return stop;
             if (earlier != null && (!resend || StatusOf(earlier) != "DIAN_RECHAZADO"))
                 return await FromDocumentAsync(client, kind, submission, earlier, cancellationToken);
 
+            // Marked before the request goes, so a try whose answer is lost looks the document up by its number next time.
+            submission.Record.SentAt ??= Now;
             var answer = await client.PostRawAsync(PathOf(kind), submission.File.Content, cancellationToken);
             if (answer.Ok && DocumentOf(answer.Json) is { } created)
                 return await FromDocumentAsync(client, kind, submission, created, cancellationToken);
-            if (answer.Passing || (int)answer.Status >= 502)
+            if (answer.Passing)
                 return Retry($"Dataico answered {(int)answer.Status}.");
             return Refused(answer);
         }
@@ -196,27 +215,86 @@ public sealed partial class DataicoRoute(EInvoiceRouteContext context) : IEInvoi
         }
     }
 
-    /// <summary>The document Dataico already holds for this one, by its Dataico id or else by its number.</summary>
-    private async Task<(JsonObject? Document, EInvoiceRouteResult? Busy)> EarlierAsync(DataicoClient client, DianDocumentKind kind,
+    /// <summary>
+    /// The document Dataico already holds for this one: by its Dataico id, or by its number once an earlier try may have reached Dataico.
+    /// One found by number is taken only when its buyer and total are this document's; another one under the number stops the send.
+    /// </summary>
+    private async Task<(JsonObject? Document, EInvoiceRouteResult? Stop)> EarlierAsync(DataicoClient client, DianDocumentKind kind,
         EInvoiceSubmission submission, CancellationToken cancellationToken)
     {
         var number = submission.Document.Number;
+        var id = submission.Record.Ids.DataicoId is { Length: > 0 } known ? known : null;
         string path;
-        if (kind == DianDocumentKind.SupportDocument)
+        if (id != null && kind != DianDocumentKind.SupportDocument)
+            path = PathOf(kind) + "/" + Uri.EscapeDataString(id);
+        else if (id == null && submission.Record.SentAt == null)
+            return (null, null);
+        else if (kind == DianDocumentKind.SupportDocument)
         {
             var (prefix, consecutive) = ColombiaDocuments.Split(number);
             path = $"/support_docs?prefix={Uri.EscapeDataString(prefix)}&number={Uri.EscapeDataString(consecutive)}";
         }
-        else if (submission.Record.Ids.DataicoId is { Length: > 0 } id)
-            path = PathOf(kind) + "/" + Uri.EscapeDataString(id);
         else
             path = PathOf(kind) + "?number=" + Uri.EscapeDataString(number);
 
         var answer = await client.GetAsync(path, cancellationToken);
-        if (answer.Passing || (int)answer.Status >= 502)
+        if (answer.Passing)
             return (null, Retry($"Dataico answered {(int)answer.Status}."));
-        return (answer.Ok ? DocumentOf(answer.Json) is { } found && StatusOf(found) != null ? found : null : null, null);
+        if (!answer.Ok || DocumentOf(answer.Json) is not { } found || StatusOf(found) == null)
+            return (null, null);
+        var ours = id != null && (kind != DianDocumentKind.SupportDocument || TextOf(found["uuid"]) == id);
+        if (ours || SameDocument(found, submission))
+            return (found, null);
+        return (null, NumberClash());
     }
+
+    /// <summary>Whether a document Dataico holds under this number has the buyer and the total of the one Argo would send.</summary>
+    internal static bool SameDocument(JsonObject found, EInvoiceSubmission submission)
+    {
+        JsonObject? sent;
+        try
+        {
+            sent = DocumentOf(JsonNode.Parse(submission.File.Content));
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
+        return sent != null && BuyerOf(found) is { } buyer && buyer == BuyerOf(sent)
+               && TotalOf(found) is { } total && TotalOf(sent) is { } expected && Math.Abs(total - expected) <= 1m;
+    }
+
+    private static string? BuyerOf(JsonObject document) =>
+        document["customer"] is JsonObject customer && TextOf(customer["party_identification"] ?? customer["party-identification"]) is { } id
+            ? DianIds.Digits(id) is { Length: > 0 } digits ? digits : id.Trim().ToUpperInvariant()
+            : null;
+
+    /// <summary>A document's total with its taxes, worked out from its lines the same way for what Argo sends and what Dataico holds.</summary>
+    internal static decimal? TotalOf(JsonObject document)
+    {
+        if (document["items"] is not JsonArray { Count: > 0 } items)
+            return null;
+        var total = 0m;
+        foreach (var item in items.OfType<JsonObject>())
+        {
+            if (Number(item["quantity"]) is not { } quantity || Number(item["price"]) is not { } price)
+                return null;
+            var discount = Number(item["discount_rate"] ?? item["discount-rate"]) ?? 0m;
+            var taxes = (item["taxes"] as JsonArray ?? []).OfType<JsonObject>().Sum(t => Number(t["tax_rate"] ?? t["tax-rate"]) ?? 0m);
+            total += quantity * price * (1m - discount / 100m) * (1m + taxes / 100m);
+        }
+        return Math.Round(total, 2);
+    }
+
+    private static EInvoiceRouteResult NumberClash() => new()
+    {
+        Status = EInvoiceStatus.Rejected,
+        Problems = [new EInvoiceProblem
+        {
+            Source = EInvoiceProblemSource.Check, Code = "ARGO-CO-CLASH", Meaning = DataicoMessages.NumberClash, WhatToDo = [DataicoMessages.NumberClashStep],
+            Field = Field(EInvoiceFieldTarget.Settings, "ColombiaResolutions")
+        }]
+    };
 
     private async Task<EInvoiceRouteResult> FromDocumentAsync(DataicoClient client, DianDocumentKind kind, EInvoiceSubmission submission,
         JsonObject document, CancellationToken cancellationToken)
@@ -398,6 +476,9 @@ public sealed partial class DataicoRoute(EInvoiceRouteContext context) : IEInvoi
     private static EInvoiceConnectionResult NotConnected(string summary) => new() { Ok = false, Summary = summary };
 
     private static string? TextOf(JsonNode? node) => DataicoAnswer.Text(node) is { Length: > 0 } text ? text : null;
+
+    private static decimal? Number(JsonNode? node) =>
+        decimal.TryParse(TextOf(node), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : null;
 
     private static long? Long(JsonNode? node) =>
         long.TryParse(TextOf(node), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;

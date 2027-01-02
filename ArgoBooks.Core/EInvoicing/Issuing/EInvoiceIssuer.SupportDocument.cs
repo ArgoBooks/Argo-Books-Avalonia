@@ -50,7 +50,9 @@ public static partial class EInvoiceIssuer
         {
             if ((resolution = SupportResolution(data, self.IssueDate)) == null)
                 return StopSupportDocument(data, expense, self, rejected, [NoSupportResolution()], now);
-            self.Number = resolution.Prefix + resolution.Next.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (!resolution.Confirmed || resolution.Next is not { } next)
+                return StopSupportDocument(data, expense, self, rejected, [ColombiaChecks.UnconfirmedProblem()], now);
+            self.Number = resolution.Prefix + next.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         // The payload finds the purchase by the document's number, so the expense carries it while it is written.
@@ -88,7 +90,7 @@ public static partial class EInvoiceIssuer
 
         self.Record = record;
         if (resolution != null)
-            resolution.Next++;
+            resolution.Next = resolution.Next + 1;
         Queue(data, EInvoiceDocumentKind.SelfInvoice, expense.Id, record, now);
         data.MarkAsModified();
         return new EInvoiceSelfInvoiceIssue(self, file, []);

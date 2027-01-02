@@ -20,6 +20,8 @@ public static class ColombiaChecks
     public const string NoResolutionStep = "In Settings, E-invoicing, add the resolution DIAN gave you for this prefix, or press Test connection to read it from Dataico.";
     public const string OutsideRange = "The number is outside the range of its numbering resolution.";
     public const string OutsideValidity = "The date is outside the dates its numbering resolution is valid for.";
+    public const string Unconfirmed = "This numbering resolution was read from Dataico, and its next number hasn't been checked yet.";
+    public const string UnconfirmedStep = "In Settings, E-invoicing, open the resolution, make the next number the one after the last document you issued with it, and save.";
     public const string CustomerMissing = "A Colombian invoice needs a customer.";
     public const string CustomerStep = "Choose the customer the invoice is for.";
     public const string CustomerIdMissing = "The customer's NIT or identity document is missing.";
@@ -80,18 +82,24 @@ public static class ColombiaChecks
     private static void CheckResolution(CompanyData data, EInvoiceDocument document, DianDocumentKind kind, List<EInvoiceProblem> problems)
     {
         var type = kind == DianDocumentKind.Invoice ? DianResolutionKind.Invoice : DianResolutionKind.SupportDocument;
-        if (ColombiaDocuments.ResolutionOf(data, type, document.Number) is not { } resolution)
+        var day = document.IssueDate.ToDateTime(TimeOnly.MinValue);
+        if (ColombiaDocuments.ResolutionOf(data, type, document.Number, day) is not { } resolution)
         {
             problems.Add(Problem("ARGO-CO-RESOLUTION", NoResolution, NoResolutionStep, EInvoiceFieldTarget.Settings, "ColombiaResolutions"));
             return;
         }
+        if (!resolution.Confirmed || resolution.Next == null)
+            problems.Add(UnconfirmedProblem());
         var consecutive = long.Parse(ColombiaDocuments.Split(document.Number).Consecutive, System.Globalization.CultureInfo.InvariantCulture);
         if (consecutive < resolution.From || consecutive > resolution.To)
             problems.Add(Problem("ARGO-CO-RANGE", OutsideRange, NoResolutionStep, EInvoiceFieldTarget.Settings, "ColombiaResolutions"));
-        var day = document.IssueDate.ToDateTime(TimeOnly.MinValue);
         if (day < resolution.ValidFrom.Date || day > resolution.ValidTo.Date)
             problems.Add(Problem("ARGO-CO-VALIDITY", OutsideValidity, NoResolutionStep, EInvoiceFieldTarget.Settings, "ColombiaResolutions"));
     }
+
+    /// <summary>The problem a resolution read from Dataico gives until the business confirms its next number.</summary>
+    internal static EInvoiceProblem UnconfirmedProblem() =>
+        Problem("ARGO-CO-CONFIRM", Unconfirmed, UnconfirmedStep, EInvoiceFieldTarget.Settings, "ColombiaResolutions");
 
     private static void CheckCustomer(CompanyData data, EInvoiceDocument document, DianDocumentKind kind, List<EInvoiceProblem> problems)
     {

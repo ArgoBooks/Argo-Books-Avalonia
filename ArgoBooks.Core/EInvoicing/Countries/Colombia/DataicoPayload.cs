@@ -49,7 +49,7 @@ public static class DataicoPayload
         var (invoice, _) = ColombiaDocuments.Origin(data, document);
         var customer = ColombiaDocuments.CustomerOf(data, invoice, null);
         var (prefix, consecutive) = ColombiaDocuments.Split(document.Number);
-        var resolution = ColombiaDocuments.ResolutionOf(data, DianResolutionKind.Invoice, document.Number);
+        var resolution = ColombiaDocuments.ResolutionOf(data, DianResolutionKind.Invoice, document.Number, document.IssueDate.ToDateTime(TimeOnly.MinValue));
         var credit = document.DueDate is { } due && due > document.IssueDate;
         var abroad = IsAbroad(customer, document);
         var means = invoice?.EInvoiceDetails?.PaymentMeansCode is { Length: > 0 } code ? code : credit ? "47" : "10";
@@ -111,7 +111,7 @@ public static class DataicoPayload
     public static JsonObject Support(CompanyData data, EInvoiceDocument document, EInvoiceRecord record)
     {
         var (prefix, consecutive) = ColombiaDocuments.Split(document.Number);
-        var resolution = ColombiaDocuments.ResolutionOf(data, DianResolutionKind.SupportDocument, document.Number);
+        var resolution = ColombiaDocuments.ResolutionOf(data, DianResolutionKind.SupportDocument, document.Number, document.IssueDate.ToDateTime(TimeOnly.MinValue));
         var purchase = ColombiaDocuments.PurchaseOf(data, document.Number);
         var supplier = purchase?.SupplierId is { } id ? data.GetSupplier(id) : null;
         var abroad = supplier != null && Countries.Find(supplier.Address.Country)?.Code is { } country && country != "CO";

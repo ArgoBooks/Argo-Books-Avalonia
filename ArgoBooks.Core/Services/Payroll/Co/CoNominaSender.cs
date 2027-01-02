@@ -257,6 +257,8 @@ public sealed class CoNominaSender(HttpClient? http = null, TimeProvider? clock 
             var earlier = await client.GetAsync(lookup, cancellationToken);
             if (earlier.TokenRefused)
                 return Stop(document, TokenRefused);
+            if (earlier.Passing)
+                return Stop(document, Unreachable);
             if (earlier.Ok && StatusOf(earlier.Json) is { } status && status != "DIAN_RECHAZADO")
                 return Apply(data, document, earlier, production);
 
@@ -268,7 +270,7 @@ public sealed class CoNominaSender(HttpClient? http = null, TimeProvider? clock 
                 return Apply(data, document, answer, production);
             if (answer.TokenRefused)
                 return Stop(document, TokenRefused);
-            if (answer.Passing || (int)answer.Status >= 500 || answer.Status == HttpStatusCode.SeeOther)
+            if (answer.Passing || answer.Status == HttpStatusCode.SeeOther)
                 return Stop(document, Unreachable);
             document.Status = CoNominaStatus.Rejected;
             document.Problem = ProblemOf(answer);

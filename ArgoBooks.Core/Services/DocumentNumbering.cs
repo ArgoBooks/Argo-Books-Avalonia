@@ -244,10 +244,11 @@ public sealed partial class DocumentNumbering(CompanyData data)
         InvoiceResolution(kind) is { } resolution ? resolution.Prefix + "{0}"
         : _country is { } country ? DefaultPattern(country, StoredKind(kind)) : DefaultPattern(kind);
 
-    /// <summary>The DIAN numbering resolution a Colombian invoice takes its number from: the one with numbers left, valid the longest.</summary>
-    private DianResolution? InvoiceResolution(DocumentKind kind) =>
+    /// <summary>The DIAN numbering resolution a Colombian invoice takes its number from: one with numbers left, in force on the day when one is, valid the longest.</summary>
+    private DianResolution? InvoiceResolution(DocumentKind kind, DateTime? date = null) =>
         _country == EInvoiceCountry.Colombia && StoredKind(kind) == DocumentKind.Invoice
-            ? data.Settings.EInvoicing?.Colombia?.Resolutions.Where(r => r.Document == DianResolutionKind.Invoice && r.Left > 0).MaxBy(r => r.ValidTo)
+            ? data.Settings.EInvoicing?.Colombia?.Resolutions.Where(r => r.Document == DianResolutionKind.Invoice && r.Left > 0)
+                .OrderByDescending(r => date is { } day && r.ValidOn(day)).ThenByDescending(r => r.ValidTo).FirstOrDefault()
             : null;
 
     /// <summary>The year a document dated <paramref name="date"/> is numbered in: India's financial year, or the calendar year in an e-invoicing country.</summary>
@@ -316,7 +317,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
         var year = YearOf(date);
         var (number, running) = Free(kind, date, taken, RestartEachApril, place);
         Series(kind, place).Last[KeyFor(year, RestartEachApril)] = running;
-        if (InvoiceResolution(kind) is { } resolution)
+        if (InvoiceResolution(kind, date) is { Confirmed: true } resolution)
             resolution.Next = running + 1;
         taken?.Add(number);
         return new ClaimedNumber(number, new SeriesNumber { Kind = StoredKind(kind), Year = year, Number = running, Scope = place?.Scope });
@@ -330,7 +331,11 @@ public sealed partial class DocumentNumbering(CompanyData data)
         var series = all.FirstOrDefault(s => s.Kind == number.Kind && s.Scope == number.Scope)
                      ?? (number.Scope == null ? all.FirstOrDefault(s => s.Kind == SeriesOf(number.Kind) && s.Scope == null) : null);
         if (series != null && series.Last.TryGetValue(key, out var last) && last == number.Number)
+        {
             series.Last[key] = last - 1;
+            if (InvoiceResolution(number.Kind) is { Confirmed: true } resolution && resolution.Next == number.Number + 1)
+                resolution.Next = number.Number;
+        }
     }
 
     /// <summary>Whether an invoice's id or number, or a note's or expense document's number, is <paramref name="number"/> already.</summary>
@@ -396,8 +401,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
         var pattern = PatternOf(kind, place);
         var lastGiven = Stored(kind, place?.Scope)?.Last.GetValueOrDefault(KeyFor(year, restart)) ?? 0;
         var running = checked(Math.Max(lastGiven, Highest(kind, year, restart, taken, place?.Scope)) + 1);
-        if (InvoiceResolution(kind) is { } resolution)
-            running = (int)Math.Max(running, resolution.Next);
+        if (InvoiceResolution(kind, date) is { Confirmed: true, Next: { } next })
+            running = (int)Math.Max(running, next);
         var used = taken ?? UsedNumbers();
 
         var number = Print(pattern, year, running, date, place);

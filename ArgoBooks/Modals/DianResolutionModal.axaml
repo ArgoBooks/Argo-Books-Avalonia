@@ -114,6 +114,8 @@
                                 </Grid>
                                 <TextBlock Classes="field-help" FontSize="13" Text="{Binding RangeLine}"
                                            IsVisible="{Binding RangeLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Text="{Binding ConfirmLine}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
+                                           IsVisible="{Binding ConfirmLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 <StackPanel Spacing="6" IsVisible="{Binding IsInvoice}">
                                     <TextBlock Classes="field-label" Text="{loc:Loc 'Technical key (clave técnica)'}" />
                                     <TextBox Classes="form-input" Text="{Binding TechnicalKey, Mode=TwoWay}" />

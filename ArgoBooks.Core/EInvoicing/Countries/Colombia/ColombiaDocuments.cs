@@ -1,3 +1,4 @@
+using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Outbox;
@@ -97,11 +98,27 @@ public static class ColombiaDocuments
         _ => "47"
     };
 
-    /// <summary>The resolution a number belongs to, by the longest prefix it starts with.</summary>
-    public static DianResolution? ResolutionOf(CompanyData data, DianResolutionKind kind, string number) =>
-        Settings(data)?.Resolutions.Where(r => r.Document == kind && number.StartsWith(r.Prefix, StringComparison.Ordinal)
-                                               && long.TryParse(number[r.Prefix.Length..], out _))
-            .OrderByDescending(r => r.Prefix.Length).FirstOrDefault();
+    /// <summary>
+    /// The resolution a number belongs to: the longest prefix it starts with and, when a prefix has had more than one resolution,
+    /// the one whose range holds the number, valid on <paramref name="on"/> when given.
+    /// </summary>
+    public static DianResolution? ResolutionOf(CompanyData data, DianResolutionKind kind, string number, DateTime? on = null) =>
+        ResolutionOf(Settings(data)?.Resolutions ?? [], kind, number, on);
+
+    public static DianResolution? ResolutionOf(IEnumerable<DianResolution> resolutions, DianResolutionKind kind, string number, DateTime? on = null)
+    {
+        var candidates = resolutions.Where(r => r.Document == kind && number.StartsWith(r.Prefix, StringComparison.Ordinal)
+                                                && long.TryParse(number[r.Prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out _)).ToList();
+        if (candidates.Count == 0)
+            return null;
+        var longest = candidates.Max(r => r.Prefix.Length);
+        var consecutive = long.Parse(number[longest..], NumberStyles.None, CultureInfo.InvariantCulture);
+        return candidates.Where(r => r.Prefix.Length == longest)
+            .OrderByDescending(r => r.Holds(consecutive))
+            .ThenByDescending(r => on is { } day && r.ValidOn(day))
+            .ThenByDescending(r => r.ValidTo)
+            .First();
+    }
 
     /// <summary>A document number split into the prefix of letters DIAN keeps apart and the consecutive, such as FEHL and 1287.</summary>
     public static (string Prefix, string Consecutive) Split(string number)

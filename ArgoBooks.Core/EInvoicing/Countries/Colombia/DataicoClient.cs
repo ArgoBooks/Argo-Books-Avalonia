@@ -16,9 +16,8 @@ public sealed partial record DataicoAnswer(HttpStatusCode Status, JsonNode? Json
 {
     public bool Ok => (int)Status is >= 200 and < 300;
 
-    /// <summary>True for an outage or a rate limit, which passes, so the outbox tries again later.</summary>
-    public bool Passing => Status is HttpStatusCode.TooManyRequests or HttpStatusCode.RequestTimeout or HttpStatusCode.BadGateway
-        or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
+    /// <summary>True for a server error, an outage or a rate limit, which passes, so the outbox tries again later.</summary>
+    public bool Passing => (int)Status >= 500 || Status is HttpStatusCode.TooManyRequests or HttpStatusCode.RequestTimeout;
 
     public bool TokenRefused => Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
 

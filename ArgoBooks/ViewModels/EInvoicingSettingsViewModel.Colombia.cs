@@ -110,12 +110,13 @@ public partial class EInvoicingSettingsViewModel
     [RelayCommand]
     private void EditResolution(DianResolutionRow? row) => ResolutionRequested?.Invoke(row?.Resolution);
 
-    /// <summary>Puts a resolution the window saved in the draft, replacing the one with the same prefix.</summary>
-    public void PutResolution(DianResolution resolution)
+    /// <summary>Puts a resolution the window saved in the draft, in place of the one it opened on and any with the same number.</summary>
+    public void PutResolution(DianResolution? original, DianResolution resolution)
     {
         if (Draft<ColombiaEInvoiceSettings>() is not { } colombia)
             return;
-        colombia.Resolutions.RemoveAll(r => r.Prefix == resolution.Prefix && r.Document == resolution.Document);
+        colombia.Resolutions.RemoveAll(r => ReferenceEquals(r, original)
+                                            || (r.Document == resolution.Document && r.Prefix == resolution.Prefix && r.Number == resolution.Number));
         colombia.Resolutions.Add(resolution);
         FillColombiaResolutions();
         Refresh(nameof(ColombiaResolutions));
@@ -156,8 +157,10 @@ public sealed class DianResolutionRow
             Range = "Resolution {0} of {1}: {2}{3} to {2}{4}".TranslateFormat(r.Number, r.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 r.Prefix, r.From.ToString(CultureInfo.InvariantCulture), r.To.ToString(CultureInfo.InvariantCulture)),
             Validity = "Valid until {0}".TranslateFormat(r.ValidTo.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
-            Left = "{0} numbers left, next {1}{2}".TranslateFormat(r.Left.ToString("N0", CultureInfo.InvariantCulture), r.Prefix, r.Next.ToString(CultureInfo.InvariantCulture)),
-            IsRunningOut = daysLeft < 60 || r.Left < (r.To - r.From + 1) / 10,
+            Left = !r.Confirmed || r.Next is not { } next
+                ? "Check the next number before the first document".Translate()
+                : "{0} numbers left, next {1}{2}".TranslateFormat(r.Left.ToString("N0", CultureInfo.InvariantCulture), r.Prefix, next.ToString(CultureInfo.InvariantCulture)),
+            IsRunningOut = !r.Confirmed || daysLeft < 60 || r.Left < (r.To - r.From + 1) / 10,
         };
     }
 }

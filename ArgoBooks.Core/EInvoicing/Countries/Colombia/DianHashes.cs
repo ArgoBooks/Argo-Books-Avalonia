@@ -20,11 +20,14 @@ public static class DianHashes
         string sellerNit, string buyerId, string softwarePin, bool production) =>
         Cufe(number, issued, beforeTax, iva, inc, ica, total, sellerNit, buyerId, softwarePin, production);
 
-    /// <summary>The CUDS of a documento soporte, which only carries IVA.</summary>
+    /// <summary>
+    /// The CUDS of a documento soporte, which only carries IVA: the seller not required to invoice comes before the buyer who issues it
+    /// (Anexo Técnico Documento Soporte 1.1, §14.1.1.2 and §14.1.1.3).
+    /// </summary>
     public static string Cuds(string number, DateTimeOffset issued, decimal beforeTax, decimal iva, decimal total,
         string buyerNit, string sellerId, string softwarePin, bool production) =>
         Hash(number + Date(issued) + Time(issued) + Amount(beforeTax) + "01" + Amount(iva) + Amount(total)
-             + DianIds.Digits(buyerNit) + DianIds.Digits(sellerId) + softwarePin + Environment(production));
+             + DianIds.Digits(sellerId) + DianIds.Digits(buyerNit) + softwarePin + Environment(production));
 
     /// <summary>The CUNE of a nómina electrónica: 102 for an individual document, 103 for a nota de ajuste.</summary>
     public static string Cune(string number, DateTimeOffset issued, decimal earned, decimal deductions, decimal net,

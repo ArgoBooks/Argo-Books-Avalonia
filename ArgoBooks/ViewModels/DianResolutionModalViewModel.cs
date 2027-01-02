@@ -62,6 +62,10 @@ public partial class DianResolutionModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _error = string.Empty;
 
+    /// <summary>What a resolution read from Dataico still needs, empty once the business has confirmed it.</summary>
+    [ObservableProperty]
+    private string _confirmLine = string.Empty;
+
     /// <summary>What the range allows, such as "FEHL1 to FEHL5000, 3,713 numbers left, until 2 March 2028."</summary>
     public string RangeLine
     {
@@ -70,6 +74,8 @@ public partial class DianResolutionModalViewModel : ViewModelBase
             if (!long.TryParse(From, out long from) || !long.TryParse(To, out long to) || to < from || ValidTo is not { } until)
                 return string.Empty;
             long next = long.TryParse(Next, out long n) ? n : from;
+            if (!long.TryParse(Next, out _))
+                return "{0}{1} to {0}{2}, until {3}.".TranslateFormat(Prefix.Trim().ToUpperInvariant(), from, to, PayrollDateText.LongDate(until.Date));
             return "{0}{1} to {0}{2}: {3} numbers left, until {4}.".TranslateFormat(Prefix.Trim().ToUpperInvariant(), from, to,
                 Math.Max(0, to - next + 1).ToString("N0", CultureInfo.CurrentCulture), PayrollDateText.LongDate(until.Date));
         }
@@ -82,17 +88,22 @@ public partial class DianResolutionModalViewModel : ViewModelBase
         Title = resolution == null ? "Add a numbering resolution".Translate() : "Numbering resolution {0}".TranslateFormat(resolution.Number);
         DocumentIndex = resolution?.Document == DianResolutionKind.SupportDocument ? 1 : 0;
         Number = resolution?.Number ?? string.Empty;
-        Date = resolution == null ? null : new DateTimeOffset(resolution.Date);
+        Date = Known(resolution?.Date);
         Prefix = resolution?.Prefix ?? string.Empty;
         From = (resolution?.From ?? 1).ToString(CultureInfo.InvariantCulture);
         To = resolution?.To.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
-        ValidFrom = resolution == null ? null : new DateTimeOffset(resolution.ValidFrom);
-        ValidTo = resolution == null ? null : new DateTimeOffset(resolution.ValidTo);
+        ValidFrom = Known(resolution?.ValidFrom);
+        ValidTo = Known(resolution?.ValidTo);
         TechnicalKey = resolution?.TechnicalKey ?? string.Empty;
-        Next = (resolution?.Next ?? 1).ToString(CultureInfo.InvariantCulture);
+        Next = resolution == null ? "1" : resolution.Next?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        ConfirmLine = resolution is { Confirmed: false }
+            ? "Read from Dataico, which doesn't say how far the range has got. Make the next number the one after the last document you issued with it, then save.".Translate()
+            : string.Empty;
         Error = string.Empty;
         IsOpen = true;
     }
+
+    private static DateTimeOffset? Known(DateTime? day) => day is { } d && d != default ? new DateTimeOffset(d) : null;
 
     [RelayCommand]
     private void RequestClose() => IsOpen = false;
@@ -111,7 +122,11 @@ public partial class DianResolutionModalViewModel : ViewModelBase
             Error = "The resolution has to end after it starts.".Translate();
             return;
         }
-        long next = long.TryParse(Next, out long n) && n >= from && n <= to + 1 ? n : from;
+        if (!long.TryParse(Next, out long next) || next < from || next > to + 1)
+        {
+            Error = "Enter the next number to use, from {0} to {1}.".TranslateFormat(from, to);
+            return;
+        }
         _put?.Invoke(new DianResolution
         {
             Document = IsInvoice ? DianResolutionKind.Invoice : DianResolutionKind.SupportDocument,

@@ -25,7 +25,7 @@ public static partial class EInvoicePrint
         printout.Field("Forma de pago", credit ? $"Crédito a {days} días" : "Contado");
         printout.Field("Medio de pago", DianCodes.Named(DianCodes.PaymentMeans, invoice.EInvoiceDetails?.PaymentMeansCode ?? (credit ? "47" : "10")));
         ColombianTimes(printout, record);
-        if (Resolution(dian, DianResolutionKind.Invoice, invoice.InvoiceNumber) is { } resolution)
+        if (ColombiaDocuments.ResolutionOf(dian?.Resolutions ?? [], DianResolutionKind.Invoice, invoice.InvoiceNumber, invoice.IssueDate) is { } resolution)
             printout.Field("Autorización de numeración", ResolutionText(resolution));
         ColombianCodes(printout, record, "CUFE");
         return printout;
@@ -86,10 +86,6 @@ public static partial class EInvoicePrint
         if (record.Status == EInvoiceStatus.Accepted && !string.IsNullOrWhiteSpace(record.Ids.DianQrText))
             printout.Qr(record.Ids.DianQrText, "Consulte en catalogo-vpfe.dian.gov.co");
     }
-
-    private static DianResolution? Resolution(ColombiaEInvoiceSettings? dian, DianResolutionKind kind, string number) =>
-        dian?.Resolutions.Where(r => r.Document == kind && number.StartsWith(r.Prefix, StringComparison.Ordinal))
-            .MaxBy(r => r.Prefix.Length);
 
     /// <summary>The numbering authorization as the graphic representation must print it: number, date, prefix, range and validity.</summary>
     public static string ResolutionText(DianResolution r) => string.Format(CultureInfo.InvariantCulture,

@@ -40,4 +40,6 @@ public static class DataicoMessages
     public const string RangeUsedUpStep = "Ask DIAN for a new numbering resolution in MUISCA, then add it in Settings, E-invoicing.";
     public const string Duplicate = "Dataico already holds a document with this number.";
     public const string DuplicateStep = "Open the document in Dataico to see whether DIAN validated it, then contact Dataico's support to release the number.";
+    public const string NumberClash = "Dataico already holds a document with this number for another buyer or another total, so Argo sent nothing.";
+    public const string NumberClashStep = "Look the number up in your Dataico account. If it was used outside Argo, move the resolution's next number past it in Settings, E-invoicing, then make this document again so it takes a new number.";
 }

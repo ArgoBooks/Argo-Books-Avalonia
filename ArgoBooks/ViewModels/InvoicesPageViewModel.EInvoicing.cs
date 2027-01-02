@@ -50,6 +50,7 @@ public partial class InvoicesPageViewModel
     {
         LoadFrance(data);
         ShowsEInvoiceColumn = EInvoiceAttention.Shows(data);
+        ColumnWidths.FitPesoAmounts(Core.Services.Colombia.ColombiaRelease.IsOn(data));
         ColumnWidths.ShowEInvoiceColumn(ShowsEInvoiceColumn);
         if (!ShowsEInvoiceColumn || data == null || EInvoiceCountries.For(data) is not { } country)
         {

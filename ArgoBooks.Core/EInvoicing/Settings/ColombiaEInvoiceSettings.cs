@@ -70,11 +70,22 @@ public sealed record DianResolution
     [JsonPropertyName("technicalKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TechnicalKey { get; set; }
 
+    /// <summary>The number the next document takes, or null until the business says where the range has got to.</summary>
     [JsonPropertyName("next")]
-    public long Next { get; set; } = 1;
+    public long? Next { get; set; }
+
+    /// <summary>Whether the business has checked the resolution in its window, which one read from Dataico needs before its first document goes.</summary>
+    [JsonPropertyName("confirmed")]
+    public bool Confirmed { get; set; } = true;
 
     [JsonIgnore]
-    public long Left => Math.Max(0, To - Next + 1);
+    public long Left => Math.Max(0, To - (Next ?? From) + 1);
+
+    /// <summary>Whether a document numbered <paramref name="consecutive"/> falls in the range.</summary>
+    public bool Holds(long consecutive) => consecutive >= From && consecutive <= To;
+
+    /// <summary>Whether the resolution is in force on a day.</summary>
+    public bool ValidOn(DateTime day) => day.Date >= ValidFrom.Date && day.Date <= ValidTo.Date;
 }
 
 public enum DianResolutionKind { Invoice, SupportDocument }
