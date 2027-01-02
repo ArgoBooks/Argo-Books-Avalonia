@@ -55,7 +55,18 @@
             <StackPanel Spacing="6">
                 <TextBlock Classes="field-label" Text="{loc:Loc 'ATC (what you pay them for)'}" />
                 <ComboBox ItemsSource="{Binding Atcs}" SelectedItem="{Binding SelectedAtc}"
-                          Classes="form-combobox" HorizontalAlignment="Stretch" MaxDropDownHeight="320" />
+                          Classes="form-combobox" HorizontalAlignment="Stretch" MaxDropDownHeight="320">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BirAtcChoice">
+                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                    <ComboBox.SelectionBoxItemTemplate>
+                        <DataTemplate x:DataType="vm:BirAtcChoice">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.SelectionBoxItemTemplate>
+                </ComboBox>
                 <TextBlock Classes="help" Text="{Binding AtcCondition}"
                            IsVisible="{Binding AtcCondition, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBlock Classes="error" Text="{Binding AtcError}"

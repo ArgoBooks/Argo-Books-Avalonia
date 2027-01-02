@@ -156,6 +156,7 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
                     Amount = withheld.TaxIn(m),
                     Task = DueDateTask.Pay,
                     IsReady = month.AddMonths(1) <= query.Today.Date,
+                    DoneOn = Passed(due, query.Today),
                     Opens = Opens,
                 };
             }
@@ -171,6 +172,7 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
                     For = DueText.Quarter(quarter),
                     Task = DueDateTask.File,
                     IsReady = quarter.AddMonths(3) <= query.Today.Date,
+                    DoneOn = Passed(CertificatesDue(quarter), query.Today),
                     Opens = Opens,
                 };
             }
@@ -187,9 +189,13 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
                     Amount = withheld.TaxIn(2),
                     Task = DueDateTask.File,
                     IsReady = quarter.AddMonths(3) <= query.Today.Date,
+                    DoneOn = Passed(WithholdingReturnDue(quarter), query.Today),
                     Opens = Opens,
                 };
             }
         }
     }
+
+    // Argo Books keeps no record of a 0619-E, 2307 or 1601-EQ being filed, so once its last day is over the row has nothing left to do.
+    private static DateTime? Passed(DateTime date, DateTime today) => date < today.Date ? date : null;
 }

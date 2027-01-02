@@ -458,6 +458,7 @@ internal static class SampleData
 
         StudioPeople(data);
         StudioBooks(data);
+        WithholdingScreens.Apply(data);
         StudioEvents(data);
     }
 

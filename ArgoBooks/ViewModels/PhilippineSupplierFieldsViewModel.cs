@@ -9,7 +9,9 @@ namespace ArgoBooks.ViewModels;
 /// <summary>One code in the supplier window's ATC list, shown as its code, rate and what it is paid for.</summary>
 public sealed record BirAtcChoice(BirAtc Atc)
 {
-    public override string ToString() => $"{Atc.Code} · {BirWithholdingDocuments.Rate(Atc.Rate)} · {Atc.Nature}";
+    public string Label => $"{Atc.Code} · {BirWithholdingDocuments.Rate(Atc.Rate)} · {Atc.Nature}";
+
+    public override string ToString() => Label;
 }
 
 /// <summary>The supplier window's BIR section for a Philippine company: the supplier's TIN and the expanded withholding tax kept back from what it is paid.</summary>

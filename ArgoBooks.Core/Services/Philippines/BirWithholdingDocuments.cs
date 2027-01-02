@@ -33,6 +33,8 @@ public static class BirWithholdingDocuments
 
     private const int CertificateRows = 10;
 
+    private const int MoneyPaymentRows = 5;
+
     private static string Money(decimal amount) => amount.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
     private static string Day(DateTime date) => date.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture);
@@ -166,32 +168,33 @@ public static class BirWithholdingDocuments
                 container.Page(page =>
                 {
                     page.Size(PageSizes.A4);
-                    page.Margin(30);
-                    page.DefaultTextStyle(t => t.FontSize(8).FontFamily("Helvetica"));
+                    page.Margin(26);
+                    page.DefaultTextStyle(t => t.FontSize(7.5f).FontFamily("Helvetica"));
                     page.Header().Element(c => FormTitle(c, "2307", "January 2018 (ENCS)", "Certificate of Creditable Tax Withheld at Source"));
-                    page.Content().PaddingTop(6).Column(col =>
+                    // One certificate is one sheet, so a long address or many ATC lines shrink the page rather than spill onto a second.
+                    page.Content().PaddingTop(4).ScaleToFit().Column(col =>
                     {
-                        col.Spacing(6);
-                        col.Item().Text("Fill in all applicable spaces. Mark all appropriate boxes with an \"X\".").Italic().FontColor(Colors.Grey.Darken2);
-                        col.Item().Element(c => Boxes(c, [("1", "For the Period From (MM/DD/YYYY)", Day(quarter.From), 1f), ("", "To (MM/DD/YYYY)", Day(quarter.To), 1f)]));
+                        col.Spacing(4);
+                        col.Item().Text("Fill in all applicable spaces. Mark all appropriate boxes with an \"X\".").FontSize(6.5f).Italic().FontColor(Colors.Grey.Darken2);
+                        col.Item().Element(c => Boxes(c, [("1", "For the Period From (MM/DD/YYYY)", Day(quarter.From), 1f), ("", "To (MM/DD/YYYY)", Day(quarter.To), 1f)], compact: true));
 
                         col.Item().Element(PartHeading).Text("Part I - Payee Information").SemiBold();
-                        col.Item().Element(c => Boxes(c, [("2", "Taxpayer Identification Number (TIN)", payee.Payee.TinText, 1f)]));
-                        col.Item().Element(c => Boxes(c, [("3", "Payee's Name (Last Name, First Name, Middle Name for Individual OR Registered Name for Non-Individual)", payee.Payee.Name.ToUpperInvariant(), 1f)]));
-                        col.Item().Element(c => Boxes(c, [("4", "Registered Address", payee.Payee.Address, 4f), ("4A", "ZIP Code", payee.Payee.Zip, 1f)]));
-                        col.Item().Element(c => Boxes(c, [("5", "Foreign Address, if applicable", string.Empty, 1f)]));
+                        col.Item().Element(c => Boxes(c, [("2", "Taxpayer Identification Number (TIN)", payee.Payee.TinText, 1f)], compact: true));
+                        col.Item().Element(c => Boxes(c, [("3", "Payee's Name (Last Name, First Name, Middle Name for Individual OR Registered Name for Non-Individual)", payee.Payee.Name.ToUpperInvariant(), 1f)], compact: true));
+                        col.Item().Element(c => Boxes(c, [("4", "Registered Address", payee.Payee.Address, 4f), ("4A", "ZIP Code", payee.Payee.Zip, 1f)], compact: true));
+                        col.Item().Element(c => Boxes(c, [("5", "Foreign Address, if applicable", string.Empty, 1f)], compact: true));
 
                         col.Item().Element(PartHeading).Text("Part II - Payor Information").SemiBold();
-                        col.Item().Element(c => Boxes(c, [("6", "Taxpayer Identification Number (TIN)", BirBooks.FormatTin(ph.Tin, ph.BranchCode), 1f)]));
-                        col.Item().Element(c => Boxes(c, [("7", "Payor's Name (Last Name, First Name, Middle Name for Individual OR Registered Name for Non-Individual)", company.Name.ToUpperInvariant(), 1f)]));
+                        col.Item().Element(c => Boxes(c, [("6", "Taxpayer Identification Number (TIN)", BirBooks.FormatTin(ph.Tin, ph.BranchCode), 1f)], compact: true));
+                        col.Item().Element(c => Boxes(c, [("7", "Payor's Name (Last Name, First Name, Middle Name for Individual OR Registered Name for Non-Individual)", company.Name.ToUpperInvariant(), 1f)], compact: true));
                         col.Item().Element(c => Boxes(c,
-                            [("8", "Registered Address", string.Join(", ", new[] { company.Address, company.City }.Where(p => !string.IsNullOrWhiteSpace(p))), 4f), ("8A", "ZIP Code", company.PostalCode ?? string.Empty, 1f)]));
+                            [("8", "Registered Address", string.Join(", ", new[] { company.Address, company.City }.Where(p => !string.IsNullOrWhiteSpace(p))), 4f), ("8A", "ZIP Code", company.PostalCode ?? string.Empty, 1f)], compact: true));
 
                         col.Item().Element(PartHeading).Text("Part III - Details of Monthly Income Payments and Taxes Withheld").SemiBold();
-                        col.Item().Element(c => IncomeTable(c, "Income Payments Subject to Expanded Withholding Tax", payee.Lines));
-                        col.Item().Element(c => IncomeTable(c, "Money Payments Subject to Withholding of Business Tax (Government & Private)", []));
+                        col.Item().Element(c => IncomeTable(c, "Income Payments Subject to Expanded Withholding Tax", payee.Lines, Math.Max(CertificateRows, payee.Lines.Count)));
+                        col.Item().Element(c => IncomeTable(c, "Money Payments Subject to Withholding of Business Tax (Government & Private)", [], MoneyPaymentRows));
 
-                        col.Item().PaddingTop(2).Text(Declaration2307).FontSize(7.5f).LineHeight(1.25f);
+                        col.Item().PaddingTop(2).Text(Declaration2307).FontSize(7f).LineHeight(1.2f);
                         col.Item().Element(c => Signature(c, null, Signatory(ph),
                             "Signature over Printed Name of Payor/Payor's Authorized Representative/Tax Agent (Indicate Title/Designation and TIN)"));
                         col.Item().Element(c => Signature(c, "CONFORME:", string.Empty,
@@ -241,20 +244,21 @@ public static class BirWithholdingDocuments
     });
 
     /// <summary>A row of numbered boxes, each with its label above the value, as BIR's forms print them.</summary>
-    private static void Boxes(IContainer container, IReadOnlyList<(string Number, string Label, string Value, float Width)> boxes) => container.Row(row =>
+    private static void Boxes(IContainer container, IReadOnlyList<(string Number, string Label, string Value, float Width)> boxes, bool compact = false) => container.Row(row =>
     {
         row.Spacing(4);
+        float labelSize = compact ? 6.5f : 7f;
         foreach ((string number, string label, string value, float width) in boxes)
         {
-            row.RelativeItem(width).Border(0.5f).BorderColor(Colors.Grey.Medium).PaddingVertical(2.5f).PaddingHorizontal(4).Column(box =>
+            row.RelativeItem(width).Border(0.5f).BorderColor(Colors.Grey.Medium).PaddingVertical(compact ? 1.5f : 2.5f).PaddingHorizontal(4).Column(box =>
             {
                 box.Item().Text(t =>
                 {
                     if (number.Length > 0)
-                        t.Span(number + "  ").FontSize(7).SemiBold();
-                    t.Span(label).FontSize(7).FontColor(Colors.Grey.Darken2);
+                        t.Span(number + "  ").FontSize(labelSize).SemiBold();
+                    t.Span(label).FontSize(labelSize).FontColor(Colors.Grey.Darken2);
                 });
-                box.Item().MinHeight(11).Text(value).FontSize(9).SemiBold();
+                box.Item().MinHeight(compact ? 10 : 11).Text(value).FontSize(compact ? 8.5f : 9).SemiBold();
             });
         }
     });
@@ -290,8 +294,11 @@ public static class BirWithholdingDocuments
         }
     });
 
-    /// <summary>Part III's table: the month columns under one heading, the rows with amounts, blank rows to the form's ten, and the totals.</summary>
-    private static void IncomeTable(IContainer container, string firstHeading, IReadOnlyList<BirPayeeIncome> lines) => container.Table(table =>
+    private static IContainer FormCell(IContainer container) =>
+        container.Border(0.5f).BorderColor(Colors.Grey.Medium).PaddingVertical(1.5f).PaddingHorizontal(3).MinHeight(12).AlignMiddle();
+
+    /// <summary>Part III's table: the month columns under one heading, the rows with amounts, blank rows to the form's count, and the totals.</summary>
+    private static void IncomeTable(IContainer container, string firstHeading, IReadOnlyList<BirPayeeIncome> lines, int rows) => container.Table(table =>
     {
         table.ColumnsDefinition(c =>
         {
@@ -305,53 +312,53 @@ public static class BirWithholdingDocuments
         });
         table.Header(head =>
         {
-            head.Cell().RowSpan(2).Element(HeadCell).AlignCenter().Text(firstHeading).FontSize(7).SemiBold();
-            head.Cell().RowSpan(2).Element(HeadCell).AlignCenter().Text("ATC").FontSize(7).SemiBold();
-            head.Cell().ColumnSpan(4).Element(HeadCell).AlignCenter().Text("AMOUNT OF INCOME PAYMENTS").FontSize(7).SemiBold();
-            head.Cell().RowSpan(2).Element(HeadCell).AlignCenter().Text("Tax Withheld for the Quarter").FontSize(7).SemiBold();
+            head.Cell().RowSpan(2).Element(HeadCell).AlignCenter().Text(firstHeading).FontSize(6.5f).SemiBold();
+            head.Cell().RowSpan(2).Element(HeadCell).AlignCenter().Text("ATC").FontSize(6.5f).SemiBold();
+            head.Cell().ColumnSpan(4).Element(HeadCell).AlignCenter().Text("AMOUNT OF INCOME PAYMENTS").FontSize(6.5f).SemiBold();
+            head.Cell().RowSpan(2).Element(HeadCell).AlignCenter().Text("Tax Withheld for the Quarter").FontSize(6.5f).SemiBold();
             foreach (string month in new[] { "1st Month of the Quarter", "2nd Month of the Quarter", "3rd Month of the Quarter", "Total" })
-                head.Cell().Element(HeadCell).AlignCenter().Text(month).FontSize(6.5f).SemiBold();
+                head.Cell().Element(HeadCell).AlignCenter().Text(month).FontSize(6).SemiBold();
         });
 
-        for (int i = 0; i < CertificateRows; i++)
+        for (int i = 0; i < rows; i++)
         {
             BirPayeeIncome? line = i < lines.Count ? lines[i] : null;
-            table.Cell().Element(BodyCell).Text(line?.Nature ?? string.Empty).FontSize(7);
-            table.Cell().Element(BodyCell).AlignCenter().Text(line?.Atc ?? string.Empty);
+            table.Cell().Element(FormCell).Text(line?.Nature ?? string.Empty).FontSize(6.5f);
+            table.Cell().Element(FormCell).AlignCenter().Text(line?.Atc ?? string.Empty);
             for (int m = 0; m < 3; m++)
-                table.Cell().Element(BodyCell).AlignRight().Text(line is { } l && l.InMonth(m) != 0 ? Money(l.InMonth(m)) : string.Empty);
-            table.Cell().Element(BodyCell).AlignRight().Text(line != null ? Money(line.Total) : string.Empty);
-            table.Cell().Element(BodyCell).AlignRight().Text(line != null ? Money(line.Tax) : string.Empty);
+                table.Cell().Element(FormCell).AlignRight().Text(line is { } l && l.InMonth(m) != 0 ? Money(l.InMonth(m)) : string.Empty);
+            table.Cell().Element(FormCell).AlignRight().Text(line != null ? Money(line.Total) : string.Empty);
+            table.Cell().Element(FormCell).AlignRight().Text(line != null ? Money(line.Tax) : string.Empty);
         }
 
-        table.Cell().Element(BodyCell).Text("Total").SemiBold();
-        table.Cell().Element(BodyCell).Text(string.Empty);
+        table.Cell().Element(FormCell).Text("Total").SemiBold();
+        table.Cell().Element(FormCell).Text(string.Empty);
         for (int m = 0; m < 3; m++)
         {
             int month = m;
-            table.Cell().Element(BodyCell).AlignRight().Text(lines.Count > 0 ? Money(lines.Sum(l => l.InMonth(month))) : string.Empty).SemiBold();
+            table.Cell().Element(FormCell).AlignRight().Text(lines.Count > 0 ? Money(lines.Sum(l => l.InMonth(month))) : string.Empty).SemiBold();
         }
-        table.Cell().Element(BodyCell).AlignRight().Text(lines.Count > 0 ? Money(lines.Sum(l => l.Total)) : string.Empty).SemiBold();
-        table.Cell().Element(BodyCell).AlignRight().Text(lines.Count > 0 ? Money(lines.Sum(l => l.Tax)) : string.Empty).SemiBold();
+        table.Cell().Element(FormCell).AlignRight().Text(lines.Count > 0 ? Money(lines.Sum(l => l.Total)) : string.Empty).SemiBold();
+        table.Cell().Element(FormCell).AlignRight().Text(lines.Count > 0 ? Money(lines.Sum(l => l.Tax)) : string.Empty).SemiBold();
     });
 
     private static void Signature(IContainer container, string? lead, string name, string caption) => container.Column(col =>
     {
         if (lead != null)
             col.Item().Text(lead).SemiBold();
-        col.Item().PaddingTop(lead == null ? 14 : 10).AlignCenter().Width(330).Column(sig =>
+        col.Item().PaddingTop(lead == null ? 12 : 6).AlignCenter().Width(400).Column(sig =>
         {
-            sig.Item().AlignCenter().MinHeight(11).Text(name.ToUpperInvariant()).SemiBold();
+            sig.Item().AlignCenter().MinHeight(10).Text(name.ToUpperInvariant()).SemiBold();
             sig.Item().LineHorizontal(0.8f);
-            sig.Item().AlignCenter().Text(caption).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+            sig.Item().AlignCenter().Text(caption).FontSize(6).FontColor(Colors.Grey.Darken2);
         });
-        col.Item().PaddingTop(4).Row(row =>
+        col.Item().PaddingTop(3).Row(row =>
         {
             row.Spacing(4);
             foreach (string box in new[] { "Tax Agent Accreditation No./Attorney's Roll No. (if applicable)", "Date of Issue (MM/DD/YYYY)", "Date of Expiry (MM/DD/YYYY)" })
             {
-                row.RelativeItem(box.StartsWith("Tax", StringComparison.Ordinal) ? 2 : 1).Border(0.5f).BorderColor(Colors.Grey.Medium).PaddingVertical(2).PaddingHorizontal(4)
-                    .MinHeight(20).Text(box).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+                row.RelativeItem(box.StartsWith("Tax", StringComparison.Ordinal) ? 2 : 1).Border(0.5f).BorderColor(Colors.Grey.Medium).PaddingVertical(1.5f).PaddingHorizontal(4)
+                    .MinHeight(17).Text(box).FontSize(6).FontColor(Colors.Grey.Darken2);
             }
         });
     });
