@@ -219,7 +219,8 @@ public partial class DueDatesModalViewModel : ViewModelBase
         : IndiaFinancialYear.EndOf(today);
 
     private static bool IsCalendarYear(string? country) =>
-        CraFormat.IsSingapore(country) || CraFormat.IsIreland(country) || CzechIds.IsCzechia(country) || Core.Services.Philippines.BirPack.IsPhilippines(country);
+        CraFormat.IsSingapore(country) || CraFormat.IsIreland(country) || CzechIds.IsCzechia(country)
+        || (Core.Services.SgPhRelease.Ready && Core.Services.Philippines.BirPack.IsPhilippines(country));
 
     private static IReadOnlyList<string> SpansFor(DateTime today, string? country) =>
         ["Next 30 days".Translate(), "Next 60 days".Translate(), "Next 90 days".Translate(), RestOfTaxYear(today, country)];

@@ -41,7 +41,7 @@ public static class EInvoiceCountries
         "SK" => EInvoiceCountry.Slovakia,
         "DE" => EInvoiceCountry.Germany,
         "MX" => EInvoiceCountry.Mexico,
-        "SG" => EInvoiceCountry.Singapore,
+        "SG" when EInvoicingRelease.Singapore => EInvoiceCountry.Singapore,
         _ => null
     };
 

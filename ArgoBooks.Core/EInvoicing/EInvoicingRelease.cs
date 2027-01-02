@@ -32,8 +32,12 @@ public static class EInvoicingRelease
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
 
-    /// <summary>Singapore's InvoiceNow through the business's own account at an IMDA-accredited Peppol access point.</summary>
-    public static bool Singapore { get; internal set; }
+    /// <summary>Singapore's InvoiceNow through the business's own account at an IMDA-accredited Peppol access point, released with the rest of Singapore's GST.</summary>
+    public static bool Singapore
+    {
+        get => Services.SgPhRelease.Ready;
+        internal set => Services.SgPhRelease.Ready = value;
+    }
 
     public static bool IsOn(EInvoiceCountry country) => country switch
     {

@@ -34,7 +34,10 @@ public sealed record SalesTaxFormPrint(
     string ResultLabel,
     string ResultAmount,
     IReadOnlyList<string> Notes,
-    string Footer);
+    string Footer)
+{
+    public float SectionSpacing { get; init; } = 14;
+}
 
 /// <summary>Prints a period laid out on the government's sales tax return, to keep with the books or copy from later.</summary>
 public static class SalesTaxFormPdfRenderer
@@ -67,7 +70,7 @@ public static class SalesTaxFormPdfRenderer
 
             page.Content().PaddingVertical(6).Column(col =>
             {
-                col.Spacing(10);
+                col.Spacing(print.SectionSpacing);
                 foreach (SalesTaxFormPrintSection section in print.Sections)
                 {
                     col.Item().Column(c =>

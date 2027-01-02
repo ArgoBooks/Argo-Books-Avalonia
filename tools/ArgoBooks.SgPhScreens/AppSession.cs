@@ -71,9 +71,8 @@ internal sealed class AppSession
         session._sidebar = session.Shell.SidebarViewModel;
         MainWindow.SampleBannerDismissed = true;
         session.Shell.UpgradeModalViewModel.IsOpen = false;
-        // InvoiceNow and the BIR pack are drawn before their release, so the tool turns their switches on for its own run only.
-        typeof(EInvoicingRelease).GetProperty(nameof(EInvoicingRelease.Singapore))!.SetValue(null, true);
-        typeof(Core.Services.Philippines.BirPack).GetProperty(nameof(Core.Services.Philippines.BirPack.Ready))!.SetValue(null, true);
+        // Singapore and the Philippines are drawn before their release, so the tool turns the switch on for its own run only.
+        typeof(Core.Services.SgPhRelease).GetProperty(nameof(Core.Services.SgPhRelease.Ready))!.SetValue(null, true);
         session.Use(SampleBusiness.Cafe);
 
         session._modalLayer = window.GetVisualDescendants().OfType<SalesTaxModals>().First().Parent as Panel

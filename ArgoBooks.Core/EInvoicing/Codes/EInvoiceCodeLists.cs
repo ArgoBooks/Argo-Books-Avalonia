@@ -216,8 +216,13 @@ public static class EInvoiceCodeLists
     ];
 
     /// <summary>The electronic address schemes (CEF EAS, BR-CL-25) a business in the eight countries most often uses.</summary>
-    public static IReadOnlyList<string> AddressSchemes { get; } =
+    public static IReadOnlyList<string> AddressSchemes =>
+        EInvoicingRelease.Singapore ? SchemesWithSingapore : SchemesWithoutSingapore;
+
+    private static readonly string[] SchemesWithSingapore =
         ["EM", "0088", "0195", "0204", "0201", "0211", "0245", "9910", "9930", "9933", "9934", "9945", "9947", "9950"];
+
+    private static readonly string[] SchemesWithoutSingapore = SchemesWithSingapore.Where(s => s != "0195").ToArray();
 
     /// <summary>What an electronic address scheme is, in English for the translator.</summary>
     public static string AddressSchemeName(string scheme) => scheme switch

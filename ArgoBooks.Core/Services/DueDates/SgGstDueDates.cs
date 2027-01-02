@@ -15,7 +15,7 @@ public sealed class SgGstDueDates(SalesTaxRulesService? rules = null) : IDueDate
     public IEnumerable<DueDateKind> KindsFor(CompanyData data) => RegistrationOf(data) != null ? [DueDateKind.Gst] : [];
 
     public static TaxRegistration? RegistrationOf(CompanyData data) =>
-        SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.AgencyId == AgencyId && r.IsHome);
+        SgPhRelease.Ready ? SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.AgencyId == AgencyId && r.IsHome) : null;
 
     /// <summary>The day GIRO takes a period's GST: the 15th of the month after the return is due.</summary>
     public static DateTime GiroDeductionOn(DateTime dueDate) => new DateTime(dueDate.Year, dueDate.Month, 15).AddMonths(1);

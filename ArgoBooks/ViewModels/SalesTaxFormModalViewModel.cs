@@ -330,7 +330,11 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         ResultLabel,
         ResultAmount,
         [..CorrectionNotes(), ..Notes.Where(n => n != Footer)],
-        Footer);
+        Footer)
+    {
+        // The F5's fourteen boxes fit on one page only with the sections set closer together.
+        SectionSpacing = form.Kind == SalesTaxFormKind.SingaporeGstF5 ? 10 : 14
+    };
 
     private IEnumerable<string> CorrectionNotes()
     {
