@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="300"
+             x:Class="ArgoBooks.Modals.BirUsersSection"
+             x:DataType="vm:BirCasModalViewModel">
+
+    <StackPanel Spacing="8">
+        <Grid Margin="24,0" ColumnDefinitions="*,12,Auto">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="{loc:Loc 'People who use the books'}" Classes="section" />
+                <TextBlock Text="{Binding AccessText}" Classes="note" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="secondary-button medium" Command="{Binding ChangeOwnPasswordCommand}" IsVisible="{Binding CanChangeOwnPassword}">
+                    <StackPanel Orientation="Horizontal">
+                        <PathIcon Data="{x:Static icons:Icons.Key}" />
+                        <TextBlock Text="{loc:Loc 'Change my password'}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="secondary-button medium" Command="{Binding AddUserCommand}" IsVisible="{Binding CanManageUsers}">
+                    <StackPanel Orientation="Horizontal">
+                        <PathIcon Data="{x:Static icons:Icons.Add}" />
+                        <TextBlock Text="{loc:Loc 'Add person'}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Margin="24,0" Classes="note" IsVisible="{Binding HasNoUsers}"
+                   Text="{loc:Loc 'Nobody is on the list yet.'}" />
+        <StackPanel IsVisible="{Binding !HasNoUsers}">
+            <Border Classes="table-head">
+                <StackPanel Orientation="Horizontal">
+                    <table:ArgoTableHeader Header="{loc:Loc Name}" ColumnName="Name" ColumnWidth="190"
+                                           IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Role}" ColumnName="Role" ColumnWidth="290"
+                                           IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Access}" ColumnName="Access" ColumnWidth="110"
+                                           IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Sign-in'}" ColumnName="Status" ColumnWidth="300"
+                                           IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{Binding AccessRows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BirAccessRow">
+                        <Border Classes="table-row">
+                            <Grid ColumnDefinitions="190,290,110,*,8,Auto" Margin="0,6,24,6">
+                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" Margin="12,0,0,0"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Role}" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Access}" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Grid.Column="3" Text="{Binding Status}" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding IsNormal}" />
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="12,0,0,0"
+                                            IsVisible="{Binding IsWarning}">
+                                    <PathIcon Data="{x:Static icons:Icons.Lock}" Width="14" Height="14" Foreground="{DynamicResource ErrorBrush}" />
+                                    <TextBlock Text="{Binding Status}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Edit}" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}">
+                                        <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
+                                    </Button>
+                                    <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc Remove}" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}">
+                                        <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <TextBlock Margin="24,0" Text="{Binding ThisComputerText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+    </StackPanel>
+</UserControl>

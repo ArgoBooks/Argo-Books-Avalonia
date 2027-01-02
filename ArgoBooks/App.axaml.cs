@@ -1800,6 +1800,7 @@ public partial class App : Application
             _mainWindowViewModel.NavigateTo(appShell);
 
             WireCompanyManagerEvents();
+            WireBirSignIn();
 
             // Wire up pending conversion events
             PendingConversionService.PendingConversionsProcessed += (_, args) =>

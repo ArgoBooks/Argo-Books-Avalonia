@@ -677,6 +677,9 @@ public class CompanyManager : IDisposable
     /// </summary>
     public Func<string, Task<string?>>? PasswordRequestCallback { get; set; }
 
+    /// <summary>Runs while the company is still open at the start of a close, so a signed-in BIR user can be signed out of the file.</summary>
+    public Func<Task>? BeforeClose { get; set; }
+
     /// <summary>
     /// Creates a new CompanyManager instance.
     /// </summary>
@@ -1677,6 +1680,9 @@ public class CompanyManager : IDisposable
     /// <param name="cancellationToken">Cancellation token.</param>
     public async Task CloseCompanyAsync(CancellationToken cancellationToken = default)
     {
+        if (BeforeClose is { } beforeClose && IsCompanyOpen)
+            await beforeClose();
+
         // A save still writing the file must finish before its temp directory is deleted.
         await _saveLock.WaitAsync(cancellationToken);
         try

@@ -52,7 +52,7 @@ public static class BirPapers
                 ("Books", "General Journal, General Ledger, Sales, Purchase, Cash Receipts and Cash Disbursements Journals"),
                 ("Reports", "Audit trail, Summary List of Sales and Purchases, VAT return figures"),
             ]),
-            new("Part IV. Users and access", [.. UsersLines(cas)], "The company file opens only with its password. Each computer that opens it is set to the name of the person who uses it, and every record and printout carries that name."),
+            new("Part IV. Users and access", [.. UsersLines(cas)], BirSignIn.SystemDescriptionNote(cas)),
             new("Part V. Invoices",
             [
                 ("Document", "Service Invoice, printed in duplicate, the original to the buyer"),
@@ -75,6 +75,7 @@ public static class BirPapers
                 ("Numbering", "Invoice numbers come from the system and cannot be typed over"),
                 ("Books and reports", "Made from the records each time they are printed or saved, so they cannot be edited"),
                 ("Balancing", "Every entry balances before it posts, and the ledger totals are checked against the journals"),
+                BirSignIn.SystemDescriptionAccess(cas),
             ]),
         ];
 
