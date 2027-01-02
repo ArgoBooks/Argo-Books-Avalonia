@@ -100,7 +100,7 @@ public sealed class NfseRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         {
             return new EInvoiceRouteResult { Status = EInvoiceStatus.Sending, CheckAgainAfter = LookupAgainAfter, HistoryText = NoAnswerYet, Error = ex.Message };
         }
-        if (answer.Errors.Any(e => e.Code == NfseMessages.AlreadyIssued))
+        if (answer.Errors.Any(e => e.Code is NfseMessages.AlreadyIssued or NfseMessages.IdAlreadyUsed))
             return await LookUpAsync(submission, sendIfMissing: false, cancellationToken);
         return await ResultAsync(client, submission, answer, cancellationToken);
     }
@@ -130,8 +130,9 @@ public sealed class NfseRoute(EInvoiceRouteContext context) : IEInvoiceRoute
             record.SentAt = null;
             return await SendDpsAsync(submission, cancellationToken);
         }
-        if (!found.Ok)
-            return new EInvoiceRouteResult { Status = EInvoiceStatus.Sending, CheckAgainAfter = LookupAgainAfter, HistoryText = NoAnswerYet };
+        // Any other refusal of the lookup won't change by asking again, so the invoice shows it instead of waiting.
+        if ((int)found.Status is >= 400 and < 500)
+            return Rejected(found.Errors.Count > 0 ? found : found with { Errors = [new NfseMessage($"HTTP {(int)found.Status}", string.Empty, null)] });
         return await ResultAsync(client, submission, found, cancellationToken);
     }
 
@@ -192,6 +193,9 @@ public sealed class NfseRoute(EInvoiceRouteContext context) : IEInvoiceRoute
             return Waiting(BrazilModule.CertificateMissing);
         if (record.Ids.NfseKey is not { Length: 50 } key)
             return new EInvoiceRouteResult { Status = EInvoiceStatus.Rejected, Problems = [NfseMessages.Problem(new NfseMessage("ARGO-BR-KEY", BrazilModule.NotIssued, null))] };
+        // A request that went out before may have been registered, so it is looked up before it goes again.
+        if (record.SentAt != null && await RegisteredAsync(client, submission, key, cancellationToken) is { } earlier)
+            return earlier;
 
         NfseAnswer answer;
         try
@@ -200,13 +204,38 @@ public sealed class NfseRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         }
         catch (NfseTransportException ex)
         {
-            return EInvoiceRouteResult.Retry(ex.Message);
+            return new EInvoiceRouteResult { Status = EInvoiceStatus.Sending, CheckAgainAfter = LookupAgainAfter, HistoryText = NoAnswerYet, Error = ex.Message };
         }
+        // Refused as already there means an earlier request may have got through without its answer reaching Argo.
+        if (answer.Errors.Any(e => e.Code is NfseMessages.EventAlreadyLinked or NfseMessages.IdAlreadyUsed)
+            && await RegisteredAsync(client, submission, key, cancellationToken) is { } registered)
+            return registered;
         if (answer.Errors.Count > 0)
             return Rejected(answer, CancellationRefused);
+        return Registered(submission, key, answer.Xml);
+    }
 
+    /// <summary>Looks for the cancellation event on the NFS-e: the registered result when it is there, a wait when the lookup got no answer, or null when it isn't.</summary>
+    private async Task<EInvoiceRouteResult?> RegisteredAsync(NfseClient client, EInvoiceSubmission submission, string key, CancellationToken cancellationToken)
+    {
+        NfseAnswer found;
+        try
+        {
+            found = await client.EventAsync(key, NfseXml.CancellationEvent, cancellationToken);
+        }
+        catch (NfseTransportException ex)
+        {
+            return new EInvoiceRouteResult { Status = EInvoiceStatus.Sending, CheckAgainAfter = LookupAgainAfter, HistoryText = NoAnswerYet, Error = ex.Message };
+        }
+        return found.Ok ? Registered(submission, key, found.Xml) : null;
+    }
+
+    /// <summary>Keeps the registered event as a receipt and marks the cancelled note.</summary>
+    private EInvoiceRouteResult Registered(EInvoiceSubmission submission, string key, string? eventXml)
+    {
+        var record = submission.Record;
         var now = Now;
-        if (answer.Xml is { } eventXml)
+        if (eventXml != null)
             record.Receipts.Add(new EInvoiceReceipt { At = now, Kind = EventReceipt, FileName = $"Evento_{key}_{NfseXml.CancellationEvent}.xml", Content = new UTF8Encoding(false).GetBytes(eventXml) });
         if (CorrectionNotes.All(Data).FirstOrDefault(n => n.Id == submission.DocumentId) is { } note
             && Data.GetInvoice(note.InvoiceId)?.EInvoice is { } original)

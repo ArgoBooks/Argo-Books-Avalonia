@@ -158,15 +158,17 @@ public sealed class NfseSendingTests : IDisposable
         Assert.Contains(fake.Calls, c => c.Path.Contains("/dps/" + issue.Record.Ids.DpsId![3..], StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task ADpsAlreadyUsed_FetchesTheNoteItMade()
+    [Theory]
+    [InlineData(NfseMessages.AlreadyIssued)]
+    [InlineData(NfseMessages.IdAlreadyUsed)]
+    public async Task ADpsAlreadyUsed_FetchesTheNoteItMade(string code)
     {
         var data = Company();
         var (invoice, issue) = Issue(data, IssueDay);
         var fake = new FakeSefin { Timeouts = 1 };
         var route = new NfseRoute(Context(data, fake, _scope.Clock));
         await route.SendAsync(Submission(invoice, issue), CancellationToken.None);
-        fake.Refusals.Enqueue((NfseMessages.AlreadyIssued, "Conjunto de Série, Número ... já existe"));
+        fake.Refusals.Enqueue((code, NfseMessages.OfficialText(code) ?? code));
 
         var result = Apply(issue.Record!, await route.SendAsync(Submission(invoice, issue), CancellationToken.None));
 
@@ -175,17 +177,29 @@ public sealed class NfseSendingTests : IDisposable
     }
 
     [Fact]
-    public async Task Cancelling_SendsTheEventToTheNotesKey_AndMarksTheNoteCancelled()
+    public async Task ALookupTheSefinNacionalRefuses_ShowsItsErrors_InsteadOfWaiting()
     {
         var data = Company();
         var (invoice, issue) = Issue(data, IssueDay);
-        var fake = new FakeSefin();
+        var fake = new FakeSefin { Timeouts = 1 };
         var route = new NfseRoute(Context(data, fake, _scope.Clock));
+        var submission = Submission(invoice, issue);
+        Apply(issue.Record!, await route.SendAsync(submission, CancellationToken.None));
+        fake.LookupRefusals.Enqueue(("E0812", NfseMessages.OfficialText("E0812") ?? "E0812"));
+
+        var result = Apply(issue.Record!, await route.PollAsync(submission, CancellationToken.None));
+
+        Assert.Equal(EInvoiceStatus.Rejected, result.Status);
+        Assert.Equal(NfseMessages.CertificateNotTheCompany, Assert.Single(issue.Record!.Problems).Meaning);
+    }
+
+    /// <summary>An issued invoice and the signed request that cancels its NFS-e.</summary>
+    private static async Task<(Invoice Invoice, EInvoiceIssue Cancel, EInvoiceSubmission Submission)> Cancellation(CompanyData data, NfseRoute route)
+    {
+        var (invoice, issue) = Issue(data, IssueDay);
         Apply(issue.Record!, await route.SendAsync(Submission(invoice, issue), CancellationToken.None));
         issue.Complete();
         invoice.Status = InvoiceStatus.Sent;
-        var key = invoice.EInvoice!.Ids.NfseKey!;
-
         var note = new CorrectionNote
         {
             Id = "CN-1", InvoiceId = invoice.Id, CustomerId = Padaria, Date = IssueDay, Correction = CorrectionKind.CancelInFull, NfseMotive = "2",
@@ -194,18 +208,62 @@ public sealed class NfseSendingTests : IDisposable
         (data.CorrectionNotes ??= []).Add(note);
         var cancel = EInvoiceIssuer.BeginCorrection(data, invoice, note)!;
         Assert.False(cancel.Stopped, string.Join(", ", cancel.Problems.Select(p => p.Code + " " + p.Meaning)));
-        Assert.False(cancel.NeedsAnswerBeforePrinting);
-        var request = Encoding.UTF8.GetString(cancel.Record!.File!);
-        Assert.Empty(SchemaErrors(request, "pedRegEvento_v1.02.xsd"));
-
-        var result = Apply(cancel.Record, await route.SendAsync(new EInvoiceSubmission
+        return (invoice, cancel, new EInvoiceSubmission
         {
-            Kind = EInvoiceDocumentKind.CorrectionNote, DocumentId = note.Id, Record = cancel.Record, Document = cancel.Document!,
-            File = cancel.File!
-        }, CancellationToken.None));
+            Kind = EInvoiceDocumentKind.CorrectionNote, DocumentId = note.Id, Record = cancel.Record!, Document = cancel.Document!, File = cancel.File!
+        });
+    }
+
+    [Fact]
+    public async Task Cancelling_SendsTheEventToTheNotesKey_AndMarksTheNoteCancelled()
+    {
+        var data = Company();
+        var fake = new FakeSefin();
+        var route = new NfseRoute(Context(data, fake, _scope.Clock));
+        var (invoice, cancel, submission) = await Cancellation(data, route);
+        var key = invoice.EInvoice!.Ids.NfseKey!;
+        Assert.False(cancel.NeedsAnswerBeforePrinting);
+        Assert.Empty(SchemaErrors(Encoding.UTF8.GetString(cancel.Record!.File!), "pedRegEvento_v1.02.xsd"));
+
+        var result = Apply(cancel.Record, await route.SendAsync(submission, CancellationToken.None));
 
         Assert.Equal(EInvoiceStatus.Accepted, result.Status);
         Assert.Contains(fake.Calls, c => c.Path.EndsWith($"/nfse/{key}/eventos", StringComparison.Ordinal));
+        Assert.NotNull(invoice.EInvoice.Ids.NfseCancelledAt);
+    }
+
+    [Fact]
+    public async Task ACancellationThatTimesOut_IsLookedUpBeforeItGoesAgain()
+    {
+        var data = Company();
+        var fake = new FakeSefin { EventTimeouts = 1 };
+        var route = new NfseRoute(Context(data, fake, _scope.Clock));
+        var (invoice, cancel, submission) = await Cancellation(data, route);
+
+        Assert.Equal(EInvoiceStatus.Sending, Apply(cancel.Record!, await route.SendAsync(submission, CancellationToken.None)).Status);
+        var result = Apply(cancel.Record!, await route.PollAsync(submission, CancellationToken.None));
+
+        Assert.Equal(EInvoiceStatus.Accepted, result.Status);
+        Assert.Single(fake.Calls, c => c.Method == HttpMethod.Post && c.Path.EndsWith("/eventos", StringComparison.Ordinal));
+        Assert.Contains(fake.Calls, c => c.Path.EndsWith("/eventos/" + NfseXml.CancellationEvent, StringComparison.Ordinal));
+        Assert.NotNull(invoice.EInvoice!.Ids.NfseCancelledAt);
+    }
+
+    [Theory]
+    [InlineData(NfseMessages.EventAlreadyLinked)]
+    [InlineData(NfseMessages.IdAlreadyUsed)]
+    public async Task ACancellationRefusedAsAlreadyThere_IsRecordedOnceTheEventIsFound(string code)
+    {
+        var data = Company();
+        var fake = new FakeSefin();
+        var route = new NfseRoute(Context(data, fake, _scope.Clock));
+        var (invoice, cancel, submission) = await Cancellation(data, route);
+        fake.Cancelled.Add(invoice.EInvoice!.Ids.NfseKey!);
+        fake.EventRefusals.Enqueue((code, NfseMessages.OfficialText(code) ?? code));
+
+        var result = Apply(cancel.Record!, await route.SendAsync(submission, CancellationToken.None));
+
+        Assert.Equal(EInvoiceStatus.Accepted, result.Status);
         Assert.NotNull(invoice.EInvoice.Ids.NfseCancelledAt);
     }
 

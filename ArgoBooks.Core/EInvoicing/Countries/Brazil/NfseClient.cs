@@ -87,6 +87,10 @@ public sealed class NfseClient
     public Task<NfseAnswer> NfseAsync(string key, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Get, $"nfse/{key}", null, cancellationToken);
 
+    /// <summary>An event registered on an NFS-e, such as its cancellation (101101), from GET /nfse/{key}/eventos/{type}.</summary>
+    public Task<NfseAnswer> EventAsync(string key, string type, CancellationToken cancellationToken) =>
+        SendAsync(HttpMethod.Get, $"nfse/{key}/eventos/{type}", null, cancellationToken);
+
     /// <summary>The access key of the NFS-e made from a DPS, from GET /dps/{id}, after a send that got no answer.</summary>
     public Task<NfseAnswer> DpsAsync(string dpsId, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Get, $"dps/{dpsId}", null, cancellationToken);
