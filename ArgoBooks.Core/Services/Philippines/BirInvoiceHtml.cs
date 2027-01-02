@@ -43,7 +43,9 @@ public static class BirInvoiceHtml
         context["WordSubtotal"] = "VATable Sales";
         context["ShowTotal"] = true;
         context["WordTotal"] = "Total Amount (VAT Inclusive)";
+        context["WordTotalUpper"] = "TOTAL AMOUNT (VAT INCLUSIVE)";
         context["WordAmountToPay"] = "Amount Due";
+        context["WordAmountToPayUpper"] = "AMOUNT DUE";
 
         decimal withheld = BirBooks.WithheldOn(data, invoice);
         if (withheld > 0)
@@ -71,9 +73,17 @@ public static class BirInvoiceHtml
             return page;
 
         decimal rate = BirBooks.WithholdingRate(data, invoice.CustomerId) * 100m;
-        string style = $"padding: 8px 0; font-size: 14px; color: {template.TextColor};";
+        string style = $"padding: {PaddingOf(page, row, due)}; font-size: 14px; color: {template.TextColor};";
         string line = $"<tr><td style=\"{style}\">Less: Withholding Tax ({rate.ToString("0.##", CultureInfo.InvariantCulture)}%)</td>" +
                       $"<td style=\"{style} text-align: right;\">({Peso(withheld)})</td></tr>";
         return page.Insert(row, line);
+    }
+
+    /// <summary>The padding of the amount due row's cells, so the line lines up with it in every template.</summary>
+    private static string PaddingOf(string page, int row, int due)
+    {
+        int start = page.IndexOf("padding:", row, due - row, StringComparison.Ordinal);
+        int end = start < 0 ? -1 : page.IndexOf(';', start);
+        return end < 0 || end > due ? "8px 0" : page[(start + "padding:".Length)..end].Trim();
     }
 }

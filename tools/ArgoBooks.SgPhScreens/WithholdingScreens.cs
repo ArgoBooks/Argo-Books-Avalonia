@@ -25,7 +25,7 @@ internal static class WithholdingScreens
             context => OpenSupplierAsync(context, "SUP-001"));
         list.Add("35b-supplier-withholds-tax-person", "Supplier window: a freelance illustrator, withheld from at 5% as a person (WI010), with her name as BIR lists it",
             context => OpenSupplierAsync(context, "SUP-005"));
-        list.Add("36-expense-withholding-card", "Expense window: December's office rent with the tax to withhold and what the landlord is paid", OpenRentAsync);
+        list.Add("36-expense-withholding-card", "Expense window: December's office rent entered as a bill, with the tax to withhold and what the landlord is paid", OpenRentAsync);
         list.Add("37-bir-reports-withholding", "BIR reports: the quarter's 2307s, 1601-EQ and alphalist of payees", OpenReportsAsync);
         list.AddDocument("38-form-2307-printed", "BIR Form 2307 for October to December 2026, one page for each payee", Print2307Async);
         list.AddDocument("38b-form-1601-eq-printed", "BIR Form 1601-EQ for October to December 2026, item by item for eBIRForms", Print1601EqAsync);
@@ -74,7 +74,9 @@ internal static class WithholdingScreens
     {
         await ShowPageAsync(context, "Expenses");
         var modal = App.ExpenseModalsViewModel!;
-        modal.OpenEditModal(new ExpenseDisplayItem { Id = "EXP-PH-RENT-202612" });
+        // A posted BIR bill can only be voided, so the card is drawn on the same rent entered as a new bill on its date.
+        modal.OpenDuplicateModal(new ExpenseDisplayItem { Id = "EXP-PH-RENT-202612" });
+        modal.ModalDate = new DateTimeOffset(new DateTime(2026, 12, 5));
         context.OnDone(() => modal.IsAddEditModalOpen = false);
         await context.WaitAsync(1200);
         context.ScrollTo("Expanded withholding tax", 160);

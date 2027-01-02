@@ -36,7 +36,7 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
     private const int ChecksPerPass = 20;
 
     // The last time each open company checked its Peppol ID and its IRAS data, kept in memory so a check doesn't mark the file changed.
-    private static readonly ConditionalWeakTable<CompanyData, StrongBox<(DateTime PeppolId, DateTime IrasData)>> LastChecks = new();
+    private static readonly ConditionalWeakTable<CompanyData, StrongBox<(DateTime PeppolId, DateTime IrasAsked, DateTime IrasData)>> LastChecks = new();
 
     private bool _noted;
 
@@ -290,8 +290,11 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
 
             if (!singapore.SendToIras || !singapore.PeppolIdActive || Uen is not { } own)
                 return changed;
-            if (await AskIrasAsync(client, singapore, own, cancellationToken))
-                changed = true;
+            if (Now - last.Value.IrasAsked >= PeppolIdCheckEvery)
+            {
+                last.Value = last.Value with { IrasAsked = Now };
+                changed |= await AskIrasAsync(client, singapore, own, cancellationToken);
+            }
             if (Now - last.Value.IrasData >= IrasDataEvery)
             {
                 last.Value = last.Value with { IrasData = Now };
