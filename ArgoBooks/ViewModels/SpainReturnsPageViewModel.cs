@@ -249,8 +249,7 @@ public partial class SpainReturnsPageViewModel : SortablePageViewModelBase
         if (SpainCompany.IsAutonomo(data))
         {
             IrpfCardLabel = "IRPF withheld by customers".Translate();
-            IrpfCardValue = Money(data.Invoices.Where(i => i.IssueDate.Year == year && i.Status is not (Core.Enums.InvoiceStatus.Draft or Core.Enums.InvoiceStatus.Cancelled))
-                .Sum(i => i.Spain?.IrpfAmount ?? 0m), currency);
+            IrpfCardValue = Money(SpainReturns.WithheldByCustomers(data, new DateTime(year, 1, 1), new DateTime(year, 12, 31)), currency);
             IrpfCardDetail = "{0}, already paid towards your IRPF".TranslateFormat(year);
         }
         else

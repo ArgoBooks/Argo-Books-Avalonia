@@ -1,8 +1,14 @@
+using System.Globalization;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Spanish;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Spain;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.Spain;
 
@@ -40,17 +46,22 @@ public static class SpainReturns
         return periods;
     }
 
-    public static SpainReturnForm Build(CompanyData data, SpainPeriod period, ITranslationProvider t) => period.Model switch
+    public static SpainReturnForm Build(CompanyData data, SpainPeriod period, ITranslationProvider t)
     {
-        SpainModel.M303 => Vat303(data, period, t),
-        SpainModel.M130 => Irpf130(data, period, t),
-        SpainModel.M111 => Withholding111(data, period, t),
-        SpainModel.M115 => Rent115(data, period, t),
-        SpainModel.M390 => Vat390(data, period, t),
-        SpainModel.M190 => Summary190(data, period, t),
-        SpainModel.M180 => Summary180(data, period, t),
-        _ => ThirdParties347(data, period, t)
-    };
+        var form = period.Model switch
+        {
+            SpainModel.M303 => Vat303(data, period, t),
+            SpainModel.M130 => Irpf130(data, period, t),
+            SpainModel.M111 => Withholding111(data, period, t),
+            SpainModel.M115 => Rent115(data, period, t),
+            SpainModel.M390 => Vat390(data, period, t),
+            SpainModel.M190 => Summary190(data, period, t),
+            SpainModel.M180 => Summary180(data, period, t),
+            _ => ThirdParties347(data, period, t)
+        };
+        AddCurrencyNote(form, data, t);
+        return form;
+    }
 
     /// <summary>The filing the business recorded for this return, or null while it isn't filed.</summary>
     public static SpainFiledReturn? Filed(CompanyData data, SpainPeriod period) =>
@@ -62,25 +73,55 @@ public static class SpainReturns
 
     private static bool Issued(Invoice invoice) => invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled) && invoice.EInvoice?.Ids.Cancellation != true;
 
-    private static IEnumerable<Invoice> Invoices(CompanyData data, DateTime from, DateTime to) =>
+    // The returns are in euros, so a document in another currency stays out and the form says how many did.
+    private static bool InEuros(string? currency) => string.Equals(currency, "EUR", StringComparison.OrdinalIgnoreCase);
+
+    private static bool InEuros(CompanyData data, CorrectionNote note) => InEuros(data.GetInvoice(note.InvoiceId)?.OriginalCurrency);
+
+    private static IEnumerable<Invoice> AnyInvoices(CompanyData data, DateTime from, DateTime to) =>
         data.Invoices.Where(i => Issued(i) && i.IssueDate.Date >= from && i.IssueDate.Date <= to);
 
-    private static IEnumerable<CorrectionNote> Notes(CompanyData data, DateTime from, DateTime to) =>
-        (data.CorrectionNotes ?? []).Where(n => n.Status != CorrectionNoteStatus.Draft && n.Date.Date >= from && n.Date.Date <= to);
+    private static IEnumerable<CorrectionNote> AnyNotes(CompanyData data, DateTime from, DateTime to) =>
+        (data.CorrectionNotes ?? []).Where(n => n.Status == CorrectionNoteStatus.Issued && n.Date.Date >= from && n.Date.Date <= to);
 
-    private static IEnumerable<Revenue> Takings(CompanyData data, DateTime from, DateTime to) =>
-        data.Revenues.Where(r => r.InvoiceId == null && r.Date.Date >= from && r.Date.Date <= to);
+    // A debit note's sale has no invoice of its own but is counted with the note.
+    private static IEnumerable<Revenue> AnyTakings(CompanyData data, DateTime from, DateTime to) =>
+        data.Revenues.Where(r => r.InvoiceId == null && r.Date.Date >= from && r.Date.Date <= to && !(data.CorrectionNotes ?? []).Any(n => n.RevenueId == r.Id));
 
-    private static IEnumerable<Expense> Expenses(CompanyData data, DateTime from, DateTime to) =>
+    private static IEnumerable<Expense> AnyExpenses(CompanyData data, DateTime from, DateTime to) =>
         data.Expenses.Where(e => e.Date.Date >= from && e.Date.Date <= to);
 
-    private static IEnumerable<Part> Parts(Invoice invoice) => invoice.TaxParts.Count > 0
-        ? invoice.TaxParts.Where(p => !p.ReverseCharge).Select(p => new Part(p.Percent, p.Taxable, p.Amount))
-        : [new Part(invoice.TaxRate, invoice.Subtotal, invoice.TaxAmount)];
+    private static IEnumerable<Invoice> Invoices(CompanyData data, DateTime from, DateTime to) => AnyInvoices(data, from, to).Where(i => InEuros(i.OriginalCurrency));
 
-    private static IEnumerable<Part> Parts(Transaction record, decimal net) => record.TaxParts.Count > 0
-        ? record.TaxParts.Where(p => !p.ReverseCharge).Select(p => new Part(p.Percent, p.Taxable * p.ClaimableShare, p.Amount * p.ClaimableShare))
-        : record.TaxAmount != 0 ? [new Part(record.TaxRate, net, record.TaxAmount)] : [];
+    private static IEnumerable<CorrectionNote> Notes(CompanyData data, DateTime from, DateTime to) => AnyNotes(data, from, to).Where(n => InEuros(data, n));
+
+    private static IEnumerable<Revenue> Takings(CompanyData data, DateTime from, DateTime to) => AnyTakings(data, from, to).Where(r => InEuros(r.OriginalCurrency));
+
+    private static IEnumerable<Expense> Expenses(CompanyData data, DateTime from, DateTime to) => AnyExpenses(data, from, to).Where(e => InEuros(e.OriginalCurrency));
+
+    private static int OtherCurrencies(CompanyData data, SpainModel model, DateTime from, DateTime to)
+    {
+        var bills = AnyExpenses(data, from, to).Where(e => !InEuros(e.OriginalCurrency));
+        if (model is SpainModel.M111 or SpainModel.M115 or SpainModel.M190 or SpainModel.M180)
+            return bills.Count(e => e.Spain != null);
+        return bills.Count() + AnyInvoices(data, from, to).Count(i => !InEuros(i.OriginalCurrency)) + AnyNotes(data, from, to).Count(n => !InEuros(data, n))
+               + (model == SpainModel.M347 ? 0 : AnyTakings(data, from, to).Count(r => !InEuros(r.OriginalCurrency)));
+    }
+
+    private static void AddCurrencyNote(SpainReturnForm form, CompanyData data, ITranslationProvider t)
+    {
+        var period = form.Period;
+        var count = OtherCurrencies(data, period.Model, period.Model == SpainModel.M130 ? new DateTime(period.Year, 1, 1) : period.Start, period.End);
+        if (count == 0)
+            return;
+        var note = string.Format(t.Translate("Documents in another currency are left out ({0}). Convert each to euros at the European Central Bank's rate for its date and add it to these figures."), count);
+        if (form.Sections.Count > 0)
+            form.Sections[0] = form.Sections[0] with { Note = Joined(form.Sections[0].Note, note) };
+        else if (form.Tables.Count > 0)
+            form.Tables[0] = form.Tables[0] with { Note = Joined(form.Tables[0].Note, note) };
+    }
+
+    private static string Joined(string? first, string second) => string.IsNullOrEmpty(first) ? second : first + " " + second;
 
     private static decimal NetOf(Transaction record) => record.Total - record.TaxAmount;
 
@@ -89,16 +130,12 @@ public static class SpainReturns
     private static IEnumerable<(Expense Expense, ExpenseSpain Withheld)> Withheld(CompanyData data, SpainPeriod period, SpainWithholdingKind kind) =>
         Expenses(data, period.Start, period.End).Where(e => e.Spain?.Kind == kind).Select(e => (e, e.Spain!));
 
-    private static List<Part> SalesParts(CompanyData data, DateTime from, DateTime to) =>
-        [.. Invoices(data, from, to).SelectMany(Parts), .. Takings(data, from, to).SelectMany(r => Parts(r, NetOf(r)))];
+    /// <summary>The IRPF customers withheld from the business's invoices between the dates, as the rectificativas left it.</summary>
+    public static decimal WithheldByCustomers(CompanyData data, DateTime from, DateTime to) =>
+        R(Invoices(data, from, to).Sum(i => i.Spain?.IrpfAmount ?? 0m) + Notes(data, from, to).Sum(n => n.IrpfChange));
 
-    private static List<Part> NoteParts(CompanyData data, DateTime from, DateTime to) =>
-        Notes(data, from, to).SelectMany(n => n.TaxParts.Count > 0
-            ? n.TaxParts.Select(p => new Part(p.Percent, NoteSign(n) * p.Taxable, NoteSign(n) * p.Amount))
-            : [new Part(0, NoteSign(n) * n.Taxable, NoteSign(n) * n.Tax)]).ToList();
-
-    private static List<Part> PurchaseParts(CompanyData data, DateTime from, DateTime to) =>
-        Expenses(data, from, to).SelectMany(e => Parts(e, NetOf(e))).ToList();
+    private static decimal Turnover(CompanyData data, DateTime from, DateTime to) =>
+        Invoices(data, from, to).Sum(SpainCompany.NetBase) + Takings(data, from, to).Sum(NetOf) + Notes(data, from, to).Sum(n => NoteSign(n) * n.Taxable);
 
     private static decimal R(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
@@ -106,67 +143,221 @@ public static class SpainReturns
 
     #region Modelo 303
 
-    private static readonly (decimal Rate, string Base, string Percent, string Tax)[] Rates303 =
-    [
-        (21m, "07", "08", "09"),
-        (10m, "04", "05", "06"),
-        (4m, "01", "02", "03"),
-        (0m, "150", "151", "152")
-    ];
+    private enum Box303
+    {
+        General, Surcharge, IntraEuPurchase, OtherReverseCharge, Modification, SurchargeModification,
+        Deductible, DeductibleIntraEu, IntraEuSale, Export, NotSubjectHere, ReverseChargeSale, NoBox
+    }
+
+    private sealed record Entry303(Box303 Box, decimal Rate, decimal Base, decimal Tax, string Title, string? Detail, string Document, bool IsBill = false);
+
+    private sealed record Lines303(List<SpainLine> Charged, List<SpainLine> Deducted, List<SpainLine> Information, decimal Charged27, decimal Deducted45, decimal Untaxed)
+    {
+        public decimal Result46 => Charged27 - Deducted45;
+    }
+
+    private static bool IsSurcharge(string partId) => partId == "es-re" || partId.StartsWith("es-re-", StringComparison.Ordinal);
+
+    // IGIC is the Canary Islands' tax and the farming compensation isn't IVA, so neither goes on Modelo 303.
+    private static bool OffThe303(string partId) => partId.StartsWith("es-igic", StringComparison.Ordinal) || partId.StartsWith("es-reagp", StringComparison.Ordinal);
+
+    private static string CountryOf(Address? address) => Countries.Find(address?.Country)?.Code ?? "ES";
+
+    private static bool InTheEu(string country) => country != "ES" && SpainModule.EuCountries.Contains(country);
+
+    private static Box303 UntaxedSale(ResolvedTaxCode code, string country)
+    {
+        if (code.Id.Contains("reverse-charge", StringComparison.OrdinalIgnoreCase))
+            return country == "ES" ? Box303.ReverseChargeSale : InTheEu(country) ? Box303.IntraEuSale : Box303.NotSubjectHere;
+        if (code.Treatment == TaxTreatment.ZeroRated)
+            return InTheEu(country) ? Box303.IntraEuSale : Box303.Export;
+        return code.Treatment == TaxTreatment.OutOfScope && country != "ES" ? Box303.NotSubjectHere : Box303.NoBox;
+    }
+
+    // Each untaxed line takes its share of the invoice's discount, fee and shipping, as the taxed parts do.
+    private static IEnumerable<(ResolvedTaxCode Code, decimal Net)> UntaxedLines(Invoice invoice, TaxCodeCatalog catalog)
+    {
+        var lines = invoice.LineItems;
+        var subtotal = InvoiceMath.Subtotal(lines);
+        var discount = InvoiceMath.Discount(subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
+        var fee = InvoiceMath.CustomFee(subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent);
+        var taxPoint = InvoiceParticulars.TaxPoint(invoice);
+        foreach (var line in lines.Where(l => l.TaxCodeId is { Length: > 0 }))
+            if (catalog.Resolve(line.TaxCodeId, taxPoint) is { Parts.Count: 0 } code)
+                yield return (code, line.Subtotal + (fee + invoice.ShippingAmount - discount) * (subtotal > 0 ? line.Subtotal / subtotal : 1m / lines.Count));
+    }
+
+    private static List<Entry303> Entries303(CompanyData data, DateTime from, DateTime to, ITranslationProvider t)
+    {
+        var catalog = new TaxCodeCatalog(data, SalesTaxRulesService.Shared);
+        var entries = new List<Entry303>();
+        foreach (var invoice in Invoices(data, from, to))
+        {
+            var customer = data.GetCustomer(invoice.CustomerId);
+            var party = SpainCompany.PartyName(customer);
+            var country = CountryOf(customer?.Address);
+            Entry303 Entry(Box303 box, decimal rate, decimal taxBase, decimal tax) => new(box, rate, taxBase, tax, invoice.InvoiceNumber, party, invoice.Id);
+            if (!InvoiceMath.HasTaxCodes(invoice.LineItems))
+            {
+                entries.Add(Entry(Box303.General, invoice.TaxRate, SpainCompany.NetBase(invoice), invoice.TaxAmount));
+                continue;
+            }
+            foreach (var part in invoice.TaxParts.Where(p => !p.ReverseCharge && !OffThe303(p.PartId)))
+                entries.Add(Entry(IsSurcharge(part.PartId) ? Box303.Surcharge : Box303.General, part.Percent, part.Taxable, part.Amount));
+            foreach (var (code, net) in UntaxedLines(invoice, catalog))
+                entries.Add(Entry(UntaxedSale(code, country), 0m, net, 0m));
+        }
+
+        foreach (var takings in Takings(data, from, to))
+        {
+            var parts = takings.TaxParts.Count > 0
+                ? takings.TaxParts.Where(p => !p.ReverseCharge && !OffThe303(p.PartId)).Select(p => new Part(p.Percent, p.Taxable, p.Amount))
+                : takings.TaxAmount != 0 ? [new Part(takings.TaxRate, NetOf(takings), takings.TaxAmount)] : [];
+            entries.AddRange(parts.Select(p => new Entry303(Box303.General, p.Rate, p.Base, p.Tax, t.Translate("Shop takings"),
+                t.Translate("Sales recorded without an invoice from Argo"), takings.Id)));
+        }
+
+        foreach (var note in Notes(data, from, to))
+        {
+            var sign = NoteSign(note);
+            var customer = data.GetCustomer(note.CustomerId);
+            var party = SpainCompany.PartyName(customer);
+            var country = CountryOf(customer?.Address);
+            Entry303 Entry(Box303 box, decimal rate, decimal taxBase, decimal tax) => new(box, rate, sign * taxBase, sign * tax, note.Number, party, note.Id);
+            var coded = note.Lines.Where(l => l.TaxCodeId is { Length: > 0 }).ToList();
+            foreach (var part in note.TaxParts.Where(p => !p.ReverseCharge && !OffThe303(p.PartId)))
+                entries.Add(Entry(IsSurcharge(part.PartId) ? Box303.SurchargeModification : Box303.Modification, part.Percent, part.Taxable, part.Amount));
+            if (note.TaxParts.Count == 0 && (note.Tax != 0 || coded.Count == 0))
+                entries.Add(Entry(Box303.Modification, 0m, note.Taxable, note.Tax));
+            foreach (var line in coded)
+                if (catalog.Resolve(line.TaxCodeId, note.Date) is { Parts.Count: 0 } code)
+                    entries.Add(Entry(UntaxedSale(code, country), 0m, line.Taxable, 0m));
+        }
+
+        foreach (var bill in Expenses(data, from, to))
+        {
+            var supplier = bill.SupplierId is { } id ? data.GetSupplier(id) : null;
+            var title = supplier?.Name ?? bill.Description;
+            var fromTheEu = InTheEu(CountryOf(supplier?.Address));
+            Entry303 Entry(Box303 box, decimal rate, decimal taxBase, decimal tax) => new(box, rate, taxBase, tax, title, null, bill.Id, IsBill: true);
+            if (bill.TaxParts.Count == 0)
+            {
+                if (bill.TaxAmount != 0)
+                    entries.Add(Entry(Box303.Deductible, bill.TaxRate, NetOf(bill), bill.TaxAmount));
+                continue;
+            }
+            foreach (var part in bill.TaxParts.Where(p => !OffThe303(p.PartId)))
+            {
+                // A reverse-charge purchase charges the IVA to the business and lets it deduct it again in the same return.
+                if (part.ReverseCharge)
+                    entries.Add(Entry(fromTheEu ? Box303.IntraEuPurchase : Box303.OtherReverseCharge, part.Percent, part.Taxable, part.Amount));
+                var deducted = Entry(part.ReverseCharge && fromTheEu ? Box303.DeductibleIntraEu : Box303.Deductible, part.Percent,
+                    part.Taxable * part.ClaimableShare, part.Amount * part.ClaimableShare);
+                if (deducted.Base != 0 || deducted.Tax != 0)
+                    entries.Add(deducted);
+            }
+        }
+        return entries;
+    }
+
+    private static (string Base, string Percent, string Tax, int Order) GeneralBoxes(decimal rate) => rate switch
+    {
+        0m => ("150", "151", "152", 0),
+        2m => ("165", "166", "167", 1),
+        4m => ("01", "02", "03", 2),
+        10m => ("04", "05", "06", 4),
+        21m => ("07", "08", "09", 5),
+        _ => ("153", "154", "155", 3)
+    };
+
+    private static (string Base, string Percent, string Tax, int Order) SurchargeBoxes(decimal rate) => rate switch
+    {
+        1.75m => ("156", "157", "158", 0),
+        0.5m => ("168", "169", "170", 1),
+        1.4m => ("19", "20", "21", 3),
+        5.2m => ("22", "23", "24", 4),
+        _ => ("16", "17", "18", 2)
+    };
+
+    private static IReadOnlyList<SpainSource> SourcesOf(IEnumerable<Entry303> entries, ITranslationProvider t) =>
+        entries.GroupBy(e => (e.Title, e.IsBill))
+            .Select(g => (Group: g, Tax: g.Sum(e => e.Tax)))
+            .OrderByDescending(x => x.Group.Key.IsBill ? Math.Abs(x.Tax) : 0m)
+            .Select(x => new SpainSource(x.Group.Key.Title,
+                x.Group.Key.IsBill ? string.Format(t.Translate("{0} bills"), x.Group.Select(e => e.Document).Distinct().Count()) : x.Group.First().Detail,
+                [R(x.Group.Sum(e => e.Base)), null, R(x.Tax)]))
+            .ToList();
+
+    private static SpainLine Rated(string label, string wording, (string Base, string Percent, string Tax, int Order) boxes, decimal rate, List<Entry303> entries, ITranslationProvider t) =>
+        new(label, wording, [new SpainBox(boxes.Base, R(entries.Sum(e => e.Base))), new SpainBox(boxes.Percent, rate, SpainBoxKind.Percent), new SpainBox(boxes.Tax, R(entries.Sum(e => e.Tax)))])
+        {
+            Sources = SourcesOf(entries, t)
+        };
+
+    private static SpainLine Pair(string label, string wording, string baseBox, string taxBox, List<Entry303> entries, ITranslationProvider t) =>
+        new(label, wording, [new SpainBox(baseBox, R(entries.Sum(e => e.Base))), null, new SpainBox(taxBox, R(entries.Sum(e => e.Tax)))])
+        {
+            Sources = SourcesOf(entries, t)
+        };
+
+    private static Lines303 Work303(CompanyData data, DateTime from, DateTime to, ITranslationProvider t)
+    {
+        var entries = Entries303(data, from, to, t);
+        List<Entry303> Of(Box303 box) => entries.Where(e => e.Box == box).ToList();
+
+        var charged = new List<SpainLine>();
+        var general = Of(Box303.General);
+        foreach (var rate in general.Select(e => e.Rate).Append(21m).Distinct().OrderBy(r => GeneralBoxes(r).Order).ThenBy(r => r))
+            charged.Add(Rated(string.Format(t.Translate("Sales at {0}%"), rate.ToString("0.##")), $"Régimen general {rate:0.##} %",
+                GeneralBoxes(rate), rate, general.Where(e => e.Rate == rate).ToList(), t));
+        if (Of(Box303.IntraEuPurchase) is { Count: > 0 } intraEu)
+            charged.Add(Pair(t.Translate("Purchases from EU businesses"), "Adquisiciones intracomunitarias de bienes y servicios", "10", "11", intraEu, t));
+        if (Of(Box303.OtherReverseCharge) is { Count: > 0 } reverse)
+            charged.Add(Pair(t.Translate("Other purchases with reverse charge"), "Otras operaciones con inversión del sujeto pasivo (excepto adq. intracom.)", "12", "13", reverse, t));
+        if (Of(Box303.Modification) is { Count: > 0 } modified)
+            charged.Add(Pair(t.Translate("Rectifying invoices"), "Modificación bases y cuotas", "14", "15", modified, t));
+        var surcharge = Of(Box303.Surcharge);
+        foreach (var rate in surcharge.Select(e => e.Rate).Distinct().OrderBy(r => SurchargeBoxes(r).Order).ThenBy(r => r))
+            charged.Add(Rated(string.Format(t.Translate("Equivalence surcharge at {0}%"), rate.ToString("0.##")), $"Recargo de equivalencia {rate:0.##} %",
+                SurchargeBoxes(rate), rate, surcharge.Where(e => e.Rate == rate).ToList(), t));
+        if (Of(Box303.SurchargeModification) is { Count: > 0 } surchargeModified)
+            charged.Add(Pair(t.Translate("Rectifying invoices, equivalence surcharge"), "Modificación bases y cuotas del recargo de equivalencia", "25", "26", surchargeModified, t));
+        var charged27 = charged.Sum(l => l.Boxes[2]?.Value ?? 0m);
+        charged.Add(new SpainLine(t.Translate("Total IVA charged"), "Total cuota devengada", [null, null, new SpainBox("27", charged27)], IsTotal: true));
+
+        var deducted = new List<SpainLine>
+        {
+            Pair(t.Translate("Purchases and expenses"), "Operaciones interiores corrientes", "28", "29", Of(Box303.Deductible), t)
+        };
+        if (Of(Box303.DeductibleIntraEu) is { Count: > 0 } deductedIntraEu)
+            deducted.Add(Pair(t.Translate("Purchases from EU businesses"), "Adquisiciones intracomunitarias de bienes y servicios corrientes", "36", "37", deductedIntraEu, t));
+        var deducted45 = deducted.Sum(l => l.Boxes[2]?.Value ?? 0m);
+        deducted.Add(new SpainLine(t.Translate("Total to deduct"), "Total a deducir", [null, null, new SpainBox("45", deducted45)], IsTotal: true));
+
+        var information = new List<SpainLine>();
+        foreach (var (box, number, label, wording) in new[]
+                 {
+                     (Box303.IntraEuSale, "59", "Sales to EU businesses", "Entregas intracomunitarias de bienes y prestaciones de servicios"),
+                     (Box303.Export, "60", "Exports", "Exportaciones y operaciones asimiladas"),
+                     (Box303.NotSubjectHere, "120", "Sales not taxed in Spain", "Operaciones no sujetas por reglas de localización"),
+                     (Box303.ReverseChargeSale, "122", "Sales where the customer pays the IVA", "Operaciones sujetas con inversión del sujeto pasivo")
+                 })
+            if (Of(box) is { Count: > 0 } at)
+                information.Add(new SpainLine(t.Translate(label), wording, [new SpainBox(number, R(at.Sum(e => e.Base)))])
+                {
+                    Sources = SourcesOf(at, t).Select(s => s with { Values = [s.Values[0]] }).ToList()
+                });
+
+        return new Lines303(charged, deducted, information, charged27, deducted45, R(Of(Box303.NoBox).Sum(e => e.Base)));
+    }
 
     /// <summary>The result of a quarter's 303 before any earlier credit is used, which later quarters carry forward.</summary>
-    private static decimal Result303(CompanyData data, SpainPeriod period)
-    {
-        var sales = SalesParts(data, period.Start, period.End).Sum(p => p.Tax) + NoteParts(data, period.Start, period.End).Sum(p => p.Tax);
-        return R(sales) - R(PurchaseParts(data, period.Start, period.End).Sum(p => p.Tax));
-    }
+    private static decimal Result303(CompanyData data, SpainPeriod period) => Work303(data, period.Start, period.End, DefaultTranslationProvider.Instance).Result46;
 
     private static SpainReturnForm Vat303(CompanyData data, SpainPeriod period, ITranslationProvider t)
     {
-        var sales = SalesParts(data, period.Start, period.End);
-        var notes = NoteParts(data, period.Start, period.End);
-        var purchases = PurchaseParts(data, period.Start, period.End);
-
-        var charged = new List<SpainLine>();
-        foreach (var (rate, baseBox, percentBox, taxBox) in Rates303)
-        {
-            var atRate = sales.Where(p => p.Rate == rate).ToList();
-            if (atRate.Count == 0 && rate != 21m)
-                continue;
-            charged.Add(new SpainLine(string.Format(t.Translate("Sales at {0}%"), rate.ToString("0.##")), $"Régimen general {rate:0.##} %",
-                [new SpainBox(baseBox, R(atRate.Sum(p => p.Base))), new SpainBox(percentBox, rate, SpainBoxKind.Percent), new SpainBox(taxBox, R(atRate.Sum(p => p.Tax)))])
-            {
-                Sources = SalesSources(data, period, rate, t)
-            });
-        }
-        if (notes.Count > 0)
-            charged.Add(new SpainLine(t.Translate("Rectifying invoices"), "Modificación bases y cuotas",
-                [new SpainBox("14", R(notes.Sum(p => p.Base))), null, new SpainBox("15", R(notes.Sum(p => p.Tax)))])
-            {
-                Sources = Notes(data, period.Start, period.End).Select(n => new SpainSource(n.Number,
-                    SpainCompany.PartyName(data.GetCustomer(n.CustomerId)), [NoteSign(n) * n.Taxable, null, NoteSign(n) * n.Tax])).ToList()
-            });
-        var totalCharged = charged.Sum(l => l.Boxes[2]?.Value ?? 0m);
-        charged.Add(new SpainLine(t.Translate("Total IVA charged"), "Total cuota devengada", [null, null, new SpainBox("27", totalCharged)], IsTotal: true));
-
-        var deductibleBase = R(purchases.Sum(p => p.Base));
-        var deductible = R(purchases.Sum(p => p.Tax));
-        var deducted = new List<SpainLine>
-        {
-            new(t.Translate("Purchases and expenses"), "Operaciones interiores corrientes",
-                [new SpainBox("28", deductibleBase), null, new SpainBox("29", deductible)])
-            {
-                Sources = Expenses(data, period.Start, period.End).Where(e => Parts(e, NetOf(e)).Any())
-                    .GroupBy(e => e.SupplierId is { } id ? data.GetSupplier(id)?.Name ?? e.Description : e.Description)
-                    .OrderByDescending(g => g.Sum(e => e.TaxAmount))
-                    .Select(g => new SpainSource(g.Key, string.Format(t.Translate("{0} bills"), g.Count()),
-                        [R(g.SelectMany(e => Parts(e, NetOf(e))).Sum(p => p.Base)), null, R(g.SelectMany(e => Parts(e, NetOf(e))).Sum(p => p.Tax))]))
-                    .ToList()
-            },
-            new(t.Translate("Total to deduct"), "Total a deducir", [null, null, new SpainBox("45", deductible)], IsTotal: true)
-        };
-
-        var general = totalCharged - deductible;
+        var lines = Work303(data, period.Start, period.End, t);
+        var general = lines.Result46;
         var credit = Credit303(data, period);
         var used = general > 0 ? Math.Min(credit, general) : 0m;
         var result = general - used;
@@ -195,10 +386,16 @@ public static class SpainReturns
             ResultKind = result > 0 ? SpainResultKind.ToPay : result == 0 ? SpainResultKind.Nothing
                 : period.Quarter == 4 ? SpainResultKind.ToRefund : SpainResultKind.ToCarryForward
         };
-        form.Sections.Add(new SpainSection("1", t.Translate("IVA charged"), columns, charged));
-        form.Sections.Add(new SpainSection("2", t.Translate("IVA you can deduct"), columns, deducted,
+        var untaxed = lines.Untaxed != 0
+            ? string.Format(t.Translate("Sales exempt from IVA or outside it in Spain, {0} this quarter, have no box on Modelo 303. They count on Modelo 390."),
+                lines.Untaxed.ToString("#,##0.00", CultureInfo.CurrentCulture) + " €")
+            : null;
+        form.Sections.Add(new SpainSection("1", t.Translate("IVA charged"), columns, lines.Charged, untaxed));
+        form.Sections.Add(new SpainSection("2", t.Translate("IVA you can deduct"), columns, lines.Deducted,
             t.Translate("Only the IVA on bills for the business counts. Bills without a full invoice in your name stay out.")));
         form.Sections.Add(new SpainSection("3", t.Translate("Result"), [t.Translate("Amount")], results));
+        if (lines.Information.Count > 0)
+            form.Sections.Add(new SpainSection("4", t.Translate("Additional information"), [t.Translate("Amount")], lines.Information));
         form.Steps.AddRange(FilingSteps(period, t));
         return form;
     }
@@ -215,35 +412,21 @@ public static class SpainReturns
         return credit;
     }
 
-    private static IReadOnlyList<SpainSource> SalesSources(CompanyData data, SpainPeriod period, decimal rate, ITranslationProvider t)
-    {
-        var sources = Invoices(data, period.Start, period.End)
-            .Select(i => (Invoice: i, Parts: Parts(i).Where(p => p.Rate == rate).ToList()))
-            .Where(x => x.Parts.Count > 0)
-            .Select(x => new SpainSource(x.Invoice.InvoiceNumber, SpainCompany.PartyName(data.GetCustomer(x.Invoice.CustomerId)),
-                [R(x.Parts.Sum(p => p.Base)), null, R(x.Parts.Sum(p => p.Tax))]))
-            .ToList();
-        var takings = Takings(data, period.Start, period.End).SelectMany(r => Parts(r, NetOf(r))).Where(p => p.Rate == rate).ToList();
-        if (takings.Count > 0)
-            sources.Add(new SpainSource(t.Translate("Shop takings"), t.Translate("Sales recorded without an invoice from Argo"),
-                [R(takings.Sum(p => p.Base)), null, R(takings.Sum(p => p.Tax))]));
-        return sources;
-    }
-
     #endregion
 
     #region Modelo 130
 
     private sealed record Figures130(decimal Income, decimal Books, decimal HardToJustify, decimal Net, decimal Rate, decimal Share, decimal Earlier,
-        decimal Withheld, decimal Quarter, decimal Reduction, decimal Carried, decimal Result);
+        decimal Withheld, decimal Quarter, decimal Reduction, decimal Carried, decimal Result)
+    {
+        public decimal AfterReduction => Quarter - Reduction;
+    }
 
     /// <summary>Income and expenses from 1 January to the quarter's end, as Modelo 130 counts them.</summary>
     private static Figures130 Work130(CompanyData data, SpainPeriod period)
     {
         var from = new DateTime(period.Year, 1, 1);
-        var income = R(Invoices(data, from, period.End).Sum(i => i.Subtotal)
-                       + Takings(data, from, period.End).Sum(NetOf)
-                       + Notes(data, from, period.End).Sum(n => NoteSign(n) * n.Taxable));
+        var income = R(Turnover(data, from, period.End));
         var books = R(Expenses(data, from, period.End).Sum(e => NetOf(e) + e.TaxParts.Sum(p => p.Amount * (1 - p.ClaimableShare))));
         var spain = SpainCompany.Details(data);
         var hard = 0m;
@@ -265,9 +448,8 @@ public static class SpainReturns
             negatives += before.Result < 0 ? -before.Result : 0;
             negatives -= before.Carried;
         }
-        var withheld = R(Invoices(data, from, period.End).Sum(i => i.Spain?.IrpfAmount ?? 0m));
+        var withheld = WithheldByCustomers(data, from, period.End);
         var quarterResult = share130 - earlier - withheld;
-        var positive = Math.Max(0, quarterResult);
         var reduction = spain.LastYearNetIncome switch
         {
             null => 0m,
@@ -277,16 +459,13 @@ public static class SpainReturns
             <= 12000m => 25m,
             _ => 0m
         };
-        reduction = Math.Min(reduction, positive);
-        var afterReduction = positive - reduction;
+        var afterReduction = quarterResult - reduction;
+        // Box 15 takes the earlier quarters' negative results only from a positive box 14, and never more than it.
         var carried = afterReduction > 0 ? Math.Min(negatives, afterReduction) : 0m;
         return new Figures130(income, books, hard, net, rate, share130, earlier, withheld, quarterResult, reduction, carried, afterReduction - carried);
     }
 
-    /// <summary>
-    /// Box 04's percentage: from 2027, 19% when the net turnover of the reference year is under €250,000 (RDL 43/2026). The reference year is
-    /// the last whose Renta was due before the year's first payment, two years back; a year the books don't cover uses this year's income.
-    /// </summary>
+    /// <summary>Box 04's percentage: from 2027, 19% when turnover two years back (or this year, if not in the books) is under €250,000.</summary>
     internal static decimal Rate130(CompanyData data, int year, decimal incomeSoFar, DateTime soFarTo)
     {
         if (year < 2027)
@@ -296,8 +475,7 @@ public static class SpainReturns
         var began = SpainCompany.Details(data).ActivityStart?.Date;
         if (began > end)
             return 19m;
-        var turnover = Invoices(data, start, end).Sum(i => i.Subtotal) + Takings(data, start, end).Sum(NetOf)
-                       + Notes(data, start, end).Sum(n => NoteSign(n) * n.Taxable);
+        var turnover = Turnover(data, start, end);
         var counted = Invoices(data, start, end).Any() || Takings(data, start, end).Any();
         if (!counted)
         {
@@ -316,13 +494,14 @@ public static class SpainReturns
     {
         var f = Work130(data, period);
         var from = new DateTime(period.Year, 1, 1);
+        var notes = Notes(data, from, period.End).ToList();
         var amount = new[] { t.Translate("Amount") };
         var form = new SpainReturnForm
         {
             Period = period,
             ResultBox = "19",
             Result = f.Result,
-            ResultKind = f.Result > 0 ? SpainResultKind.ToPay : SpainResultKind.Nothing
+            ResultKind = f.Result > 0 ? SpainResultKind.ToPay : f.Result < 0 && period.Quarter < 4 ? SpainResultKind.ToCarryForward : SpainResultKind.Nothing
         };
         form.Sections.Add(new SpainSection("I", t.Translate("Your activity from 1 January"), amount,
         [
@@ -331,9 +510,12 @@ public static class SpainReturns
                 Sources =
                 [
                     new SpainSource(t.Translate("Invoices issued"), string.Format(t.Translate("{0} invoices, before IVA"), Invoices(data, from, period.End).Count()),
-                        [R(Invoices(data, from, period.End).Sum(i => i.Subtotal))]),
-                    .. Notes(data, from, period.End).Any()
-                        ? new[] { new SpainSource(t.Translate("Rectifying invoices"), null, [R(Notes(data, from, period.End).Sum(n => NoteSign(n) * n.Taxable))]) }
+                        [R(Invoices(data, from, period.End).Sum(SpainCompany.NetBase))]),
+                    .. Takings(data, from, period.End).Any()
+                        ? new[] { new SpainSource(t.Translate("Shop takings"), t.Translate("Sales recorded without an invoice from Argo"), [R(Takings(data, from, period.End).Sum(NetOf))]) }
+                        : [],
+                    .. notes.Count > 0
+                        ? new[] { new SpainSource(t.Translate("Rectifying invoices"), null, [R(notes.Sum(n => NoteSign(n) * n.Taxable))]) }
                         : []
                 ]
             },
@@ -354,24 +536,30 @@ public static class SpainReturns
             new SpainLine(t.Translate("Paid in earlier quarters"), "Pagos fraccionados de trimestres anteriores", [new SpainBox("05", f.Earlier)]),
             new SpainLine(t.Translate("IRPF your customers withheld"), "Retenciones e ingresos a cuenta", [new SpainBox("06", f.Withheld)])
             {
-                Sources = Invoices(data, from, period.End).Where(i => i.Spain is { IrpfAmount: > 0 })
-                    .GroupBy(i => SpainCompany.PartyName(data.GetCustomer(i.CustomerId)))
-                    .Select(g => new SpainSource(g.Key, string.Format(t.Translate("{0} invoices"), g.Count()), [R(g.Sum(i => i.Spain!.IrpfAmount))]))
-                    .ToList()
+                Sources =
+                [
+                    .. Invoices(data, from, period.End).Where(i => i.Spain is { IrpfAmount: > 0 })
+                        .GroupBy(i => SpainCompany.PartyName(data.GetCustomer(i.CustomerId)))
+                        .Select(g => new SpainSource(g.Key, string.Format(t.Translate("{0} invoices"), g.Count()), [R(g.Sum(i => i.Spain!.IrpfAmount))])),
+                    .. notes.Any(n => n.IrpfChange != 0)
+                        ? new[] { new SpainSource(t.Translate("Rectifying invoices"), null, [R(notes.Sum(n => n.IrpfChange))]) }
+                        : []
+                ]
             },
             new SpainLine(t.Translate("This quarter's payment"), "Pago fraccionado previo del trimestre", [new SpainBox("07", f.Quarter)], IsTotal: true)
         ]));
         var total = new List<SpainLine>
         {
-            new(t.Translate("Payment before reductions"), "Suma de pagos fraccionados previos del trimestre", [new SpainBox("12", Math.Max(0, f.Quarter))]),
+            new(t.Translate("Payment before reductions"), "Suma de pagos fraccionados previos del trimestre", [new SpainBox("12", f.Quarter)]),
             new(t.Translate("Reduction for low income"), "Minoración por aplicación de la deducción del artículo 110.3 c)", [new SpainBox("13", f.Reduction)]),
-            new(t.Translate("Difference"), "Diferencia", [new SpainBox("14", Math.Max(0, f.Quarter) - f.Reduction)]),
+            new(t.Translate("Difference"), "Diferencia", [new SpainBox("14", f.AfterReduction)]),
             new(t.Translate("Negative results of earlier quarters"), "A deducir: resultados negativos de trimestres anteriores", [new SpainBox("15", f.Carried)]),
             new(t.Translate("Home loan deduction"), "Pago de préstamos para la adquisición o rehabilitación de la vivienda habitual", [new SpainBox("16", 0m)]),
             new(t.Translate("Total"), "Total", [new SpainBox("17", f.Result)]),
             new(t.Translate("Result"), "Resultado de la autoliquidación", [new SpainBox("19", f.Result)], IsTotal: true)
         };
-        form.Sections.Add(new SpainSection("III", t.Translate("Payment"), amount, total));
+        form.Sections.Add(new SpainSection("III", t.Translate("Payment"), amount, total,
+            f.Result < 0 && period.Quarter < 4 ? t.Translate("A negative result pays nothing now and comes off the next positive payment this year, in box 15.") : null));
         form.Steps.AddRange(FilingSteps(period, t));
         return form;
     }
@@ -470,6 +658,25 @@ public static class SpainReturns
     #endregion
 
     #region Modelo 390
+
+    private static IEnumerable<Part> Parts(Invoice invoice) => invoice.TaxParts.Count > 0
+        ? invoice.TaxParts.Where(p => !p.ReverseCharge).Select(p => new Part(p.Percent, p.Taxable, p.Amount))
+        : [new Part(invoice.TaxRate, SpainCompany.NetBase(invoice), invoice.TaxAmount)];
+
+    private static IEnumerable<Part> Parts(Transaction record, decimal net) => record.TaxParts.Count > 0
+        ? record.TaxParts.Where(p => !p.ReverseCharge).Select(p => new Part(p.Percent, p.Taxable * p.ClaimableShare, p.Amount * p.ClaimableShare))
+        : record.TaxAmount != 0 ? [new Part(record.TaxRate, net, record.TaxAmount)] : [];
+
+    private static List<Part> SalesParts(CompanyData data, DateTime from, DateTime to) =>
+        [.. Invoices(data, from, to).SelectMany(Parts), .. Takings(data, from, to).SelectMany(r => Parts(r, NetOf(r)))];
+
+    private static List<Part> NoteParts(CompanyData data, DateTime from, DateTime to) =>
+        Notes(data, from, to).SelectMany(n => n.TaxParts.Count > 0
+            ? n.TaxParts.Select(p => new Part(p.Percent, NoteSign(n) * p.Taxable, NoteSign(n) * p.Amount))
+            : [new Part(0, NoteSign(n) * n.Taxable, NoteSign(n) * n.Tax)]).ToList();
+
+    private static List<Part> PurchaseParts(CompanyData data, DateTime from, DateTime to) =>
+        Expenses(data, from, to).SelectMany(e => Parts(e, NetOf(e))).ToList();
 
     private static SpainReturnForm Vat390(CompanyData data, SpainPeriod period, ITranslationProvider t)
     {
