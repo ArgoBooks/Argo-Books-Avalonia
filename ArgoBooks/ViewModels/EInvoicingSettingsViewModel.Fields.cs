@@ -110,6 +110,15 @@ public partial class EInvoicingSettingsViewModel
                 croatia.FiscalCertificateValidTo = info?.ValidTo;
                 croatia.FiscalCertificateThumbprint = info?.Thumbprint;
             });
+        AeatCertificate = Slot(() => _credentials.AeatCertificate, v => _credentials.AeatCertificate = v,
+            () => _credentials.AeatCertificatePassword, v => _credentials.AeatCertificatePassword = v,
+            info =>
+            {
+                if (Draft<SpainEInvoiceSettings>() is not { } spain)
+                    return;
+                spain.CertificateName = info?.Name;
+                spain.CertificateValidTo = info?.ValidTo;
+            });
         CertificateChoices = IsRomania && HasRouteChoice ? CertificateList() : [];
     }
 
@@ -1084,6 +1093,44 @@ public partial class EInvoicingSettingsViewModel
         get => _credentials.MailboxPassword;
         set => Edit(_credentials.MailboxPassword, N(value), v => _credentials.MailboxPassword = v);
     }
+
+    #endregion
+
+    #region Spain
+
+    /// <summary>The business's certificate from the FNMT, which signs Argo in to the AEAT's VERI*FACTU service.</summary>
+    public EInvoicingCertificateSlot? AeatCertificate { get; private set; }
+
+    /// <summary>The name or company name the AEAT holds for the NIF, which every record must match.</summary>
+    public string? SpainLegalName
+    {
+        get => Draft<SpainEInvoiceSettings>()?.LegalName;
+        set
+        {
+            if (Draft<SpainEInvoiceSettings>() is { } spain)
+                Edit(spain.LegalName, N(value), v => spain.LegalName = v);
+        }
+    }
+
+    /// <summary>How many records the chain holds and the fingerprint of the last, which the next record carries.</summary>
+    public string SpainChainText
+    {
+        get
+        {
+            if (_data == null)
+                return string.Empty;
+            var records = Core.EInvoicing.Spanish.VerifactuChain.Records(_data).ToList();
+            return records.Count == 0
+                ? "No records yet. The first invoice you issue starts the chain.".Translate()
+                : "{0} records. The last one's fingerprint is {1}.".TranslateFormat(records.Count, Core.EInvoicing.Spanish.Verifactu.Short(records[^1].Link.Huella));
+        }
+    }
+
+    [RelayCommand]
+    private void OpenVerifactuRecords() => App.VerifactuRecordsModalViewModel?.Open();
+
+    [RelayCommand]
+    private void OpenDeclaration() => App.VerifactuDeclarationModalViewModel?.Open();
 
     #endregion
 }

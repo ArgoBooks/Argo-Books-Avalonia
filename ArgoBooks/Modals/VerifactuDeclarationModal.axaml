@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.VerifactuDeclarationModal"
+             x:DataType="vm:VerifactuDeclarationModalViewModel">
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="860" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Declaración responsable'}" Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Border Margin="24,16,24,24" Padding="28,24" CornerRadius="8"
+                                    Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="{Binding Heading}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="12" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:DeclarationRow">
+                                                <Grid ColumnDefinitions="44,*">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Letter}" FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <StackPanel Grid.Column="1" Spacing="3">
+                                                        <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Text="{Binding Answer}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap"
+                                                                   IsVisible="{Binding HasAnswer}"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   Classes.missing="{Binding IsMissing}">
+                                                            <TextBlock.Styles>
+                                                                <Style Selector="TextBlock.missing">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                    <Setter Property="FontStyle" Value="Italic" />
+                                                                </Style>
+                                                            </TextBlock.Styles>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Grid.Column="0" Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="13"
+                                           VerticalAlignment="Center" Margin="16,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <StackPanel Grid.Column="2" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Copy text'}" Command="{Binding CopyTextCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:Class="ArgoBooks.Modals.GiftAidDeclarationModal"
+             x:DataType="vm:GiftAidDeclarationModalViewModel">
+
+    <UserControl.Styles>
+        <StyleInclude Source="avares://ArgoBooks/Styles/NonprofitModalStyles.axaml" />
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="600" MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Record a Gift Aid declaration'}" CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Donor}" />
+                                    <ComboBox ItemsSource="{Binding Donors}" SelectedItem="{Binding Donor}" Classes="form-combobox" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NamedOption">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBlock Classes="field-error" Text="{Binding DonorError}"
+                                               IsVisible="{Binding DonorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,16,180">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'How it was made'}" />
+                                        <ComboBox ItemsSource="{Binding Ways}" SelectedIndex="{Binding WayIndex, Mode=TwoWay}" Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Made on'}" />
+                                        <DatePicker SelectedDate="{Binding MadeOn, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                                <Border Classes="box" Padding="10,8" Margin="0,-6,0,0" IsVisible="{Binding IsOral}">
+                                    <TextBlock Text="{loc:Loc 'An oral declaration counts from the day its written confirmation is sent, and the donor can cancel within 30 days of it as if it was never made.'}"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Border>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Covers}" />
+                                    <ComboBox ItemsSource="{Binding CoverChoices}" SelectedIndex="{Binding CoverIndex, Mode=TwoWay}" Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Spacing="6" IsVisible="{Binding IsOneGift}">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Gift}" />
+                                    <ComboBox ItemsSource="{Binding Gifts}" SelectedItem="{Binding Gift}" Classes="form-combobox" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NamedOption">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBlock Classes="field-error" Text="{Binding GiftError}"
+                                               IsVisible="{Binding GiftError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                        IsVisible="{Binding AddressNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <Grid ColumnDefinitions="Auto,8,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding AddressNote}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Classes="box" IsVisible="{Binding HasHistory}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Declarations already recorded'}" />
+                                        <ItemsControl ItemsSource="{Binding History}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Classes="note" Text="{Binding}" Margin="0,1" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Classes="field-help" Text="{loc:Loc 'Keep the signed form, the email or the notes of the call for six years after the last gift it covers.'}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Record}" Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

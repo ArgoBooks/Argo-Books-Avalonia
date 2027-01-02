@@ -68,6 +68,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     public bool IsSlovakia => _country == EInvoiceCountry.Slovakia;
     public bool IsGermany => _country == EInvoiceCountry.Germany;
     public bool IsMexico => _country == EInvoiceCountry.Mexico;
+    public bool IsSpain => _country == EInvoiceCountry.Spain;
     public bool IsSingapore => _country == EInvoiceCountry.Singapore;
 
     /// <summary>The name of the country's e-invoicing system, the page's heading.</summary>
@@ -212,7 +213,8 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         nameof(HasChanges), nameof(StartDate), nameof(SavedCertificateText), nameof(SelectedCertificate),
         nameof(MexicoRegimenChoices), nameof(SelectedMexicoRegimen), nameof(FacturapiKeyHint), nameof(MexicoPendingText), nameof(HasMexicoPending),
         nameof(SingaporePeppolId), nameof(UenProblem), nameof(HasUenProblem), nameof(IrasRequirementText), nameof(CorppassText), nameof(IrasDataText),
-        nameof(NeedsCorppassAdmin), nameof(SingaporePeppolStatus)
+        nameof(NeedsCorppassAdmin), nameof(SingaporePeppolStatus),
+        nameof(AeatCertificate)
     ];
 
     private void Refresh(string? name = null)

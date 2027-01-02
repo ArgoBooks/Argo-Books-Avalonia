@@ -20,6 +20,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Croatia => "FINA",
         EInvoiceCountry.Slovakia => "B2Brouter",
         EInvoiceCountry.Mexico => "Facturapi",
+        EInvoiceCountry.Spain => "AEAT",
         EInvoiceCountry.Singapore => Draft<SingaporeEInvoiceSettings>()?.AccessPoint ?? "your access point",
         _ => SystemName
     };
@@ -42,6 +43,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Germany => "Invoices to German businesses must be e-invoices: XRechnung, or ZUGFeRD, a PDF with the invoice data inside. Argo writes them in the format you choose and reads the ones you receive.".Translate(),
         EInvoiceCountry.Singapore => "InvoiceNow is Singapore's Peppol network, run by IMDA. Invoices to businesses on it go straight into their books, and IRAS gets your sales and purchase data from it for GST. Argo sends through an IMDA-accredited access point, on an account you open yourself.".Translate(),
         EInvoiceCountry.Mexico => "Every invoice in Mexico is a CFDI, stamped by a provider the SAT authorises before your customer gets it. Argo stamps yours through Facturapi, on an account you open and pay for yourself.".Translate(),
+        EInvoiceCountry.Spain => "Under VERI*FACTU, every invoice you issue leaves a record chained to the one before it, which Argo sends to the AEAT as you issue it. The printed invoice carries a QR code your customer can check on the AEAT's website.".Translate(),
         _ => string.Empty
     };
 
@@ -63,6 +65,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Greece => "Connected to Invopop's sandbox".Translate(),
             EInvoiceCountry.Slovakia => "Connected to B2Brouter's sandbox".Translate(),
             EInvoiceCountry.Mexico => "Connected to Facturapi in test mode".Translate(),
+            EInvoiceCountry.Spain => "Connected to the AEAT's test environment".Translate(),
             EInvoiceCountry.Singapore => "Connected to {0}'s sandbox".TranslateFormat(ServiceName),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
         },
@@ -73,6 +76,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Italy => "Sending to SdI from your PEC mailbox".Translate(),
             EInvoiceCountry.Romania => "Connected to RO e-Factura with your qualified certificate".Translate(),
             EInvoiceCountry.Croatia => "Connected to FINA and the Tax Administration".Translate(),
+            EInvoiceCountry.Spain => "Sending VERI*FACTU records to the AEAT".Translate(),
             EInvoiceCountry.Singapore => "Connected to InvoiceNow through {0}".TranslateFormat(ServiceName),
             _ => "Connected to {0}".TranslateFormat(ServiceName)
         }
@@ -109,6 +113,7 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get a test MARK.".Translate(), Plan),
                         EInvoiceCountry.Slovakia => Join("Sandbox invoices aren't delivered.".Translate(), Plan),
                         EInvoiceCountry.Mexico => Join(Organization, "Test invoices never reach the SAT and don't count for tax.".Translate()),
+                        EInvoiceCountry.Spain => "Signed with your certificate for NIF {0}. Test records don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Singapore => "Sandbox invoices go to test Peppol IDs only and never reach IRAS.".Translate(),
                         _ => "Test invoices don't count for tax.".Translate()
                     };
@@ -134,6 +139,8 @@ public partial class EInvoicingSettingsViewModel
                             accepted != null ? "Last invoice delivered {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Mexico => Join(Join(Organization, "Each invoice is stamped and sent to the SAT as you issue it.".Translate()),
                             accepted != null ? "Last invoice stamped {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.Spain => Join("Signed with your certificate for NIF {0}.".TranslateFormat(VatNumber ?? string.Empty),
+                            accepted != null ? "Last record accepted {0}.".TranslateFormat(accepted) : null),
                         _ => string.Empty
                     };
             }
@@ -211,6 +218,12 @@ public partial class EInvoicingSettingsViewModel
                     new(2, "There, upload your CSD certificate and sign the Carta Manifiesto with your e.firma.".Translate()),
                     new(3, "Paste the organization's test key above. When Facturapi says you are ready, paste the live key.".Translate())
                 ],
+                (EInvoiceCountry.Spain, _) =>
+                [
+                    new(1, "Get an electronic certificate for the business from the FNMT: a persona física one for an autónomo, a representante one for a company.".Translate(), "sede.fnmt.gob.es", "https://www.sede.fnmt.gob.es/certificados"),
+                    new(2, "Export it with its private key as a .pfx file, choose it above and press Test connection.".Translate()),
+                    new(3, "Nothing to register with the AEAT: the first record Argo sends tells it you use VERI*FACTU.".Translate(), "sede.agenciatributaria.gob.es", "https://sede.agenciatributaria.gob.es")
+                ],
                 (EInvoiceCountry.Germany, _) =>
                 [
                     new(1, "Ask your business customers which format they take. ZUGFeRD suits most, since it is also a PDF anyone can read.".Translate()),
@@ -242,6 +255,7 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Croatia => "Certificates are kept in this company file, encrypted with its password. Argo sends only signed requests, to FINA and to the Tax Administration.".Translate(),
                 EInvoiceCountry.Slovakia => "The API key is kept in this company file, encrypted with its password, and is sent only to B2Brouter.".Translate(),
                 EInvoiceCountry.Mexico => "The key is kept in this company file, encrypted with its password, and is sent only to Facturapi.".Translate(),
+                EInvoiceCountry.Spain => "The certificate is kept in this company file, encrypted with its password, and is used only to sign in to the AEAT.".Translate(),
                 EInvoiceCountry.Singapore => "The API key is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(ServiceName),
                 EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),
                 _ => null

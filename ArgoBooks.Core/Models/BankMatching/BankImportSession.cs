@@ -17,6 +17,11 @@ public class BankImportSession : IRecord
     [JsonPropertyName("sourceFileName")]
     public string SourceFileName { get; set; } = string.Empty;
 
+    /// <summary>The connected bank account the lines came from, such as "wise:EUR", or null for a statement file.</summary>
+    [JsonPropertyName("feedAccountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FeedAccountId { get; set; }
+
     [JsonPropertyName("lines")]
     public List<BankStatementLine> Lines { get; set; } = [];
 }

@@ -33,6 +33,8 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("spain")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SpainEInvoiceSettings? Spain { get; set; }
     [JsonPropertyName("singapore")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SingaporeEInvoiceSettings? Singapore { get; set; }
 
@@ -50,6 +52,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Singapore => Singapore,
         _ => Germany
     };
@@ -65,6 +68,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.Spain => Spain ??= new SpainEInvoiceSettings(),
         EInvoiceCountry.Singapore => Singapore ??= new SingaporeEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
@@ -440,6 +444,39 @@ public class AccessPointEvent
     public DateTime At { get; set; }
 }
 
+public class SpainEInvoiceSettings : EInvoiceCountrySettings
+{
+    // The AEAT receives records only; supplier invoices don't come through VERI*FACTU.
+    public SpainEInvoiceSettings() => FetchIncoming = false;
+
+    /// <summary>The name or company name exactly as the AEAT's census holds it for the NIF, which every record carries as NombreRazonEmisor.</summary>
+    [JsonPropertyName("legalName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegalName { get; set; }
+
+    /// <summary>The number that tells this copy of Argo apart from any other invoicing system the business uses, sent as NumeroInstalacion.</summary>
+    [JsonPropertyName("installationNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InstallationNumber { get; set; }
+
+    /// <summary>The name on the electronic certificate Argo signs in with, kept so the tab can show it without the password.</summary>
+    [JsonPropertyName("certificateName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CertificateName { get; set; }
+
+    [JsonPropertyName("certificateValidTo")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CertificateValidTo { get; set; }
+
+    /// <summary>The fingerprint of the last record in the chain, which the next record quotes.</summary>
+    [JsonPropertyName("lastHuella")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastHuella { get; set; }
+
+    /// <summary>How long the AEAT asked Argo to wait before the next batch, in seconds.</summary>
+    [JsonPropertyName("waitSeconds")]
+    public int WaitSeconds { get; set; } = 60;
+
+    /// <summary>The earliest time the next batch may go, the last send's time plus the wait the AEAT asked for.</summary>
+    [JsonPropertyName("nextSendAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? NextSendAt { get; set; }
+}
+
 /// <summary>
 /// Every e-invoicing secret. They are kept in the company file, which the file's password encrypts, and are left out of the phone
 /// snapshot, accountant copies and exports.
@@ -509,11 +546,19 @@ public class EInvoiceCredentials
     [JsonPropertyName("accessPointApiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AccessPointApiKey { get; set; }
 
+    /// <summary>The business's electronic certificate (PKCS#12) that signs in to the AEAT's VERI*FACTU service.</summary>
+    [JsonPropertyName("aeatCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? AeatCertificate { get; set; }
+
+    [JsonPropertyName("aeatCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AeatCertificatePassword { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && AccessPointApiKey == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && AeatCertificate == null
+        && AeatCertificatePassword == null && AccessPointApiKey == null;
 }

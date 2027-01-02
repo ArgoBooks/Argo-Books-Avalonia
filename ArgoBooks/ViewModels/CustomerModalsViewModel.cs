@@ -116,6 +116,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
     /// <summary>The e-invoicing rows the customers of a company in an e-invoicing country have.</summary>
     public CustomerEInvoicingFieldsViewModel EInvoicingFields { get; } = new();
 
+    /// <summary>The donor's tax number, for a nonprofit whose country's donor documents print one.</summary>
+    public DonorTaxIdFieldViewModel DonorTaxId { get; } = new();
+
     /// <summary>Whether the company is Indian, so the form shows the GST rows instead of the tax number.</summary>
     [ObservableProperty]
     private bool _isIndia;
@@ -302,7 +305,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string FirstName, string LastName, string CompanyName, string Email, string Phone,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
-        string Tags, bool AvatarChanged, string TaxNumber, bool Withholds, string WithholdingPercent, string? WithholdingAtc);
+        string Tags, bool AvatarChanged, string TaxNumber, bool Withholds, string WithholdingPercent, string? WithholdingAtc, bool WithholdsIrpf);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -310,7 +313,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalFirstName, ModalLastName, ModalCompanyName, ModalEmail, ModalPhone,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
-        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber, ModalWithholds, ModalWithholdingPercent, ModalWithholdingAtc?.Code);
+        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber, ModalWithholds, ModalWithholdingPercent, ModalWithholdingAtc?.Code, ModalWithholdsIrpf);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -332,12 +335,13 @@ public partial class CustomerModalsViewModel : ViewModelBase
         HasModalAvatar ||
         (IsIndia && India.HasChanges) ||
         ModalWithholds ||
-        EInvoicingFields.HasChanges;
+        EInvoicingFields.HasChanges ||
+        DonorTaxId.HasEnteredData;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal.
     /// </summary>
-    public bool HasEditModalChanges => Capture() != _original || (IsIndia && India.HasChanges) || EInvoicingFields.HasChanges;
+    public bool HasEditModalChanges => Capture() != _original || (IsIndia && India.HasChanges) || EInvoicingFields.HasChanges || DonorTaxId.HasChanges;
 
     #endregion
 
@@ -658,8 +662,10 @@ public partial class CustomerModalsViewModel : ViewModelBase
     {
         _editingCustomer = null;
         RefreshIsIndia();
+        RefreshSpain();
         ClearModalFields();
         EInvoicingFields.Load(null, null, EInvoiceCountries.Of(App.CompanyManager?.CompanyData));
+        DonorTaxId.Load(null);
         SetUpLookUp(App.CompanyManager?.CompanyData);
         IsAddModalOpen = true;
     }
@@ -718,7 +724,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
             CompanyName = string.IsNullOrWhiteSpace(ModalCompanyName) ? null : ModalCompanyName.Trim(),
             TaxNumber = newTaxNumber,
             India = newIndia,
+            Spain = SpainToSave(null),
             EInvoicing = EInvoicingFields.IsShown ? EInvoicingFields.ToSave() : null,
+            DonorTaxId = DonorTaxId.ToSave(null),
             Email = ModalEmail.Trim(),
             Phone = ModalPhone.Trim(),
             Address = new Address
@@ -822,6 +830,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
         _editingCustomer = customer;
         RefreshIsIndia();
+        RefreshSpain();
+        ModalWithholdsIrpf = customer.Spain?.WithholdsIrpf == true;
 
         ModalId = customer.Id;
         var nameParts = customer.Name.Split(' ', 2);
@@ -841,6 +851,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         India.Load(customer);
         LoadWithholding(companyData, customer.Id);
         EInvoicingFields.Load(customer.EInvoicing, customer.TaxNumber, EInvoiceCountries.Of(companyData));
+        DonorTaxId.Load(customer.DonorTaxId);
         SetUpLookUp(companyData);
 
         // Load existing avatar (if any) into the modal preview. _originalHasAvatar tracks the persisted state (used for change detection so a missing/corrupt file can still be cleared on save).
@@ -907,6 +918,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var oldTaxNumber = _editingCustomer.TaxNumber;
         var oldIndia = Copy(_editingCustomer.India);
         var oldEInvoicing = _editingCustomer.EInvoicing;
+        var oldDonorTaxId = _editingCustomer.DonorTaxId;
+        var oldSpain = _editingCustomer.Spain;
+        var newSpain = SpainToSave(oldSpain);
         var oldEmail = _editingCustomer.Email;
         var oldPhone = _editingCustomer.Phone;
         var oldAddress = new Address
@@ -929,6 +943,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             (newIndia, newTaxNumber) = India.ToSave();
         var eInvoicingChanged = EInvoicingFields.HasChanges;
         var newEInvoicing = eInvoicingChanged ? EInvoicingFields.ToSave() : oldEInvoicing;
+        var newDonorTaxId = DonorTaxId.ToSave(oldDonorTaxId);
         var newEmail = ModalEmail.Trim();
         var newPhone = ModalPhone.Trim();
         var newAddress = new Address
@@ -951,6 +966,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                          oldTaxNumber != newTaxNumber ||
                          oldIndia != newIndia ||
                          eInvoicingChanged ||
+                         oldDonorTaxId != newDonorTaxId ||
                          oldEmail != newEmail ||
                          oldPhone != newPhone ||
                          oldAddress.Street != newAddress.Street ||
@@ -1049,6 +1065,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
         customerToEdit.TaxNumber = newTaxNumber;
         customerToEdit.India = Copy(newIndia);
         customerToEdit.EInvoicing = newEInvoicing;
+        customerToEdit.DonorTaxId = newDonorTaxId;
+        customerToEdit.Spain = newSpain;
         customerToEdit.Email = newEmail;
         customerToEdit.Phone = newPhone;
         customerToEdit.Address = newAddress;
@@ -1072,6 +1090,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.TaxNumber = oldTaxNumber;
                 customerToEdit.India = Copy(oldIndia);
                 customerToEdit.EInvoicing = oldEInvoicing;
+                customerToEdit.DonorTaxId = oldDonorTaxId;
+                customerToEdit.Spain = oldSpain;
                 customerToEdit.Email = oldEmail;
                 customerToEdit.Phone = oldPhone;
                 customerToEdit.Address = oldAddress;
@@ -1092,6 +1112,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.TaxNumber = newTaxNumber;
                 customerToEdit.India = Copy(newIndia);
                 customerToEdit.EInvoicing = newEInvoicing;
+                customerToEdit.DonorTaxId = newDonorTaxId;
+                customerToEdit.Spain = newSpain;
                 customerToEdit.Email = newEmail;
                 customerToEdit.Phone = newPhone;
                 customerToEdit.Address = newAddress;
@@ -1508,6 +1530,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalWithholds = false;
         ModalWithholdingPercent = "2";
         ModalWithholdingAtc = null;
+        ModalWithholdsIrpf = false;
         ModalEmail = string.Empty;
         ModalPhone = string.Empty;
         ModalStreetAddress = string.Empty;
@@ -1558,6 +1581,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
             isValid = false;
 
         if (EInvoicingFields.IsShown && !EInvoicingFields.Validate())
+            isValid = false;
+
+        if (DonorTaxId.HasError)
             isValid = false;
 
         // Duplicate detection

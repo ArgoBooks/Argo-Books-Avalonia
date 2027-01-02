@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="400"
+             x:Class="ArgoBooks.Controls.FeedConnectionPanel"
+             x:DataType="vm:FeedConnectionViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.status-panel.attention">
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="8">
+        <TextBlock Text="{Binding ProviderName}" FontSize="18" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="{Binding Summary}" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextTertiaryBrush}" />
+
+        <!-- Not connected: how connecting works, what Argo Books can read, and Connect -->
+        <StackPanel Spacing="10" IsVisible="{Binding ShowsConnect}" Margin="0,4,0,0">
+            <Border Background="{DynamicResource TagChipBlueBgBrush}"
+                    BorderBrush="{DynamicResource InfoBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14,12">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{x:Static icons:Icons.Help}" Width="16" Height="16"
+                                  Foreground="{DynamicResource TagChipBlueTextBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:Loc 'How connecting works'}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TagChipBlueTextBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding ConnectSteps}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="4" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding AccessText}" TextWrapping="Wrap" FontSize="12"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="{loc:Loc 'Full guide: '}" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <Button Classes="link" Content="{Binding GuideText}" FontSize="12" Padding="0" MinHeight="0"
+                                Command="{Binding OpenGuideCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Button Content="{Binding ConnectButtonText}"
+                    Classes="primary-button"
+                    HorizontalAlignment="Left"
+                    IsEnabled="{Binding !IsReadOnly}"
+                    Command="{Binding ConnectCommand}"
+                    Padding="12,6" MinHeight="0" />
+            <TextBlock Text="{Binding ConnectError}" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource ErrorBrush}"
+                       IsVisible="{Binding ConnectError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <!-- Connecting: the provider's page is open in the browser -->
+        <Border Classes="status-panel" IsVisible="{Binding IsConnecting}" Margin="0,4,0,0">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <controls:LoadingSpinner Grid.Column="0" SizePreset="Small" IsSpinning="{Binding IsConnecting}"
+                                         SpinnerBrush="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{Binding WaitingTitle}" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding WaitingText}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Button Classes="secondary-button" Content="{Binding OpenAgainText}"
+                                Command="{Binding OpenSignInAgainCommand}" Padding="12,6" MinHeight="0" />
+                        <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
+                                Command="{Binding CancelConnectingCommand}" Padding="12,6" MinHeight="0" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Connected -->
+        <Border Classes="status-panel on" IsVisible="{Binding IsConnected}" IsEnabled="{Binding !IsReadOnly}" Margin="0,4,0,0">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{loc:Loc 'Connected'}" FontSize="12" Foreground="{DynamicResource SuccessBrush}" />
+                    <TextBlock Text="{Binding AccountName}" FontSize="13" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding AccountName}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding AccountDetail}" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                    <TextBlock Text="{Binding LastSyncText}" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextTertiaryBrush}"
+                               IsVisible="{Binding LastSyncText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding IsSyncing}">
+                        <controls:LoadingSpinner SizePreset="Small" IsSpinning="{Binding IsSyncing}"
+                                                 SpinnerBrush="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SyncStatus}" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                    </StackPanel>
+                    <Button Classes="primary-button" Content="{loc:Loc 'Sync now'}" Command="{Binding SyncNowCommand}"
+                            IsEnabled="{Binding !IsSyncing}" Padding="12,6" MinHeight="0" />
+                    <Button Classes="danger-outline-button" Content="{loc:Loc Disconnect}" Command="{Binding DisconnectCommand}"
+                            Padding="12,6" MinHeight="0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- The provider stopped sharing: what happened and the button that fixes it -->
+        <Border Classes="status-panel attention" IsVisible="{Binding NeedsAttention}" Margin="0,4,0,0">
+            <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{x:Static icons:Icons.Warning}" Width="16" Height="16"
+                              Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding AttentionTitle}" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="{Binding AttentionText}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock Text="{Binding AccountName}" FontSize="12" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                    <Button Classes="primary-button" Content="{Binding AttentionAction}" Command="{Binding FixAttentionCommand}"
+                            IsEnabled="{Binding !IsReadOnly}" Padding="12,6" MinHeight="0" />
+                    <Button Classes="danger-outline-button" Content="{loc:Loc Disconnect}" Command="{Binding DisconnectCommand}"
+                            IsEnabled="{Binding !IsReadOnly}" Padding="12,6" MinHeight="0" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

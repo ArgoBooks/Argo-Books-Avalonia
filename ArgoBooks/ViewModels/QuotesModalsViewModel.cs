@@ -993,14 +993,14 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     private async Task OpenViewInBrowserAsync()
     {
         if (string.IsNullOrEmpty(ViewPreviewHtml)) return;
-        await InvoicePreviewService.PreviewInBrowserAsync(ViewPreviewHtml, "quote-preview");
+        await InvoicePreviewService.PreviewInBrowserAsync(MadeWithArgoBooks.ForBrowser(ViewPreviewHtml, !App.HasPremiumFeatures), "quote-preview");
     }
 
     [RelayCommand]
     private async Task OpenEditorPreviewInBrowserAsync()
     {
         if (string.IsNullOrEmpty(PreviewHtml)) return;
-        await InvoicePreviewService.PreviewInBrowserAsync(PreviewHtml, "quote-preview");
+        await InvoicePreviewService.PreviewInBrowserAsync(MadeWithArgoBooks.ForBrowser(PreviewHtml, !App.HasPremiumFeatures), "quote-preview");
     }
 
     /// <summary>
