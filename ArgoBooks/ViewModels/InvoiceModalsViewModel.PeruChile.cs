@@ -20,8 +20,7 @@ public partial class InvoiceModalsViewModel
     public IReadOnlyList<string> PeruPaidWithChoices { get; } = ["Efectivo", "Tarjeta Visa", "Tarjeta Mastercard", "Yape", "Plin", "Transferencia bancaria"];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPeruFactura), nameof(IsPeruBoleta), nameof(PeruSeriesChoices), nameof(PeruCustomerLine), nameof(PeruSendLine),
-        nameof(PeruNeedsDni))]
+    [NotifyPropertyChangedFor(nameof(IsPeruFactura), nameof(IsPeruBoleta), nameof(PeruCustomerLine), nameof(PeruSendLine), nameof(PeruNeedsDni))]
     private PeruDocumentType _peruType = PeruDocumentType.Factura;
 
     [ObservableProperty]
@@ -55,9 +54,16 @@ public partial class InvoiceModalsViewModel
 
     partial void OnPeruTypeChanged(PeruDocumentType value)
     {
-        if (PeruSerie == null || !PeruSeriesChoices.Contains(PeruSerie))
-            PeruSerie = PeruSeriesChoices.FirstOrDefault();
+        ShowPeruSeriesChoices();
         RegeneratePaper();
+    }
+
+    // The series box empties its choice when its list is replaced, so the series is picked again after the new list is shown.
+    private void ShowPeruSeriesChoices()
+    {
+        var serie = PeruSerie;
+        OnPropertyChanged(nameof(PeruSeriesChoices));
+        PeruSerie = serie != null && PeruSeriesChoices.Contains(serie) ? serie : PeruSeriesChoices.FirstOrDefault();
     }
 
     // The paper prints the comprobante's name and the number its series gives next.
@@ -164,7 +170,6 @@ public partial class InvoiceModalsViewModel
         IsPeru = country == EInvoiceCountry.Peru;
         IsChile = country == EInvoiceCountry.Chile;
         PeruType = PeruDocumentType.Factura;
-        PeruSerie = PeruSeriesChoices.FirstOrDefault();
         PeruOnCredit = false;
         PeruPaidWith = "Efectivo";
         PeruTableNote = null;
@@ -173,7 +178,8 @@ public partial class InvoiceModalsViewModel
         ChileOrderNumber = null;
         ChileOrderDate = null;
         // The series and folios belong to the company open now, which may not be the one these choices were first read for.
-        OnPropertyChanged(nameof(PeruSeriesChoices));
+        PeruSerie = null;
+        ShowPeruSeriesChoices();
         OnPropertyChanged(nameof(ChileFolioLine));
     }
 
@@ -195,7 +201,8 @@ public partial class InvoiceModalsViewModel
         if (IsPeru && invoice.EInvoiceDetails?.Peru is { } peru)
         {
             PeruType = peru.Type;
-            PeruSerie = peru.Serie ?? PeruSerie;
+            if (peru.Serie != null && PeruSeriesChoices.Contains(peru.Serie))
+                PeruSerie = peru.Serie;
             PeruOnCredit = peru.OnCredit;
             PeruPaidWith = peru.PaidWith ?? PeruPaidWith;
             PeruTableNote = peru.TableNote;
@@ -210,13 +217,13 @@ public partial class InvoiceModalsViewModel
         }
     }
 
-    /// <summary>The number the comprobante or DTE the form describes takes when it is issued: the next of its series, or the next folio of its type.</summary>
     /// <summary>The Spanish legal copy the Download button saves for an issued Peruvian or Chilean invoice, or null to save the app's own.</summary>
     public byte[]? PeruChilePdf() =>
         IsViewOnly && App.CompanyManager?.CompanyData is { } data && data.GetInvoice(_viewingInvoiceId) is { } invoice
             ? PeruChilePrint.ForInvoice(data, invoice)
             : null;
 
+    /// <summary>The number the comprobante or DTE the form describes takes when it is issued: the next of its series, or the next folio of its type.</summary>
     private string? PeruChileNextNumber(CompanyData data)
     {
         if (!IsPeru && !IsChile)
