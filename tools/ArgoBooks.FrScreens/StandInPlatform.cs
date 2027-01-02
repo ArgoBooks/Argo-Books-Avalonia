@@ -26,7 +26,7 @@ internal sealed class StandInPlatform : IFrenchPlatformApi
     public Task<FrenchCall<FrenchPlatformInvoice>> SendInvoiceAsync(byte[] file, string externalId, CancellationToken cancellationToken) =>
         Away<FrenchPlatformInvoice>();
 
-    public Task<FrenchCall<FrenchPlatformInvoice?>> FindSentAsync(string externalId, CancellationToken cancellationToken) => Away<FrenchPlatformInvoice?>();
+    public Task<FrenchCall<FrenchPlatformInvoice?>> FindSentAsync(string externalId, DateTime since, CancellationToken cancellationToken) => Away<FrenchPlatformInvoice?>();
 
     public Task<FrenchCall<FrenchEventPage>> EventsAsync(string? invoiceId, string? afterId, CancellationToken cancellationToken) => Away<FrenchEventPage>();
 

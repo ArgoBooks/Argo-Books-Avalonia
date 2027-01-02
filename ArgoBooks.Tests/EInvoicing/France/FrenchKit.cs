@@ -135,7 +135,7 @@ internal sealed class FakePlatform : IFrenchPlatformApi
         return Answer(nameof(SendInvoiceAsync), Send(file, externalId));
     }
 
-    public Task<FrenchCall<FrenchPlatformInvoice?>> FindSentAsync(string externalId, CancellationToken cancellationToken) => Answer(nameof(FindSentAsync), Found);
+    public Task<FrenchCall<FrenchPlatformInvoice?>> FindSentAsync(string externalId, DateTime since, CancellationToken cancellationToken) => Answer(nameof(FindSentAsync), Found);
 
     public Task<FrenchCall<FrenchEventPage>> EventsAsync(string? invoiceId, string? afterId, CancellationToken cancellationToken)
     {

@@ -83,9 +83,9 @@ public class FranceEInvoiceSettings : EInvoiceCountrySettings
     [JsonPropertyName("viaEuProxy")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ViaEuProxy { get; set; }
 
-    /// <summary>The due dates of e-reporting periods the owner was already reminded of.</summary>
-    [JsonPropertyName("remindedDues")]
-    public List<DateTime> RemindedDues { get; set; } = [];
+    /// <summary>The e-reporting periods the owner was already reminded of, by kind and due date, since sales and payments can fall due the same day.</summary>
+    [JsonPropertyName("remindedPeriods")]
+    public List<string> RemindedPeriods { get; set; } = [];
 
     /// <summary>When the background work may call the platform again after a failed call; kept only while the company is open.</summary>
     [JsonIgnore]

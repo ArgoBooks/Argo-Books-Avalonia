@@ -94,8 +94,8 @@ public interface IFrenchPlatformApi
     /// <summary>Hands a Factur-X file to the platform, tagged with Argo's own id so a lost answer can be found again.</summary>
     Task<FrenchCall<FrenchPlatformInvoice>> SendInvoiceAsync(byte[] file, string externalId, CancellationToken cancellationToken);
 
-    /// <summary>The invoice sent with this tag, or null when the platform never got it.</summary>
-    Task<FrenchCall<FrenchPlatformInvoice?>> FindSentAsync(string externalId, CancellationToken cancellationToken);
+    /// <summary>The invoice sent with this tag, or null when the platform never got it; invoices it took before <paramref name="since"/> aren't searched.</summary>
+    Task<FrenchCall<FrenchPlatformInvoice?>> FindSentAsync(string externalId, DateTime since, CancellationToken cancellationToken);
 
     /// <summary>Events after <paramref name="afterId"/>, for one invoice or, with no invoice, for the whole account.</summary>
     Task<FrenchCall<FrenchEventPage>> EventsAsync(string? invoiceId, string? afterId, CancellationToken cancellationToken);

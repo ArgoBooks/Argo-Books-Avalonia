@@ -62,16 +62,17 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
         var siren = FrenchReports.OwnSiren(context.Company);
         if (found.Environment == EInvoiceEnvironment.Production && found.Siren is { Length: > 0 } held && siren != null && held != siren)
             return Failed(SirenMismatch);
-        var summary = await ReceiveAsync(found, siren, cancellationToken) ?? (found.Environment == EInvoiceEnvironment.Production ? ConnectedLive : ConnectedSandbox);
+        var summary = await ReceiveAsync(found.Environment, siren, cancellationToken) ?? (found.Environment == EInvoiceEnvironment.Production ? ConnectedLive : ConnectedSandbox);
         await SyncVatRegimeAsync(found, cancellationToken);
         return new EInvoiceConnectionResult { Ok = true, Environment = found.Environment, Summary = summary };
     }
 
     /// <summary>
     /// Reads the address the business receives at. In production a SIREN with no address is listed in the national directory at this
-    /// platform, unless the directory already sends its invoices to another one. Returns a line that replaces the plain summary, or null.
+    /// platform, unless the directory already sends its invoices to another one or can't be read, which waits for the next hourly pass.
+    /// Returns a line that replaces the plain summary, or null.
     /// </summary>
-    private async Task<string?> ReceiveAsync(FrenchPlatformAccount account, string? siren, CancellationToken cancellationToken)
+    private async Task<string?> ReceiveAsync(EInvoiceEnvironment environment, string? siren, CancellationToken cancellationToken)
     {
         var held = await Api.ReceivingAddressesAsync(cancellationToken);
         if (!held.Ok)
@@ -82,11 +83,13 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
             Settings.ReceivingSince = address.Since;
             return null;
         }
-        if (account.Environment != EInvoiceEnvironment.Production || siren == null)
+        if (environment != EInvoiceEnvironment.Production || siren == null)
             return null;
 
         var directory = await Api.LookUpAsync(siren, cancellationToken);
-        if (directory.Ok && directory.Value!.Any(e => e.IsActive && !e.Identifier.Contains('_')))
+        if (!directory.Ok)
+            return ReceivingNotChecked;
+        if (directory.Value!.Any(e => e.IsActive && !e.Identifier.Contains('_')))
             return ReceivingElsewhere;
         var registered = await Api.RegisterReceivingAddressAsync(siren, DateOnly.FromDateTime(LocalNow), cancellationToken);
         if (!registered.Ok)
@@ -152,15 +155,13 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
         if (account.Value.Environment != record.Environment)
             return Wait(EnvironmentDoesNotMatch, "The platform account is for another system than the invoice.");
 
+        // A crash or an unsaved company file can lose the platform's answer, so every first send asks first whether the file arrived.
         var externalId = ExternalId(submission);
-        if (track.SendTriedAt != null)
-        {
-            var earlier = await Api.FindSentAsync(externalId, cancellationToken);
-            if (!earlier.Ok)
-                return Stop(earlier);
-            if (earlier.Value is { } arrived)
-                return Taken(track, arrived, SentToPlatform);
-        }
+        var earlier = await Api.FindSentAsync(externalId, SearchFrom(submission), cancellationToken);
+        if (!earlier.Ok)
+            return Stop(earlier);
+        if (earlier.Value is { } arrived)
+            return Taken(track, arrived, SentToPlatform);
 
         track.SendTriedAt = Now;
         var sent = await Api.SendInvoiceAsync(submission.File.Content, externalId, cancellationToken);
@@ -302,6 +303,11 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
                 ok = await CheckVerificationAsync(pass, cancellationToken);
             if (Settings.Verification == FrenchVerification.Verified)
             {
+                if (Settings.ReceivingAddress == null && Settings.Environment == EInvoiceEnvironment.Production)
+                {
+                    await ReceiveAsync(Settings.Environment, FrenchReports.OwnSiren(context.Company), cancellationToken);
+                    pass.Changed |= Settings.ReceivingAddress != null;
+                }
                 ok &= await ReadEventsAsync(pass, cancellationToken);
                 ok &= await SyncVatRegimeAsync(null, cancellationToken);
                 ok &= await RefreshReportsAsync(pass, cancellationToken);
@@ -333,7 +339,7 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
         {
             Settings.PlatformCompanyName = account.Value.CompanyName;
             StartOverIfMoved(account.Value);
-            await ReceiveAsync(account.Value, FrenchReports.OwnSiren(context.Company), cancellationToken);
+            await ReceiveAsync(account.Value.Environment, FrenchReports.OwnSiren(context.Company), cancellationToken);
         }
         pass.Changed |= was != Settings.Verification;
         return true;
@@ -396,13 +402,13 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
             if (invoice.EInvoice is not { Country: EInvoiceCountry.France, Status: EInvoiceStatus.Accepted, France: { PlatformInvoiceId: { } id } track } record
                 || track.Has(FrenchStatuses.Refused))
                 continue;
-            var payments = data.Payments.Where(p => p.InvoiceId == invoice.Id && !p.IsRefund && p.Amount > 0).ToList();
-            if (payments.Sum(p => p.Amount) - FrenchStatuses.CashedSoFar(track) < 0.01m)
+            var payments = data.Payments.Where(p => p.InvoiceId == invoice.Id).ToList();
+            if (Math.Abs(FrenchCashing.Received(payments) - FrenchStatuses.CashedSoFar(track)) < 0.01m)
                 continue;
             var document = EInvoiceIssuer.DocumentFor(data, EInvoiceCountry.France, invoice, null);
             if (!FrenchCashing.Applies(Settings, document.Country.France?.Category ?? FranceModule.CategoryOf(document)))
                 continue;
-            foreach (var due in FrenchCashing.Due(payments, track, document))
+            foreach (var due in FrenchCashing.Due(payments, track, document, DateOnly.FromDateTime(LocalNow)))
             {
                 var key = $"{invoice.Id}|{due.Day:yyyyMMdd}|{due.Amount.ToString(CultureInfo.InvariantCulture)}";
                 if (Settings.RefusedStatuses.Contains(key))
@@ -421,7 +427,7 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
                 }
                 status.PlatformEventId = posted.Value!.Id;
                 track.Events.Add(status);
-                record.Log(Now, CashedSent);
+                record.Log(Now, due.Amount < 0 ? CashedTakenBack : CashedSent);
                 pass.Changed = true;
             }
         }
@@ -492,7 +498,7 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
         var from = FrenchReports.AutomaticFrom(Settings);
         if (today <= from)
             return true;
-        foreach (var kind in new[] { FrenchReportKind.Transactions, FrenchReportKind.Payments })
+        foreach (var kind in FrenchReports.Kinds(Settings))
         {
             foreach (var period in FrenchReportCalendar.Between(Settings.VatRegime, kind, from, today.AddDays(-1)))
             {
@@ -514,15 +520,15 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
         var start = FrenchStatuses.SendingStart(Settings.Size);
         if (today <= start)
             return;
-        foreach (var kind in new[] { FrenchReportKind.Transactions, FrenchReportKind.Payments })
+        foreach (var kind in FrenchReports.Kinds(Settings))
         {
             foreach (var period in FrenchReportCalendar.Between(Settings.VatRegime, kind, start, today))
             {
-                var due = period.Due.ToDateTime(TimeOnly.MinValue);
+                var key = FrenchReports.ReminderKey(period);
                 if (period.To >= today || today < period.Due.AddDays(-RemindDaysBefore) || today > period.Due
-                    || FrenchReports.Latest(Settings, period) is { State: not FrenchReportState.Rejected } || Settings.RemindedDues.Contains(due))
+                    || FrenchReports.Latest(Settings, period) is { State: not FrenchReportState.Rejected } || Settings.RemindedPeriods.Contains(key))
                     continue;
-                Settings.RemindedDues.Add(due);
+                Settings.RemindedPeriods.Add(key);
                 pass.Notices.Add(new EInvoiceNotice(ReminderTitle, kind == FrenchReportKind.Transactions ? TransactionsReminder : PaymentsReminder,
                     [Short(period.From), Short(period.To), Short(period.Due)], EReportingPage));
                 pass.Changed = true;
@@ -581,6 +587,11 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
         var id = new string(submission.DocumentId.Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_').ToArray());
         return $"argo-{(id.Length > 40 ? id[..40] : id)}-{hash}";
     }
+
+    // The platform can't hold the file from before the invoice was issued or first tried, whichever came first; two days cover time zones.
+    private DateTime SearchFrom(EInvoiceSubmission submission) =>
+        new[] { submission.Document.IssueDate.ToDateTime(TimeOnly.MinValue), submission.Record.IssuedAt ?? Now, submission.Record.France?.SendTriedAt ?? Now, Now }
+            .Min().AddDays(-2);
 
     private EInvoiceRouteResult? Usable(EInvoiceRecord record)
     {

@@ -18,6 +18,7 @@ public static class FrenchPlatformMessages
     public const string ReceivingElsewhere = "Connected. The national directory sends your SIREN's invoices to another platform, so Argo left it as it is. To receive here, change your receiving platform first.";
     public const string ReceivingRegistered = "Connected. Your SIREN is now listed in the national directory at this platform, so your suppliers' invoices come here.";
     public const string ReceivingNotRegistered = "Connected, but your platform couldn't list your SIREN in the national directory. Check it in your platform account.";
+    public const string ReceivingNotChecked = "Connected, but Argo couldn't read the national directory, so your SIREN isn't listed at this platform yet. Argo tries again every hour.";
 
     // History lines.
     public const string SentToPlatform = "Sent to your platform, which checks it and passes it on";
@@ -30,6 +31,7 @@ public static class FrenchPlatformMessages
     public const string WaitingForVerification = "Waiting for your platform to finish checking your identity";
     public const string EnvironmentDoesNotMatch = "Waiting: the platform account is for a different system than this invoice. Test the connection again";
     public const string CashedSent = "Encaissée sent to your platform";
+    public const string CashedTakenBack = "Encaissée with a negative amount sent to your platform, since the payments recorded are now less than it was told";
     public const string CashedRefused = "Your platform refused the Encaissée for a payment. Check the payment and the invoice in your platform account";
 
     // Problems.

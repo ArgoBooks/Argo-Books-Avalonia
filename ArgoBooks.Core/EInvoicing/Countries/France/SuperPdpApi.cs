@@ -13,6 +13,7 @@ internal sealed class SuperPdpApi(EInvoiceRouteContext context, FranceEInvoiceSe
 {
     private const string Api = "/v1.beta";
     private const int Page = 100;
+    private const int SearchPage = 1000;
 
     // The DGFiP's context for e-reporting data, which the business process of an international invoice names.
     private const string EReportingContext = "urn.cpro.gouv.fr:1p0:ereporting";
@@ -97,11 +98,29 @@ internal sealed class SuperPdpApi(EInvoiceRouteContext context, FranceEInvoiceSe
         CallAsync(c => c.UploadAsync($"{Api}/invoices?external_id={Uri.EscapeDataString(externalId)}&processing_rule=B2B", file, "application/pdf",
             cancellationToken), a => Invoice(a.Json as JsonObject ?? throw new FormatException("No invoice in Super PDP's answer.")));
 
-    public async Task<FrenchCall<FrenchPlatformInvoice?>> FindSentAsync(string externalId, CancellationToken cancellationToken)
+    // The list has no filter on external_id, so each month from the first day the file could have gone is read through, a thousand at a time.
+    public async Task<FrenchCall<FrenchPlatformInvoice?>> FindSentAsync(string externalId, DateTime since, CancellationToken cancellationToken)
     {
-        var list = await CallAsync(c => c.GetAsync($"{Api}/invoices?direction=out&order=desc&limit={Page}&expand%5B%5D=events", cancellationToken),
-            a => Items(a.Json?["data"]).Select(Invoice).ToList());
-        return list.Ok ? FrenchCall<FrenchPlatformInvoice?>.Done(list.Value!.FirstOrDefault(i => i.ExternalId == externalId)) : list.As<FrenchPlatformInvoice?>();
+        for (var month = new DateTime(since.Year, since.Month, 1); month <= Now; month = month.AddMonths(1))
+        {
+            var date = month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            string? after = null;
+            while (true)
+            {
+                var list = await CallAsync(c => c.GetAsync($"{Api}/invoices?direction=out&date={date}&limit={SearchPage}&expand%5B%5D=events"
+                        + (after == null ? string.Empty : "&starting_after_id=" + Uri.EscapeDataString(after)), cancellationToken),
+                    a => new FrenchInvoicePage(Items(a.Json?["data"]).Select(Invoice).ToList(),
+                        a.Json?["has_after"] is JsonValue more && more.TryGetValue<bool>(out var m) && m));
+                if (!list.Ok)
+                    return list.As<FrenchPlatformInvoice?>();
+                if (list.Value!.Invoices.FirstOrDefault(i => i.ExternalId == externalId) is { } found)
+                    return FrenchCall<FrenchPlatformInvoice?>.Done(found);
+                if (!list.Value.More || list.Value.Invoices.Count == 0 || list.Value.Invoices[^1].Id == after)
+                    break;
+                after = list.Value.Invoices[^1].Id;
+            }
+        }
+        return FrenchCall<FrenchPlatformInvoice?>.Done(null);
     }
 
     public Task<FrenchCall<FrenchEventPage>> EventsAsync(string? invoiceId, string? afterId, CancellationToken cancellationToken)
