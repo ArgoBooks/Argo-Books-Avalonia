@@ -243,9 +243,9 @@ internal static class GulfScreens
         settings.OpenWithTab(IntegrationsTab);
         context.OnDone(() => settings.IsOpen = false);
         await context.WaitAsync(800);
-        // The integrations sit in a tab strip of their own inside the Integrations tab, with Salla third after Stripe and Shopify.
+        // The integrations sit in a tab strip of their own inside the Integrations tab, where hidden tabs such as Square still count.
         var inner = context.All<TabControl>().Last(t => t.ItemCount >= 4);
-        inner.SelectedIndex = 2;
+        inner.SelectedItem = inner.Items.OfType<TabItem>().First(t => t.Header?.ToString() == "Salla".Translate());
         // The Steam tab shows only in debug builds, which the screens tool is.
         foreach (var steam in inner.Items.OfType<TabItem>().Where(t => t.Header?.ToString() == "Steam"))
             steam.IsVisible = false;

@@ -553,7 +553,13 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         HasProblems = Problems.Count > 0;
         ProblemsHeading = record.Status == EInvoiceStatus.RejectedByCustomer
             ? "Why the customer rejected it".Translate()
-            : record.Status == EInvoiceStatus.Accepted ? "What the AEAT found".Translate()
+            : record.Status == EInvoiceStatus.Accepted ? record.Country switch
+            {
+                EInvoiceCountry.Spain => "What the AEAT found".Translate(),
+                EInvoiceCountry.UnitedArabEmirates => "What the FTA found".Translate(),
+                EInvoiceCountry.SaudiArabia => "What ZATCA found".Translate(),
+                _ => "What {0} found".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
+            }
             : EInvoiceAttention.StoppedByChecks(record) ? "What to fix".Translate() : "Why {0} rejected it".TranslateFormat(EInvoiceCountries.SystemName(record.Country));
 
         DeadlineLine = null;

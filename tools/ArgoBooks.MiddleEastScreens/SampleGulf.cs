@@ -289,7 +289,7 @@ internal static class SampleGulf
             Ids = new EInvoiceIdentifiers { Uuid = Uuid(invoice.InvoiceNumber), QrUrl = flow == ZatcaFlow.Clearance && status == EInvoiceStatus.Rejected ? null : qr },
             Zatca = new ZatcaTrack
             {
-                Flow = flow, Counter = counter, Hash = hash, PreviousHash = previous, Unit = UnitName,
+                Flow = flow, Counter = counter, Hash = hash, PreviousHash = previous, Unit = UnitName, IssuedAt = issuedAt,
                 ReportBy = flow == ZatcaFlow.Reporting && status == EInvoiceStatus.WaitingToSend ? issuedAt + ZatcaFacts.ReportWithin : null
             }
         };
@@ -416,7 +416,7 @@ internal static class SampleGulf
             Zatca = new ZatcaTrack
             {
                 Flow = ZatcaFlow.Clearance, TypeCode = "381", Counter = 37, Hash = hash, PreviousHash = Base64Hash("zatca|" + RejectedInvoiceId), Unit = UnitName,
-                Reason = "returned"
+                IssuedAt = issued, Reason = "returned"
             }
         };
         return note;
