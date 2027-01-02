@@ -167,7 +167,7 @@ public partial class PayRunsPageViewModel
 
 public partial class PayRunDisplayItem
 {
-    /// <summary>The run's PILA, such as "$4,735,214, due 9 Feb" or "Paid 8 Feb".</summary>
+    /// <summary>The run's PILA, such as "$4,736,200, due 9 Feb" or "Paid 8 Feb".</summary>
     [ObservableProperty]
     private string _pila = string.Empty;
 
