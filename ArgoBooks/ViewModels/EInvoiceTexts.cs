@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Details;
+using ArgoBooks.Core.EInvoicing.French;
 using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Records;
@@ -28,6 +29,7 @@ public static class EInvoiceTexts
     /// <summary>The short status a chip shows.</summary>
     public static string Status(EInvoiceRecord record, Customer? customer = null) => record.Status switch
     {
+        _ when record.France?.Latest is { } french => FrenchStatuses.Name(french.Code),
         EInvoiceStatus.WaitingToSend => "Waiting to send".Translate(),
         EInvoiceStatus.Sending => "Sending".Translate(),
         EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) => "Fiscalised".Translate(),
@@ -42,6 +44,7 @@ public static class EInvoiceTexts
         EInvoiceStatus.Rejected => "Rejected".Translate(),
         EInvoiceStatus.RejectedByCustomer => "Rejected by customer".Translate(),
         EInvoiceStatus.Exported => "Saved for upload".Translate(),
+        EInvoiceStatus.NotNeeded when record.Country == EInvoiceCountry.France => "In e-reporting".Translate(),
         _ => "Not needed".Translate()
     };
 
@@ -57,15 +60,40 @@ public static class EInvoiceTexts
         _ => EInvoiceChip.Neutral
     };
 
+    /// <summary>The chip's colour for a record, which a French invoice takes from its latest status.</summary>
+    public static EInvoiceChip ChipFor(EInvoiceRecord record) => record.France?.Latest?.Code switch
+    {
+        null => Chip(record),
+        FrenchStatuses.Refused or FrenchStatuses.Rejected or FrenchStatuses.RoutingError => EInvoiceChip.Failed,
+        FrenchStatuses.Deposited or FrenchStatuses.Issued or FrenchStatuses.Received or FrenchStatuses.PartlyApproved
+            or FrenchStatuses.Disputed or FrenchStatuses.Suspended => EInvoiceChip.Waiting,
+        FrenchStatuses.Cancelled => EInvoiceChip.Neutral,
+        _ => EInvoiceChip.Ok
+    };
+
     /// <summary>The line under the chip in the invoices list: the tax system's number once it has one, or what went wrong.</summary>
     public static string? ListLine(EInvoiceRecord record)
     {
+        if (record.France?.Latest is { } french && record.Problems.Count == 0)
+            return FrenchListLine(french);
         if (record.Status is EInvoiceStatus.Rejected or EInvoiceStatus.RejectedByCustomer && record.Problems.FirstOrDefault() is { } problem)
         {
             var meaning = string.IsNullOrWhiteSpace(problem.Meaning) ? problem.SystemText ?? string.Empty : problem.Meaning.Translate();
             return string.IsNullOrWhiteSpace(problem.Code) ? meaning : "{0}, {1}".TranslateFormat(problem.Code, meaning);
         }
         return MainId(record.Ids);
+    }
+
+    private static string FrenchListLine(FrenchStatusEvent status)
+    {
+        var day = DateFormatService.Format(Local(status.At));
+        return status.By switch
+        {
+            FrenchStatusParty.Buyer => "Set by the customer on {0}".TranslateFormat(day),
+            FrenchStatusParty.Seller => "Sent by you on {0}".TranslateFormat(day),
+            FrenchStatusParty.Agent => "Set by the customer's agent on {0}".TranslateFormat(day),
+            _ => "From the platforms on {0}".TranslateFormat(day)
+        };
     }
 
     /// <summary>The identifier the tax system or provider gave the document, the one a corrective document quotes.</summary>
@@ -270,6 +298,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Slovakia => "Faktúra",
         EInvoiceCountry.Mexico or EInvoiceCountry.Spain => "Factura",
         EInvoiceCountry.Singapore => "Tax Invoice",
+        EInvoiceCountry.France => "Facture",
         _ => "Rechnung"
     };
 
@@ -284,6 +313,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "OIB",
         EInvoiceCountry.Slovakia => "IČ DPH",
         EInvoiceCountry.Mexico => "RFC",
+        EInvoiceCountry.France => "N° TVA",
         EInvoiceCountry.Spain => "NIF",
         EInvoiceCountry.Singapore => "GST Reg No.",
         _ => "USt-IdNr."
@@ -300,6 +330,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => ("Osnovica", "PDV", "Ukupno"),
         EInvoiceCountry.Slovakia => ("Základ dane", "DPH", "Spolu"),
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
+        EInvoiceCountry.France => ("Total HT", "TVA", "Total TTC"),
         EInvoiceCountry.Spain => ("Base imponible", "IVA", "Total factura"),
         EInvoiceCountry.Singapore => ("Subtotal", "GST", "Total"),
         _ => ("Netto", "USt.", "Brutto")

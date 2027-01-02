@@ -35,6 +35,7 @@ public class FileService(
     private const string SgPayrollFilingsFile = "sgPayrollFilings.json";
     private const string IePayrollFilingsFile = "iePayrollFilings.json";
     private const string GstNotesFile = "gstNotes.json";
+    private const string FranchiseFile = "franchise.json";
     private const string EInvoiceOutboxFile = "eInvoiceOutbox.json";
     private const string IncomingEInvoicesFile = "incomingEInvoices.json";
     private const string IrasDataFile = "irasInvoiceData.json";
@@ -531,6 +532,7 @@ public class FileService(
         var sgPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Sg.SgPayrollFilingRecords>(tempDirectory, SgPayrollFilingsFile, cancellationToken);
         var iePayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Ie.IePayrollFilingRecords>(tempDirectory, IePayrollFilingsFile, cancellationToken);
         var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.CorrectionNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var franchiseTask         = ReadJsonAsync<Models.Franchise.FranchiseBooks>(tempDirectory, FranchiseFile, cancellationToken);
         var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
         var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
         var irasDataTask          = ReadJsonAsync<List<EInvoicing.Singapore.IrasDataSubmission>>(tempDirectory, IrasDataFile, cancellationToken);
@@ -555,7 +557,7 @@ public class FileService(
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
             zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, irasDataTask, iePayrollFilingsTask, accountantBaselineTask,
-            nonprofitTask,
+            franchiseTask, nonprofitTask,
             spainFiledReturnsTask, verifactuTask
         ];
 
@@ -631,6 +633,7 @@ public class FileService(
             SgPayrollFilings = sgPayrollFilingsTask.Result,
             IePayrollFilings = iePayrollFilingsTask.Result,
             CorrectionNotes = gstNotesTask.Result,
+            Franchise = franchiseTask.Result,
             EInvoiceOutbox = eInvoiceOutboxTask.Result,
             IncomingEInvoices = incomingEInvoicesTask.Result,
             IrasData = irasDataTask.Result,
@@ -737,6 +740,8 @@ public class FileService(
             Add(IePayrollFilingsFile, data.IePayrollFilings);
         if (data.CorrectionNotes != null)
             Add(GstNotesFile, data.CorrectionNotes);
+        if (data.Franchise != null)
+            Add(FranchiseFile, data.Franchise);
         if (data.EInvoiceOutbox != null)
             Add(EInvoiceOutboxFile, data.EInvoiceOutbox);
         if (data.IncomingEInvoices != null)
@@ -780,6 +785,8 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, IePayrollFilingsFile));
             if (data.CorrectionNotes == null)
                 File.Delete(Path.Combine(companyDirectory, GstNotesFile));
+            if (data.Franchise == null)
+                File.Delete(Path.Combine(companyDirectory, FranchiseFile));
             if (data.EInvoiceOutbox == null)
                 File.Delete(Path.Combine(companyDirectory, EInvoiceOutboxFile));
             if (data.IncomingEInvoices == null)

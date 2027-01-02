@@ -1,0 +1,278 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.StartFromTemplateModal"
+             x:DataType="vm:StartFromTemplateModalViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="TextBlock.cell.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.cell.sub">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.head.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Border.box">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+        <Style Selector="Border.table-head">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.table-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok"><Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" /></Style>
+        <Style Selector="Border.chip.ok > TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" /></Style>
+        <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{DynamicResource WarningLightBrush}" /></Style>
+        <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" /></Style>
+        <Style Selector="Border.chip.info"><Setter Property="Background" Value="{DynamicResource InfoLightBrush}" /></Style>
+        <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
+        <Style Selector="Border.chip.bad"><Setter Property="Background" Value="{DynamicResource ErrorLightBrush}" /></Style>
+        <Style Selector="Border.chip.bad > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" /></Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="660" Height="780"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Start from a franchise template'}" Subtitle="{Binding StepText}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Panel Margin="24,20,24,20">
+
+                                <!-- What the template sets up -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsStepOne}">
+                                    <Border Classes="item-card" Padding="14">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <controls:CompanyAvatar Grid.Column="0" Width="44" Height="44" CornerRadius="8" FontSize="18"
+                                                                    Margin="0,0,14,0" Initial="{Binding Initial}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding SystemName}" FontSize="16" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding FromText}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Text="{Binding FileText}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding Facts}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Rows="1" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FranchiseFact">
+                                                <StackPanel Spacing="3" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Text="{Binding Value}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{loc:Loc 'Your new company gets'}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding SetsUp}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="8" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.CircleCheck}" Width="15" Height="15" Margin="0,1,10,0"
+                                                                  VerticalAlignment="Top" Foreground="{DynamicResource SuccessBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="box">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'Fees in your agreement'}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding Fees}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:FranchiseFeeFact">
+                                                        <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                                            <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" />
+                                                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Text}" FontWeight="Medium" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Lock}" Width="14" Height="14" Margin="0,1,11,0"
+                                                  VerticalAlignment="Top" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Grid.Column="1" Classes="note" Text="{Binding LockedText}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- The company's own details -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsStepTwo}">
+                                    <TextBlock Classes="note"
+                                               Text="{loc:Loc 'Filled in from your agreement. Check each one against your company papers.'}" />
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Legal name'}" />
+                                        <TextBox Classes="form-input" Text="{Binding LegalName}" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Operating as'}" />
+                                        <TextBox Classes="form-input" Text="{Binding OperatingAs}" />
+                                        <TextBlock Classes="hint" Text="{loc:Loc 'The name on your sign and your receipts.'}" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Province}" />
+                                            <Border Classes="box" Padding="12,9">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Province}" />
+                                                    <PathIcon Grid.Column="1" Data="{x:Static icons:Icons.Lock}" Width="12" Height="12"
+                                                              Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock Classes="hint" Text="{Binding ProvinceNote}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Books start'}" />
+                                            <DatePicker SelectedDate="{Binding BooksStart}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Address}" />
+                                        <TextBox Classes="form-input" Text="{Binding Address}" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc City}" />
+                                            <TextBox Classes="form-input" Text="{Binding City}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Postal code'}" />
+                                            <TextBox Classes="form-input" Text="{Binding PostalCode}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Email}" />
+                                            <TextBox Classes="form-input" Text="{Binding Email}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Phone}" />
+                                            <TextBox Classes="form-input" Text="{Binding Phone}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <CheckBox IsChecked="{Binding EnablePassword}">
+                                        <TextBlock Text="{loc:Loc 'Protect the company file with a password'}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                    <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding EnablePassword}">
+                                        <TextBox Grid.Column="0" Classes="form-input" PasswordChar="•" Text="{Binding Password}"
+                                                 PlaceholderText="{loc:Loc Password}" />
+                                        <TextBox Grid.Column="2" Classes="form-input" PasswordChar="•" Text="{Binding ConfirmPassword}"
+                                                 PlaceholderText="{loc:Loc 'Confirm password'}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding Error}" FontSize="13" TextWrapping="Wrap"
+                                               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource ErrorBrush}" />
+                                </StackPanel>
+                            </Panel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Panel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsStepOne}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc Next}" Command="{Binding NextCommand}" />
+                                </StackPanel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsStepTwo}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Back}" Command="{Binding BackCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Create company'}" Command="{Binding StartCommand}" />
+                                </StackPanel>
+                            </Panel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

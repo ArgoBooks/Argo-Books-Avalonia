@@ -42,6 +42,9 @@ public static class EInvoicingRelease
         internal set => Services.SgPhRelease.Ready = value;
     }
 
+    /// <summary>French e-invoices, statuses and e-reporting through a registered platform, on the business's own account.</summary>
+    public static bool France { get; internal set; }
+
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
         EInvoiceCountry.Poland => Poland,
@@ -52,6 +55,7 @@ public static class EInvoicingRelease
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.France => France,
         EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Singapore => Singapore,
         _ => Germany
@@ -69,6 +73,7 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Croatia: Croatia = on; break;
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
             case EInvoiceCountry.Mexico: Mexico = on; break;
+            case EInvoiceCountry.France: France = on; break;
             case EInvoiceCountry.Spain: Spain = on; break;
             case EInvoiceCountry.Singapore: Singapore = on; break;
             default: Germany = on; break;

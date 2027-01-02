@@ -353,6 +353,10 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Payroll.Ie.IePayrollSetup? IePayroll { get; set; }
 
+    /// <summary>For a franchised location, the template it started from, its agreement and the reports it sent. Null otherwise.</summary>
+    [JsonPropertyName("franchise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Franchise.FranchiseLink? Franchise { get; set; }
     /// <summary>A nonprofit's registration and receipt settings. Null until they are set up.</summary>
     [JsonPropertyName("nonprofit")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

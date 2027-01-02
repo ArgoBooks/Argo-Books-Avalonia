@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.French;
 using ArgoBooks.Core.EInvoicing.Greek;
 using ArgoBooks.Core.EInvoicing.Incoming;
 using ArgoBooks.Core.EInvoicing.Mexican;
@@ -364,7 +365,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             if (search.Length > 0 && !new[] { item.SupplierName, item.Number, item.SupplierTaxId, item.SystemId }
                     .Any(t => t?.Contains(search, StringComparison.OrdinalIgnoreCase) == true))
                 continue;
-            Rows.Add(RowFor(item));
+            Rows.Add(RowFor(data, item));
         }
         RowCount = Rows.Count;
         _selectedRowKeep = true;
@@ -385,10 +386,12 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         _ => true
     };
 
-    private static IncomingEInvoiceRow RowFor(IncomingEInvoice item)
+    private static IncomingEInvoiceRow RowFor(CompanyData data, IncomingEInvoice item)
     {
         var source = item.Source switch
         {
+            IncomingEInvoiceSource.TaxSystem when item.Country == EInvoiceCountry.France && FranceModule.Settings(data) is { } france =>
+                FrenchPlatforms.For(france.Platform).Name,
             IncomingEInvoiceSource.TaxSystem when item.Country is { } country => EInvoiceCountries.SystemName(country),
             IncomingEInvoiceSource.Email => "Email".Translate(),
             _ => "File".Translate()
@@ -398,7 +401,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             CurrencyInfo.FormatAmount(item.Total, item.Currency), DateFormatService.Format(item.DueDate), StatusText(item));
     }
 
-    private static string StatusText(IncomingEInvoice item) => item.Status switch
+    private static string StatusText(IncomingEInvoice item) => FrenchStatusText(item) ?? item.Status switch
     {
         IncomingEInvoiceStatus.New when item.Country == EInvoiceCountry.Germany && FormatName(item) is { Length: > 0 } format =>
             "New, {0}".TranslateFormat(format),
@@ -425,6 +428,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             EInvoiceCountry.Germany => id.StartsWith("DE", StringComparison.Ordinal) ? "USt-IdNr" : "Steuernummer",
             EInvoiceCountry.Mexico => "RFC",
             EInvoiceCountry.Singapore => "GST Reg No.",
+            EInvoiceCountry.France => id.StartsWith("FR", StringComparison.Ordinal) ? "TVA" : "SIREN",
             _ => "VAT".Translate()
         };
     }
@@ -434,7 +438,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         var xrechnung = item.Profile?.Contains("xrechnung", StringComparison.OrdinalIgnoreCase) == true;
         return item.Format switch
         {
-            EInvoiceSourceFormat.Zugferd => "ZUGFeRD",
+            EInvoiceSourceFormat.Zugferd => item.Country == EInvoiceCountry.France ? "Factur-X" : "ZUGFeRD",
             EInvoiceSourceFormat.Ubl => xrechnung ? "XRechnung" : "UBL",
             EInvoiceSourceFormat.Cii => xrechnung ? "XRechnung" : "CII",
             EInvoiceSourceFormat.KsefFa3 => "FA(3)",
@@ -460,6 +464,8 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         var company = string.IsNullOrWhiteSpace(data.Settings.Company.Name) ? "your company".Translate() : data.Settings.Company.Name;
         var from = settings switch
         {
+            FranceEInvoiceSettings { Enabled: true, ReceivingAddress.Length: > 0 } france =>
+                "From {0}, sent to {1}".TranslateFormat(FrenchPlatforms.For(france.Platform).Name, france.ReceivingAddress),
             GermanyEInvoiceSettings { WatchMailbox: true, MailboxAddress.Length: > 0 } german =>
                 "E-Rechnungen sent to {0}, and files you add".TranslateFormat(german.MailboxAddress),
             GermanyEInvoiceSettings => "E-Rechnungen and other e-invoice files you add".Translate(),
@@ -529,6 +535,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         CanReject = item.Status == IncomingEInvoiceStatus.New && IncomingEInvoices.CanReject(data, Http);
         if (CanAdd)
             FillChoices(data, item, _document!);
+        FillFrench(data, item);
     }
 
     private static string ProfileName(string profile) =>

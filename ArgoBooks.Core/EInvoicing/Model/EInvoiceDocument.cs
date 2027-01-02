@@ -560,6 +560,7 @@ public sealed class EInvoiceCountryData
     public EInvoiceSlovakiaData? Slovakia { get; set; }
     public EInvoiceGermanyData? Germany { get; set; }
     public EInvoiceSingaporeData? Singapore { get; set; }
+    public EInvoiceFranceData? France { get; set; }
 }
 
 public sealed class EInvoicePolandData
@@ -724,6 +725,31 @@ public sealed class EInvoiceGermanyData
     public Records.EInvoiceFormat? IssuedFormat { get; set; }
 
     /// <summary>The customer's Argo number, which XRechnung takes as the buyer reference when there is no Leitweg-ID.</summary>
+    public string? CustomerId { get; set; }
+
+    /// <summary>The invoice template the readable PDF is drawn with.</summary>
+    public string? TemplateId { get; set; }
+
+    /// <summary>The logo the invoice went out under, when the template's logo has changed since.</summary>
+    public string? LogoId { get; set; }
+}
+
+public sealed class EInvoiceFranceData
+{
+    /// <summary>Goods, services or both (the 8° bis mention and BT-23), or null to go by the lines' products.</summary>
+    public French.FrenchOperationCategory? Category { get; set; }
+
+    /// <summary>Where the goods went or the work was done (the 7° bis mention), when that isn't the buyer's own address.</summary>
+    public French.FrenchDeliveryAddress? Delivery { get; set; }
+
+    public string? SellerSiret { get; set; }
+
+    public string? BuyerSiret { get; set; }
+
+    /// <summary>The address the national directory gave for the buyer's invoices, such as 0225:534072194.</summary>
+    public string? BuyerDirectoryAddress { get; set; }
+
+    /// <summary>The customer the invoice is to, whose directory entry the checks read.</summary>
     public string? CustomerId { get; set; }
 
     /// <summary>The invoice template the readable PDF is drawn with.</summary>

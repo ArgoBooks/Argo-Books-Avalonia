@@ -365,6 +365,7 @@
         <modals:ZaPayrollModals DataContext="{Binding ZaPayrollHub}" />
         <modals:SgPayrollModals DataContext="{Binding SgPayrollHub}" />
         <modals:IePayrollModals DataContext="{Binding IePayrollHub}" />
+        <modals:FranchiseModals DataContext="{Binding FranchiseHub}" />
         <modals:NonprofitModals DataContext="{Binding NonprofitHub}" />
         <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
         <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />
@@ -405,6 +406,10 @@
 
         <!-- Incoming supplier invoices, opened from the Expenses page -->
         <modals:IncomingEInvoicesModal DataContext="{Binding IncomingEInvoicesModalViewModel}" />
+
+        <!-- French invoices open the send window from the invoice modal, and e-reporting opens from Settings, so both draw on top. -->
+        <modals:FrenchSendModal DataContext="{Binding FrenchSendModalViewModel}" />
+        <modals:FrenchEReportingModal DataContext="{Binding FrenchEReportingModalViewModel}" />
 
         <!-- Unsaved Changes Dialog -->
         <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}" />

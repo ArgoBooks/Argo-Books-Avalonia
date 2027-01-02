@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Incoming;
 using ArgoBooks.Core.EInvoicing.Model;
+using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Settings;
@@ -13,7 +14,7 @@ using static ArgoBooks.Core.EInvoicing.Singapore.StorecoveMessages;
 namespace ArgoBooks.Core.EInvoicing.Singapore;
 
 /// <summary>InvoiceNow through the business's own Storecove account: PINT SG documents, IRAS's answers, data of sales off the network and suppliers' invoices.</summary>
-public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesTax.SalesTaxRulesService? rules = null) : IEInvoiceRoute, IEInvoiceRejectsIncoming, IEInvoiceRouteChores
+public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesTax.SalesTaxRulesService? rules = null) : IEInvoiceRoute, IEInvoiceRejectsIncoming, IEInvoiceBackgroundWork
 {
     /// <summary>The follow-up that watches IRAS's answer to a delivered invoice's data.</summary>
     public const string IrasFollowUp = "storecove-iras";
@@ -262,6 +263,12 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
         {
             return Failed(Unreachable);
         }
+    }
+
+    public async Task RunAsync(EInvoiceOutboxPass pass, bool now, CancellationToken cancellationToken)
+    {
+        if (await RunChoresAsync(cancellationToken))
+            pass.Changed = true;
     }
 
     /// <summary>Reads what Storecove reported, watches the Peppol ID until it is authorised, and passes IRAS the data it is owed.</summary>

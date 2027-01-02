@@ -1315,6 +1315,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (await OpenBirVoidInsteadAsync(item.Id))
                 return;
 
+            if (!await ConfirmFrenchReportedAsync(App.CompanyManager?.CompanyData, App.CompanyManager?.CompanyData?.GetInvoice(item.Id), null, removing: true))
+                return;
+
             // A BIR-registered CAS keeps every number of its series, so a draft is cancelled too.
             if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
                 && (DocumentNumbering.CancelsInsteadOfDeleting(numbered)
@@ -2047,7 +2050,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (!await ConfirmGermanPdfOnlyAsync(companyData, recipient))
             return;
 
-        if (!await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
+        if (!string.IsNullOrEmpty(_editingInvoiceId)
+            && !await ConfirmFrenchReportedAsync(companyData, companyData.GetInvoice(_editingInvoiceId), ModalIssueDate?.DateTime, removing: false))
+            return;
+
+        if (await ConfirmFrenchSendAsync(companyData) is { } frenchAnswer ? !frenchAnswer : !await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
         {
             return;
         }
@@ -2256,6 +2263,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Tax applies to the subtotal AFTER discount and the taxable fee plus shipping (docs/Calculations.md §4).
         var taxableBase = InvoiceMath.TaxableBase(invoice.Subtotal, discCalc, feeCalc, invoice.ShippingAmount);
         ApplyTaxTo(invoice, taxableBase);
+        ApplyFranceTo(invoice);
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;

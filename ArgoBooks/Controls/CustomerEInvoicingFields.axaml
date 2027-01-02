@@ -85,6 +85,63 @@
                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
             </StackPanel>
 
+            <StackPanel Spacing="12" IsVisible="{Binding ShowFrance}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="SIREN" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="11" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'SIRET of the site you invoice'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding FranceSiret, Mode=TwoWay}" MaxLength="17" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,12,Auto">
+                    <TextBlock Grid.Column="0" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextTertiaryBrush}"
+                               Text="{loc:Loc 'Every French business has an address in the national directory, which is where its e-invoices go.'}" />
+                    <Button Grid.Column="2" Classes="secondary-button" Command="{Binding LookUpDirectoryCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{x:Static icons:Icons.Search}" Width="14" Height="14" />
+                            <TextBlock Text="{loc:Loc 'Look up in the directory'}" IsVisible="{Binding !IsLookingUpDirectory}" />
+                            <TextBlock Text="{loc:Loc 'Looking up...'}" IsVisible="{Binding IsLookingUpDirectory}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <TextBlock Text="{Binding DirectoryProblem}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasDirectoryProblem}" />
+                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="{StaticResource RadiusMd}" Padding="12" IsVisible="{Binding HasDirectoryResult}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Panel VerticalAlignment="Center">
+                                <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="16" Height="16" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding DirectoryReceives}" />
+                                <PathIcon Data="{x:Static icons:Icons.Warning}" Width="16" Height="16" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !DirectoryReceives}" />
+                            </Panel>
+                            <TextBlock Grid.Column="1" Text="{Binding DirectoryFoundText}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Grid.Column="2" Text="{Binding DirectoryCheckedText}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextTertiaryBrush}" />
+                        </Grid>
+                        <TextBlock Text="{loc:Loc 'Send their invoices to'}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   IsVisible="{Binding HasManyDirectoryOptions}" />
+                        <ItemsControl ItemsSource="{Binding DirectoryOptions}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="6" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:FrenchDirectoryOption">
+                                    <RadioButton GroupName="FrenchDirectoryAddress" IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
             <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowItaly}">
                 <StackPanel Grid.Column="0" Spacing="6">
                     <TextBlock Text="{loc:Loc 'Recipient code (codice destinatario)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
