@@ -58,7 +58,7 @@ public static class BirWithholding
     /// <summary>The tax to keep back from a payment: the rate on the amount before VAT, to the centavo.</summary>
     public static BirExpenseWithholding Work(BirAtc atc, decimal total, decimal vat)
     {
-        decimal amount = Cents(total - vat);
+        decimal amount = Cents((total - vat) * atc.BaseShare);
         return new BirExpenseWithholding { Atc = atc.Code, Rate = atc.Rate, Base = amount, Tax = Cents(amount * atc.Rate / 100m) };
     }
 
@@ -71,15 +71,35 @@ public static class BirWithholding
         return work.Base > 0 ? work : null;
     }
 
-    /// <summary>Every payment with tax withheld from it between the two dates, oldest first.</summary>
-    public static IReadOnlyList<BirWithheldPayment> Payments(CompanyData data, DateTime from, DateTime to) =>
-    [
-        .. data.Expenses
-            .Where(e => e.BirEwt is { Tax: > 0 } && e.Date.Date >= from.Date && e.Date.Date <= to.Date)
-            .OrderBy(e => e.Date).ThenBy(e => e.ReferenceNumber, StringComparer.Ordinal)
-            .Select(e => new BirWithheldPayment(e.Date.Date, string.IsNullOrWhiteSpace(e.ReferenceNumber) ? e.Id : e.ReferenceNumber, e.SupplierId ?? string.Empty,
-                e.BirEwt!.Atc, e.BirEwt.Rate, e.BirEwt.Base, e.BirEwt.Tax, Cents(e.Total))),
-    ];
+    /// <summary>The creditable tax the customer withholds from an invoice, worked out from how the customer withholds, or null when it withholds none.</summary>
+    public static BirSaleWithholding? Sale(CompanyData data, Invoice invoice)
+    {
+        if (data.Settings.Company.Philippines?.WithholdingCustomers.FirstOrDefault(w => w.CustomerId == invoice.CustomerId) is not { Percent: > 0 } customer)
+            return null;
+        decimal amount = Cents(invoice.Total - invoice.TaxAmount);
+        return amount > 0 ? new BirSaleWithholding { Atc = customer.Atc ?? string.Empty, Rate = customer.Percent, Base = amount, Tax = Cents(amount * customer.Percent / 100m) } : null;
+    }
+
+    /// <summary>Fixes the customer's withholding on an invoice as it is saved, for a company that keeps BIR books.</summary>
+    public static void StampSale(CompanyData data, Invoice invoice)
+    {
+        if (BirPack.IsOn(data))
+            invoice.BirCwt = Sale(data, invoice);
+    }
+
+    /// <summary>Every payment with tax withheld from it between the two dates, oldest first, in pesos.</summary>
+    public static IReadOnlyList<BirWithheldPayment> Payments(CompanyData data, DateTime from, DateTime to)
+    {
+        var pesos = new BirPesos();
+        return
+        [
+            .. data.Expenses
+                .Where(e => e.BirEwt is { Tax: > 0 } && e.Date.Date >= from.Date && e.Date.Date <= to.Date)
+                .OrderBy(e => e.Date).ThenBy(e => e.ReferenceNumber, StringComparer.Ordinal)
+                .Select(e => new BirWithheldPayment(e.Date.Date, string.IsNullOrWhiteSpace(e.ReferenceNumber) ? e.Id : e.ReferenceNumber, e.SupplierId ?? string.Empty,
+                    e.BirEwt!.Atc, e.BirEwt.Rate, pesos.Of(e, e.BirEwt.Base), pesos.Of(e, e.BirEwt.Tax), pesos.Of(e, e.Total))),
+        ];
+    }
 
     public static BirPayee PayeeOf(CompanyData data, string supplierId)
     {

@@ -9,6 +9,24 @@ public sealed partial class CompanyPhilippines
     public List<Bir2307> Certificates2307 { get; set; } = [];
 }
 
+/// <summary>The creditable tax a customer withholds from one invoice, fixed when the invoice was saved, in the invoice's currency.</summary>
+public sealed record BirSaleWithholding
+{
+    [JsonPropertyName("atc")]
+    public string Atc { get; init; } = string.Empty;
+
+    /// <summary>The rate in percent, such as 2 for 2%.</summary>
+    [JsonPropertyName("rate")]
+    public decimal Rate { get; init; }
+
+    /// <summary>The income payment the tax is worked out on: the amount before VAT.</summary>
+    [JsonPropertyName("base")]
+    public decimal Base { get; init; }
+
+    [JsonPropertyName("tax")]
+    public decimal Tax { get; init; }
+}
+
 public sealed partial class BirWithholdingCustomer
 {
     /// <summary>The alphanumeric tax code the customer withholds under, such as WC160, as its BIR Form 2307 shows it.</summary>

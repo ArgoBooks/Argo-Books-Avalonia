@@ -17,8 +17,9 @@ public static class BirInvoiceHtml
 
     private static string Peso(decimal amount) => "\u20b1" + amount.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
-    /// <summary>The invoice's share before VAT that carries VAT, or zero when it carries none.</summary>
-    public static decimal VatableSales(Invoice invoice) => invoice.TaxAmount != 0 ? invoice.Total - invoice.TaxAmount : 0m;
+    /// <summary>An amount in the invoice's own currency: with the peso sign for pesos, otherwise with the currency's code.</summary>
+    private static string Money(decimal amount, Invoice invoice) =>
+        BirPesos.IsPesos(invoice.OriginalCurrency) ? Peso(amount) : $"{amount.ToString("#,##0.00", CultureInfo.InvariantCulture)} {invoice.OriginalCurrency}";
 
     public static void AddTo(Dictionary<string, object?> context, Invoice invoice, InvoiceTemplate template, Customer? customer, CompanyData data)
     {
@@ -30,15 +31,19 @@ public static class BirInvoiceHtml
         if (!string.IsNullOrWhiteSpace(customer?.TaxNumber))
             context["CustomerTaxNumberLine"] = "TIN: " + BirBooks.FormatTin(customer.TaxNumber);
 
-        decimal vatable = VatableSales(invoice);
-        decimal exempt = invoice.TaxAmount == 0 ? invoice.Total : 0m;
+        BirSaleSplit split = BirSales.Split(data, invoice);
         string cell = $"padding: 3px 14px 3px 0; font-size: 12px; color: {template.TextColor};";
-        context["TaxDetailsHtml"] =
-            $"<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin-top: 4px;\"><tr>" +
-            $"<td style=\"{cell}\">VATable Sales <b>{Peso(vatable)}</b></td>" +
-            $"<td style=\"{cell}\">VAT <b>{Peso(invoice.TaxAmount)}</b></td>" +
-            $"<td style=\"{cell}\">Zero-Rated Sales <b>{Peso(0m)}</b></td>" +
-            $"<td style=\"{cell}\">VAT-Exempt Sales <b>{Peso(exempt)}</b></td></tr></table>";
+        string Row(BirSaleSplit s, Func<decimal, string> money, string lead) =>
+            $"<tr>{lead}<td style=\"{cell}\">VATable Sales <b>{money(s.Vatable)}</b></td>" +
+            $"<td style=\"{cell}\">VAT <b>{money(s.Vat)}</b></td>" +
+            $"<td style=\"{cell}\">Zero-Rated Sales <b>{money(s.ZeroRated)}</b></td>" +
+            $"<td style=\"{cell}\">VAT-Exempt Sales <b>{money(s.Exempt)}</b></td></tr>";
+        var pesos = new BirPesos();
+        BirSaleSplit inPesos = split.In(a => pesos.Of(invoice, a));
+        string rows = BirPesos.IsPesos(invoice.OriginalCurrency) || pesos.Pending
+            ? Row(split, a => Money(a, invoice), string.Empty)
+            : Row(split, a => Money(a, invoice), $"<td style=\"{cell}\">{WebUtility.HtmlEncode(invoice.OriginalCurrency)}</td>") + Row(inPesos, Peso, $"<td style=\"{cell}\">PHP</td>");
+        context["TaxDetailsHtml"] = $"<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin-top: 4px;\">{rows}</table>";
         context["ShowTaxNotes"] = true;
         context["WordSubtotal"] = "VATable Sales";
         context["ShowTotal"] = true;
@@ -47,9 +52,6 @@ public static class BirInvoiceHtml
         context["WordAmountToPay"] = "Amount Due";
         context["WordAmountToPayUpper"] = "AMOUNT DUE";
 
-        decimal withheld = BirBooks.WithheldOn(data, invoice);
-        if (withheld > 0)
-            context["AmountToPay"] = Peso(Math.Max(0m, invoice.Balance - withheld));
 
         string footer = ph.Cas is { AcNumber.Length: > 0 } cas
             ? $"Acknowledgement Certificate No.: {WebUtility.HtmlEncode(cas.AcNumber)} &nbsp;&middot;&nbsp; Date Issued: {cas.AcIssuedOn?.ToString("MM/dd/yyyy", CultureInfo.InvariantCulture)}" +
@@ -63,8 +65,7 @@ public static class BirInvoiceHtml
     /// <summary>Puts the withholding tax line between the total and the amount due, as RMC 112-2026 asks, in the template's own row style.</summary>
     public static string AddWithholdingLine(string page, Invoice invoice, CompanyData data, InvoiceTemplate template)
     {
-        decimal withheld = BirBooks.WithheldOn(data, invoice);
-        if (withheld <= 0)
+        if (invoice.BirCwt is not { Tax: > 0 } cwt)
             return page;
 
         int due = page.IndexOf("data-out=\"amountToPay\"", StringComparison.Ordinal);
@@ -72,10 +73,9 @@ public static class BirInvoiceHtml
         if (row < 0 || due - row > 800)
             return page;
 
-        decimal rate = BirBooks.WithholdingRate(data, invoice.CustomerId) * 100m;
         string style = $"padding: {PaddingOf(page, row, due)}; font-size: 14px; color: {template.TextColor};";
-        string line = $"<tr><td style=\"{style}\">Less: Withholding Tax ({rate.ToString("0.##", CultureInfo.InvariantCulture)}%)</td>" +
-                      $"<td style=\"{style} text-align: right;\">({Peso(withheld)})</td></tr>";
+        string line = $"<tr><td style=\"{style}\">Less: Withholding Tax ({cwt.Rate.ToString("0.##", CultureInfo.InvariantCulture)}%)</td>" +
+                      $"<td style=\"{style} text-align: right;\">({Money(cwt.Tax, invoice)})</td></tr>";
         return page.Insert(row, line);
     }
 

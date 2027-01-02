@@ -84,6 +84,7 @@ internal static class BirVoidsStudio
             LineItems = [new LineItem { Description = what, Quantity = 1, UnitPrice = net }],
             Subtotal = net, TaxAmount = net * 0.12m, Total = net * 1.12m, Balance = net * 1.12m, Status = InvoiceStatus.Sent
         };
+        invoice.BirCwt = BirWithholding.Sale(data, invoice);
         data.Invoices.Add(invoice);
         return invoice;
     }
@@ -125,7 +126,7 @@ internal static class BirVoidsStudio
             data.Payments.Add(new Payment
             {
                 Id = $"PAY-CR-{receipt}", InvoiceId = invoice.Id, CustomerId = invoice.CustomerId, Date = paidOn, OriginalCurrency = "PHP",
-                Amount = invoice.Total - BirBooks.WithheldOn(data, invoice), ReferenceNumber = $"CR-{receipt++:000000}"
+                Amount = invoice.Total - BirBooks.WithheldOn(invoice), ReferenceNumber = $"CR-{receipt++:000000}"
             });
         }
 

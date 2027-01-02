@@ -281,8 +281,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     private void SaveWithholding(CompanyData data, string oldId, string newId)
     {
-        if (!IsBirCompany || data.Settings.Company.Philippines is not { } ph)
+        if (!IsBirCompany)
             return;
+        var ph = data.Settings.Company.Philippines ??= new Core.Models.Philippines.CompanyPhilippines();
         var before = WithholdingOf(ph, oldId, newId);
         ph.WithholdingCustomers.RemoveAll(w => w.CustomerId == oldId || w.CustomerId == newId);
         if (ModalWithholds && decimal.TryParse(ModalWithholdingPercent, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var percent) && percent > 0)

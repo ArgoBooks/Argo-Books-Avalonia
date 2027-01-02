@@ -26,7 +26,7 @@ public sealed class BirSummaryList
     [
         .. rows.GroupBy(r => r.Tin.Length > 0 ? r.Tin : r.Name)
             .Select(g => new BirSummaryLine(g.First().Tin, g.First().Name, g.First().Address,
-                g.Where(r => r.Vat == 0).Sum(r => r.Net), 0m, g.Where(r => r.Vat != 0).Sum(r => r.Net), g.Sum(r => r.Vat)))
+                g.Sum(r => r.Exempt), g.Sum(r => r.ZeroRated), g.Sum(r => r.Vatable), g.Sum(r => r.Vat)))
             .OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase),
     ];
 }

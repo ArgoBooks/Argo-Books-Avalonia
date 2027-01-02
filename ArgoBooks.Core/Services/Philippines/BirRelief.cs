@@ -11,30 +11,23 @@ public sealed record BirReliefLine(string Tin, string RegisteredName, string Las
     decimal Exempt, decimal ZeroRated, decimal Taxable, decimal Services, decimal CapitalGoods, decimal OtherGoods, decimal Vat);
 
 // Layout as BIR RELIEF 2.3's data entry module writes it (https://bir-cdn.bir.gov.ph/local/pdf/BIRReliefv2.3.zip); file names from RMO 4-2003 Annex A-3 (https://bir-cdn.bir.gov.ph/BIR/pdf/3223Microsoft%20PowerPoint%20-%20Annex%20A-3%20JobAid%20(RMO%204-03).pdf)
-/// <summary>
-/// The quarterly Summary List of Sales and Purchases as the .dat files BIR RELIEF makes: a sales file and a purchases file for each month, named
-/// TIN, S or P and MMYYYY, each a header line with the month's totals and a D line for each buyer or seller.
-/// </summary>
+/// <summary>The quarterly Summary List of Sales and Purchases as the .dat files BIR RELIEF makes: a sales and a purchases file for each month.</summary>
 public static class BirRelief
 {
     public static string FileName(CompanyData data, char kind, DateTime month) => $"{BirDat.CompanyTin(data)}{kind}{month:MMyyyy}.DAT";
 
-    /// <summary>The month's sales, one line for each buyer, in the order RELIEF sorts them.</summary>
+    /// <summary>The month's sales, one line for each buyer, in the order RELIEF sorts them, with credit notes and refunds taken off, in pesos.</summary>
     public static IReadOnlyList<BirReliefLine> Sales(CompanyData data, DateTime month)
     {
-        DateTime end = month.AddMonths(1).AddDays(-1);
-        var lines = data.Invoices
-            .Where(i => i.Status != InvoiceStatus.Draft && i.IssueDate.Date >= month && i.IssueDate.Date <= end)
-            .Select(i =>
-            {
-                Customer? customer = data.GetCustomer(i.CustomerId);
-                decimal vat = BirWithholding.Cents(i.TaxAmount);
-                decimal net = BirWithholding.Cents(i.Total - i.TaxAmount);
-                (string registered, string last, string first, string middle) = NameOf(customer?.CompanyName, customer?.Name);
-                return new BirReliefLine(BirDat.NineDigits(customer?.TaxNumber), registered, last, first, middle,
-                    BirDat.Clean(customer?.Address.Street, 30), BirDat.Clean(Join(customer?.Address.City, customer?.Address.ZipCode), 30),
-                    vat == 0 ? net : 0m, 0m, vat == 0 ? 0m : net, 0m, 0m, 0m, vat);
-            });
+        var books = new BirBooks(data, month, month.AddMonths(1).AddDays(-1));
+        var lines = books.Sales.Select(row =>
+        {
+            Customer? customer = data.GetCustomer(row.PartyId ?? string.Empty);
+            (string registered, string last, string first, string middle) = NameOf(customer?.CompanyName, customer?.Name);
+            return new BirReliefLine(BirDat.NineDigits(customer?.TaxNumber), registered, last, first, middle,
+                BirDat.Clean(customer?.Address.Street, 30), BirDat.Clean(Join(customer?.Address.City, customer?.Address.ZipCode), 30),
+                row.Exempt, row.ZeroRated, row.Vatable, 0m, 0m, 0m, row.Vat);
+        });
         return Combine(lines);
     }
 
@@ -43,13 +36,13 @@ public static class BirRelief
     {
         DateTime end = month.AddMonths(1).AddDays(-1);
         var assetBills = data.Assets.Select(a => a.ExpenseId).OfType<string>().ToHashSet(StringComparer.Ordinal);
-        var lines = data.Expenses
-            .Where(e => e.Date.Date >= month && e.Date.Date <= end)
+        var pesos = new BirPesos();
+        var lines = PurchasesIn(data, month, end)
             .Select(e =>
             {
                 Supplier? supplier = data.GetSupplier(e.SupplierId ?? string.Empty);
-                decimal vat = BirWithholding.Cents(e.TaxAmount);
-                decimal net = BirWithholding.Cents(e.Total) - vat;
+                decimal vat = pesos.Of(e, e.TaxAmount);
+                decimal net = pesos.Of(e, e.Total) - vat;
                 decimal capital = vat != 0 && assetBills.Contains(e.Id) ? net : 0m;
                 decimal goods = vat != 0 && capital == 0 ? BirWithholding.Cents(net * GoodsShare(data, e)) : 0m;
                 decimal services = vat != 0 ? net - capital - goods : 0m;
@@ -65,20 +58,22 @@ public static class BirRelief
         return Combine(lines);
     }
 
-    /// <summary>What has to be filled in first: the company's TIN and RDO, and each seller's TIN and address, which RELIEF requires on purchases.</summary>
+    private static IEnumerable<Expense> PurchasesIn(CompanyData data, DateTime from, DateTime to) =>
+        data.Expenses.Where(e => e.Date.Date >= from && e.Date.Date <= to);
+
+    /// <summary>What has to be filled in first: the company's TIN and RDO, a supplier for each purchase, and each seller's TIN and address, which RELIEF requires on purchases.</summary>
     public static IReadOnlyList<BirDatProblem> Problems(CompanyData data, DateTime quarterStart)
     {
         var problems = BirDat.CompanyProblems(data).ToList();
-        for (int m = 0; m < 3; m++)
+        foreach (Expense purchase in PurchasesIn(data, quarterStart, quarterStart.AddMonths(3).AddDays(-1)).OrderBy(e => e.Date))
         {
-            foreach (BirReliefLine line in Purchases(data, quarterStart.AddMonths(m)))
-            {
-                string name = line.RegisteredName.Length > 0 ? line.RegisteredName : $"{line.FirstName} {line.LastName}".Trim();
-                if (line.Tin.Length == 0)
-                    problems.Add(new BirDatProblem("seller-tin", name));
-                else if (line.Address1.Length == 0 && line.Address2.Length == 0)
-                    problems.Add(new BirDatProblem("seller-address", name));
-            }
+            Supplier? supplier = data.GetSupplier(purchase.SupplierId ?? string.Empty);
+            if (supplier == null)
+                problems.Add(new BirDatProblem("purchase-supplier", string.IsNullOrWhiteSpace(purchase.ReferenceNumber) ? purchase.Description : $"{purchase.ReferenceNumber} {purchase.Description}".Trim()));
+            else if (BirDat.NineDigits(supplier.TaxNumber).Length == 0)
+                problems.Add(new BirDatProblem("seller-tin", supplier.Name));
+            else if (string.IsNullOrWhiteSpace(supplier.Address.Street) && string.IsNullOrWhiteSpace(supplier.Address.City) && string.IsNullOrWhiteSpace(supplier.Address.ZipCode))
+                problems.Add(new BirDatProblem("seller-address", supplier.Name));
         }
 
         return [.. problems.DistinctBy(p => (p.Kind, p.Name))];

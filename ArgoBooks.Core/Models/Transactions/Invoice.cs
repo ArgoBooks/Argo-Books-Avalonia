@@ -107,6 +107,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Spain.InvoiceSpain? Spain { get; set; }
 
+    /// <summary>The creditable tax a Philippine company's customer withholds from the invoice, fixed when it was saved, or null when none is withheld.</summary>
+    [JsonPropertyName("birCwt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.BirSaleWithholding? BirCwt { get; set; }
+
     /// <summary>Where the invoice stands with its country's e-invoicing system, or null for an invoice that doesn't go through one.</summary>
     [JsonPropertyName("eInvoice")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -342,7 +347,7 @@ public partial class Invoice : ObservableObject, IRecord
         {
             if (Total <= 0) return false;
             var places = CurrencyInfo.GetByCode(OriginalCurrency).DecimalPlaces;
-            return Math.Round(AmountPaid + AmountCredited + (Spain?.Withheld ?? 0m), places, MidpointRounding.AwayFromZero)
+            return Math.Round(AmountPaid + AmountCredited + (Spain?.Withheld ?? 0m) + (BirCwt?.Tax ?? 0m), places, MidpointRounding.AwayFromZero)
                    >= Math.Round(Total, places, MidpointRounding.AwayFromZero);
         }
     }

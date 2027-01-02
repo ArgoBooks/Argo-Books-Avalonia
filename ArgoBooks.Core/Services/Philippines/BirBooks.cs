@@ -21,12 +21,20 @@ public enum BirEntryKind
 {
     Sale,
     Receipt,
-    Purchase
+    Purchase,
+    SaleReturn,
+    BillPayment
 }
 
-/// <summary>A Sales or Purchase Journal row, in the columns BIR prescribes.</summary>
+/// <summary>A Sales or Purchase Journal row, in the columns BIR prescribes, with the zero-rated and VAT-exempt parts of its net amount.</summary>
 public sealed record BirTradeRow(DateTime Date, string Tin, string Name, string Address, string Description, string Reference,
-    decimal Amount, decimal Discount, decimal Vat, decimal Net);
+    decimal Amount, decimal Discount, decimal Vat, decimal Net, decimal ZeroRated = 0m, decimal Exempt = 0m)
+{
+    public decimal Vatable => Net - ZeroRated - Exempt;
+
+    /// <summary>The customer or supplier the row is with, or null when it names none.</summary>
+    public string? PartyId { get; init; }
+}
 
 /// <summary>A Cash Receipts Journal row.</summary>
 public sealed record BirReceiptRow(DateTime Date, string Reference, string Customer, string Description, decimal Cash, decimal Withheld, decimal Receivable);
@@ -44,14 +52,13 @@ public sealed record BirLedgerAccount(BirAccount Account, decimal Opening, IRead
     public decimal Closing => Rows.Count > 0 ? Rows[^1].Balance : Opening;
 }
 
-/// <summary>
-/// The books a Philippine business keeps in its CAS, worked out in double entry from its sales, payments and purchases: the Sales, Purchase,
-/// Cash Receipts and Cash Disbursements Journals, the General Journal and the General Ledger.
-/// </summary>
+/// <summary>The books a Philippine business keeps in its CAS, in double entry and in pesos: the four special journals, the General Journal and the General Ledger.</summary>
 public sealed class BirBooks
 {
     public static readonly BirAccount Cash = new("1010", "Cash in Bank");
     public static readonly BirAccount Receivable = new("1100", "Accounts Receivable");
+    public static readonly BirAccount Payable = new("2010", "Accounts Payable");
+    public static readonly BirAccount SalesReturns = new("4020", "Sales Returns and Allowances");
     public static readonly BirAccount Withholding = new("1150", "Creditable Withholding Tax");
     public static readonly BirAccount InputTax = new("1200", "Input Tax");
     public static readonly BirAccount OutputTax = new("2100", "Output Tax");
@@ -60,6 +67,7 @@ public sealed class BirBooks
     public static readonly BirAccount WithholdingPayable = new("2150", "Withholding Tax Payable - Expanded");
 
     private readonly CompanyData _data;
+    private readonly BirPesos _pesos = new();
     private readonly Dictionary<string, BirAccount> _expenseAccounts = new(StringComparer.Ordinal);
 
     public BirBooks(CompanyData data, DateTime from, DateTime to)
@@ -78,6 +86,9 @@ public sealed class BirBooks
     public List<BirTradeRow> Purchases { get; } = [];
     public List<BirReceiptRow> Receipts { get; } = [];
     public List<BirDisbursementRow> Disbursements { get; } = [];
+
+    /// <summary>True when a record is still waiting for its exchange rate, so it counts as 0 pesos for now.</summary>
+    public bool Pending => _pesos.Pending;
 
     /// <summary>The General Ledger: every account with a posting in the period, in code order, each from its balance before the period.</summary>
     public IReadOnlyList<BirLedgerAccount> Ledger()
@@ -100,13 +111,8 @@ public sealed class BirBooks
             }).ToList();
     }
 
-    /// <summary>The share of a customer's invoice it withholds as creditable tax, such as 0.02, or 0 when it withholds none.</summary>
-    public static decimal WithholdingRate(CompanyData data, string? customerId) =>
-        data.Settings.Company.Philippines?.WithholdingCustomers.FirstOrDefault(w => w.CustomerId == customerId)?.Percent / 100m ?? 0m;
-
-    /// <summary>The tax a customer withholds from an invoice: the rate on the amount before VAT.</summary>
-    public static decimal WithheldOn(CompanyData data, Invoice invoice) =>
-        Math.Round((invoice.Total - invoice.TaxAmount) * WithholdingRate(data, invoice.CustomerId), 2, MidpointRounding.AwayFromZero);
+    /// <summary>The tax the customer withholds from an invoice, as saved on it, in the invoice's currency.</summary>
+    public static decimal WithheldOn(Invoice invoice) => invoice.BirCwt?.Tax ?? 0m;
 
     /// <summary>A TIN with its branch code, written as BIR prints it: 008-456-219-00000.</summary>
     public static string FormatTin(string? tin, string? branch = null)
@@ -141,40 +147,38 @@ public sealed class BirBooks
         return account;
     }
 
+    private static string NameOf(Customer? customer) => customer?.CompanyName is { Length: > 0 } company ? company : customer?.Name ?? string.Empty;
+
     private void Build()
     {
-        foreach (Invoice invoice in _data.Invoices.Where(i => InPeriod(i.IssueDate) && i.Status is not (Enums.InvoiceStatus.Draft or Enums.InvoiceStatus.Cancelled)).OrderBy(i => i.IssueDate).ThenBy(i => i.InvoiceNumber))
+        foreach (Invoice invoice in _data.Invoices.Where(i => InPeriod(i.IssueDate) && BirVoids.IsPosted(i)).OrderBy(i => i.IssueDate).ThenBy(i => i.InvoiceNumber))
         {
             Customer? customer = _data.GetCustomer(invoice.CustomerId);
-            decimal vat = Cents(invoice.TaxAmount);
-            decimal net = Cents(invoice.Total - invoice.TaxAmount);
-            string name = customer?.CompanyName is { Length: > 0 } company ? company : customer?.Name ?? string.Empty;
+            BirSaleSplit split = BirSales.Split(_data, invoice).In(a => _pesos.Of(invoice, a));
+            string name = NameOf(customer);
             string description = invoice.LineItems.FirstOrDefault()?.Description ?? "Services";
-            Sales.Add(new BirTradeRow(invoice.IssueDate, FormatTin(customer?.TaxNumber), name, AddressOf(customer?.Address), description, invoice.InvoiceNumber,
-                Cents(invoice.Total), 0m, vat, net));
-            Entries.Add(new BirEntry(invoice.IssueDate, invoice.InvoiceNumber, $"Service invoice to {name}",
-            [
-                new BirPosting(Receivable, Cents(invoice.Total), 0m),
-                new BirPosting(Revenue, 0m, net),
-                new BirPosting(OutputTax, 0m, vat)
-            ], BirEntryKind.Sale, invoice.Id));
+            AddSale(invoice.IssueDate, customer, name, description, invoice.InvoiceNumber, split, Receivable, $"Service invoice to {name}", invoice.Id);
         }
 
-        foreach (Payment payment in _data.Payments.Where(p => !p.IsRefund && !p.IsCreditNote && InPeriod(p.Date) && p.Amount > 0).OrderBy(p => p.Date))
+        foreach (Revenue sale in BirSales.WithoutInvoice(_data).Where(r => InPeriod(r.Date)).OrderBy(r => r.Date).ThenBy(r => r.ReferenceNumber, StringComparer.Ordinal))
         {
-            Invoice? invoice = _data.Invoices.FirstOrDefault(i => i.Id == payment.InvoiceId);
-            Customer? customer = _data.GetCustomer(payment.CustomerId.Length > 0 ? payment.CustomerId : invoice?.CustomerId ?? string.Empty);
-            string name = customer?.CompanyName is { Length: > 0 } company ? company : customer?.Name ?? string.Empty;
-            decimal withheld = 0m;
-            if (invoice != null && WithheldOn(_data, invoice) is > 0 and var full)
-            {
-                decimal due = invoice.Total - full;
-                withheld = due > 0 ? Cents(full * Math.Min(1m, payment.Amount / due)) : 0m;
-            }
+            Customer? customer = _data.GetCustomer(sale.CustomerId ?? string.Empty);
+            BirSaleSplit split = BirSales.Split(_data, sale).In(a => _pesos.Of(sale, a));
+            string name = NameOf(customer);
+            string reference = string.IsNullOrWhiteSpace(sale.ReferenceNumber) ? sale.Id : sale.ReferenceNumber;
+            AddSale(sale.Date, customer, name, sale.Description, reference, split, Cash, $"Cash sale, {sale.Description}", sale.Id);
+        }
 
-            decimal cash = Cents(payment.Amount);
+        foreach (Payment payment in _data.Payments.Where(p => !p.IsRefund && !p.IsCreditNote && InPeriod(p.Date) && p.Amount > 0).OrderBy(p => p.Date).ThenBy(p => p.Id, StringComparer.Ordinal))
+        {
+            if (_data.Invoices.FirstOrDefault(i => i.Id == payment.InvoiceId) is not { } invoice)
+                continue;
+            string name = NameOf(_data.GetCustomer(payment.CustomerId.Length > 0 ? payment.CustomerId : invoice.CustomerId));
+            decimal share = BirSales.WithheldByCollection(_data, invoice).GetValueOrDefault(payment.Id);
+            decimal cash = _pesos.Of(payment, payment.Amount);
+            decimal withheld = _pesos.Of(payment, share);
             string reference = string.IsNullOrWhiteSpace(payment.ReferenceNumber) ? $"CR-{payment.Date:MMdd}" : payment.ReferenceNumber!;
-            string description = invoice != null ? $"Collection on {invoice.InvoiceNumber}" : "Collection";
+            string description = $"Collection on {invoice.InvoiceNumber}";
             Receipts.Add(new BirReceiptRow(payment.Date, reference, name, description, cash, withheld, cash + withheld));
             List<BirPosting> postings = [new BirPosting(Cash, cash, 0m)];
             if (withheld != 0)
@@ -183,28 +187,82 @@ public sealed class BirBooks
             Entries.Add(new BirEntry(payment.Date, reference, $"{description} from {name}", postings, BirEntryKind.Receipt, payment.Id));
         }
 
+        foreach (Payment payment in _data.Payments.Where(p => (p.IsRefund || (p.IsCreditNote && !p.IsBadDebt)) && InPeriod(p.Date) && p.Amount != 0).OrderBy(p => p.Date).ThenBy(p => p.Id, StringComparer.Ordinal))
+            AddReturn(payment);
+
         foreach (Expense purchase in _data.Expenses.Where(e => InPeriod(e.Date)).OrderBy(e => e.Date).ThenBy(e => e.ReferenceNumber))
         {
             Supplier? supplier = _data.GetSupplier(purchase.SupplierId ?? string.Empty);
-            decimal vat = Cents(purchase.TaxAmount);
-            decimal total = Cents(purchase.Total);
+            decimal total = _pesos.Of(purchase, purchase.Total);
+            decimal vat = _pesos.Of(purchase, purchase.TaxAmount);
             decimal net = total - vat;
             BirAccount account = ExpenseAccount(purchase);
             string name = supplier?.Name ?? purchase.Description;
             string reference = string.IsNullOrWhiteSpace(purchase.ReferenceNumber) ? purchase.Id : purchase.ReferenceNumber;
             Purchases.Add(new BirTradeRow(purchase.Date, FormatTin(supplier?.TaxNumber), name, AddressOf(supplier?.Address), purchase.Description, reference,
-                total, 0m, vat, net));
-            decimal withheld = Cents(purchase.BirEwt?.Tax ?? 0m);
-            Disbursements.Add(new BirDisbursementRow(purchase.Date, reference, name, purchase.Description, total - withheld, account, net, vat, withheld));
+                total, 0m, vat, net, Exempt: vat == 0 ? net : 0m));
+            decimal withheld = _pesos.Of(purchase, purchase.BirEwt?.Tax ?? 0m);
+            bool paidNow = purchase.CashDate is { } paid && paid.Date == purchase.Date.Date;
+            if (paidNow)
+                Disbursements.Add(new BirDisbursementRow(purchase.Date, reference, name, purchase.Description, total - withheld, account, net, vat, withheld));
             List<BirPosting> postings = [new BirPosting(account, net, 0m)];
             if (vat != 0)
                 postings.Add(new BirPosting(InputTax, vat, 0m));
             if (withheld != 0)
                 postings.Add(new BirPosting(WithholdingPayable, 0m, withheld));
-            postings.Add(new BirPosting(Cash, 0m, total - withheld));
+            postings.Add(new BirPosting(paidNow ? Cash : Payable, 0m, total - withheld));
             Entries.Add(new BirEntry(purchase.Date, reference, $"{purchase.Description}, {name}", postings, BirEntryKind.Purchase, purchase.Id));
         }
 
+        foreach (Expense bill in _data.Expenses.Where(e => e.IsBill && e.PaidDate is { } paid && paid.Date != e.Date.Date && InPeriod(paid)).OrderBy(e => e.PaidDate))
+        {
+            string name = _data.GetSupplier(bill.SupplierId ?? string.Empty)?.Name ?? bill.Description;
+            string reference = string.IsNullOrWhiteSpace(bill.ReferenceNumber) ? bill.Id : bill.ReferenceNumber;
+            decimal owed = _pesos.Of(bill, bill.Total) - _pesos.Of(bill, bill.BirEwt?.Tax ?? 0m);
+            DateTime paidOn = bill.PaidDate!.Value.Date;
+            Disbursements.Add(new BirDisbursementRow(paidOn, reference, name, $"Payment of {reference}", owed, Payable, owed, 0m));
+            Entries.Add(new BirEntry(paidOn, reference, $"Payment of {reference}, {name}", [new BirPosting(Payable, owed, 0m), new BirPosting(Cash, 0m, owed)],
+                BirEntryKind.BillPayment, bill.Id));
+        }
+
         Entries.Sort((a, b) => a.Date != b.Date ? a.Date.CompareTo(b.Date) : string.CompareOrdinal(a.Reference, b.Reference));
+    }
+
+    private void AddSale(DateTime date, Customer? customer, string name, string description, string reference, BirSaleSplit split, BirAccount debit, string text, string recordId)
+    {
+        decimal gross = split.Net + split.Vat;
+        Sales.Add(new BirTradeRow(date, FormatTin(customer?.TaxNumber), name, AddressOf(customer?.Address), description, reference,
+            gross, 0m, split.Vat, split.Net, split.ZeroRated, split.Exempt) { PartyId = customer?.Id });
+        List<BirPosting> postings = [new BirPosting(debit, gross, 0m), new BirPosting(Revenue, 0m, split.Net)];
+        if (split.Vat != 0)
+            postings.Add(new BirPosting(OutputTax, 0m, split.Vat));
+        Entries.Add(new BirEntry(date, reference, text, postings, BirEntryKind.Sale, recordId));
+    }
+
+    /// <summary>A credit note or refund: a negative Sales Journal row, with the sale's VAT taken back, against what the customer owes or the cash returned.</summary>
+    private void AddReturn(Payment payment)
+    {
+        Invoice? invoice = _data.Invoices.FirstOrDefault(i => i.Id == payment.InvoiceId);
+        Revenue? sale = invoice == null ? _data.Revenues.FirstOrDefault(r => r.Id == payment.RevenueId) : null;
+        decimal total = invoice?.Total ?? sale?.Total ?? 0m;
+        if (total == 0 || (invoice != null && !BirVoids.IsPosted(invoice)))
+            return;
+        BirSaleSplit whole = invoice != null ? BirSales.Split(_data, invoice) : BirSales.Split(_data, sale!);
+        BirSaleSplit split = whole.Times(Math.Abs(payment.Amount) / total).In(a => _pesos.Of(payment, a));
+        Customer? customer = _data.GetCustomer(payment.CustomerId.Length > 0 ? payment.CustomerId : invoice?.CustomerId ?? sale?.CustomerId ?? string.Empty);
+        string name = NameOf(customer);
+        string reference = string.IsNullOrWhiteSpace(payment.ReferenceNumber) ? payment.Id : payment.ReferenceNumber!;
+        string of = invoice?.InvoiceNumber ?? sale?.ReferenceNumber ?? string.Empty;
+        string what = payment.IsRefund ? $"Refund on {of}" : $"Credit note on {of}";
+        decimal gross = split.Net + split.Vat;
+        Sales.Add(new BirTradeRow(payment.Date, FormatTin(customer?.TaxNumber), name, AddressOf(customer?.Address), what, reference,
+            -gross, 0m, -split.Vat, -split.Net, -split.ZeroRated, -split.Exempt) { PartyId = customer?.Id });
+        List<BirPosting> postings = [new BirPosting(SalesReturns, split.Net, 0m)];
+        if (split.Vat != 0)
+            postings.Add(new BirPosting(OutputTax, split.Vat, 0m));
+        postings.Add(new BirPosting(payment.IsRefund ? Cash : Receivable, 0m, gross));
+        if (payment.IsRefund)
+            Disbursements.Add(new BirDisbursementRow(payment.Date, reference, name, what, gross, SalesReturns, gross, 0m));
+        Entries.Add(new BirEntry(payment.Date, reference, $"{what}, {name}", postings, BirEntryKind.SaleReturn, payment.Id));
     }
 }

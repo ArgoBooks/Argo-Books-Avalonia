@@ -135,7 +135,7 @@ public static partial class SalesTaxForms
 
         decimal box1 = Dollars(Value(Standard) + reverse.Sum(a => a.BeforeTax));
         decimal box2 = Dollars(Value(ZeroRated));
-        decimal box3 = Dollars(Math.Abs(Value(Exempt)));
+        decimal box3 = Dollars(Value(Exempt));
         decimal box4 = box1 + box2 + box3;
         decimal box5 = Dollars(taxable.Sum(a => a.BeforeTax) + reverse.Sum(a => a.BeforeTax));
 

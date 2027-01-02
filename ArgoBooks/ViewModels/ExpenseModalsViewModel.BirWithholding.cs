@@ -27,7 +27,7 @@ public partial class ExpenseModalsViewModel
         }
 
         var atc = BirAtcs.Find(supplier.Philippines!.Atc)!;
-        BirEwtCard.Working = new BirWithholdingCardWorking(atc, BirWithholding.Work(atc, Total, TaxAmount), Total, (ModalDate ?? DateTimeOffset.Now).DateTime);
+        BirEwtCard.Working = new BirWithholdingCardWorking(atc, BirWithholding.Work(atc, Total, TaxAmount), Total, (ModalDate ?? DateTimeOffset.Now).DateTime, FormCurrencyCode);
     }
 
     /// <summary>Records the tax kept back from the supplier as the expense is saved, from the supplier's code at that time.</summary>

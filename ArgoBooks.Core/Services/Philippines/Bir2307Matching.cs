@@ -26,28 +26,19 @@ public sealed record Bir2307Match(string CustomerId, string Customer, int Year, 
 /// <summary>Matches each BIR Form 2307 a customer sends to the tax withheld on that customer's collections in the quarter it covers.</summary>
 public static class Bir2307Matching
 {
-    private static decimal Cents(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
-
     public static int QuarterOf(DateTime date) => (date.Month - 1) / 3 + 1;
 
-    /// <summary>The tax a customer withheld from one collection: its share of what the customer withholds from the invoice, as the Cash Receipts Journal counts it.</summary>
-    public static decimal WithheldOn(CompanyData data, Payment payment, Invoice? invoice)
-    {
-        if (invoice == null || BirBooks.WithheldOn(data, invoice) is not (> 0 and var full))
-            return 0m;
-        decimal due = invoice.Total - full;
-        return due > 0 ? Cents(full * Math.Min(1m, payment.Amount / due)) : 0m;
-    }
+    /// <summary>The tax a customer withheld from one collection in pesos, as the Cash Receipts Journal counts it.</summary>
+    public static decimal WithheldOn(CompanyData data, Payment payment, Invoice? invoice) =>
+        invoice == null ? 0m : new BirPesos().Of(payment, BirSales.WithheldByCollection(data, invoice).GetValueOrDefault(payment.Id));
 
-    /// <summary>The income a collection pays before VAT, which a 2307 lists as the income payment.</summary>
+    /// <summary>The income a collection pays before VAT in pesos, which a 2307 lists as the income payment.</summary>
     public static decimal IncomeOn(CompanyData data, Payment payment, Invoice? invoice)
     {
-        if (invoice == null || invoice.Total == 0)
+        if (invoice?.BirCwt is not { Tax: > 0 } cwt)
             return 0m;
-        decimal full = BirBooks.WithheldOn(data, invoice);
-        decimal due = invoice.Total - full;
-        decimal share = due > 0 ? Math.Min(1m, payment.Amount / due) : 0m;
-        return Cents((invoice.Total - invoice.TaxAmount) * share);
+        decimal share = BirSales.WithheldByCollection(data, invoice).GetValueOrDefault(payment.Id);
+        return new BirPesos().Of(payment, cwt.Base * share / cwt.Tax);
     }
 
     /// <summary>Every customer's quarters in the year with tax withheld in the books or a 2307 recorded, by quarter then customer.</summary>

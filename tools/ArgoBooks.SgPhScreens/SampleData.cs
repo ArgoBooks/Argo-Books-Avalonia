@@ -531,14 +531,17 @@ internal static partial class SampleData
                 // The studio voided SI-000146 in December, typed for the wrong client, so the series goes on from 147.
                 if (number == 146)
                     number++;
-                invoices.Add(Invoice(data, $"SI-{number++:000000}", customer, issued, 30, "PH:vat", "PHP", (what, 1, amount)));
+                var invoice = Invoice(data, $"SI-{number++:000000}", customer, issued, 30, "PH:vat", "PHP", (what, 1, amount));
+                invoice.BirCwt = BirWithholding.Sale(data, invoice);
+                invoice.Balance = invoice.Total - BirBooks.WithheldOn(invoice);
+                invoices.Add(invoice);
             }
         }
 
         foreach (var invoice in invoices.Where(i => i.IssueDate.AddDays(30) <= new DateTime(2026, 12, 31)))
         {
             var paidOn = invoice.IssueDate.AddDays(invoice.IssueDate.Day % 2 == 0 ? 28 : 30);
-            var net = invoice.Total - BirBooks.WithheldOn(data, invoice);
+            var net = invoice.Total - BirBooks.WithheldOn(invoice);
             Pay(data, invoice, net, paidOn, $"CR-{receipt++:000000}");
         }
 

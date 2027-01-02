@@ -1315,8 +1315,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (await OpenBirVoidInsteadAsync(item.Id))
                 return;
 
+            // A BIR-registered CAS keeps every number of its series, so a draft is cancelled too.
             if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
-                && DocumentNumbering.CancelsInsteadOfDeleting(numbered))
+                && (DocumentNumbering.CancelsInsteadOfDeleting(numbered)
+                    || (Core.Services.Philippines.BirPack.IsOn(App.CompanyManager.CompanyData) && !string.IsNullOrEmpty(numbered.InvoiceNumber))))
             {
                 await OpenCancelConfirmAsync(numbered);
                 return;
@@ -1852,6 +1854,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         ApplyIndiaTo(invoice, exactTotal + tcs);
         ApplyMexicoTo(invoice);
         ApplySpainTo(invoice);
+        if (App.CompanyManager?.CompanyData is { } data)
+            Core.Services.Philippines.BirWithholding.StampSale(data, invoice);
     }
 
     private void GeneratePreviewHtml()
@@ -1945,7 +1949,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
         previewInvoice.Spain = SpainToSave(Core.Services.Spain.SpainCompany.NetBase(previewInvoice));
-        previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m);
+        if (App.CompanyManager?.CompanyData is { } data)
+            Core.Services.Philippines.BirWithholding.StampSale(data, previewInvoice);
+        previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m) - (previewInvoice.BirCwt?.Tax ?? 0m);
         return previewInvoice;
     }
 
