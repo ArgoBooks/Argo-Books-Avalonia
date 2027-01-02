@@ -33,6 +33,8 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("france")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FranceEInvoiceSettings? France { get; set; }
     [JsonPropertyName("spain")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SpainEInvoiceSettings? Spain { get; set; }
 
@@ -53,6 +55,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.France => France,
         EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Brazil => Brazil,
         _ => Germany
@@ -69,6 +72,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.France => France ??= new FranceEInvoiceSettings(),
         EInvoiceCountry.Spain => Spain ??= new SpainEInvoiceSettings(),
         EInvoiceCountry.Brazil => Brazil ??= new BrazilEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
@@ -535,6 +539,9 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The client secret of the API application the business made in its own account on its French registered platform.</summary>
+    [JsonPropertyName("frenchPlatformSecret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FrenchPlatformSecret { get; set; }
     /// <summary>The business's electronic certificate (PKCS#12) that signs in to the AEAT's VERI*FACTU service.</summary>
     [JsonPropertyName("aeatCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public byte[]? AeatCertificate { get; set; }
@@ -555,6 +562,6 @@ public class EInvoiceCredentials
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && AeatCertificate == null
-        && AeatCertificatePassword == null && IcpCertificate == null && IcpCertificatePassword == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && FrenchPlatformSecret == null
+        && AeatCertificate == null && AeatCertificatePassword == null && IcpCertificate == null && IcpCertificatePassword == null;
 }

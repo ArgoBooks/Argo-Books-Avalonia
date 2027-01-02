@@ -26,7 +26,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     /// <summary>The company's e-invoicing country, which decides the country rows; null hides the section.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
-        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId),
+        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId), nameof(ShowFrance), nameof(KindHelp),
         nameof(ShowBrazil), nameof(ShowBrazilBusiness), nameof(BrazilCityChoices))]
     private EInvoiceCountry? _country;
 
@@ -39,8 +39,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     public bool ShowMexicoConsumer => ShowMexico && !IsBusiness;
 
     /// <summary>The registration number and electronic address rows, which a CFDI and an NFS-e have no place for.</summary>
-    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowBrazil;
-    public bool ShowNationalTaxId => !ShowMexico && !ShowBrazil;
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowBrazil && Country != EInvoiceCountry.France;
+    public bool ShowNationalTaxId => !ShowMexico && !ShowBrazil && Country != EInvoiceCountry.France;
 
     public string SectionTitle => Country is { } country
         ? "E-invoicing ({0})".TranslateFormat(EInvoiceCountries.SystemName(country))
@@ -53,7 +53,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     private void Toggle() => IsOpen = !IsOpen;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConsumer), nameof(KindHelp), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowBrazilBusiness))]
+    [NotifyPropertyChangedFor(nameof(IsConsumer), nameof(KindHelp), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowFrance),
+        nameof(ShowBrazilBusiness))]
     private bool _isBusiness = true;
 
     public bool IsConsumer
@@ -63,7 +64,9 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     }
 
     public string KindHelp => IsBusiness
-        ? "Their e-invoices go through the tax system with their tax number.".Translate()
+        ? ShowFrance
+            ? "Their e-invoices go through the platforms, to the address the national directory gives.".Translate()
+            : "Their e-invoices go through the tax system with their tax number.".Translate()
         : "A person buying for themselves. Some countries still record the invoice.".Translate();
 
     [ObservableProperty]
@@ -219,6 +222,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         PickMexicoChoices(details);
         MexicoPostalCode = details?.MexicoPostalCode ?? "";
         MexicoPostalCodeError = null;
+        LoadFrance(details);
         CodiceError = null;
         LookUpMessage = null;
         LookUpFailed = false;
@@ -263,7 +267,9 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
             MexicoRegimenFiscal = SelectedMexicoRegimen?.Value,
             MexicoUsoCfdi = SelectedMexicoUse?.Value,
             MexicoPostalCode = Trimmed(MexicoPostalCode),
-            CzechFile = _savedCzechFile
+            CzechFile = _savedCzechFile,
+            FranceSiret = ShowFrance ? Core.EInvoicing.French.FrenchIds.Digits(FranceSiret) is { Length: > 0 } siret ? siret : null : null,
+            FranceDirectory = ShowFrance ? SelectedDirectoryEntry() : null
         };
         return Json(details) == Json(new CustomerEInvoiceDetails()) ? null : details;
     }

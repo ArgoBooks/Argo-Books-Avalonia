@@ -14,9 +14,12 @@ public static class ZugferdPdf
     public const string XmpNamespace = "urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#";
     public const string XmlMediaType = "text/xml";
 
-    public static byte[] Create(EInvoiceDocument document, byte[] ciiXml, GermanInvoicePdf.Look look, ITranslationProvider? translations = null)
+    public static byte[] Create(EInvoiceDocument document, byte[] ciiXml, GermanInvoicePdf.Look look, ITranslationProvider? translations = null) =>
+        Attach(document, ciiXml, GermanInvoicePdf.Render(document, look, pdfA: true, translations));
+
+    /// <summary>Attaches the CII to a readable PDF/A-3b drawn elsewhere, such as a French facture.</summary>
+    public static byte[] Attach(EInvoiceDocument document, byte[] ciiXml, byte[] readable)
     {
-        var readable = GermanInvoicePdf.Render(document, look, pdfA: true, translations);
         var folder = Path.Combine(Path.GetTempPath(), "ArgoBooks-ZUGFeRD-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
