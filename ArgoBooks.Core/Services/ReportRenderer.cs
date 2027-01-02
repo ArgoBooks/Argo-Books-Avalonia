@@ -3717,15 +3717,18 @@ public class ReportRenderer : IDisposable
             currentY = Math.Max(currentY, logoBottom);
         }
         currentY += 4 * _renderScale;
-        // A long title centred under long contact details would run into them, so it moves to the right margin when that clears them.
+        // A nonprofit statement's long title centred under long contact details would run into them, so it moves to the right margin when that clears them.
         var titleWidth = titleFont.MeasureShaped(_config.Title);
         var gap = 12 * _renderScale;
         var rightEdge = width - (float)_config.PageMargins.Right * _renderScale;
-        if (width / 2f - titleWidth / 2 < detailsRight + gap && rightEdge - titleWidth >= detailsRight + gap)
+        if (IsNonprofitStatement && width / 2f - titleWidth / 2 < detailsRight + gap && rightEdge - titleWidth >= detailsRight + gap)
             canvas.DrawShaped(_config.Title, rightEdge, currentY, SKTextAlign.Right, titleFont, blackPaint);
         else
             canvas.DrawShaped(_config.Title, width / 2f, currentY, SKTextAlign.Center, titleFont, blackPaint);
     }
+
+    private bool IsNonprofitStatement => _config.Elements.OfType<AccountingTableReportElement>()
+        .Any(e => e.ReportType is AccountingReportType.StatementOfActivities or AccountingReportType.FunctionalExpenses);
 
     private void RenderFooter(SKCanvas canvas, int width, int height)
     {

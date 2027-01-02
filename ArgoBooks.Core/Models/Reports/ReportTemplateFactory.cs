@@ -42,8 +42,9 @@ public static class ReportTemplateFactory
         public const string OpenInvoices = "Open Invoices";
         public const string UnpaidBills = "Unpaid Bills";
         public const string SalesTaxLiability = "Sales Tax Liability";
-        public const string StatementOfActivities = "Statement of Activities";
-        public const string FunctionalExpenses = "Statement of Functional Expenses";
+        // The nonprofit statements have keys rather than names, so a template someone saved as Statement of Activities still opens as theirs.
+        public const string StatementOfActivities = "nonprofit:statement";
+        public const string FunctionalExpenses = "nonprofit:functional-expenses";
     }
 
     /// <summary>
