@@ -26,6 +26,24 @@ public static partial class CiiWriter
 
     public static byte[] Write(EInvoiceDocument document, EInvoiceProfile profile) => Save(ToXml(document, profile));
 
+    /// <summary>BT-8 in CII takes UNTDID 2475 (5, 29, 72) where the model keeps UNTDID 2005 (3, 35, 432), per CEN/TS 16931-3-3.</summary>
+    public static string? DueDateTypeCode(string? taxPointCode) => taxPointCode?.Trim() switch
+    {
+        "3" => "5",
+        "35" => "29",
+        "432" => "72",
+        var other => other
+    };
+
+    /// <summary>The model's UNTDID 2005 code for a CII DueDateTypeCode.</summary>
+    public static string? TaxPointDateCode(string? dueDateTypeCode) => dueDateTypeCode?.Trim() switch
+    {
+        "5" => "3",
+        "29" => "35",
+        "72" => "432",
+        var other => other
+    };
+
     public static XDocument ToXml(EInvoiceDocument d, EInvoiceProfile profile)
     {
         if (profile == EInvoiceProfile.HrCius)
@@ -162,7 +180,7 @@ public static partial class CiiWriter
                 new XElement(Ram + "CategoryCode", v.Category),
                 Text(Ram + "ExemptionReasonCode", v.ExemptionReasonCode),
                 d.TaxPointDate is { } taxPoint ? new XElement(Ram + "TaxPointDate", new XElement(Udt + "DateString", new XAttribute("format", "102"), Date102(taxPoint))) : null,
-                Text(Ram + "DueDateTypeCode", d.TaxPointDateCode),
+                Text(Ram + "DueDateTypeCode", DueDateTypeCode(d.TaxPointDateCode)),
                 v.Category == EInvoiceVatCategories.OutOfScope && profile != EInvoiceProfile.XRechnung ? null : new XElement(Ram + "RateApplicablePercent", Percent(v.Rate)))),
             Period(d.InvoicePeriod),
             d.AllowancesCharges.Select(a => AllowanceCharge(a, withCategory: true)),

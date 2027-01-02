@@ -32,6 +32,8 @@ public enum EInvoiceFormat
     CisRacun,
     /// <summary>Mexico's CFDI 4.0, stamped by an authorised provider.</summary>
     Cfdi40,
+    /// <summary>France's Factur-X: a PDF/A-3 with the EN 16931 CII inside, sent through a registered platform.</summary>
+    FacturX,
     /// <summary>Spain's VERI*FACTU invoice record (RegistroAlta or RegistroAnulacion), sent to the AEAT.</summary>
     Verifactu
 }
@@ -126,6 +128,10 @@ public class EInvoiceRecord
     /// <summary>What stopped the document going out or made the tax system refuse it, cleared when it is sent again.</summary>
     [JsonPropertyName("problems")]
     public List<EInvoiceProblem> Problems { get; set; } = [];
+
+    /// <summary>A French invoice's lifecycle statuses and the platform's id for it.</summary>
+    [JsonPropertyName("france")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public French.FrenchInvoiceTrack? France { get; set; }
 
     /// <summary>True while the document can't be edited, deleted or cancelled, so every change is a corrective document.</summary>
     [JsonIgnore]

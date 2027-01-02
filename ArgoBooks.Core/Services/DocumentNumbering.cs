@@ -89,6 +89,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
             EInvoiceCountry.Slovakia => "FA/{YYYY}/{0000}",
             EInvoiceCountry.Germany => "RE-{YYYY}-{0000}",
             EInvoiceCountry.Mexico => "A-{0000}",
+            EInvoiceCountry.France => "FA-{YYYY}-{0000}",
             EInvoiceCountry.Spain => "F{YYYY}-{0000}",
             _ => "INV/{YYYY}/{0000}"
         };
