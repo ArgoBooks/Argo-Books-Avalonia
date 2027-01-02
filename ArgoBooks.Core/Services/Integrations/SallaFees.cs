@@ -23,7 +23,7 @@ public static class SallaFees
         "mada" => 0.01m,
         "credit_card" => 0.022m,
         "stc_pay" => 0.013m,
-        "apple_pay" => cardScheme == "mada" ? 0.01m : 0.022m,
+        "apple_pay" or "google_pay" => cardScheme == "mada" ? 0.01m : 0.022m,
         _ => null
     };
 

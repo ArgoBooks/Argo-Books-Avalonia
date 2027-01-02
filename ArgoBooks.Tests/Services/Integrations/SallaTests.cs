@@ -79,6 +79,8 @@ public class SallaTests
     [InlineData("apple_pay", "mada", "207.00", "3.07", "0.46")]
     [InlineData("credit_card", null, "552.00", "13.14", "1.97")]
     [InlineData("apple_pay", "credit", "207.00", "5.55", "0.83")]
+    [InlineData("google_pay", "mada", "207.00", "3.07", "0.46")]
+    [InlineData("google_pay", "credit", "207.00", "5.55", "0.83")]
     [InlineData("stc_pay", null, "161.00", "3.09", "0.46")]
     public void Fee_IsOneRiyalPlusTheMethodsRate_WithVatOnTop(string method, string? scheme, string total, string fee, string vat)
     {

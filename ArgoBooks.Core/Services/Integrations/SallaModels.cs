@@ -9,8 +9,8 @@ public record SallaLine(
     [property: JsonPropertyName("unit_price")] long UnitPrice);
 
 /// <summary>An order as the store has it, with the ZATCA invoice Salla issued for it.</summary>
-/// <param name="PaymentMethod">How it was paid: mada, credit_card, stc_pay, apple_pay, bank, cod, tabby or tamara.</param>
-/// <param name="CardScheme">For Apple Pay, the card behind it, which sets Salla's rate: mada or credit.</param>
+/// <param name="PaymentMethod">How it was paid: mada, credit_card, stc_pay, apple_pay, google_pay, bank, cod, tabby or tamara.</param>
+/// <param name="CardScheme">For Apple Pay and Google Pay, the card behind it, which sets Salla's rate: mada or credit.</param>
 /// <param name="InvoiceNumber">The number of the simplified tax invoice Salla issued and reported to ZATCA for the order.</param>
 public record SallaOrder(
     [property: JsonPropertyName("id")] string Id,

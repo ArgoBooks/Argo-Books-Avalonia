@@ -2253,7 +2253,7 @@
                                                                Text="{loc:Loc '1. Install Argo Books from the Salla App Store, as the store owner.'}" />
                                                     <TextBlock TextWrapping="Wrap" FontSize="12"
                                                                Foreground="{DynamicResource InfoTextBrush}"
-                                                               Text="{loc:Loc '2. Open it from Installed Apps in your Salla dashboard and copy the code.'}" />
+                                                               Text="{loc:Loc '2. We email a six-character code to your store\'s email address. It works for 72 hours.'}" />
                                                     <TextBlock TextWrapping="Wrap" FontSize="12"
                                                                Foreground="{DynamicResource InfoTextBrush}"
                                                                Text="{loc:Loc '3. Type the code here.'}" />
@@ -2348,7 +2348,7 @@
                                                            Text="{loc:Loc 'Salla Payments fees in Expenses, with the VAT on them, worked out from Salla\'s published rates.'}" />
                                                 <PathIcon Grid.Row="3" Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
                                                 <TextBlock Grid.Row="3" Grid.Column="1" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           Text="{loc:Loc 'Card, mada, Apple Pay and STC Pay takings in a Salla balance, matched to each payout when your bank statement comes in.'}" />
+                                                           Text="{loc:Loc 'Card, mada, Apple Pay, Google Pay and STC Pay takings in a Salla balance, matched to each payout when your bank statement comes in.'}" />
                                             </Grid>
                                             <TextBlock Text="{Binding SallaImportFromText}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
                                                        IsVisible="{Binding SallaImportFromText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
