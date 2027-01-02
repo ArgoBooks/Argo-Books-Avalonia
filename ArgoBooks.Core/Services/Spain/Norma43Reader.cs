@@ -17,6 +17,14 @@ public sealed record Norma43Statement(
     public bool Balances => OpeningBalance + Lines.Sum(l => l.Amount) == ClosingBalance;
 }
 
+/// <summary>A Norma 43 file that can't be imported: a line in it is garbled, or it holds more than one account, which Bank Matching can't tell apart.</summary>
+public sealed class Norma43FileException(string fileName, Exception innerException, IReadOnlyList<string>? accounts = null)
+    : UnreadableStatementFileException(fileName, innerException)
+{
+    /// <summary>The accounts the file holds when there is more than one, otherwise empty.</summary>
+    public IReadOnlyList<string> Accounts { get; } = accounts ?? [];
+}
+
 /// <summary>Reads Norma 43 (AEB Cuaderno 43): the fixed 80-character records every Spanish bank offers for downloading an account's movements.</summary>
 public static class Norma43Reader
 {
@@ -47,8 +55,28 @@ public static class Norma43Reader
         return reader.ReadLine() is { } first && IsHeader(first);
     }
 
-    /// <summary>Every account statement in the file, or an empty list when it holds none.</summary>
-    public static List<Norma43Statement> Read(string path) => Parse(File.ReadAllText(path, Dos850));
+    /// <summary>Every statement in the file, all for one account, or an empty list when it holds none.</summary>
+    /// <exception cref="UnreadableStatementFileException">The file can't be read, a figure or date in it is garbled, or it holds more than one account.</exception>
+    public static List<Norma43Statement> Read(string path)
+    {
+        List<Norma43Statement> statements;
+        try
+        {
+            statements = Parse(File.ReadAllText(path, Dos850));
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException)
+        {
+            throw new Norma43FileException(Path.GetFileName(path), ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new UnreadableStatementFileException(Path.GetFileName(path), ex);
+        }
+        var accounts = statements.Select(s => s.AccountText).Distinct().ToList();
+        if (accounts.Count > 1)
+            throw new Norma43FileException(Path.GetFileName(path), new InvalidDataException($"The file holds {accounts.Count} accounts."), accounts);
+        return statements;
+    }
 
     public static List<Norma43Statement> Parse(string text)
     {

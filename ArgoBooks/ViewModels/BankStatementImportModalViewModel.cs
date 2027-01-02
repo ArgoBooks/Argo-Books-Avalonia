@@ -143,13 +143,13 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
                 if (await App.ReadStatementFileAsync(filePath, recognized, s => (RecognizedFormat, RecognizedDetail) = (Banner(s), Norma43Detail)) is not { } read) return;
                 lines = read;
             }
-            catch (UnreadableStatementFileException)
+            catch (UnreadableStatementFileException ex)
             {
                 App.MainWindowViewModel?.HideLoading();
                 _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, $"bank:unreadable:{ext.TrimStart('.')}");
                 await App.ShowInfoDialogAsync(
                     "Import Bank Statement".Translate(),
-                    ImportRescueMessages.UnreadableFile);
+                    ImportRescueMessages.UnreadableStatement(ex));
                 _ = ImportDiagnosticOffer.SendAsync(filePath, $"bank:unreadable:{ext.TrimStart('.')}");
                 return;
             }
