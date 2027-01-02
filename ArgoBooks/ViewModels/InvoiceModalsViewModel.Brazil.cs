@@ -50,7 +50,12 @@ public partial class InvoiceModalsViewModel
                 return string.Empty;
             var city = BrazilCities.Find(facts.IssCityCode)?.Label ?? facts.IssCityCode;
             if (facts.IssWithheld)
-                return "The customer withholds ISS for {0} at {1}%: {2}.".TranslateFormat(city, BrazilPercent(facts.IssRate ?? 0m), Money(facts.IssAmount));
+            {
+                var line = "The customer withholds ISS for {0} at {1}%: {2}.".TranslateFormat(city, BrazilPercent(facts.IssRate ?? 0m), Money(facts.IssAmount));
+                return App.CompanyManager?.CompanyData is { } data && SimplesNacional.WithholdingRateMissesFigures(data, ModalIssueDate?.DateTime ?? DateTime.Today)
+                    ? line + " " + "Enter your revenue before Argo on the Simples Nacional page so the rate counts the months before your books.".Translate()
+                    : line;
+            }
             return "ISS is due to {0} and paid in your DAS.".TranslateFormat(city);
         }
     }

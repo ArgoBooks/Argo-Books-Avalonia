@@ -95,7 +95,7 @@ public partial class SimplesNacionalPageViewModel : SortablePageViewModelBase
         Reload();
     }
 
-    /// <summary>Raised when a DAS is marked paid from its window, so the page reads its months again.</summary>
+    /// <summary>Raised when a DAS is marked paid or the figures before Argo change, so the page reads its months again.</summary>
     public static event EventHandler? PaymentsChanged;
 
     public static void RaisePaymentsChanged() => PaymentsChanged?.Invoke(null, EventArgs.Empty);
@@ -173,6 +173,28 @@ public partial class SimplesNacionalPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private string _reformNote = "";
 
+    /// <summary>True while the twelve months behind this month's DAS reach before the books in Argo start.</summary>
+    [ObservableProperty]
+    private bool _showBeforeArgo;
+
+    [ObservableProperty]
+    private bool _missingBeforeArgo;
+
+    [ObservableProperty]
+    private string _beforeArgoText = "";
+
+    [ObservableProperty]
+    private string _revenueBeforeArgo = "";
+
+    [ObservableProperty]
+    private string _payrollBeforeArgo = "";
+
+    [ObservableProperty]
+    private string _beforeArgoRevenueLabel = "";
+
+    [ObservableProperty]
+    private string? _beforeArgoError;
+
     /// <summary>Reads the months again, newest first, from the first whose twelve months the books cover.</summary>
     public void Reload()
     {
@@ -192,6 +214,62 @@ public partial class SimplesNacionalPageViewModel : SortablePageViewModelBase
             Rows.Add(new SimplesMonthRowItem(month, SimplesNacional.Paid(data, month.Year, month.Month), today, currency));
 
         FillCards(data, months, today, currency);
+        FillBeforeArgo(data, current);
+    }
+
+    private void FillBeforeArgo(CompanyData data, DateTime current)
+    {
+        var start = MonthName(SimplesNacional.BooksStart(data));
+        var company = data.Settings.Company.Brazil;
+        ShowBeforeArgo = SimplesNacional.MonthsBeforeBooks(data, current.Year, current.Month) > 0;
+        MissingBeforeArgo = SimplesNacional.MissesFiguresBeforeArgo(data, current.Year, current.Month);
+        BeforeArgoText = MissingBeforeArgo
+            ? "Your books in Argo start in {0}, so the twelve months behind each DAS reach before them. Enter your revenue and payroll of the twelve months before {0}, or the band, the Fator R and the ISS rate customers withhold at leave those months out.".TranslateFormat(start)
+            : "Your revenue and payroll of the twelve months before {0} fill in the months your books don't cover yet.".TranslateFormat(start);
+        BeforeArgoRevenueLabel = "Revenue of the twelve months before {0}".TranslateFormat(start);
+        RevenueBeforeArgo = company?.RevenueBeforeArgo is { } revenue ? AmountText(revenue) : string.Empty;
+        PayrollBeforeArgo = company?.PayrollBeforeArgo is { } payroll ? AmountText(payroll) : string.Empty;
+        BeforeArgoError = null;
+    }
+
+    private static string AmountText(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+
+    private static bool TryAmount(string text, out decimal? amount)
+    {
+        amount = null;
+        if (string.IsNullOrWhiteSpace(text))
+            return true;
+        if (!decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var value) || value < 0)
+            return false;
+        amount = value;
+        return true;
+    }
+
+    /// <summary>Keeps the revenue and payroll before Argo as one step the user can undo.</summary>
+    [RelayCommand]
+    private void SaveBeforeArgo()
+    {
+        if (_data() is not { } data)
+            return;
+        if (!TryAmount(RevenueBeforeArgo, out var revenue) || !TryAmount(PayrollBeforeArgo, out var payroll))
+        {
+            BeforeArgoError = "Enter each amount as a number.".Translate();
+            return;
+        }
+        var company = data.Settings.Company.Brazil ??= new CompanyBrazil();
+        var (oldRevenue, oldPayroll) = (company.RevenueBeforeArgo, company.PayrollBeforeArgo);
+        if (oldRevenue == revenue && oldPayroll == payroll)
+            return;
+        void Set(decimal? r, decimal? p)
+        {
+            company.RevenueBeforeArgo = r;
+            company.PayrollBeforeArgo = p;
+            App.CompanyManager?.MarkAsChanged();
+            RaisePaymentsChanged();
+        }
+        Set(revenue, payroll);
+        App.UndoRedoManager.RecordAction(new DelegateAction("Change revenue before Argo".Translate(),
+            () => Set(oldRevenue, oldPayroll), () => Set(revenue, payroll)));
     }
 
     private void FillCards(CompanyData data, List<SimplesMonth> months, DateTime today, string currency)
@@ -203,7 +281,7 @@ public partial class SimplesNacionalPageViewModel : SortablePageViewModelBase
         {
             DasCardLabel = "DAS".Translate();
             DasCardValue = "—";
-            DasCardDetail = "Needs twelve months of books".Translate();
+            DasCardDetail = "Needs twelve months of books, or your revenue before Argo".Translate();
             return;
         }
 

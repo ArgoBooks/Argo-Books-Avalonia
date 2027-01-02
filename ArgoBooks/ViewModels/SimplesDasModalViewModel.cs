@@ -107,7 +107,12 @@ public partial class SimplesDasModalViewModel : ViewModelBase
             .Select(id => data.GetCategory(id)?.Name).Where(n => !string.IsNullOrEmpty(n));
 
         TwelveMonths.Clear();
-        TwelveMonths.Add(new SimplesFigureLine("Revenue (RBT12)".Translate(), Money(m.Rbt12), window));
+        var rbt12Detail = m.MissingBeforeArgo
+            ? "{0}. The months before your books in Argo are left out: enter them on the Simples Nacional page.".TranslateFormat(window)
+            : m.MonthsBeforeBooks > 0
+                ? "{0}, with {1} months from your revenue before Argo".TranslateFormat(window, m.MonthsBeforeBooks)
+                : window;
+        TwelveMonths.Add(new SimplesFigureLine("Revenue (RBT12)".Translate(), Money(m.Rbt12), rbt12Detail));
         TwelveMonths.Add(new SimplesFigureLine("Payroll (folha de salários)".Translate(), Money(m.Payroll12), string.Join(", ", payrollCategories)));
         TwelveMonths.Add(new SimplesFigureLine("Fator R".Translate(), SimplesNacionalPageViewModel.Percent(m.FatorR),
             m.FatorR >= SimplesNacional.FatorRThreshold ? "28% or more, so Anexo III".Translate() : "Below 28%, so Anexo V".Translate()));

@@ -32,6 +32,16 @@ public sealed record CompanyBrazil
     [JsonPropertyName("payrollCategories")]
     public List<string> PayrollCategories { get; set; } = [];
 
+    /// <summary>The gross revenue of the twelve months before the books in Argo start, which fills the twelve months behind a DAS until the books cover them.</summary>
+    [JsonPropertyName("revenueBeforeArgo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? RevenueBeforeArgo { get; set; }
+
+    /// <summary>The payroll of the same twelve months, for the Fator R.</summary>
+    [JsonPropertyName("payrollBeforeArgo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? PayrollBeforeArgo { get; set; }
+
     /// <summary>Each DAS the owner marked as paid.</summary>
     [JsonPropertyName("dasPayments")]
     public List<DasPayment> DasPayments { get; set; } = [];

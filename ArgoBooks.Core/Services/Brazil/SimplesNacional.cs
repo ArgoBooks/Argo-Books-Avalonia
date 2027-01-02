@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Brazil;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.Brazil;
@@ -16,6 +18,9 @@ public sealed record SimplesTax(string Tax, decimal Share, decimal EffectivePerc
 
 /// <summary>The month's revenue whose ISS the DAS carries for one city, which the PGDAS-D declares city by city.</summary>
 public sealed record SimplesIssCity(string CityCode, decimal Revenue, int Invoices);
+
+/// <summary>A sale the DAS counts: an invoice whose NFS-e stands, or a replaced invoice at its substitute's value.</summary>
+public sealed record SimplesSale(Invoice Invoice, DateTime IssueDate, decimal Subtotal, InvoiceBrazil? Brazil);
 
 /// <summary>A month's DAS worked out from the books, the way the PGDAS-D works it out.</summary>
 public sealed record SimplesMonth(
@@ -38,7 +43,9 @@ public sealed record SimplesMonth(
     IReadOnlyList<SimplesTax> Taxes,
     decimal Total,
     DateTime Due,
-    IReadOnlyList<SimplesIssCity> IssCities)
+    IReadOnlyList<SimplesIssCity> IssCities,
+    int MonthsBeforeBooks,
+    bool MissingBeforeArgo)
 {
     public DateTime Period => new(Year, Month, 1);
 
@@ -90,7 +97,7 @@ public static class SimplesNacional
             S(("IRPJ", 35.09m), ("CSLL", 15.04m), ("CBS", 19.29m), ("CPP", 30.58m))),
     ];
 
-    // LC 227/2026 publishes Anexo V's 2027 shares too; until they are read from the law, a 2027 Anexo V month has no split.
+    // LC 227/2026 gives 2027 shares for Anexos III and IV but not V, so a 2027 month in Anexo V keeps the 2026 split with PIS and Cofins.
     public static IReadOnlyList<SimplesBand> AnnexV { get; } =
     [
         new(1, 180_000m, 0.155m, 0m,
@@ -115,15 +122,38 @@ public static class SimplesNacional
         return (end.AddMonths(-12), end.AddDays(-1));
     }
 
-    /// <summary>The first month whose twelve months the books fully cover, which is the first the page can estimate.</summary>
+    /// <summary>The first month the page can estimate: the books' first month once the revenue before Argo is entered, or else the first whose twelve months the books cover.</summary>
     public static DateTime FirstEstimable(CompanyData data)
     {
-        var first = Counted(data).Select(i => i.IssueDate).DefaultIfEmpty(DateTime.Today).Min();
-        var start = new DateTime(first.Year, first.Month, 1);
+        var start = BooksStart(data);
+        if (data.Settings.Company.Brazil?.RevenueBeforeArgo != null)
+            return start;
         var candidate = start.AddMonths(12);
         while (Window(candidate.Year, candidate.Month).From < start)
             candidate = candidate.AddMonths(1);
         return candidate;
+    }
+
+    /// <summary>The first month the books hold a sale in.</summary>
+    public static DateTime BooksStart(CompanyData data)
+    {
+        var first = Counted(data).Select(i => i.IssueDate).DefaultIfEmpty(DateTime.Today).Min();
+        return new DateTime(first.Year, first.Month, 1);
+    }
+
+    /// <summary>How many of a period's twelve months fall before the books start, from 0 to 12.</summary>
+    public static int MonthsBeforeBooks(CompanyData data, int year, int month)
+    {
+        var from = Window(year, month).From;
+        var start = BooksStart(data);
+        return Math.Clamp((start.Year - from.Year) * 12 + start.Month - from.Month, 0, 12);
+    }
+
+    /// <summary>True when a period's twelve months reach before the books and the revenue before Argo, or the payroll the Fator R needs, is not entered.</summary>
+    public static bool MissesFiguresBeforeArgo(CompanyData data, int year, int month)
+    {
+        var company = data.Settings.Company.Brazil ?? new CompanyBrazil();
+        return MonthsBeforeBooks(data, year, month) > 0 && (company.RevenueBeforeArgo == null || company.FatorR && company.PayrollBeforeArgo == null);
     }
 
     /// <summary>The DAS due date: the 20th of the next month, or the next bank working day when the 20th is not one.</summary>
@@ -135,11 +165,30 @@ public static class SimplesNacional
         return due;
     }
 
-    /// <summary>The invoices whose NFS-e stands: issued, not cancelled and not replaced.</summary>
-    public static IEnumerable<Invoice> Counted(CompanyData data) =>
-        data.Invoices.Where(i => i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Cancelled
-                                 && i.EInvoice is not { Status: EInvoicing.Records.EInvoiceStatus.Rejected }
-                                 && i.EInvoice?.Ids.NfseCancelledAt == null && i.EInvoice?.Ids.NfseReplacedBy == null);
+    /// <summary>The sales whose NFS-e stands: issued and not cancelled, with a replaced invoice counted at its substitute's value.</summary>
+    public static IEnumerable<SimplesSale> Counted(CompanyData data)
+    {
+        foreach (var invoice in data.Invoices.Where(i => i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Cancelled
+                                                         && i.EInvoice is not { Status: EInvoiceStatus.Rejected } && i.EInvoice?.Ids.NfseCancelledAt == null))
+        {
+            if (invoice.EInvoice?.Ids.NfseReplacedBy == null)
+                yield return new SimplesSale(invoice, invoice.IssueDate, invoice.Subtotal, invoice.Brazil);
+            // A substitute keeps its original's competence and customer, so it counts in the original's month.
+            else if (Substitute(data, invoice) is { } note)
+                yield return new SimplesSale(invoice, invoice.IssueDate, SubstituteValue(note, invoice), invoice.Brazil);
+        }
+    }
+
+    /// <summary>The accepted substitute whose NFS-e replaced the invoice's, or null.</summary>
+    public static CorrectionNote? Substitute(CompanyData data, Invoice invoice) =>
+        invoice.EInvoice?.Ids.NfseReplacedBy is { } key
+            ? CorrectionNotes.For(data, invoice.Id).FirstOrDefault(n => n.Correction != CorrectionKind.CancelInFull
+                                                                       && n.EInvoice is { Status: EInvoiceStatus.Accepted } record && record.Ids.NfseKey == key)
+            : null;
+
+    /// <summary>The service value a substitute's DPS states: its lines after the correction.</summary>
+    public static decimal SubstituteValue(CorrectionNote note, Invoice invoice) =>
+        note.After is { } lines ? Math.Round(lines.Sum(l => l.Subtotal), 2, MidpointRounding.AwayFromZero) : invoice.Subtotal;
 
     public static decimal RevenueBetween(CompanyData data, DateTime from, DateTime to) =>
         Counted(data).Where(i => i.IssueDate.Date >= from && i.IssueDate.Date <= to).Sum(i => i.Subtotal);
@@ -159,8 +208,10 @@ public static class SimplesNacional
     {
         var company = data.Settings.Company.Brazil ?? new CompanyBrazil();
         var (from, to) = Window(year, month);
-        var rbt12 = RevenueBetween(data, from, to);
-        var payroll = PayrollBetween(data, from, to);
+        var before = MonthsBeforeBooks(data, year, month);
+        // The figures before Argo cover twelve months, so each month the books don't reach takes a twelfth of them.
+        var rbt12 = RevenueBetween(data, from, to) + (company.RevenueBeforeArgo ?? 0m) * before / 12m;
+        var payroll = PayrollBetween(data, from, to) + (company.PayrollBeforeArgo ?? 0m) * before / 12m;
         var fatorR = rbt12 == 0 ? 0m : payroll / rbt12;
         var annex = !company.FatorR || fatorR >= FatorRThreshold ? SimplesAnnex.III : SimplesAnnex.V;
         var bands = annex == SimplesAnnex.III ? AnnexIII : AnnexV;
@@ -174,12 +225,12 @@ public static class SimplesNacional
         var excessShares = reform && band.Shares2027 != null ? IssExcess2027 : IssExcess2026;
 
         var start = new DateTime(year, month, 1);
-        var invoices = Counted(data).Where(i => i.IssueDate >= start && i.IssueDate < start.AddMonths(1)).ToList();
-        var revenue = invoices.Sum(i => i.Subtotal);
-        var withheld = invoices.Where(i => i.Brazil?.IssWithheld == true).ToList();
+        var sales = Counted(data).Where(i => i.IssueDate >= start && i.IssueDate < start.AddMonths(1)).ToList();
+        var revenue = sales.Sum(i => i.Subtotal);
+        var withheld = sales.Where(i => i.Brazil?.IssWithheld == true).ToList();
         var withheldRevenue = withheld.Sum(i => i.Subtotal);
         var home = BrazilCompany.HomeCity(data);
-        var issCities = invoices.Where(i => i.Brazil?.IssWithheld != true)
+        var issCities = sales.Where(i => i.Brazil?.IssWithheld != true)
             .GroupBy(i => string.IsNullOrEmpty(i.Brazil?.IssCityCode) ? home : i.Brazil!.IssCityCode)
             .Select(g => new SimplesIssCity(g.Key, g.Sum(i => i.Subtotal), g.Count()))
             .OrderBy(c => c.CityCode == home ? 0 : 1).ThenByDescending(c => c.Revenue).ToList();
@@ -196,18 +247,29 @@ public static class SimplesNacional
             taxes.Add(new SimplesTax(share.Tax, share.Percent, percent, Math.Round(baseAmount * percent, 2, MidpointRounding.AwayFromZero)));
         }
         return new SimplesMonth(year, month, from, to, rbt12, payroll, fatorR, annex, band, effective, issRate, revenue, withheldRevenue,
-            invoices.Count, withheld.Count, reform && band.Shares2027 != null, taxes, taxes.Sum(t => t.Amount), DueDate(year, month), issCities);
+            sales.Count, withheld.Count, reform && band.Shares2027 != null, taxes, taxes.Sum(t => t.Amount), DueDate(year, month), issCities,
+            before, MissesFiguresBeforeArgo(data, year, month));
     }
 
     /// <summary>The ISS rate a Simples company states on an NFS-e whose ISS the customer withholds: its effective ISS rate of the month before, to two places, or 2% in its first month of activity (LC 123/2006 art. 21 § 4º I and IV).</summary>
     public static decimal WithholdingRate(CompanyData data, DateTime issued)
     {
-        if (data.Settings.Company.Brazil?.SimplesSince is { } since && since.Year == issued.Year && since.Month == issued.Month)
+        if (IsFirstMonth(data, issued))
             return FirstMonthWithholdingRate;
         var before = new DateTime(issued.Year, issued.Month, 1).AddMonths(-1);
         var month = For(data, before.Year, before.Month);
         return Math.Round(month.IssRate * 100m, 2, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>True when the withholding rate of an invoice issued that day leaves out months before the books because the figures before Argo are missing.</summary>
+    public static bool WithholdingRateMissesFigures(CompanyData data, DateTime issued)
+    {
+        var before = new DateTime(issued.Year, issued.Month, 1).AddMonths(-1);
+        return !IsFirstMonth(data, issued) && MissesFiguresBeforeArgo(data, before.Year, before.Month);
+    }
+
+    private static bool IsFirstMonth(CompanyData data, DateTime issued) =>
+        data.Settings.Company.Brazil?.SimplesSince is { } since && since.Year == issued.Year && since.Month == issued.Month;
 
     public static DasPayment? Paid(CompanyData data, int year, int month) =>
         data.Settings.Company.Brazil?.DasPayments.FirstOrDefault(p => p.Year == year && p.Month == month);

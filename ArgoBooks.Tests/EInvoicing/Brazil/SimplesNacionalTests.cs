@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Brazil;
 using ArgoBooks.Core.Services.Brazil;
 using ArgoBooks.Tests.Services.EInvoicing;
 using Xunit;
@@ -75,6 +76,46 @@ public sealed class SimplesNacionalTests : IDisposable
             home => Assert.Equal((BrazilCities.SaoPaulo, 20_000m), (home.CityCode, home.Revenue)),
             other => Assert.Equal((BrazilCities.Campinas, 4_000m), (other.CityCode, other.Revenue)));
         Assert.Equal(Math.Round(24_000m * month.IssRate, 2, MidpointRounding.AwayFromZero), month.Taxes.Single(t => t.Tax == "ISS").Amount);
+    }
+
+    [Fact]
+    public void AReplacedNote_CountsAtItsSubstitutesValue_InTheMonthAndTheTwelveMonths()
+    {
+        var data = Books(20_000m);
+        Substitute(data, Invoice(data, "9001", Padaria, new DateTime(2026, 11, 5), 20_000m), "9002");
+
+        var month = SimplesNacional.For(data, 2026, 11);
+
+        Assert.Equal((20_000m, 1), (month.Revenue, month.Invoices));
+        Assert.Equal(240_000m, SimplesNacional.For(data, 2026, 12).Rbt12);
+    }
+
+    [Fact]
+    public void BeforeTwelveMonthsOfBooks_TheFiguresBeforeArgoSetTheBandAndTheWithholdingRate()
+    {
+        var data = Company();
+        var company = data.Settings.Company.Brazil!;
+        company.RevenueBeforeArgo = 500_000m;
+        company.PayrollBeforeArgo = 150_000m;
+        Invoice(data, "1", Padaria, new DateTime(2027, 4, 5), 40_000m);
+
+        var march = SimplesNacional.For(data, 2027, 3);
+
+        Assert.Equal((500_000m, 150_000m, SimplesAnnex.III, 3), (march.Rbt12, march.Payroll12, march.Annex, march.Band.Number));
+        Assert.False(march.MissingBeforeArgo);
+        Assert.Equal(3.24m, SimplesNacional.WithholdingRate(data, new DateTime(2027, 4, 14)));
+        Assert.Equal(new DateTime(2027, 4, 1), SimplesNacional.FirstEstimable(data));
+    }
+
+    [Fact]
+    public void WithoutTheFiguresBeforeArgo_AMonthTheBooksDontCoverIsFlagged()
+    {
+        var data = Company();
+        Invoice(data, "1", Padaria, new DateTime(2027, 4, 5), 40_000m);
+
+        Assert.True(SimplesNacional.For(data, 2027, 4).MissingBeforeArgo);
+        Assert.Equal(new DateTime(2028, 5, 1), SimplesNacional.FirstEstimable(data));
+        Assert.False(SimplesNacional.For(data, 2028, 5).MissingBeforeArgo);
     }
 
     [Fact]
