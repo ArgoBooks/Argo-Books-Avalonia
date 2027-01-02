@@ -211,6 +211,13 @@
                                                                 CommandParameter="{Binding}">
                                                             <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
                                                         </Button>
+                                                        <!-- Money out of a connected account: record as an expense -->
+                                                        <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Record as expense'}"
+                                                                IsVisible="{Binding CanRecordAsExpense}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:BankMatchingPageViewModel)DataContext).RecordAsExpenseCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <PathIcon Data="{x:Static icons:Icons.Expenses}" Width="16" Height="16" />
+                                                        </Button>
                                                         <!-- Unmatched/Suggested: record as owner money -->
                                                         <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Record as owner money'}"
                                                                 IsVisible="{Binding IsActionable}"

@@ -6,6 +6,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -73,7 +74,10 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
     private void OnNavigated(object? sender, NavigationEventArgs e)
     {
         if (e.PageName == PageNames.BankMatching)
+        {
             Reload();
+            _ = QontoFeedSchedule.SyncOnOpenAsync();
+        }
     }
 
     private void OnCandidateChosen(object? sender, BankMatchChosenEventArgs e)
@@ -388,12 +392,16 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         _result = _matcher.MatchDeterministic(allLines, data, _options);
         _candidatesByLineId = _result.CandidatesByLineId;
 
+        var feedAccountOf = data.BankImportSessions.Where(s => s.FeedAccountId != null)
+            .SelectMany(s => s.Lines.Select(l => (Line: l, s.FeedAccountId)))
+            .DistinctBy(p => p.Line)
+            .ToDictionary(p => p.Line, p => p.FeedAccountId);
         _allRows.Clear();
         foreach (var line in _result.Lines)
         {
             var top = ResolveTopCandidate(line)
                       ?? (line.MatchStatus == BankLineMatchStatus.Matched ? BuildMatchedCandidate(line) : null);
-            _allRows.Add(new BankLineRow(line, top));
+            _allRows.Add(new BankLineRow(line, top) { FeedAccountId = feedAccountOf.GetValueOrDefault(line) });
         }
 
         _allMissing = SelectedAccount?.Currency is { } currency
@@ -829,6 +837,43 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         RefreshAfterMatchChange(line);
     }
 
+    /// <summary>Records money out of a connected account or a Wise statement as an expense matched to the line, with the bank's fees, VAT and receipts, as one undo step.</summary>
+    [RelayCommand]
+    private void RecordAsExpense(BankLineRow? row)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (row is not { CanRecordAsExpense: true, FeedAccountId: { } feedAccountId } || data == null) return;
+        var line = row.Line;
+
+        var feeItem = FeedLineExpense.BankOf(feedAccountId) == "Qonto" ? "Qonto fees".Translate() : "Wise fees".Translate();
+        var before = CaptureMatchState(line);
+        var creation = new BankLineImportService().CreateFromLines(data, [FeedLineExpense.Resolution(data, line, feedAccountId, feeItem)]);
+        _candidatesByLineId.Remove(line.Id);
+        var after = CaptureMatchState(line);
+        var receipts = new AttachedReceipts();
+
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            "Record as expense".Translate(),
+            () =>
+            {
+                receipts.TakeOut(data);
+                creation.Undo(data);
+                RestoreMatchState(line, before, data);
+                RefreshAfterMatchChange(line);
+            },
+            () =>
+            {
+                creation.Redo(data);
+                receipts.PutBack(data);
+                RestoreMatchState(line, after, data);
+                RefreshAfterMatchChange(line);
+                _ = QontoFeedSchedule.AttachReceiptsAsync(line, receipts);
+            }));
+
+        RefreshAfterMatchChange(line);
+        _ = QontoFeedSchedule.AttachReceiptsAsync(line, receipts);
+    }
+
     /// <summary>The loan forms, which a test can replace since the app's own exist only inside the running shell.</summary>
     internal LoanModalsViewModel? LoanModals { get; set; }
 
@@ -972,6 +1017,8 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             }));
 
         RefreshAfterMatchChange(line);
+        if (candidate.RecordType == BookRecordType.Expense)
+            _ = QontoFeedSchedule.AttachReceiptsAsync(line);
     }
 
     /// <summary>The bills among the records, taken before a match or unlink that can pay them or owe them again.</summary>
@@ -1160,6 +1207,12 @@ public partial class BankLineRow : ObservableObject
         ? Core.Models.Common.CurrencyInfo.GetByCode(currency).Format(Line.Amount)
         : CurrencyService.Format(Line.Amount);
 
+    /// <summary>The connected account or Wise statement the line came from, or null for a statement file.</summary>
+    public string? FeedAccountId { get; init; }
+
+    /// <summary>Whether the row offers to record the line as an expense: money out of a connected account or a Wise statement, not matched yet.</summary>
+    public bool CanRecordAsExpense => FeedsRelease.Ready && FeedLineExpense.CanRecord(FeedAccountId, Line);
+
     /// <summary>True when the bank holds a receipt for the line, such as one added to a card payment in Qonto.</summary>
     public bool HasReceipt => Line.Attachments is { Count: > 0 };
 
@@ -1213,6 +1266,7 @@ public partial class BankLineRow : ObservableObject
         OnPropertyChanged(nameof(IsUnmatched));
         OnPropertyChanged(nameof(IsIgnored));
         OnPropertyChanged(nameof(IsActionable));
+        OnPropertyChanged(nameof(CanRecordAsExpense));
     }
 }
 
