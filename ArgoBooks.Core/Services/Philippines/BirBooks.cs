@@ -31,8 +31,9 @@ public sealed record BirTradeRow(DateTime Date, string Tin, string Name, string 
 /// <summary>A Cash Receipts Journal row.</summary>
 public sealed record BirReceiptRow(DateTime Date, string Reference, string Customer, string Description, decimal Cash, decimal Withheld, decimal Receivable);
 
-/// <summary>A Cash Disbursements Journal row.</summary>
-public sealed record BirDisbursementRow(DateTime Date, string Reference, string Payee, string Description, decimal Cash, BirAccount Account, decimal Expense, decimal InputTax);
+/// <summary>A Cash Disbursements Journal row, with any expanded withholding tax kept back from the payee.</summary>
+public sealed record BirDisbursementRow(DateTime Date, string Reference, string Payee, string Description, decimal Cash, BirAccount Account, decimal Expense, decimal InputTax,
+    decimal Withheld = 0m);
 
 /// <summary>A General Ledger line, with the account's balance after it.</summary>
 public sealed record BirLedgerRow(DateTime Date, string Reference, string Description, decimal Debit, decimal Credit, decimal Balance);
@@ -56,6 +57,7 @@ public sealed class BirBooks
     public static readonly BirAccount OutputTax = new("2100", "Output Tax");
     public static readonly BirAccount Revenue = new("4010", "Service Revenue");
     public static readonly BirAccount OtherExpenses = new("5990", "Other Expenses");
+    public static readonly BirAccount WithholdingPayable = new("2150", "Withholding Tax Payable - Expanded");
 
     private readonly CompanyData _data;
     private readonly Dictionary<string, BirAccount> _expenseAccounts = new(StringComparer.Ordinal);
@@ -192,11 +194,14 @@ public sealed class BirBooks
             string reference = string.IsNullOrWhiteSpace(purchase.ReferenceNumber) ? purchase.Id : purchase.ReferenceNumber;
             Purchases.Add(new BirTradeRow(purchase.Date, FormatTin(supplier?.TaxNumber), name, AddressOf(supplier?.Address), purchase.Description, reference,
                 total, 0m, vat, net));
-            Disbursements.Add(new BirDisbursementRow(purchase.Date, reference, name, purchase.Description, total, account, net, vat));
+            decimal withheld = Cents(purchase.BirEwt?.Tax ?? 0m);
+            Disbursements.Add(new BirDisbursementRow(purchase.Date, reference, name, purchase.Description, total - withheld, account, net, vat, withheld));
             List<BirPosting> postings = [new BirPosting(account, net, 0m)];
             if (vat != 0)
                 postings.Add(new BirPosting(InputTax, vat, 0m));
-            postings.Add(new BirPosting(Cash, 0m, total));
+            if (withheld != 0)
+                postings.Add(new BirPosting(WithholdingPayable, 0m, withheld));
+            postings.Add(new BirPosting(Cash, 0m, total - withheld));
             Entries.Add(new BirEntry(purchase.Date, reference, $"{purchase.Description}, {name}", postings, BirEntryKind.Purchase, purchase.Id));
         }
 

@@ -126,6 +126,10 @@
                            <Panel IsVisible="{Binding IsIndia}">
                                <controls:IndiaSupplierFields DataContext="{Binding India}" />
                            </Panel>
+                           <!-- TIN and expanded withholding tax for a Philippine company -->
+                           <Panel IsVisible="{Binding IsBirCompany}">
+                               <controls:PhilippineSupplierFields DataContext="{Binding Bir}" />
+                           </Panel>
                            <StackPanel Spacing="6">
                                <TextBlock Text="{loc:Loc 'Notes'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                <TextBox Text="{Binding ModalNotes, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter notes'}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxLength="500" />

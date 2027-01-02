@@ -139,12 +139,12 @@ public static class BirDocuments
                 var sheet = new BirSheet
                 {
                     Title = title, Period = period, FileName = file,
-                    Columns = [new("Date", 62), new("Reference", 70), new("Paid To", 140), new("Brief Description/Explanation", 160), new("Account Debited", 118), new("Amount (Dr)", 76, true), new("Input Tax (Dr)", 70, true), new("Cash in Bank (Cr)", 80, true)],
+                    Columns = [new("Date", 62), new("Reference", 70), new("Paid To", 124), new("Brief Description/Explanation", 140), new("Account Debited", 112), new("Amount (Dr)", 76, true), new("Input Tax (Dr)", 70, true), new("Withholding Tax Payable (Cr)", 80, true), new("Cash in Bank (Cr)", 80, true)],
                     Empty = "No entries in this period.",
                 };
                 foreach (BirDisbursementRow r in books.Disbursements)
-                    sheet.Rows.Add(new BirRow(BirRowKind.Line, [Day(r.Date), r.Reference, r.Payee, r.Description, $"{r.Account.Code} {r.Account.Title}", Money(r.Expense), Money(r.InputTax), Money(r.Cash)]));
-                sheet.Rows.Add(new BirRow(BirRowKind.Total, ["", "", "Totals", "", "", Money(books.Disbursements.Sum(r => r.Expense)), Money(books.Disbursements.Sum(r => r.InputTax)), Money(books.Disbursements.Sum(r => r.Cash))]));
+                    sheet.Rows.Add(new BirRow(BirRowKind.Line, [Day(r.Date), r.Reference, r.Payee, r.Description, $"{r.Account.Code} {r.Account.Title}", Money(r.Expense), Money(r.InputTax), Money(r.Withheld), Money(r.Cash)]));
+                sheet.Rows.Add(new BirRow(BirRowKind.Total, ["", "", "Totals", "", "", Money(books.Disbursements.Sum(r => r.Expense)), Money(books.Disbursements.Sum(r => r.InputTax)), Money(books.Disbursements.Sum(r => r.Withheld)), Money(books.Disbursements.Sum(r => r.Cash))]));
                 return sheet;
             }
         }

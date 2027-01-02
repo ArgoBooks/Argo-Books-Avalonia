@@ -80,4 +80,9 @@ public class Supplier : BaseEntity, IAvatarOwner
     /// </summary>
     [JsonPropertyName("avatarFileName")]
     public string? AvatarFileName { get; set; }
+
+    /// <summary>A Philippine company's withholding on this supplier: whether it keeps back tax from each payment, the ATC, and a person's registered name.</summary>
+    [JsonPropertyName("philippines")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.SupplierPhilippines? Philippines { get; set; }
 }
