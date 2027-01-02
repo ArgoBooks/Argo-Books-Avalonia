@@ -118,6 +118,13 @@ public interface IEInvoiceRoute
         Task.FromResult(new EInvoiceRouteResult { Status = submission.Record.Status });
 }
 
+/// <summary>A route with work of its own on each outbox pass, such as passing Singapore's sales and purchase data to IRAS.</summary>
+public interface IEInvoiceRouteChores
+{
+    /// <summary>Does the work due now, and returns true when it changed the company file.</summary>
+    Task<bool> RunChoresAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>A route that tells the tax system the business refuses a supplier's invoice, as Croatia and Greece let it.</summary>
 public interface IEInvoiceRejectsIncoming
 {

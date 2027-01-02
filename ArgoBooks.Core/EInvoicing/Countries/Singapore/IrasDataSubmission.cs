@@ -72,6 +72,10 @@ public class IrasDataSubmission
     [JsonPropertyName("submittedAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? SubmittedAt { get; set; }
 
+    /// <summary>The access point's id for the submission, which its answers name.</summary>
+    [JsonPropertyName("accessPointId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessPointId { get; set; }
+
     /// <summary>IRAS's reason, in its own words, for a rejected submission.</summary>
     [JsonPropertyName("problem")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Problem { get; set; }

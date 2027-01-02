@@ -405,6 +405,39 @@ public class SingaporeEInvoiceSettings : EInvoiceCountrySettings
     /// <summary>Whether a day's sales without an invoice, such as till takings, go to IRAS as one summary for the day.</summary>
     [JsonPropertyName("summariseDailySales")]
     public bool SummariseDailySales { get; set; } = true;
+
+    /// <summary>The Corppass Admin the access point emails to authorise the Peppol ID and the sending of invoice data to IRAS.</summary>
+    [JsonPropertyName("corppassAdminName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CorppassAdminName { get; set; }
+
+    [JsonPropertyName("corppassAdminEmail")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CorppassAdminEmail { get; set; }
+
+    /// <summary>When the access point emailed the Corppass Admin to authorise sending invoice data to IRAS.</summary>
+    [JsonPropertyName("irasRequestedOn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? IrasRequestedOn { get; set; }
+
+    /// <summary>What the access point reported about sent documents, kept until each document's next check reads it.</summary>
+    [JsonPropertyName("accessPointEvents")]
+    public List<AccessPointEvent> AccessPointEvents { get; set; } = [];
+}
+
+/// <summary>One report from an access point about a document it was given, such as a failed delivery.</summary>
+public class AccessPointEvent
+{
+    /// <summary>The access point's id for the document.</summary>
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("failed")]
+    public bool Failed { get; set; }
+
+    /// <summary>The access point's own words.</summary>
+    [JsonPropertyName("text")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; set; }
+
+    [JsonPropertyName("at")]
+    public DateTime At { get; set; }
 }
 
 /// <summary>

@@ -72,8 +72,8 @@ public sealed class SingaporeModule : IEInvoiceCountryModule, IEInvoiceCoreProfi
         return new EInvoiceFile { Content = content, FileName = FileName(document.Number) + ".xml", Format = EInvoiceFormat.UblPeppol };
     }
 
-    // The access point's API is chosen and written in the build; until then the file is saved for the business.
-    public IEInvoiceRoute? CreateRoute(EInvoiceRouteContext context) => null;
+    public IEInvoiceRoute? CreateRoute(EInvoiceRouteContext context) =>
+        context.Settings.Route == EInvoiceRouteChoice.FileExport ? null : new StorecoveRoute(context);
 
     internal static SingaporeEInvoiceSettings? Settings(CompanyData data) => data.Settings.EInvoicing?.Singapore;
 

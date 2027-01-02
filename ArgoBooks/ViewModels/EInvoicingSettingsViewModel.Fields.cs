@@ -810,13 +810,37 @@ public partial class EInvoicingSettingsViewModel
 
     public string SingaporePeppolStatus => Draft<SingaporeEInvoiceSettings>() is { PeppolIdActive: true }
         ? "Registered and able to receive.".Translate()
-        : "Registered when you set up your access point account.".Translate();
+        : "Registered once your Corppass Admin authorises it.".Translate();
 
     public string? AccessPointApiKey
     {
         get => _credentials.AccessPointApiKey;
         set => Edit(_credentials.AccessPointApiKey, N(value), v => _credentials.AccessPointApiKey = v);
     }
+
+    /// <summary>The Corppass Admin the access point emails to authorise the Peppol ID and the IRAS data, asked for until both are authorised.</summary>
+    public string? CorppassAdminName
+    {
+        get => Draft<SingaporeEInvoiceSettings>()?.CorppassAdminName;
+        set
+        {
+            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
+                Edit(singapore.CorppassAdminName, N(value), v => singapore.CorppassAdminName = v);
+        }
+    }
+
+    public string? CorppassAdminEmail
+    {
+        get => Draft<SingaporeEInvoiceSettings>()?.CorppassAdminEmail;
+        set
+        {
+            if (Draft<SingaporeEInvoiceSettings>() is { } singapore)
+                Edit(singapore.CorppassAdminEmail, N(value?.Trim()), v => singapore.CorppassAdminEmail = v);
+        }
+    }
+
+    public bool NeedsCorppassAdmin => Draft<SingaporeEInvoiceSettings>() is { } singapore
+                                      && (!singapore.PeppolIdActive || (singapore.SendToIras && singapore.CorppassAuthorisedOn == null));
 
     public bool SendToIras
     {
@@ -844,9 +868,12 @@ public partial class EInvoicingSettingsViewModel
             .TranslateFormat(DateFormatService.Format(from))
         : "The GST InvoiceNow Requirement reaches existing GST-registered businesses from 1 April 2028, starting with those whose 2025 supplies were S$200,000 or less. New voluntary registrants are covered from the day their registration takes effect.".Translate();
 
-    public string CorppassText => Draft<SingaporeEInvoiceSettings>()?.CorppassAuthorisedOn is { } on
-        ? "Your Corppass Admin authorised sending to IRAS on {0}.".TranslateFormat(DateFormatService.Format(on))
-        : "Your Corppass Admin authorises sending to IRAS once, at your access point.".Translate();
+    public string CorppassText => Draft<SingaporeEInvoiceSettings>() switch
+    {
+        { CorppassAuthorisedOn: { } on } => "Your Corppass Admin authorised sending to IRAS on {0}.".TranslateFormat(DateFormatService.Format(on)),
+        { IrasRequestedOn: { } asked } => "Your access point emailed your Corppass Admin on {0} to authorise sending to IRAS.".TranslateFormat(DateFormatService.Format(asked)),
+        _ => "Your Corppass Admin authorises sending to IRAS once, at your access point.".Translate()
+    };
 
     /// <summary>What has gone to IRAS for the current GST period.</summary>
     public string? IrasDataText

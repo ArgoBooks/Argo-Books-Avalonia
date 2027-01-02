@@ -631,6 +631,17 @@
                     <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'From your own account. The access point bills you, not Argo Books.'}" />
                 </StackPanel>
             </Grid>
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding NeedsCorppassAdmin}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Corppass Admin'}" />
+                    <TextBox Classes="form-input" Text="{Binding CorppassAdminName, Mode=TwoWay}" />
+                    <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'The access point emails them to authorise your Peppol ID and the sending of your invoice data to IRAS.'}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Their email'}" />
+                    <TextBox Classes="form-input" Text="{Binding CorppassAdminEmail, Mode=TwoWay}" />
+                </StackPanel>
+            </Grid>
 
             <StackPanel Margin="0,8,0,0">
                 <TextBlock Classes="section" Text="{loc:Loc 'GST InvoiceNow Requirement'}" />

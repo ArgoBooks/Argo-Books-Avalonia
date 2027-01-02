@@ -73,6 +73,7 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
             }
 
             await FetchIncomingAsync(data, fetchNow, pass, cancellationToken);
+            await RunChoresAsync(data, pass, cancellationToken);
             WarnOfDeadlines(data, pass);
             if (pass.Changed)
                 data.MarkAsModified();
@@ -269,6 +270,22 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
         }
         settings.LastFetchedAt = now;
         pass.Changed = true;
+    }
+
+    private async Task RunChoresAsync(CompanyData data, EInvoiceOutboxPass pass, CancellationToken cancellationToken)
+    {
+        if (EInvoiceCountries.For(data) is not { } country || data.Settings.EInvoicing?.For(country) is not { Enabled: true }
+            || EInvoiceModules.For(country)?.CreateRoute(EInvoiceRouteContext.For(data, country, http, _clock)) is not IEInvoiceRouteChores chores)
+            return;
+        try
+        {
+            if (await chores.RunChoresAsync(cancellationToken))
+                pass.Changed = true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            logError?.Invoke(ex, $"E-invoicing work for {country}");
+        }
     }
 
     private void WarnOfDeadlines(CompanyData data, EInvoiceOutboxPass pass)

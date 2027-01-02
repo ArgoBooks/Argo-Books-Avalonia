@@ -202,8 +202,8 @@ public partial class EInvoicingSettingsViewModel
                 (EInvoiceCountry.Singapore, _) =>
                 [
                     new(1, "Open an account with an IMDA-accredited access point that gives you an API key, and make the key.".Translate(), "imda.gov.sg", "https://www.imda.gov.sg/how-we-can-help/nationwide-e-invoicing-framework/invoicenow"),
-                    new(2, "At the access point, register your Peppol ID. Your Corppass Admin authorises it, and the sending of your invoice data to IRAS.".Translate()),
-                    new(3, "Paste the API key above and press Test connection.".Translate())
+                    new(2, "Paste the API key above, enter your Corppass Admin's name and email, and press Test connection.".Translate()),
+                    new(3, "Your Corppass Admin gets an email from the access point and authorises your Peppol ID, and the sending of your invoice data to IRAS.".Translate())
                 ],
                 (EInvoiceCountry.Mexico, _) =>
                 [
