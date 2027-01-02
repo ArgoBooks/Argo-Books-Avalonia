@@ -62,8 +62,16 @@ public sealed record CoPayrollRates
         ArlRates = [0.00522m, 0.01044m, 0.02436m, 0.04350m, 0.06960m],
     };
 
-    /// <summary>The figures for the year a day falls in; the 2027 edition stands in until the next year's decree is out.</summary>
-    public static CoPayrollRates For(DateTime day) => Y2027;
+    /// <summary>Every year's figures Argo has, oldest first.</summary>
+    public static readonly IReadOnlyList<CoPayrollRates> Editions = [Y2027];
+
+    public static CoPayrollRates Latest => Editions[^1];
+
+    /// <summary>The figures for the year a day falls in, or null for a year whose decrees aren't in Argo yet.</summary>
+    public static CoPayrollRates? For(DateTime day) => Editions.FirstOrDefault(r => r.Year == day.Year);
+
+    /// <summary>The figures a run was worked out with.</summary>
+    public static CoPayrollRates Of(Models.Payroll.PayRun run) => Editions.FirstOrDefault(r => r.EditionId == run.RateEditionId) ?? Latest;
 
     /// <summary>The employee's health rate, one rate on the whole IBC by how many minimum wages it is (Ley 100 art. 204 as Ley 2646 de 2026 writes it).</summary>
     public decimal EmployeeHealthRate(decimal ibc)

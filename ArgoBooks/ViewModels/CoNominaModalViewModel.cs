@@ -61,6 +61,9 @@ public partial class CoNominaAdjustField : ObservableObject
     [ObservableProperty]
     private string _now = string.Empty;
 
+    /// <summary>A figure the replacement takes from the month's pay run rather than from what is typed here.</summary>
+    public bool IsReadOnly { get; init; }
+
     public bool IsChanged => Now != Was;
 
     partial void OnNowChanged(string value) => OnPropertyChanged(nameof(IsChanged));
@@ -178,18 +181,21 @@ public partial class CoNominaModalViewModel : ViewModelBase
         List<PayRunLine> lines = CoPayrollService.LinesFor(data, Month);
         List<CoNominaDocument> documents = CoPayrollService.Documents(data, Month).OrderBy(d => d.Kind != CoNominaKind.Individual).ThenBy(d => d.Number).ToList();
         DateTime due = CoPayrollService.NominaDueDate(Month);
+        string? standingId = CoPayrollService.StandingRun(data, Month)?.Id;
 
         Rows.Clear();
         foreach (CoNominaDocument document in documents)
         {
             string? replacedBy = documents.FirstOrDefault(d => d.Adjusts == document.Number && d.Status == CoNominaStatus.Accepted)?.Number;
+            bool adjusted = documents.Any(d => d.Adjusts == document.Number);
+            bool rerun = document is { Status: CoNominaStatus.Accepted, Kind: not CoNominaKind.Delete, RunId: { } runId } && runId != standingId && !adjusted;
             Rows.Add(new CoNominaRow
             {
                 Document = document,
                 Number = document.Number,
                 ShortCune = document.Cune.Length > 12 ? $"CUNE {document.Cune[..6]}…{document.Cune[^6..]}" : string.Empty,
                 Employee = document.EmployeeName,
-                IdNumber = "CC " + EmployeeDisplayItem.CoDots(document.DocumentNumber),
+                IdNumber = EmployeeDisplayItem.CoDocumentText(DocumentTypeOf(data, document), document.DocumentNumber),
                 Earned = Money(document.Earned),
                 Deductions = Money(document.Deductions),
                 Net = Money(document.Earned - document.Deductions),
@@ -210,10 +216,12 @@ public partial class CoNominaModalViewModel : ViewModelBase
                     CoNominaStatus.Accepted when document.AcceptedAt is { } at => PayrollDateText.DayMonth(at.Date) + " " + at.ToString("HH:mm"),
                     _ => string.Empty,
                 },
-                Problem = document.Problem?.Translate(),
+                Problem = rerun
+                    ? "{0} was run again after DIAN accepted this. Send a nota de ajuste to replace it.".TranslateFormat(PayrollDateText.MonthName(Month))
+                    : document.Problem?.Translate(),
                 IsAccepted = document.Status == CoNominaStatus.Accepted,
                 IsReplaced = document.Status is CoNominaStatus.Replaced or CoNominaStatus.Deleted,
-                CanAdjust = document.Status == CoNominaStatus.Accepted && documents.All(d => d.Adjusts != document.Number),
+                CanAdjust = document.Status == CoNominaStatus.Accepted && !adjusted,
                 OnAdjust = StartAdjusting,
             });
         }
@@ -274,11 +282,11 @@ public partial class CoNominaModalViewModel : ViewModelBase
                 EmployeeId = line.EmployeeId,
                 EmployeeName = line.EmployeeName,
                 DocumentNumber = co?.DocumentNumber ?? string.Empty,
-                Earned = line.Co!.Earned,
-                Deductions = line.Co.Deductions,
+                Earned = CoPayrollService.NominaEarned(data, line.EmployeeId, month, line.Co!),
+                Deductions = line.Co!.Deductions,
                 Status = CoNominaStatus.Draft,
                 IssuedAt = Now(),
-                RunId = data.PayRuns.FirstOrDefault(r => r.Lines.Contains(line))?.Id,
+                RunId = CoPayrollService.StandingRun(data, month)?.Id,
             });
         }
         await SendAndSave(data, records.Documents.Where(d => d.Month == month && d.Status is CoNominaStatus.Draft or CoNominaStatus.Rejected or CoNominaStatus.Sent));
@@ -296,6 +304,15 @@ public partial class CoNominaModalViewModel : ViewModelBase
     }
 
     private static DateTimeOffset Now() => DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5));
+
+    private static string DocumentTypeOf(CompanyData data, CoNominaDocument document) =>
+        data.Employees.FirstOrDefault(e => e.Id == document.EmployeeId)?.Co?.DocumentType ?? "13";
+
+    /// <summary>The month's standing pay run line for the document's employee, which a replacement carries to DIAN.</summary>
+    private static (PayRun Run, CoPayLine Line)? StandingLine(CompanyData data, CoNominaDocument document) =>
+        CoPayrollService.StandingRun(data, document.Month) is { } run && run.Lines.FirstOrDefault(l => l.EmployeeId == document.EmployeeId)?.Co is { } line
+            ? (run, line)
+            : null;
 
     private static async Task SaveCompanyAsync()
     {
@@ -325,17 +342,25 @@ public partial class CoNominaModalViewModel : ViewModelBase
         AdjustKindIndex = 0;
         AdjustNumber = setup.AdjustmentPrefix + setup.NextAdjustmentNumber;
         AdjustCites = "Cites CUNE {0}".TranslateFormat(document.Cune);
+        (PayRun Run, CoPayLine Line)? standing = StandingLine(data, document);
+        decimal earned = standing is { } now ? CoPayrollService.NominaEarned(data, document.EmployeeId, document.Month, now.Line) : document.Earned;
         AdjustFields.Clear();
         AdjustFields.Add(new CoNominaAdjustField
         {
-            Label = "Cédula".Translate(),
+            Label = CoEmployee.DocumentName(co?.DocumentType),
             Was = EmployeeDisplayItem.CoDots(document.DocumentNumber),
             Now = EmployeeDisplayItem.CoDots(co?.DocumentNumber ?? document.DocumentNumber),
         });
-        AdjustFields.Add(new CoNominaAdjustField { Label = "Earned".Translate(), Was = Money(document.Earned), Now = Money(document.Earned) });
-        AdjustFields.Add(new CoNominaAdjustField { Label = "Deductions".Translate(), Was = Money(document.Deductions), Now = Money(document.Deductions) });
+        AdjustFields.Add(new CoNominaAdjustField { Label = "Earned".Translate(), Was = Money(document.Earned), Now = Money(earned), IsReadOnly = true });
+        AdjustFields.Add(new CoNominaAdjustField
+        {
+            Label = "Deductions".Translate(), Was = Money(document.Deductions), Now = Money(standing?.Line.Deductions ?? document.Deductions), IsReadOnly = true
+        });
         AdjustReason = string.Empty;
-        AdjustNote = "The replacement carries the whole month again with the corrected details. {0} can't be used again.".TranslateFormat(document.Number);
+        AdjustNote = standing == null
+            ? "{0} has no approved pay run now. Run the month again to replace {1}, or delete it.".TranslateFormat(PayrollDateText.MonthYear(document.Month), document.Number)
+            : "The replacement carries the whole month again from its pay run. To change the pay, void the run and run the month again first. {0} can't be used again."
+                .TranslateFormat(document.Number);
         IsAdjusting = true;
     }
 
@@ -349,12 +374,18 @@ public partial class CoNominaModalViewModel : ViewModelBase
             return;
         CoPayrollSetup setup = data.Settings.Company.CoPayroll ??= new CoPayrollSetup();
         CoPayrollFilingRecords records = data.CoPayrollFilings ??= new CoPayrollFilingRecords();
+        (PayRun Run, CoPayLine Line)? standing = StandingLine(data, original);
+        if (IsReplacing && standing == null)
+            return;
         string idNumber = new(AdjustFields[0].Now.Where(char.IsAsciiDigit).ToArray());
         CoNominaDocument adjustment = original with
         {
             Number = setup.AdjustmentPrefix + setup.NextAdjustmentNumber++,
             Kind = IsReplacing ? CoNominaKind.Replace : CoNominaKind.Delete,
             DocumentNumber = IsReplacing ? idNumber : original.DocumentNumber,
+            Earned = standing is { } now && IsReplacing ? CoPayrollService.NominaEarned(data, original.EmployeeId, original.Month, now.Line) : original.Earned,
+            Deductions = standing is { } run && IsReplacing ? run.Line.Deductions : original.Deductions,
+            RunId = IsReplacing ? standing!.Value.Run.Id : original.RunId,
             Cune = string.Empty,
             Status = CoNominaStatus.Draft,
             IssuedAt = Now(),

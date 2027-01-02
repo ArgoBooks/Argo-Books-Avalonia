@@ -173,7 +173,7 @@
                                                         <Grid ColumnDefinitions="180,220,220" Margin="0,0,0,6">
                                                             <TextBlock Grid.Column="0" Classes="cell quiet" Text="{Binding Label}" />
                                                             <TextBlock Grid.Column="1" Classes="cell quiet" Text="{Binding Was}" />
-                                                            <TextBox Grid.Column="2" Classes="form-input" Text="{Binding Now, Mode=TwoWay}" />
+                                                            <TextBox Grid.Column="2" Classes="form-input" Text="{Binding Now, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" />
                                                         </Grid>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>

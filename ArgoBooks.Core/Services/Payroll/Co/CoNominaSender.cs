@@ -43,7 +43,8 @@ public static class CoNominaPayload
         body["salary"] = co.MonthlySalary;
         body["send-email"] = production && !string.IsNullOrWhiteSpace(co.Email);
         body["employee"] = Employee(person, co, document, line);
-        body["accruals"] = Accruals(line, CoPayrollRates.For(month), run?.PayDate ?? month, person?.StartDate);
+        body["accruals"] = Accruals(line, run == null ? CoPayrollRates.For(month) ?? CoPayrollRates.Latest : CoPayrollRates.Of(run), run?.PayDate ?? month, person?.StartDate,
+            CoPayrollService.CesantiasDeposited(data, document.EmployeeId, month));
         body["deductions"] = Deductions(line);
         if (document.Kind == CoNominaKind.Replace)
             body["replacement-for"] = Original(original, document);
@@ -68,10 +69,7 @@ public static class CoNominaPayload
         (RunOf(data, document)?.Lines ?? CoPayrollService.LinesFor(data, document.Month)).FirstOrDefault(l => l.EmployeeId == document.EmployeeId)?.Co;
 
     private static PayRun? RunOf(CompanyData data, CoNominaDocument document) =>
-        document.RunId is { } id ? data.PayRuns.FirstOrDefault(r => r.Id == id)
-            : data.PayRuns.FirstOrDefault(r => CoPayrollService.IsColombian(r) && r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 }
-                                              && CoPayrollService.MonthOf(r) == new DateTime(document.Month.Year, document.Month.Month, 1)
-                                              && r.Lines.Any(l => l.EmployeeId == document.EmployeeId));
+        document.RunId is { } id ? data.PayRuns.FirstOrDefault(r => r.Id == id) : CoPayrollService.StandingRun(data, document.Month);
 
     private static JsonObject Original(CoNominaDocument? original, CoNominaDocument document)
     {
@@ -141,8 +139,8 @@ public static class CoNominaPayload
         return employee;
     }
 
-    /// <summary>The devengados, each with the hours and surcharge DIAN's annex asks for, summing to what the month paid.</summary>
-    internal static JsonArray Accruals(CoPayLine? line, CoPayrollRates rates, DateTime payDate, DateTime? startDate = null)
+    /// <summary>The devengados, each with the hours and surcharge DIAN's annex asks for, summing to what the month paid and deposited in the cesantías fund.</summary>
+    internal static JsonArray Accruals(CoPayLine? line, CoPayrollRates rates, DateTime payDate, DateTime? startDate = null, decimal cesantias = 0m)
     {
         var accruals = new JsonArray();
         if (line == null)
@@ -158,7 +156,10 @@ public static class CoNominaPayload
             accruals.Add(new JsonObject { ["code"] = "HORA_EXTRA_DIURNA", ["hours"] = line.OvertimeHours, ["percentage"] = Percent(rates.OvertimeDay - 1m), ["amount"] = line.OvertimePay });
         if (line.NonSalaryPay > 0)
             accruals.Add(new JsonObject { ["code"] = "AUXILIO", ["amount-ns"] = line.NonSalaryPay, ["description"] = line.NonSalaryName ?? "Auxilio no salarial" });
-        if (line.CesantiasInterestPaid > 0)
+        // DIAN's annex has one Cesantias element for the deposit and the interest, so a month with both reports them together.
+        if (cesantias > 0)
+            accruals.Add(new JsonObject { ["code"] = "CESANTIAS", ["percentage"] = 12m, ["amount"] = cesantias, ["cesantias-interest"] = line.CesantiasInterestPaid });
+        else if (line.CesantiasInterestPaid > 0)
             accruals.Add(new JsonObject { ["code"] = "CESANTIAS_INTERESES", ["percentage"] = 12m, ["amount"] = line.CesantiasInterestPaid, ["cesantias-interest"] = line.CesantiasInterestPaid });
         if (line.PrimaPaid > 0)
             accruals.Add(new JsonObject { ["code"] = "PRIMA", ["days"] = SemesterDays(payDate, startDate), ["amount"] = line.PrimaPaid });

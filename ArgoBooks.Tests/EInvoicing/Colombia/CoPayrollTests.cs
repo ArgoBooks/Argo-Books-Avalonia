@@ -1,7 +1,9 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Co;
 using ArgoBooks.Tests.Services.EInvoicing;
+using ArgoBooks.ViewModels;
 using Xunit;
 using static ArgoBooks.Tests.EInvoicing.Colombia.ColombiaTestKit;
 
@@ -42,6 +44,8 @@ public sealed class CoPayrollTests : IDisposable
         Assert.Equal((88_100m, 352_300m, 23_000m, 88_100m), (andres.Health + andres.EmployerHealth, andres.Pension + andres.EmployerPension, andres.Arl, andres.Caja));
         Assert.Equal(551_500m, andres.ToPila);
         Assert.Equal(88_052m, andres.Health);
+        // Exempt under art. 114-1, Andrés's employer pays no health of its own: the 48 only rounds the planilla up, as does 92 on the pension's 264,156.
+        Assert.Equal((48m, 48m, 92m), (andres.EmployerHealth, andres.HealthRounding, andres.PensionRounding));
         var parts = CoPayrollService.PilaParts(data, January);
         Assert.All(parts, p => Assert.Equal(0m, p.Total % 100m));
         Assert.Equal(["eps", "afp", "arl", "ccf", "icbf", "sena"], parts.Select(p => p.Subsystem));
@@ -97,6 +101,133 @@ public sealed class CoPayrollTests : IDisposable
     }
 
     [Theory]
+    [InlineData(0, 3_294_254)]
+    [InlineData(44, 3_420_337)]
+    public void Cesantias_AfterARaiseInApril_TakeTheLastSalaryUnlessThePayVaries(int nightHours, int expected)
+    {
+        var data = Company();
+        Payroll(data);
+        data.PayRuns.Clear();
+        var jhon = data.Employees.Single(e => e.Id == "EMP-CO-02");
+
+        RunTheYear(data, jhon.Id, nightHours, raiseInApril: 3_000_000m);
+
+        // Unchanged since October, a fixed 3,000,000 with the 294,254 transport allowance is the base (CST art. 253); with night work, the year's average is.
+        Assert.Equal(((decimal)expected, 360), CoPayrollService.CesantiasFor(data, jhon, 2027));
+    }
+
+    [Fact]
+    public void Cesantias_ForACompanyStartingInArgoInMarch_StillCoverTheWholeYear()
+    {
+        var data = Company();
+        Payroll(data);
+        data.PayRuns.Clear();
+        var daniela = data.Employees.Single(e => e.Id == "EMP-CO-04");
+
+        RunTheYear(data, daniela.Id, nightHours: 0, fromMonth: 3);
+
+        // January and February count from her start in 2025, so the year is a month's 1,927,746 and 294,254.
+        Assert.Equal((2_222_000m, 360), CoPayrollService.CesantiasFor(data, daniela, 2027));
+    }
+
+    [Fact]
+    public void Withholding_TakesFortyUvtAYearForEachDependantBeforeTheExemptIncome()
+    {
+        var rates = CoPayrollRates.Y2027;
+
+        // Valentina's 6,500,000 less 552,500 of salud and pensión.
+        Assert.Equal(75_769m, CoPayrollCalculator.Withholding(6_500_000m, 552_500m, rates).Amount);
+        Assert.Equal(50_716m, CoPayrollCalculator.Withholding(6_500_000m, 552_500m, rates, dependants: 2).Amount);
+        Assert.Equal(CoPayrollCalculator.Withholding(6_500_000m, 552_500m, rates, 4), CoPayrollCalculator.Withholding(6_500_000m, 552_500m, rates, 6));
+
+        var data = Company();
+        Payroll(data);
+        data.Employees.Single(e => e.Id == "EMP-CO-01").Co!.Dependants = 2;
+        var line = CoPayrollService.Build(data, January, PayDay, new Dictionary<string, CoPayInputs> { ["EMP-CO-01"] = new() }, rates).Lines.Single().Co!;
+        Assert.Equal(50_716m, line.Withholding);
+    }
+
+    [Fact]
+    public void Approve_PostsTheWagesAndRefusesASecondRunUntilTheFirstIsVoided()
+    {
+        var data = Company();
+        var run = Payroll(data);
+        var wages = data.Expenses.Where(e => e.Description.StartsWith("Wages - ", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal("PR-0001", run.Id);
+        Assert.Equal((run.Lines.Count, run.Lines.Sum(l => l.Co!.Net)), (wages.Count, wages.Sum(e => e.Total)));
+
+        var inputs = data.Employees.ToDictionary(e => e.Id, _ => new CoPayInputs());
+        var again = CoPayrollService.Build(data, January, PayDay, inputs, CoPayrollRates.Y2027);
+        Assert.Null(CoPayrollService.Approve(data, again, PayDay));
+        Assert.DoesNotContain(again, data.PayRuns);
+
+        new PayrollService().Void(data, run);
+        Assert.NotNull(CoPayrollService.Approve(data, again, PayDay));
+        Assert.Equal(("PR-0003", again), (again.Id, CoPayrollService.StandingRun(data, January)));
+        Assert.Equal(again.Lines.Count, CoPayrollService.LinesFor(data, January).Count);
+    }
+
+    [Fact]
+    public void TheRunWindow_PostsTheWagesWithUndo_AndStopsAMonthAlreadyRunOrWithoutItsRates()
+    {
+        var data = Company();
+        Payroll(data);
+        var expenses = data.Expenses.Count;
+        WithCompany(data, () =>
+        {
+            var window = new CoPayRunModalViewModel { AsOf = new DateTime(2027, 1, 31) };
+            window.Open();
+            Assert.False(window.CanGoOn);
+            Assert.Contains("PR-0001", window.BlockNote);
+
+            window.MonthIndex = 2;
+            Assert.True(window.CanGoOn);
+            for (var step = 0; step < 3; step++)
+                window.NextCommand.Execute(null);
+            var february = new DateTime(2027, 2, 1);
+            Assert.NotNull(CoPayrollService.StandingRun(data, february));
+            Assert.Equal(expenses + 6, data.Expenses.Count);
+
+            App.UndoRedoManager.Undo();
+            Assert.Null(CoPayrollService.StandingRun(data, february));
+            Assert.Equal(expenses, data.Expenses.Count);
+
+            var nextYear = new CoPayRunModalViewModel { AsOf = new DateTime(2028, 1, 10) };
+            nextYear.Open();
+            Assert.False(nextYear.CanGoOn);
+            Assert.Contains("2028", nextYear.BlockNote);
+            nextYear.MonthIndex = 0;
+            Assert.True(nextYear.CanGoOn);
+        });
+    }
+
+    [Fact]
+    public void RecordingTheDepositTwice_KeepsOneEntryForTheYearAtTheCesantiasOwed()
+    {
+        var data = Company();
+        Payroll(data);
+        WithCompany(data, () =>
+        {
+            var window = new CoPrestacionesModalViewModel { AsOf = new DateTime(2027, 2, 10) };
+            window.Open();
+            window.RecordDepositCommand.Execute(null);
+            window.RecordDepositCommand.Execute(null);
+
+            var deposit = Assert.Single(data.CoPayrollFilings!.Payments, p => p.AgencyId == CoPayrollService.Cesantias);
+            Assert.Equal((17_147_285m, new DateTime(2027, 2, 10)), (deposit.Amount, deposit.PaidOn));
+        });
+    }
+
+    [Fact]
+    public void Rates_AreOnlyForTheYearsArgoHas()
+    {
+        Assert.Same(CoPayrollRates.Y2027, CoPayrollRates.For(new DateTime(2027, 12, 31)));
+        Assert.Null(CoPayrollRates.For(new DateTime(2028, 1, 1)));
+        Assert.Null(CoPayrollRates.For(new DateTime(2026, 12, 1)));
+    }
+
+    [Theory]
     [InlineData("5", "2027-03-31", "0.01")]
     [InlineData("5", "2027-04-01", "0.015")]
     [InlineData("8", "2027-04-01", "0.018")]
@@ -129,5 +260,37 @@ public sealed class CoPayrollTests : IDisposable
         // Valentina's 6,500,000 is the only IBC above 2.3 minimum wages, so only 16% of her excess and nobody's solidarity stays with the funds.
         var valentina = april.Lines.Single(l => l.EmployeeId == "EMP-CO-01").Co!;
         Assert.Equal(valentina.Pension + valentina.EmployerPension - 709_500m, fund.Total);
+        // Each administrator's part goes up to the hundred on its own: 709,410.53 to Colpensiones and 330,589.47 to Protección.
+        Assert.Equal((709_500m, 330_600m), (valentina.ColpensionesPart, fund.Total));
+    }
+
+    private static void WithCompany(CompanyData data, Action act)
+    {
+        var before = App.CompanyManager;
+        App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(data));
+        try
+        {
+            act();
+        }
+        finally
+        {
+            App.UndoRedoManager.Clear();
+            App.SetCompanyManagerForTesting(before);
+        }
+    }
+
+    /// <summary>Runs and approves each month of 2027 from the first one given for one employee, with a raise from April if there is one.</summary>
+    private static void RunTheYear(CompanyData data, string employeeId, decimal nightHours, decimal? raiseInApril = null, int fromMonth = 1)
+    {
+        var employee = data.Employees.Single(e => e.Id == employeeId);
+        for (var month = fromMonth; month <= 12; month++)
+        {
+            if (month == 4 && raiseInApril is { } raise)
+                employee.Co!.MonthlySalary = raise;
+            var first = new DateTime(2027, month, 1);
+            var payDay = first.AddMonths(1).AddDays(-1);
+            var inputs = new Dictionary<string, CoPayInputs> { [employeeId] = new() { NightHours = nightHours } };
+            Assert.NotNull(CoPayrollService.Approve(data, CoPayrollService.Build(data, first, payDay, inputs, CoPayrollRates.Y2027), payDay));
+        }
     }
 }

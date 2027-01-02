@@ -10,6 +10,14 @@ public class CoPayLine
     [JsonPropertyName("salary")]
     public decimal Salary { get; set; }
 
+    /// <summary>The full month's salary the line was worked out on, which the cesantías take as their base while it stays the same.</summary>
+    [JsonPropertyName("monthlySalary")]
+    public decimal MonthlySalary { get; set; }
+
+    /// <summary>The full month's transport allowance the employee is owed, which counts in the cesantías base (Ley 1 de 1963 art. 7).</summary>
+    [JsonPropertyName("monthlyTransport")]
+    public decimal MonthlyTransport { get; set; }
+
     [JsonPropertyName("nightHours")]
     public decimal NightHours { get; set; }
 
@@ -78,6 +86,18 @@ public class CoPayLine
 
     [JsonPropertyName("employerPension")]
     public decimal EmployerPension { get; set; }
+
+    /// <summary>What rounding the month's health up to the hundred adds to the employer's health.</summary>
+    [JsonPropertyName("healthRounding")]
+    public decimal HealthRounding { get; set; }
+
+    /// <summary>What rounding each pension administrator's part up to the hundred adds to the employer's pension.</summary>
+    [JsonPropertyName("pensionRounding")]
+    public decimal PensionRounding { get; set; }
+
+    /// <summary>From the pension reform, both shares of the pension paid to Colpensiones; the rest of the pension goes to the worker's fund.</summary>
+    [JsonPropertyName("colpensionesPart")]
+    public decimal ColpensionesPart { get; set; }
 
     [JsonPropertyName("arlRate")]
     public decimal ArlRate { get; set; }

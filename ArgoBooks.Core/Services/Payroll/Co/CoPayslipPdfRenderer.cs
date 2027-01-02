@@ -34,6 +34,7 @@ public static class CoPayslipPdfRenderer
         var company = data.Settings.Company;
         var dian = data.Settings.EInvoicing?.Colombia;
         var setup = company.CoPayroll ?? new CoPayrollSetup();
+        CoPayrollRates rates = CoPayrollRates.Of(run);
         CoEmployee? person = employee?.Co;
         CoNominaDocument? nomina = data.CoPayrollFilings?.Documents
             .Where(d => d.EmployeeId == line.EmployeeId && d.Month.Year == run.PeriodStart.Year && d.Month.Month == run.PeriodStart.Month
@@ -84,7 +85,7 @@ public static class CoPayslipPdfRenderer
                 }
 
                 Field("Empleado", line.EmployeeName, bold: true);
-                Field("Cédula", DianIds.FormatId(person?.DocumentNumber));
+                Field(CoEmployee.DocumentName(person?.DocumentType), DianIds.FormatId(person?.DocumentNumber));
                 Field("Cargo", person?.JobTitle ?? string.Empty);
                 Field("Salario básico", Money(person?.MonthlySalary ?? 0m));
                 Field("Periodo", $"{Date(run.PeriodStart)} al {Date(run.PeriodEnd)}");
@@ -103,7 +104,7 @@ public static class CoPayslipPdfRenderer
             if (co.NightPay != 0)
                 earned.Add(new("Recargo nocturno (35 %)", Hours(co.NightHours), co.NightPay));
             if (co.HolidayPay != 0)
-                earned.Add(new("Recargo dominical y festivo (90 %)", Hours(co.HolidayHours), co.HolidayPay));
+                earned.Add(new($"Recargo dominical y festivo ({Percent(rates.HolidaySurcharge(run.PayDate))})", Hours(co.HolidayHours), co.HolidayPay));
             if (co.OvertimePay != 0)
                 earned.Add(new("Horas extra diurnas (125 %)", Hours(co.OvertimeHours), co.OvertimePay));
             if (co.TransportAllowance != 0)
@@ -111,7 +112,10 @@ public static class CoPayslipPdfRenderer
             if (co.NonSalaryPay != 0)
                 earned.Add(new($"{co.NonSalaryName ?? "Pago"} (no salarial)", string.Empty, co.NonSalaryPay));
             if (co.CesantiasInterestPaid != 0)
-                earned.Add(new($"Intereses sobre cesantías {run.PayDate.Year - 1}", string.Empty, co.CesantiasInterestPaid));
+            {
+                (decimal cesantias, int days) = employee == null ? (0m, 0) : CoPayrollService.CesantiasFor(data, employee, run.PayDate.Year - 1);
+                earned.Add(new($"Intereses sobre cesantías {run.PayDate.Year - 1} (12 % de {Money(cesantias)})", $"{days} días", co.CesantiasInterestPaid));
+            }
             if (co.PrimaPaid != 0)
                 earned.Add(new("Prima de servicios", string.Empty, co.PrimaPaid));
 
@@ -149,8 +153,8 @@ public static class CoPayslipPdfRenderer
                 employer.Item().PaddingTop(4).Text("APORTES DEL EMPLEADOR").SemiBold();
                 var parts = new List<string>
                 {
-                    $"Salud {Money(co.EmployerHealth)}",
-                    $"Pensión {Money(co.EmployerPension)}",
+                    $"Salud {Money(co.EmployerHealth - co.HealthRounding)}",
+                    $"Pensión {Money(co.EmployerPension - co.PensionRounding)}",
                     $"ARL {Money(co.Arl)}",
                     $"Caja de compensación {Money(co.Caja)}",
                 };
@@ -158,9 +162,11 @@ public static class CoPayslipPdfRenderer
                     parts.Add($"ICBF {Money(co.Icbf)}");
                 if (co.Sena != 0)
                     parts.Add($"SENA {Money(co.Sena)}");
+                if (co.HealthRounding + co.PensionRounding != 0)
+                    parts.Add($"Ajuste al centenar (PILA) {Money(co.HealthRounding + co.PensionRounding)}");
                 employer.Item().PaddingTop(4).Text(string.Join(" · ", parts)).FontColor(Colors.Grey.Darken2);
                 employer.Item().PaddingTop(2).Text($"Ingreso base de cotización {Money(co.Ibc)}").FontColor(Colors.Grey.Darken2);
-                if (setup.Exempt1141 && co.Ibc <= 3m * CoPayrollRates.Y2027.MinimumWage)
+                if (setup.Exempt1141 && co.Ibc <= 3m * rates.MinimumWage)
                     employer.Item().PaddingTop(2).Text("Exonerado de salud, SENA e ICBF (artículo 114-1 del Estatuto Tributario).").FontSize(9).FontColor(Colors.Grey.Darken1);
             });
 

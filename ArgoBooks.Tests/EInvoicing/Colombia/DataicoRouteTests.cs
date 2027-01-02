@@ -5,6 +5,7 @@ using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Colombian;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Tests.Services.EInvoicing;
 using Xunit;
@@ -92,7 +93,8 @@ public sealed class DataicoRouteTests : IDisposable
     {
         var data = Company();
         var submission = Submission(data, Fehl1287(data));
-        var fake = new FakeDataico().On("GET /invoices", new JsonObject { ["invoice"] = Answer("DIAN_ACEPTADO", Cufe) });
+        submission.Record.SentAt = _scope.Clock.Now.UtcDateTime.AddMinutes(-5);
+        var fake = new FakeDataico().On("GET /invoices", new JsonObject { ["invoice"] = Answer("DIAN_ACEPTADO", Cufe, extra: BuyerAndLines(submission)) });
 
         var result = await Route(data, fake, _scope.Clock).SendAsync(submission, CancellationToken.None);
 
@@ -102,16 +104,53 @@ public sealed class DataicoRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task Send_WhenAnotherDocumentHoldsTheNumber_StopsWithoutTakingItsCufe()
+    {
+        var data = Company();
+        var submission = Submission(data, Fehl1287(data));
+        submission.Record.SentAt = _scope.Clock.Now.UtcDateTime.AddMinutes(-5);
+        var other = BuyerAndLines(submission);
+        other["customer"]!["party_identification"] = "811045390";
+        var fake = new FakeDataico().On("GET /invoices", new JsonObject { ["invoice"] = Answer("DIAN_ACEPTADO", Cufe, extra: other) });
+
+        var result = await Route(data, fake, _scope.Clock).SendAsync(submission, CancellationToken.None);
+
+        Assert.Equal((EInvoiceStatus.Rejected, "ARGO-CO-CLASH"), (result.Status, Assert.Single(result.Problems).Code));
+        Assert.Null(result.Ids?.Cufe);
+        Assert.Empty(fake.To("POST /invoices"));
+    }
+
+    [Fact]
+    public async Task Send_OnTheFirstTry_PostsWithoutLookingUpTheNumber()
+    {
+        var data = Company();
+        var submission = Submission(data, Fehl1287(data));
+        submission.Record.SentAt = null;
+        var fake = new FakeDataico().On("POST /invoices", Answer("DIAN_ACEPTADO", Cufe));
+
+        var result = await Route(data, fake, _scope.Clock).SendAsync(submission, CancellationToken.None);
+
+        Assert.Equal(EInvoiceStatus.Accepted, result.Status);
+        Assert.All(fake.To("GET /invoices"), r => Assert.DoesNotContain("number=", r.Uri.Query, StringComparison.Ordinal));
+        Assert.NotNull(submission.Record.SentAt);
+    }
+
+    [Fact]
     public async Task Send_WhenDataicoIsDownOrUnreachable_TriesAgainLater()
     {
         var data = Company();
         var submission = Submission(data, Fehl1287(data));
 
         var down = await Route(data, new FakeDataico().On("POST /invoices", "{}", HttpStatusCode.ServiceUnavailable), _scope.Clock).SendAsync(submission, CancellationToken.None);
-        var unreachable = await Route(data, new FakeDataico().Fail("GET /invoices"), _scope.Clock).SendAsync(submission, CancellationToken.None);
+        var failing = await Route(data, new FakeDataico().On("POST /invoices", "{}", HttpStatusCode.InternalServerError), _scope.Clock).SendAsync(submission, CancellationToken.None);
+        var unreachable = await Route(data, new FakeDataico().Fail("POST /invoices"), _scope.Clock).SendAsync(submission, CancellationToken.None);
+        var lookupFailing = await Route(data, new FakeDataico().On("GET /invoices", "{}", HttpStatusCode.InternalServerError), _scope.Clock).SendAsync(submission, CancellationToken.None);
 
         Assert.Equal((EInvoiceStatus.WaitingToSend, true, DataicoMessages.Unreachable), (down.Status, down.TryAgain, down.HistoryText));
+        Assert.Equal((EInvoiceStatus.WaitingToSend, true), (failing.Status, failing.TryAgain));
         Assert.Equal((EInvoiceStatus.WaitingToSend, true), (unreachable.Status, unreachable.TryAgain));
+        // Once a try has gone out, a server error on the lookup is a reason to wait, never a sign the document isn't there.
+        Assert.Equal((EInvoiceStatus.WaitingToSend, true), (lookupFailing.Status, lookupFailing.TryAgain));
     }
 
     [Fact]
@@ -163,9 +202,37 @@ public sealed class DataicoRouteTests : IDisposable
         Assert.Equal((true, DataicoMessages.ConnectedWithRanges), (result.Ok, result.Summary));
         var ranges = data.Settings.EInvoicing!.Colombia!.Resolutions;
         var invoices = ranges.Single(r => r.Document == DianResolutionKind.Invoice);
-        var support = ranges.Single(r => r.Document == DianResolutionKind.SupportDocument);
-        Assert.Equal((1288L, "ab12cd34"), (invoices.Next, invoices.TechnicalKey));
-        Assert.Equal(("18764083299999", 1L, 2000L, new DateTime(2027, 1, 15), new DateTime(2029, 1, 15)), (support.Number, support.Next, support.To, support.ValidFrom, support.ValidTo));
+        var support = ranges.Single(r => r.Document == DianResolutionKind.SupportDocument && r.Number == "18764083299999");
+        Assert.Equal(46L, ranges.Single(r => r.Document == DianResolutionKind.SupportDocument && r.Number == "18764083216012").Next);
+        Assert.Equal((1288L, true, "ab12cd34"), (invoices.Next, invoices.Confirmed, invoices.TechnicalKey));
+        // Dataico doesn't say which number comes next, so a new range waits for the business to confirm it.
+        Assert.Equal(("18764083299999", (long?)null, false, 2000L, new DateTime(2027, 1, 15), new DateTime(2029, 1, 15)),
+            (support.Number, support.Next, support.Confirmed, support.To, support.ValidFrom, support.ValidTo));
+    }
+
+    [Fact]
+    public void Merge_SuggestsThePastTheHighestNumberIssued_AndKeepsAnExpiredRangeUnderTheSamePrefix()
+    {
+        var colombia = Company().Settings.EInvoicing!.Colombia!;
+        colombia.Resolutions.Clear();
+        var body = new JsonObject
+        {
+            ["numberings"] = new JsonArray(new JsonObject
+            {
+                ["prefix"] = "FEHL",
+                ["dian_resolutions"] = new JsonArray(
+                    new JsonObject { ["number"] = "18764000000001", ["start"] = 1, ["end"] = 1000, ["start-date"] = "2025-01-10", ["end-date"] = "2026-01-10" },
+                    new JsonObject { ["number"] = "18764083300000", ["start"] = 1001, ["end"] = 3000, ["start-date"] = "2026-02-01" })
+            })
+        };
+
+        DataicoRoute.MergeResolutions(colombia, DianResolutionKind.Invoice, body, ["FEHL0998", "FEHL1003", "FEHL1004"]);
+
+        var expired = colombia.Resolutions.Single(r => r.Number == "18764000000001");
+        var current = colombia.Resolutions.Single(r => r.Number == "18764083300000");
+        Assert.Equal((999L, false), (expired.Next, expired.Confirmed));
+        Assert.Equal((1005L, false, default(DateTime)), (current.Next, current.Confirmed, current.ValidTo));
+        Assert.Equal(current, ColombiaDocuments.ResolutionOf(colombia.Resolutions, DianResolutionKind.Invoice, "FEHL1005", new DateTime(2027, 1, 20)));
     }
 
     [Fact]
@@ -192,6 +259,13 @@ public sealed class DataicoRouteTests : IDisposable
     {
         var field = DataicoRoute.FieldOf(rule, path)!;
         Assert.Equal((target, name), (field.Target, field.Name));
+    }
+
+    /// <summary>The buyer and lines of the invoice Argo would send, as Dataico gives them back for a document it holds.</summary>
+    private static JsonObject BuyerAndLines(EInvoiceSubmission submission)
+    {
+        var sent = JsonNode.Parse(submission.File.Content)!["invoice"]!;
+        return new JsonObject { ["customer"] = sent["customer"]!.DeepClone(), ["items"] = sent["items"]!.DeepClone() };
     }
 
     private static JsonObject Numberings(string prefix, string number, long from, long to) => new()

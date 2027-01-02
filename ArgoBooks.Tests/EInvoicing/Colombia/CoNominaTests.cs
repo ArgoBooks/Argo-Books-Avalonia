@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Co;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Co;
@@ -193,6 +194,82 @@ public sealed class CoNominaTests : IDisposable
 
             Assert.Equal((CoNominaStatus.Replaced, CoNominaStatus.Accepted), (documents.Single(d => d.Number == "NE309").Status, documents.Single(d => d.Number == "NA1").Status));
             Assert.Equal(2, data.Settings.Company.CoPayroll.NextAdjustmentNumber);
+        }
+        finally
+        {
+            App.UndoRedoManager.Clear();
+            App.SetCompanyManagerForTesting(before);
+        }
+    }
+
+    [Fact]
+    public void ADepositInTheCesantiasFund_IsReportedInThatMonthsDocument()
+    {
+        var data = Company();
+        var january = Payroll(data);
+        var month = new DateTime(2027, 2, 1);
+        var february = CoPayrollService.Build(data, month, new DateTime(2027, 2, 26), data.Employees.ToDictionary(e => e.Id, _ => new CoPayInputs()), CoPayrollRates.Y2027);
+        CoPayrollService.Approve(data, february, new DateTime(2027, 2, 26));
+        data.CoPayrollFilings = new CoPayrollFilingRecords
+        {
+            Payments =
+            [
+                new PayrollPayment
+                {
+                    Id = "CES-2026", AgencyId = CoPayrollService.Cesantias, PeriodStart = new DateTime(2026, 1, 1), PeriodEnd = new DateTime(2026, 12, 31),
+                    PaidOn = new DateTime(2027, 2, 10), Amount = 17_147_285m
+                }
+            ]
+        };
+        var line = february.Lines.Single(l => l.EmployeeId == Andres).Co!;
+        var document = Document(Andres, "Andrés Felipe Cardona Ríos", line, "NE313", february.Id) with { Month = month };
+
+        var accruals = CoNominaPayload.Build(data, document, production: true, SentAt)["accruals"]!.AsArray();
+
+        // DIAN lets the employer report cesantías in the month they go into the fund (Oficio 900657 de 2022), so February carries 2026's 2,000,000.
+        Assert.Equal(2_000_000m, Number(accruals.Single(a => Text(a!["code"]) == "CESANTIAS")!["amount"]));
+        Assert.Equal(line.Earned + 2_000_000m, CoPayrollService.NominaEarned(data, Andres, month, line));
+        Assert.Equal(line.Earned + 2_000_000m, accruals.Sum(a => Number(a!["amount"])));
+        var inJanuary = january.Lines.Single(l => l.EmployeeId == Andres).Co!;
+        Assert.Equal(inJanuary.Earned, CoPayrollService.NominaEarned(data, Andres, January, inJanuary));
+    }
+
+    [Fact]
+    public async Task ANotaDeAjuste_AfterTheMonthIsRunAgain_CarriesTheNewRun()
+    {
+        var data = Company();
+        var run = Payroll(data);
+        var fake = new FakeDataico().On("POST /payroll-entries", NominaAnswer("DIAN_ACEPTADO"));
+        var before = App.CompanyManager;
+        App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(data));
+        try
+        {
+            var window = new CoNominaModalViewModel
+            {
+                AsOf = new DateTime(2027, 2, 4), Sender = new CoNominaSender(fake.Client(), _scope.Clock), Save = () => Task.CompletedTask
+            };
+            window.Open();
+            await window.SendCommand.ExecuteAsync(null);
+
+            new PayrollService().Void(data, run);
+            var inputs = data.Employees.ToDictionary(e => e.Id, e => new CoPayInputs { NightHours = e.Co!.UsualNightHours, OvertimeHours = e.Id == Andres ? 8m : 0m });
+            var rerun = CoPayrollService.Build(data, January, PayDay, inputs, CoPayrollRates.Y2027);
+            Assert.NotNull(CoPayrollService.Approve(data, rerun, PayDay));
+            var now = rerun.Lines.Single(l => l.EmployeeId == Andres).Co!;
+
+            window.Open();
+            var row = window.Rows.Single(r => r.Employee == "Andrés Felipe Cardona Ríos");
+            Assert.True(row.HasProblem);
+            Assert.Equal("CC 1.036.654.221", row.IdNumber);
+            window.OpenAdjustment(row.Number);
+            Assert.Equal((true, true, EmployeesPageViewModel.CoMoney(now.Earned)), (window.AdjustFields[1].IsReadOnly, window.AdjustFields[2].IsReadOnly, window.AdjustFields[1].Now));
+
+            fake.On("POST /payroll-replacements", NominaAnswer("DIAN_ACEPTADO", "cune-na1"));
+            await window.SendAdjustmentCommand.ExecuteAsync(null);
+
+            var adjustment = data.CoPayrollFilings!.Documents.Single(d => d.Number == "NA1");
+            Assert.Equal((rerun.Id, now.Earned, now.Deductions, CoNominaStatus.Accepted), (adjustment.RunId, adjustment.Earned, adjustment.Deductions, adjustment.Status));
+            Assert.Equal(now.Earned, CoNominaPayload.Build(data, adjustment, production: true, SentAt)["accruals"]!.AsArray().Sum(a => Number(a!["amount"])));
         }
         finally
         {

@@ -10,6 +10,16 @@ public class CoEmployee
     [JsonPropertyName("documentNumber")]
     public string DocumentNumber { get; set; } = string.Empty;
 
+    /// <summary>How Colombians name a document type, such as "Cédula" for 13.</summary>
+    public static string DocumentName(string? type) => type switch
+    {
+        "22" => "Cédula de extranjería",
+        "41" => "Pasaporte",
+        "47" => "PEP",
+        "48" => "PPT",
+        _ => "Cédula",
+    };
+
     [JsonPropertyName("jobTitle")]
     public string JobTitle { get; set; } = string.Empty;
 
@@ -52,6 +62,10 @@ public class CoEmployee
     /// <summary>Works nights on a regular roster, so each month's night hours start from this figure.</summary>
     [JsonPropertyName("usualNightHours")]
     public decimal UsualNightHours { get; set; }
+
+    /// <summary>The dependants the employee claims for withholding, up to four.</summary>
+    [JsonPropertyName("dependants")]
+    public int Dependants { get; set; }
 
     /// <summary>A monthly payment agreed as not part of salary, such as a vehicle allowance.</summary>
     [JsonPropertyName("nonSalaryAmount")]

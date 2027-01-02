@@ -112,7 +112,7 @@
                                                   ItemsSource="{Binding ContractChoices}" SelectedIndex="{Binding ContractIndex, Mode=TwoWay}" />
                                     </StackPanel>
                                 </Grid>
-                                <Grid ColumnDefinitions="*,16,*">
+                                <Grid ColumnDefinitions="*,16,*,16,*">
                                     <StackPanel Grid.Column="0" Spacing="6">
                                         <TextBlock Classes="field-label" Text="{loc:Loc 'Monthly salary'}" />
                                         <TextBox Classes="form-input" Text="{Binding MonthlySalary, Mode=TwoWay}" />
@@ -120,6 +120,11 @@
                                     <StackPanel Grid.Column="2" Spacing="6">
                                         <TextBlock Classes="field-label" Text="{loc:Loc 'Usual night hours a month'}" />
                                         <TextBox Classes="form-input" Text="{Binding UsualNightHours, Mode=TwoWay}" PlaceholderText="0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Dependants for withholding'}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding DependantChoices}" SelectedIndex="{Binding DependantsIndex, Mode=TwoWay}" />
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Classes="field-help" Text="{Binding SalaryLine}" Margin="0,-8,0,0"

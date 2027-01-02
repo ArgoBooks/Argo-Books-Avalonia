@@ -45,8 +45,6 @@ public sealed class CoBuiltUpRow
 /// <summary>The social benefits: last year's cesantías to deposit and their interest, and what the prima, cesantías and vacations have built up this year.</summary>
 public partial class CoPrestacionesModalViewModel : ViewModelBase
 {
-    public const string Cesantias = "cesantias";
-
     public event EventHandler? Recorded;
 
     public DateTime? AsOf { get; set; }
@@ -134,8 +132,10 @@ public partial class CoPrestacionesModalViewModel : ViewModelBase
             if (cesantias <= 0)
                 continue;
             decimal interest = CoPayrollCalculator.CesantiasInterest(cesantias, days);
-            PayRun? paidIn = data.PayRuns.FirstOrDefault(r => CoPayrollService.IsColombian(r) && r.Status == PayRunStatus.Approved
-                && r.Lines.Any(l => l.EmployeeId == employee.Id && l.Co?.CesantiasInterestPaid > 0));
+            PayRun? paidIn = CoPayrollService.StandingRun(data, new DateTime(year, 1, 1)) is { } january
+                             && january.Lines.Any(l => l.EmployeeId == employee.Id && l.Co?.CesantiasInterestPaid > 0)
+                ? january
+                : null;
             cesantiasTotal += cesantias;
             interestTotal += interest;
             LastYear.Add(new CoCesantiasRow
@@ -153,10 +153,11 @@ public partial class CoPrestacionesModalViewModel : ViewModelBase
         LastYearInterest = Money(interestTotal);
 
         var depositBy = new DateTime(year, 2, 14);
-        PayrollPayment? deposit = data.CoPayrollFilings?.Payments.FirstOrDefault(p => p.AgencyId == Cesantias && p.PeriodStart.Year == lastYear);
+        PayrollPayment? deposit = data.CoPayrollFilings?.Payments.FirstOrDefault(p => p.AgencyId == CoPayrollService.Cesantias && p.PeriodStart.Year == lastYear);
         IsDeposited = deposit != null;
         DepositLine = deposit != null
-            ? "Deposited in the funds on {0}.".TranslateFormat(PayrollDateText.LongDate(deposit.PaidOn))
+            ? "Deposited in the funds on {0}. {1}'s nómina electrónica reports them.".TranslateFormat(
+                PayrollDateText.LongDate(deposit.PaidOn), PayrollDateText.MonthName(deposit.PaidOn))
             : "Deposit each person's cesantías in their own fund by {0}, through the fund's site or the PILA operator. Each day late costs a day's salary.".TranslateFormat(
                 PayrollDateText.WithDay(depositBy, PayrollDateText.LongDate(depositBy)));
         DepositedOn = new DateTimeOffset(Today < depositBy ? Today : depositBy);
@@ -196,14 +197,15 @@ public partial class CoPrestacionesModalViewModel : ViewModelBase
             return;
         int lastYear = Today.Year - 1;
         CoPayrollFilingRecords records = data.CoPayrollFilings ??= new CoPayrollFilingRecords();
+        records.Payments.RemoveAll(p => p.AgencyId == CoPayrollService.Cesantias && p.PeriodStart.Year == lastYear);
         records.Payments.Add(new PayrollPayment
         {
             Id = "CES-" + lastYear,
-            AgencyId = Cesantias,
+            AgencyId = CoPayrollService.Cesantias,
             PeriodStart = new DateTime(lastYear, 1, 1),
             PeriodEnd = new DateTime(lastYear, 12, 31),
             PaidOn = on.Date,
-            Amount = data.Employees.Where(e => e.Co?.OpeningYear == lastYear).Sum(e => e.Co!.OpeningCesantias),
+            Amount = data.Employees.Where(e => e is { IsArchived: false, Co: not null }).Sum(e => CoPayrollService.CesantiasFor(data, e, lastYear).Amount),
         });
         App.CompanyManager?.MarkAsChanged();
         Load();

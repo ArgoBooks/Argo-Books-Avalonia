@@ -82,6 +82,11 @@ public partial class CoEmployeeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _usualNightHours = string.Empty;
 
+    public IReadOnlyList<string> DependantChoices { get; } = ["None".Translate(), "1", "2", "3", "4"];
+
+    [ObservableProperty]
+    private int _dependantsIndex;
+
     [ObservableProperty]
     private string _nonSalaryName = string.Empty;
 
@@ -189,6 +194,7 @@ public partial class CoEmployeeModalViewModel : ViewModelBase
         MonthlySalary = co.MonthlySalary > 0 ? co.MonthlySalary.ToString("0", CultureInfo.InvariantCulture) : string.Empty;
         IntegralSalary = co.IntegralSalary;
         UsualNightHours = co.UsualNightHours > 0 ? co.UsualNightHours.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
+        DependantsIndex = Math.Clamp(co.Dependants, 0, 4);
         NonSalaryName = co.NonSalaryName ?? string.Empty;
         NonSalaryAmount = co.NonSalaryAmount > 0 ? co.NonSalaryAmount.ToString("0", CultureInfo.InvariantCulture) : string.Empty;
         Eps = EpsNames.Contains(co.Eps) ? co.Eps : null;
@@ -224,6 +230,7 @@ public partial class CoEmployeeModalViewModel : ViewModelBase
         co.MonthlySalary = Number(MonthlySalary);
         co.IntegralSalary = IntegralSalary;
         co.UsualNightHours = decimal.TryParse(UsualNightHours, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal hours) ? hours : 0m;
+        co.Dependants = Math.Clamp(DependantsIndex, 0, 4);
         co.NonSalaryName = string.IsNullOrWhiteSpace(NonSalaryName) ? null : NonSalaryName.Trim();
         co.NonSalaryAmount = Number(NonSalaryAmount);
         co.Eps = Eps ?? string.Empty;

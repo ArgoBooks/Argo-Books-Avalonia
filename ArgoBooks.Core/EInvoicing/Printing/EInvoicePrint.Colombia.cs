@@ -57,7 +57,7 @@ public static partial class EInvoicePrint
         printout.Field("Forma de pago", "Contado");
         printout.Field("Medio de pago", DianCodes.Named(DianCodes.PaymentMeans, paymentMeans));
         ColombianTimes(printout, record);
-        if (Resolution(data.Settings.EInvoicing?.Colombia, DianResolutionKind.SupportDocument, number) is { } resolution)
+        if (ColombiaDocuments.ResolutionOf(data.Settings.EInvoicing?.Colombia?.Resolutions ?? [], DianResolutionKind.SupportDocument, number) is { } resolution)
             printout.Field("Autorización de numeración", ResolutionText(resolution));
         ColombianCodes(printout, record, "CUDS");
         return printout;

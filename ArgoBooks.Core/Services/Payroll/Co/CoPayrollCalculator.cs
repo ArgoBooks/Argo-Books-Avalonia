@@ -38,9 +38,9 @@ public static class CoPayrollCalculator
         };
 
         decimal salaryPay = line.Salary + line.NightPay + line.HolidayPay + line.OvertimePay;
-        line.TransportAllowance = employee.MonthlySalary <= 2m * rates.MinimumWage && !employee.IntegralSalary
-            ? Round(rates.TransportAllowance * inputs.Days / 30m)
-            : 0m;
+        line.MonthlySalary = employee.MonthlySalary;
+        line.MonthlyTransport = employee.MonthlySalary <= 2m * rates.MinimumWage && !employee.IntegralSalary ? rates.TransportAllowance : 0m;
+        line.TransportAllowance = Round(line.MonthlyTransport * inputs.Days / 30m);
 
         // Non-salary payments above 40% of everything paid count towards the IBC (Ley 1393 de 2010 art. 30).
         decimal excess = Math.Max(0m, line.NonSalaryPay - 0.40m * (salaryPay + line.NonSalaryPay));
@@ -54,14 +54,17 @@ public static class CoPayrollCalculator
         line.Pension = employee.NoPension ? 0m : Round(line.Ibc * 0.04m);
         line.Solidarity = employee.NoPension ? 0m : Up100(line.Ibc * rates.SolidarityRate(line.Ibc, payDate));
 
-        (line.Withholding, line.WithholdingBaseUvt) = Withholding(salaryPay + line.PrimaPaid, line.Health + line.Pension + line.Solidarity, rates);
+        (line.Withholding, line.WithholdingBaseUvt) = Withholding(salaryPay + line.PrimaPaid, line.Health + line.Pension + line.Solidarity, rates, employee.Dependants);
 
         decimal overThree = setup.Exempt1141 ? Math.Max(0m, line.Ibc - 3m * rates.MinimumWage) : 0m;
         // The employee's share stays at the peso on the payslip, so the employer's share takes the rounding of each subsystem.
-        line.EmployerHealth = Up100(line.Health + (setup.Exempt1141 ? overThree * 0.15m : line.Ibc * 0.085m)) - line.Health;
+        decimal employerHealth = setup.Exempt1141 ? overThree * 0.15m : line.Ibc * 0.085m;
+        line.EmployerHealth = Up100(line.Health + employerHealth) - line.Health;
+        line.HealthRounding = line.EmployerHealth - Round(employerHealth);
         line.Icbf = Up100(setup.Exempt1141 ? overThree * 0.05m : line.Ibc * 0.03m);
         line.Sena = Up100(setup.Exempt1141 ? overThree * 0.03m : line.Ibc * 0.02m);
-        line.EmployerPension = employee.NoPension ? 0m : Up100(line.Pension + line.Ibc * 0.12m) - line.Pension;
+        if (!employee.NoPension)
+            Pension(line, employee, rates, payDate);
         line.ArlRate = rates.ArlRate(employee.RiskClass);
         line.Arl = Up100(line.Ibc * line.ArlRate);
         line.Caja = Up100(line.Ibc * 0.04m);
@@ -78,13 +81,41 @@ public static class CoPayrollCalculator
         return line;
     }
 
-    /// <summary>Procedure 1 of ET art. 383: the 25% exempt income and the 40% cap, then the table, rounded to the peso.</summary>
-    public static (decimal Amount, decimal BaseUvt) Withholding(decimal taxable, decimal mandatoryContributions, CoPayrollRates rates)
+    /// <summary>
+    /// The employer's pension, with each administrator's part rounded up to the hundred: from the reform, Colpensiones takes the pension on the first
+    /// 2.3 minimum wages of the IBC and the worker's fund the rest (Ley 2381 de 2024 art. 19), unless Colpensiones is the worker's fund.
+    /// </summary>
+    private static void Pension(CoPayLine line, CoEmployee employee, CoPayrollRates rates, DateTime payDate)
+    {
+        bool reformed = payDate >= rates.PensionReformStartsOn;
+        decimal firstWages = Math.Min(line.Ibc, rates.ColpensionesWages * rates.MinimumWage);
+        decimal total;
+        if (reformed && line.Ibc > firstWages && !employee.PensionFund.Contains("Colpensiones", StringComparison.OrdinalIgnoreCase))
+        {
+            line.ColpensionesPart = Up100(firstWages * 0.16m);
+            total = line.ColpensionesPart + Up100((line.Ibc - firstWages) * 0.16m);
+        }
+        else
+        {
+            total = Up100(line.Pension + line.Ibc * 0.12m);
+            line.ColpensionesPart = reformed ? total : 0m;
+        }
+        line.EmployerPension = total - line.Pension;
+        line.PensionRounding = Math.Max(0m, line.EmployerPension - Round(line.Ibc * 0.12m));
+    }
+
+    /// <summary>
+    /// Procedure 1 of ET art. 383: 40 UVT a year for each dependant up to four, then the 25% exempt income on what is left, capped at 40%, then the table,
+    /// rounded to the peso. A month takes a twelfth of each yearly figure.
+    /// </summary>
+    public static (decimal Amount, decimal BaseUvt) Withholding(decimal taxable, decimal mandatoryContributions, CoPayrollRates rates, int dependants = 0)
     {
         decimal net = taxable - mandatoryContributions;
-        decimal exempt = Math.Min(net * 0.25m, 630m / 12m * rates.Uvt);
+        // The dependants' UVT come on top of the 40% cap (ET art. 336 num. 3 as Ley 2646 de 2026 art. 52 writes it).
+        decimal forDependants = Math.Min(Math.Max(0m, net), Math.Clamp(dependants, 0, 4) * 40m / 12m * rates.Uvt);
+        decimal exempt = Math.Min((net - forDependants) * 0.25m, 630m / 12m * rates.Uvt);
         decimal cap = Math.Min(net * 0.40m, 1_180m / 12m * rates.Uvt);
-        decimal baseUvt = (net - Math.Min(exempt, cap)) / rates.Uvt;
+        decimal baseUvt = (net - forDependants - Math.Min(exempt, cap)) / rates.Uvt;
         return (Round(CoPayrollRates.WithholdingUvt(baseUvt) * rates.Uvt), Math.Round(baseUvt, 2));
     }
 

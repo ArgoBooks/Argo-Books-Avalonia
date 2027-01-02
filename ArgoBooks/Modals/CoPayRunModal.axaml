@@ -112,7 +112,10 @@
                                             <DatePicker SelectedDate="{Binding PayDate, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Classes="field-help" Text="{Binding RateNote}" />
+                                    <TextBlock Classes="field-help" Text="{Binding RateNote}"
+                                               IsVisible="{Binding RateNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Text="{Binding BlockNote}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
+                                               IsVisible="{Binding BlockNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14,10"
                                             IsVisible="{Binding MonthNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                         <TextBlock Text="{Binding MonthNote}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -295,7 +298,7 @@
                         <Border Classes="modal-footer" Grid.Row="3">
                             <StackPanel Classes="modal-actions">
                                 <Button Classes="secondary-button" Content="{Binding BackText}" Command="{Binding BackCommand}" />
-                                <Button Classes="primary-button" Content="{Binding NextText}" Command="{Binding NextCommand}" />
+                                <Button Classes="primary-button" Content="{Binding NextText}" Command="{Binding NextCommand}" IsEnabled="{Binding CanGoOn}" />
                             </StackPanel>
                         </Border>
                     </Grid>

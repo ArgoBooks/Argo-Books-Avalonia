@@ -2,6 +2,7 @@ using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Building;
 using ArgoBooks.Core.EInvoicing.Colombian;
 using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Tests.Services.EInvoicing;
 using Xunit;
 using static ArgoBooks.Tests.EInvoicing.Colombia.ColombiaTestKit;
@@ -42,6 +43,30 @@ public sealed class ColombiaChecksTests : IDisposable
             "693ff6f2a553c3646a063436fd4dd9ded0311471", production: true);
 
         Assert.Equal("8bb918b19ba22a694f1da11c643b5e9de39adf60311cf179179e9b33381030bcd4c3c3f156c506ed5908f9276f5bd9b4", cufe);
+    }
+
+    [Fact]
+    public void Cuds_MatchesTheWorkedExampleInTheSupportDocumentAnnex()
+    {
+        // Anexo Técnico Documento Soporte 1.1, section 14.1.1.3: seller 900373076 before buyer 8355990.
+        var issued = new DateTimeOffset(2020, 10, 24, 14, 4, 35, TimeSpan.FromHours(-5));
+
+        var cuds = DianHashes.Cuds("0000000001", issued, 15_000m, 19m, 16_350m, buyerNit: "8355990", sellerId: "900373076", softwarePin: "12345", production: true);
+
+        Assert.Equal("bf4bb6920d5054ac065ddb7e6df0398e63e3ba2ff29cb341edd7d46ee8f2ea1802f84aaca91a19a24623e5e3baff3a71", cuds);
+    }
+
+    [Fact]
+    public void ARangeReadFromDataicoButNotConfirmed_StopsTheFirstDocument()
+    {
+        var data = Company();
+        var range = data.Settings.EInvoicing!.Colombia!.Resolutions.Single(r => r.Document == DianResolutionKind.Invoice);
+        range.Confirmed = false;
+        var invoice = Invoice(data, "FEHL1288", Hotel, new DateTime(2027, 1, 29), 30, Line("Pandebono", 10, 1_800m, "CO:reduced"));
+
+        var problem = Assert.Single(ColombiaChecks.Run(data, EInvoiceBuilder.FromInvoice(data, invoice, Options)));
+
+        Assert.Equal(("ARGO-CO-CONFIRM", "ColombiaResolutions"), (problem.Code, problem.Field!.Name));
     }
 
     [Fact]

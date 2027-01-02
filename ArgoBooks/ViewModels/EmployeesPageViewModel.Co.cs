@@ -57,9 +57,11 @@ public partial class EmployeeDisplayItem
         return item;
     }
 
-    public static string CoDocumentText(CoEmployee co) =>
-        (co.DocumentType switch { "13" => "CC", "22" => "CE", "41" => "PA", "47" => "PEP", "48" => "PPT", _ => co.DocumentType })
-        + " " + CoDots(co.DocumentNumber);
+    public static string CoDocumentText(CoEmployee co) => CoDocumentText(co.DocumentType, co.DocumentNumber);
+
+    /// <summary>A document as Colombians write it, such as "CC 1.036.654.221".</summary>
+    public static string CoDocumentText(string type, string number) =>
+        (type switch { "13" => "CC", "22" => "CE", "41" => "PA", "47" => "PEP", "48" => "PPT", _ => type }) + " " + CoDots(number);
 
     /// <summary>A document number with a point every three digits from the right, as Colombians write it.</summary>
     public static string CoDots(string digits)

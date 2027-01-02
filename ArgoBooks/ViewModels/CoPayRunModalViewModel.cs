@@ -3,6 +3,7 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Co;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Co;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -23,7 +24,7 @@ public partial class CoPayRunModalViewModel : ViewModelBase
 
     private DateTime Today => (AsOf ?? DateTime.Today).Date;
 
-    public CoPayrollRates Rates { get; set; } = CoPayrollRates.Y2027;
+    public CoPayrollRates Rates { get; private set; } = CoPayrollRates.Latest;
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
@@ -62,6 +63,13 @@ public partial class CoPayRunModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _rateNote = string.Empty;
+
+    /// <summary>Why the month can't be run: its rates aren't in Argo yet, or it already has an approved run.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoOn))]
+    private string _blockNote = string.Empty;
+
+    public bool CanGoOn => BlockNote.Length == 0;
 
     public ObservableCollection<PayRunEmployeeSelection> SelectableEmployees { get; } = [];
 
@@ -111,8 +119,6 @@ public partial class CoPayRunModalViewModel : ViewModelBase
         }
         MonthIndex = 1;
         PayDate = new DateTimeOffset(LastBusinessDay(current));
-        RateNote = "Minimum wage {0} and transport allowance {1} for {2} (Decretos 1985 and 1986 de 2026). UVT {3}.".TranslateFormat(
-            Money(Rates.MinimumWage), Money(Rates.TransportAllowance), Rates.Year, Money(Rates.Uvt));
 
         SelectableEmployees.Clear();
         foreach (Employee employee in data.Employees.Where(e => e is { IsArchived: false, Co: not null }).OrderBy(e => e.Name))
@@ -140,6 +146,21 @@ public partial class CoPayRunModalViewModel : ViewModelBase
 
     private void FollowMonth()
     {
+        CoPayrollRates? rates = CoPayrollRates.For(Month);
+        Rates = rates ?? CoPayrollRates.Latest;
+        RateNote = rates == null
+            ? string.Empty
+            : "Minimum wage {0} and transport allowance {1} for {2} (Decretos 1985 and 1986 de 2026). UVT {3}.".TranslateFormat(
+                Money(rates.MinimumWage), Money(rates.TransportAllowance), rates.Year, Money(rates.Uvt));
+        PayRun? standing = Data is { } company ? CoPayrollService.StandingRun(company, Month) : null;
+        BlockNote = rates == null
+            ? "The {0} minimum wage, transport allowance and UVT aren't in Argo Books yet. Update Argo Books once the decrees are out, then run {1}.".TranslateFormat(
+                Month.Year, PayrollDateText.MonthYear(Month))
+            : standing != null
+                ? "{0} already has an approved pay run, {1}. To change it, void that run on the Pay runs page, then run the month again.".TranslateFormat(
+                    PayrollDateText.MonthYear(Month), standing.Id)
+                : string.Empty;
+
         List<string> notes = [];
         if (Month.Month == 1 && Data is { } data && data.Employees.Any(e => e.Co != null && CoPayrollService.CesantiasFor(data, e, Month.Year - 1).Amount > 0))
             notes.Add("January pays the interest on {0}'s cesantías, which employees must have by 31 January.".TranslateFormat(Month.Year - 1));
@@ -163,6 +184,8 @@ public partial class CoPayRunModalViewModel : ViewModelBase
     [RelayCommand]
     private void Next()
     {
+        if (!CanGoOn)
+            return;
         switch (Step)
         {
             case 1:
@@ -344,8 +367,34 @@ public partial class CoPayRunModalViewModel : ViewModelBase
     {
         if (Data is not { } data || _draft == null)
             return;
-        CoPayrollService.Approve(data, _draft, AsOf ?? DateTime.Now);
+        PayRun run = _draft;
+        if (CoPayrollService.Approve(data, run, AsOf ?? DateTime.Now) is not { } expenses)
+        {
+            FollowMonth();
+            Step = 1;
+            return;
+        }
         App.CompanyManager?.MarkAsChanged();
+
+        // Undo takes the wage expenses with the run.
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            "Approve pay run {0}".TranslateFormat(run.Id),
+            () =>
+            {
+                data.PayRuns.RemoveRecord(run);
+                PayrollService.RemoveWageExpenses(data, expenses);
+                App.CompanyManager?.MarkAsChanged();
+                Approved?.Invoke(this, EventArgs.Empty);
+            },
+            () =>
+            {
+                data.PayRuns.RestoreRecord(run);
+                PayrollService.RestoreWageExpenses(data, expenses);
+                App.CompanyManager?.MarkAsChanged();
+                Approved?.Invoke(this, EventArgs.Empty);
+            }));
+
+        _draft = null;
         IsOpen = false;
         Approved?.Invoke(this, EventArgs.Empty);
     }

@@ -75,7 +75,7 @@ public partial class PayRunsPageViewModel
         var thisMonth = new DateTime(CoToday.Year, CoToday.Month, 1);
         ApprovedCount = 3;
         YearToDateGross = EmployeesPageViewModel.CoMoney(58_730_382m);
-        CoPilaDue = EmployeesPageViewModel.CoMoney(4_735_214m);
+        CoPilaDue = EmployeesPageViewModel.CoMoney(4_736_200m);
         CoPilaFor = string.Empty;
         CoNomina = "6 of 6 accepted".Translate();
         CoNominaFor = string.Empty;
