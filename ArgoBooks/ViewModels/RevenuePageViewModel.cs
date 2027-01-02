@@ -297,6 +297,7 @@ public RevenuePageViewModel()
                 _ = CheckShopifyPendingAsync();
                 _ = CheckSteamPendingAsync();
                 _ = CheckArgoApiPendingAsync();
+                _ = SquareFeedSchedule.RefreshBannerAsync();
             });
 
         // Subscribe to revenue modal events to refresh data
@@ -1057,8 +1058,36 @@ public RevenuePageViewModel()
                 payouts == 1 ? "1 payout".Translate() : "{0} payouts".TranslateFormat(payouts));
     }
 
+    [ObservableProperty]
+    private bool _isSyncingSquare;
+
+    [ObservableProperty]
+    private string _squareSyncStatus = string.Empty;
+
     [RelayCommand]
-    private void ReviewSquareFromBanner() { }
+    private async Task ReviewSquareFromBannerAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (!FeedsRelease.Ready || IsSyncingSquare || data == null || !data.Settings.Integrations.Square.Connected || App.SharedHttpClient is not { } http)
+            return;
+
+        IsSyncingSquare = true;
+        try
+        {
+            await IntegrationImportFlow.RunSquareAsync(data, new FeedApiClient(http), new IntegrationImportFlow.Host
+            {
+                SetStatus = v => SquareSyncStatus = v,
+                SetBusy = busy => IsSyncingSquare = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue
+            }, SquareFeedSchedule.Kept(data));
+        }
+        finally
+        {
+            IsSyncingSquare = false;
+            SquareSyncStatus = string.Empty;
+        }
+    }
 
     [RelayCommand]
     private void DismissSquareBanner() => SquareBannerVisible = false;

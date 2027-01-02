@@ -156,6 +156,20 @@ public partial class SquareFeedViewModel : FeedConnectionViewModel
         square.ImportFrom ??= now.Date;
     }
 
+    protected override Task AfterConnectAsync(CompanyData data, FeedApiClient api, DateTime now, CancellationToken ct) =>
+        new SquareFeedSync(api).ReadMerchantAsync(data, ct);
+
+    protected override async Task RunSyncAsync(CompanyData data, FeedApiClient api)
+    {
+        if (!FeedsRelease.Ready)
+            return;
+        await IntegrationImportFlow.RunSquareAsync(data, api, new IntegrationImportFlow.Host
+        {
+            SetStatus = v => SyncStatus = v,
+            Inform = App.ShowInfoDialogAsync
+        });
+    }
+
     protected override void ClearConnection(CompanyData data)
     {
         var square = data.Settings.Integrations.Square;
