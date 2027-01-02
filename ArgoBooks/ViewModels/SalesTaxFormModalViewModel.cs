@@ -200,8 +200,8 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
     private static string Shown(SalesTaxFormLine line, string currency) => line.Answer switch
     {
         null => Money(line.Amount, currency, line.WholeDollars),
-        var answer when line.Amount != 0 => $"{answer.Translate()} · {Money(line.Amount, currency, line.WholeDollars)}",
-        var answer => answer.Translate()
+        var answer when line.Amount != 0 => $"{answer} · {Money(line.Amount, currency, line.WholeDollars)}",
+        var answer => answer
     };
 
     /// <summary>What the filed GST F5 put in a box the correction changes, such as "Filed as S$4,210.40".</summary>

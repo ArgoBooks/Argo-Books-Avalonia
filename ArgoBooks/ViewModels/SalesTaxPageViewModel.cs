@@ -749,6 +749,11 @@ public class SalesTaxPeriodRow
 
     public bool HasChanged => ChangedBy != 0 || NeedsF7 || IsCarried;
 
+    /// <summary>A Singapore row's longer wording wraps under the amount; every other country keeps its one-line badge.</summary>
+    public bool ShowsChangedWrapped => HasChanged && Singapore != null;
+
+    public bool ShowsChangedInline => HasChanged && Singapore == null;
+
     public string ChangedHint => Singapore is { } check ? SingaporeHint(check) : ChangedBy > 0
         ? "The books for this period now owe {0} more than this return paid. Add it to your next return.".TranslateFormat(Format(ChangedBy))
         : "The books for this period now owe {0} less than this return paid. Take it off your next return.".TranslateFormat(Format(-ChangedBy));

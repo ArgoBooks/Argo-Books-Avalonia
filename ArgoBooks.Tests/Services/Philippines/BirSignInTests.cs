@@ -280,7 +280,7 @@ public class BirSignInTests : IDisposable
         BirSignIn.Current = new BirSignedInUser("Jun Dela Cruz", "s1");
 
         Assert.Equal("Jun Dela Cruz", BirSignIn.Who(data, "Front desk"));
-        Assert.Equal("Jun Dela Cruz", BirSignIn.Stamp(data));
+        Assert.Equal("Jun Dela Cruz", BirSignIn.Stamp(data, "Front desk"));
     }
 
     [Fact]
@@ -291,14 +291,26 @@ public class BirSignInTests : IDisposable
 
         Assert.False(BirSignIn.IsRequired(data));
         Assert.Equal("Front desk", BirSignIn.Who(data, "Front desk"));
-        Assert.Null(BirSignIn.Stamp(data));
+        Assert.Equal("Front desk", BirSignIn.Stamp(data, "Front desk"));
+    }
+
+    [Fact]
+    public void Voids_AreRemovalsOnlyForBirInvoicesAndExpenses()
+    {
+        var log = new EventLogService { VoidsAreDeletions = () => true };
+        Assert.Equal(AuditAction.Deleted, log.RecordFromAction(new DelegateAction("Void invoice SI-000146", () => { }, () => { })).Action);
+        Assert.Equal(AuditAction.Deleted, log.RecordFromAction(new DelegateAction("Void expense MPD-202612", () => { }, () => { })).Action);
+        Assert.Equal(AuditAction.Modified, log.RecordFromAction(new DelegateAction("Void pay run PR-2027-01", () => { }, () => { })).Action);
+
+        log.VoidsAreDeletions = () => false;
+        Assert.Equal(AuditAction.Modified, log.RecordFromAction(new DelegateAction("Void invoice INV-1", () => { }, () => { })).Action);
     }
 
     [Fact]
     public void AuditTrail_CarriesTheSignedInUser()
     {
         CompanyData data = Company(User("Maria Santos", "Studio2027", admin: true));
-        var log = new EventLogService { Author = () => BirSignIn.Stamp(data) };
+        var log = new EventLogService { Author = () => BirSignIn.Stamp(data, "Front desk") };
         BirSignIn.Current = new BirSignedInUser("Maria Santos", "s1");
 
         AuditEvent signedIn = log.RecordEvent(new DelegateAction("Add", () => { }, () => { }), "Added invoice", AuditAction.Added);

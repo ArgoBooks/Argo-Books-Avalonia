@@ -24,7 +24,10 @@ public partial class App
     {
         BirSignIn.Current = null;
         if (EventLogService != null)
-            EventLogService.Author = () => BirSignIn.Stamp(CompanyManager?.CompanyData);
+        {
+            EventLogService.Author = () => BirSignIn.Stamp(CompanyManager?.CompanyData, SettingsService?.GlobalSettings.BirUserName);
+            EventLogService.VoidsAreDeletions = () => BirPack.IsOn(CompanyManager?.CompanyData);
+        }
         if (CompanyManager?.CompanyData is not { } data || !BirSignIn.IsRequired(data) || _mainWindowViewModel == null)
             return;
         _mainWindowViewModel.BirSignInModal.Open(data, CompanyManager.CurrentCompanyName ?? string.Empty, CompanyManager.CurrentFilePath);

@@ -105,7 +105,7 @@ public class BirVoidModalsTests : ModalViewModelTestBase
     [Fact]
     public void AVoid_IsAuditedAsVoided_WithItsReason()
     {
-        var log = new EventLogService();
+        var log = new EventLogService { VoidsAreDeletions = () => true };
         log.SetPendingNote(WrongClient);
 
         var evt = log.RecordFromAction(new DelegateAction("Void invoice 'SI-000146'", () => { }, () => { }));

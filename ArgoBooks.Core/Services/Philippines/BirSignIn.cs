@@ -77,8 +77,8 @@ public static class BirSignIn
         : nameOnThisComputer is { Length: > 0 } name ? name
         : Environment.UserName;
 
-    /// <summary>The name to stamp on a new audit trail entry, or null to leave it to the name on this computer as before.</summary>
-    public static string? Stamp(CompanyData? data) => IsRequired(data) ? Current?.Name : null;
+    /// <summary>The name every audit trail entry of a BIR company carries, or null outside one so the entry keeps the name on this computer.</summary>
+    public static string? Stamp(CompanyData? data, string? nameOnThisComputer) => BirPack.IsOn(data) ? Who(data, nameOnThisComputer) : null;
 
     public static BirPasswordProblem PasswordProblem(string? password)
     {

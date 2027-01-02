@@ -26,6 +26,9 @@ public class EventLogService
     /// <summary>Names the person making a change, for companies where each person signs in; null leaves the entry to the name on this computer.</summary>
     public Func<string?>? Author { get; set; }
 
+    /// <summary>True for companies whose posted invoices and expenses are voided instead of deleted, so a void reads as the record's removal.</summary>
+    public Func<bool>? VoidsAreDeletions { get; set; }
+
     /// <summary>
     /// Creates a new EventLogService.
     /// </summary>
@@ -217,7 +220,7 @@ public class EventLogService
     /// </summary>
     public AuditEvent RecordFromAction(IUndoableAction action)
     {
-        var (auditAction, entityType, entityName) = ParseActionDescription(action.Description);
+        var (auditAction, entityType, entityName) = ParseActionDescription(action.Description, VoidsAreDeletions?.Invoke() == true);
 
         // Consume pending field-level changes for Modified events
         Dictionary<string, FieldChange>? changes = null;
@@ -415,7 +418,7 @@ public class EventLogService
     /// Handles patterns like "Add customer 'Acme Corp'", "Edit product 'Widget A'",
     /// "Delete expense PUR-2026-00042".
     /// </summary>
-    private static (AuditAction action, string entityType, string entityName) ParseActionDescription(string description)
+    private static (AuditAction action, string entityType, string entityName) ParseActionDescription(string description, bool voidsAreDeletions)
     {
         var auditAction = AuditAction.Modified;
         var entityType = "";
@@ -447,7 +450,8 @@ public class EventLogService
             auditAction = AuditAction.Modified;
             desc = desc[7..];
         }
-        else if (desc.StartsWith("Void ", StringComparison.OrdinalIgnoreCase))
+        else if (voidsAreDeletions
+                 && (desc.StartsWith("Void invoice ", StringComparison.OrdinalIgnoreCase) || desc.StartsWith("Void expense ", StringComparison.OrdinalIgnoreCase)))
         {
             auditAction = AuditAction.Deleted;
             desc = desc[5..];

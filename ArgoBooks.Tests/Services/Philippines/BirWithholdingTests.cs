@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Philippines;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.DueDates;
@@ -124,9 +125,10 @@ public class BirWithholdingTests
 
         Assert.False(BirWithholding.IsWithholdingAgent(data));
         Assert.Null(BirWithholding.On(data, data.Expenses[0]));
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-PH", Country = "PH", AgencyId = PhBirDueDates.AgencyId, IsHome = true, Frequency = SalesTaxFrequency.Quarterly });
         var provider = new PhBirDueDates();
         Assert.Empty(provider.KindsFor(data));
-        Assert.DoesNotContain(provider.DueDates(new DueDateQuery(data, new DateTime(2027, 1, 1), new DateTime(2027, 3, 31))), i => i.Id.Contains("ewt", StringComparison.Ordinal));
+        Assert.Empty(provider.DueDates(new DueDateQuery(data, new DateTime(2027, 1, 1), new DateTime(2027, 12, 31))));
     }
 
     [Fact(DisplayName = "Each bill records the tax kept back, and the disbursements journal pays the supplier the rest")]

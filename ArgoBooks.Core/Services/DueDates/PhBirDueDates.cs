@@ -19,7 +19,7 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
         Registered(data) != null || VatRegistration(data) != null || BirWithholding.IsWithholdingAgent(data) ? [DueDateKind.Gst] : [];
 
     private static TaxRegistration? VatRegistration(CompanyData data) =>
-        SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.AgencyId == AgencyId && r.IsHome);
+        !SgPhRelease.Ready ? null : SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.AgencyId == AgencyId && r.IsHome);
 
     private static CompanyPhilippines? Registered(CompanyData data) =>
         BirPack.IsOn(data) && data.Settings.Company.Philippines is { Cas.AcNumber.Length: > 0 } ph ? ph : null;

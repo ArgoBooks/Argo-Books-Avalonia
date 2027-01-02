@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Philippines;
 using ArgoBooks.Services;
@@ -77,6 +78,54 @@ public class BirPostedGuardTests : IDisposable
         _undo.Redo();
         Assert.Empty(_data.Expenses);
         Assert.Same(bill, Assert.Single(ph.Voids).Purchase);
+        Assert.Empty(_messages);
+    }
+
+    [Fact]
+    public void UndoingAVoidOrAnAddThatIsSaved_IsRefused()
+    {
+        var bill = BirVoidsStudio.Purchase(_data, "EXP-1", "MPD-202612", new DateTime(2026, 12, 14), 19050m);
+        var ph = _data.Settings.Company.Philippines!;
+        var entry = BirVoids.For(_data, bill, "Keyed from the meter estimate.", "Maria Santos", DateTime.UtcNow);
+        using var guard = Guard();
+        var invoice = new Invoice { Id = "INV-9", InvoiceNumber = "SI-000149", CustomerId = "CUS-002", Status = InvoiceStatus.Sent, IssueDate = new DateTime(2026, 12, 28) };
+
+        Step("Void expense 'MPD-202612'", () => { _data.Expenses.Remove(bill); ph.Voids.Add(entry); }, () => { ph.Voids.Remove(entry); _data.Expenses.Add(bill); });
+        Step("Add invoice 'SI-000149'", () => _data.Invoices.Add(invoice), () => _data.Invoices.Remove(invoice));
+        guard.MarkSaved();
+
+        _undo.Undo();
+        Assert.Contains(invoice, _data.Invoices);
+        _undo.Undo();
+        Assert.Single(ph.Voids);
+        Assert.Empty(_data.Expenses);
+        Assert.Equal(2, _messages.Count);
+    }
+
+    [Fact]
+    public void UndoingAnAddSinceTheSave_GoesThrough()
+    {
+        using var guard = Guard();
+        var invoice = new Invoice { Id = "INV-9", InvoiceNumber = "SI-000149", CustomerId = "CUS-002", Status = InvoiceStatus.Sent, IssueDate = new DateTime(2026, 12, 28) };
+
+        Step("Add invoice 'SI-000149'", () => _data.Invoices.Add(invoice), () => _data.Invoices.Remove(invoice));
+        _undo.Undo();
+
+        Assert.Empty(_data.Invoices);
+        Assert.Empty(_messages);
+    }
+
+    [Fact]
+    public void BeforeTheCasApplication_PostedRecordsStayEditable()
+    {
+        _data.Settings.Company.Philippines!.Cas = null;
+        var bill = BirVoidsStudio.Purchase(_data, "EXP-1", "MPD-202612", new DateTime(2026, 12, 14), 19050m);
+        using var guard = Guard();
+
+        Step("Edit expense 'EXP-1'", () => bill.Total = 22344m, () => bill.Total = 21336m);
+
+        Assert.Equal(22344m, bill.Total);
+        Assert.False(BirVoids.Locks(_data, bill));
         Assert.Empty(_messages);
     }
 

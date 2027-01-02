@@ -20,11 +20,19 @@ public static class BirVoids
 
     public static bool IsPosted(Invoice invoice) => invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled);
 
+    /// <summary>True once the company has applied for or holds its CAS certificate, from when its posted records are only voided.</summary>
+    public static bool Applies(CompanyData? data) =>
+        BirPack.IsOn(data) && data!.Settings.Company.Philippines?.Cas is { } cas && (cas.AppliedOn != null || !string.IsNullOrWhiteSpace(cas.AcNumber));
+
     /// <summary>True when the invoice can only be voided, not edited or deleted.</summary>
-    public static bool Locks(CompanyData? data, Invoice? invoice) => invoice != null && BirPack.IsOn(data) && IsPosted(invoice);
+    public static bool Locks(CompanyData? data, Invoice? invoice) => invoice != null && Applies(data) && IsPosted(invoice);
 
     /// <summary>True when the purchase can only be voided, not edited or deleted.</summary>
-    public static bool Locks(CompanyData? data, Expense? purchase) => purchase != null && BirPack.IsOn(data);
+    public static bool Locks(CompanyData? data, Expense? purchase) => purchase != null && Applies(data);
+
+    /// <summary>The voids the company has made, by record.</summary>
+    public static HashSet<string> VoidKeys(CompanyData? data) =>
+        [.. (Applies(data) ? data!.Settings.Company.Philippines!.Voids : []).Select(v => $"{v.Kind}:{v.RecordId}")];
 
     public static BirVoid? VoidOf(CompanyData? data, string recordId, BirVoidKind kind) =>
         data?.Settings.Company.Philippines?.Voids.FirstOrDefault(v => v.Kind == kind && v.RecordId == recordId);
@@ -85,7 +93,7 @@ public static class BirVoids
     public static Dictionary<string, string> Fingerprints(CompanyData? data)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (data == null || !BirPack.IsOn(data))
+        if (data == null || !Applies(data))
             return result;
         foreach (Invoice invoice in data.Invoices.Where(IsPosted))
         {

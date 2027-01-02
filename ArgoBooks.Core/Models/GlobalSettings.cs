@@ -61,6 +61,7 @@ public class GlobalSettings
     public PremiumTrialUsage PremiumTrialUsage { get; set; } = new();
 
     /// <summary>The name a Philippine CAS user signs changes and printouts with on this computer, as BIR asks each record to carry.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? BirUserName { get; set; }
 
     /// <summary>This copy's Refer a friend code, kept once the window has shown it, so a free copy knows to ask for free months at startup.</summary>

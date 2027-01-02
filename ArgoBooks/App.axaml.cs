@@ -1889,6 +1889,7 @@ public partial class App : Application
                 message => _ = ShowInfoDialogAsync("Posted record".Translate(), message),
                 ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "BIR posted record guard"));
             CompanyManager.CompanyOpened += (_, _) => birPostedGuard.Rebaseline();
+            CompanyManager.CompanySaved += (_, _) => birPostedGuard.MarkSaved();
 
             WireEInvoiceOutbox();
             WireFeedSchedule();

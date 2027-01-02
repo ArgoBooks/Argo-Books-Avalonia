@@ -59,6 +59,7 @@ internal static class BirVoidsStudio
         company.Philippines = new CompanyPhilippines
         {
             Tin = "008456219", BranchCode = "00000", VatRegistered = true,
+            Cas = new BirCasRegistration { AcNumber = "AC_050_012026_000087", AcIssuedOn = new DateTime(2026, 1, 12) },
             WithholdingCustomers =
             [
                 new BirWithholdingCustomer { CustomerId = "CUS-001", Percent = 2m, Atc = "WC160" },
