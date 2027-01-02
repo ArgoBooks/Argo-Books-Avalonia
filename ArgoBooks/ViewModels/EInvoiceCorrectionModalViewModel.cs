@@ -23,13 +23,13 @@ public sealed partial class CorrectionLineRow : ObservableObject
     private readonly string _currency;
     private Action? _changed;
 
-    public CorrectionLineRow(LineItem? before, LineItem? after, string currency, Action changed)
+    public CorrectionLineRow(LineItem? before, LineItem? after, string currency, Action changed, int fewestPlaces = 2)
     {
         Before = before;
         _currency = currency;
         Description = after?.Description ?? before?.Description ?? string.Empty;
         QuantityText = Number(after?.Quantity ?? 0m);
-        PriceText = Amount(after?.UnitPrice ?? before?.UnitPrice ?? 0m);
+        PriceText = Amount(after?.UnitPrice ?? before?.UnitPrice ?? 0m, fewestPlaces);
         _changed = changed;
     }
 
@@ -81,7 +81,13 @@ public sealed partial class CorrectionLineRow : ObservableObject
     }
 
     private static string Number(decimal value) => value.ToString("0.###", CultureInfo.CurrentCulture);
-    private static string Amount(decimal value) => value.ToString("0.00", CultureInfo.CurrentCulture);
+    internal static string Amount(decimal value, int fewestPlaces)
+    {
+        var places = fewestPlaces;
+        while (places < 28 && decimal.Round(value, places) != value)
+            places++;
+        return value.ToString(places == 0 ? "0" : "0." + new string('0', places), CultureInfo.CurrentCulture);
+    }
 }
 
 /// <summary>A row of the before, after and difference box.</summary>
@@ -261,6 +267,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         Recalculate();
         ShowMexico(customer);
         ShowColombia();
+        ShowPeruChile(customer);
         ShowSpain(customer);
         ShowBrazil(customer);
         ShowPakistan(customer);
@@ -304,7 +311,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         {
             var was = i < before.Count ? before[i] : null;
             var now = Kind == CorrectionKind.CancelInFull ? null : i < after.Count ? after[i] : was;
-            var row = new CorrectionLineRow(was, now ?? (was == null ? null : ZeroOf(was)), currency, Recalculate);
+            var row = new CorrectionLineRow(was, now ?? (was == null ? null : ZeroOf(was)), currency, Recalculate, PricePlaces);
             Rows.Add(row);
         }
         ApplyEditing();
@@ -332,7 +339,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (!CanAddLine || _invoice == null)
             return;
-        var row = new CorrectionLineRow(null, new LineItem { Quantity = 1 }, _invoice.OriginalCurrency, Recalculate);
+        var row = new CorrectionLineRow(null, new LineItem { Quantity = 1 }, _invoice.OriginalCurrency, Recalculate, PricePlaces);
         Rows.Add(row);
         ApplyEditing();
         Recalculate();
@@ -434,7 +441,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         if (IsPakistan)
             return PakistanInfo(document, number, difference, currency);
         var record = _invoice!.EInvoice!;
-        var system = EInvoiceCountries.SystemName(record.Country);
+        var system = IsChile ? "the SII".Translate() : EInvoiceCountries.SystemName(record.Country);
         var first = record.Route == EInvoiceRouteKind.FileExport
             ? "Argo issues {0} and saves its file for you to upload to {1}.".TranslateFormat(number, system)
             : "Argo issues {0} and sends it to {1}.".TranslateFormat(number, system);
@@ -530,6 +537,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
                 return;
             }
 
+            await App.SaveClaimedFolioAsync(result.Issue);
             IsOpen = false;
             Saved?.Invoke(this, EventArgs.Empty);
             App.RefreshEInvoiceStatuses();
@@ -553,10 +561,10 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         {
             Problems.Add(new EInvoiceProblemRow
             {
-                Meaning = problem.Meaning.Translate(),
+                Meaning = EInvoiceTexts.MeaningOf(problem),
                 Code = problem.Code,
                 SystemText = problem.SystemText,
-                WhatToDo = problem.WhatToDo.Select(w => w.Translate()).ToList(),
+                WhatToDo = EInvoiceTexts.StepsOf(problem),
                 Field = problem.Field
             });
         }

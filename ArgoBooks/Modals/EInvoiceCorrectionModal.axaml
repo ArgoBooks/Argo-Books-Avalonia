@@ -238,6 +238,24 @@
                                     </StackPanel>
                                 </Border>
 
+                                <!-- Peru and Chile: the note's reason code -->
+                                <Border IsVisible="{Binding ShowsNoteReason}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <Grid ColumnDefinitions="*,20,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="label" Text="{Binding NoteReasonLabel}" />
+                                            <ComboBox Classes="form-combobox" ItemsSource="{Binding NoteReasons}" SelectedItem="{Binding NoteReason}"
+                                                      IsEnabled="{Binding CanChooseNoteReason}" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <Grid Grid.Column="2" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                      Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding NoteReasonHelp}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
                                 <!-- The lines before and after -->
                                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                     <StackPanel>

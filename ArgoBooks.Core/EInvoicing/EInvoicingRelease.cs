@@ -53,6 +53,12 @@ public static class EInvoicingRelease
     /// <summary>French e-invoices, statuses and e-reporting through a registered platform, on the business's own account.</summary>
     public static bool France { get; internal set; }
 
+    /// <summary>Peruvian facturas, boletas and notes issued through the business's own Nubefact account.</summary>
+    public static bool Peru { get => Peruvian.PeruRelease.Ready; internal set => Peruvian.PeruRelease.Ready = value; }
+
+    /// <summary>Chilean DTEs signed with the business's own certificate and folios and sent to the SII through its own SimpleAPI account.</summary>
+    public static bool Chile { get => Chilean.ChileRelease.Ready; internal set => Chilean.ChileRelease.Ready = value; }
+
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
         EInvoiceCountry.Poland => Poland,
@@ -65,6 +71,8 @@ public static class EInvoicingRelease
         EInvoiceCountry.Mexico => Mexico,
         EInvoiceCountry.Colombia => Colombia,
         EInvoiceCountry.France => France,
+        EInvoiceCountry.Peru => Peru,
+        EInvoiceCountry.Chile => Chile,
         EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Singapore => Singapore,
         EInvoiceCountry.Brazil => Brazil,
@@ -86,6 +94,8 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Mexico: Mexico = on; break;
             case EInvoiceCountry.Colombia: Colombia = on; break;
             case EInvoiceCountry.France: France = on; break;
+            case EInvoiceCountry.Peru: Peru = on; break;
+            case EInvoiceCountry.Chile: Chile = on; break;
             case EInvoiceCountry.Spain: Spain = on; break;
             case EInvoiceCountry.Singapore: Singapore = on; break;
             case EInvoiceCountry.Brazil: Brazil = on; break;

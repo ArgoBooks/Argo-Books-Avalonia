@@ -24,10 +24,10 @@ public enum EInvoiceChip
 public sealed record EInvoiceField(string Label, string Value);
 
 /// <summary>The words the Invoices page and the e-invoice windows use for a document's place with its tax system.</summary>
-public static class EInvoiceTexts
+public static partial class EInvoiceTexts
 {
     /// <summary>The short status a chip shows.</summary>
-    public static string Status(EInvoiceRecord record, Customer? customer = null) => record.Status switch
+    public static string Status(EInvoiceRecord record, Customer? customer = null) => PeruChileStatus(record) ?? record.Status switch
     {
         _ when record.France?.Latest is { } french => FrenchStatuses.Name(french.Code),
         EInvoiceStatus.WaitingToSend => "Waiting to send".Translate(),
@@ -55,14 +55,15 @@ public static class EInvoiceTexts
         _ => "Not needed".Translate()
     };
 
-    // A Spanish record the AEAT accepted with errors still needs a corrected record, and a cancelled or replaced NFS-e or an invoice cancelled in IRIS no longer counts.
-    public static EInvoiceChip Chip(EInvoiceRecord record) =>
-        record is { Country: EInvoiceCountry.Spain, Status: EInvoiceStatus.Accepted, Problems.Count: > 0 } ? EInvoiceChip.Waiting
-        : record is { Country: EInvoiceCountry.Brazil, Status: EInvoiceStatus.Accepted } && (record.Ids.NfseCancelledAt != null || record.Ids.NfseReplacedBy != null)
-            ? EInvoiceChip.Neutral
-        : record is { Country: EInvoiceCountry.Pakistan, Status: EInvoiceStatus.Accepted, Ids.FbrCancelledInIrisAt: not null }
-            ? EInvoiceChip.Neutral
-            : Chip(record.Status);
+    /// <summary>The chip's colour for a record, which for a voided Peruvian comprobante is neutral whatever SUNAT said before.</summary>
+    public static EInvoiceChip Chip(EInvoiceRecord record) => PeruChileChip(record)
+        // A Spanish record the AEAT accepted with errors still needs a corrected record, and a cancelled or replaced NFS-e or an invoice cancelled in IRIS no longer counts.
+        ?? (record is { Country: EInvoiceCountry.Spain, Status: EInvoiceStatus.Accepted, Problems.Count: > 0 } ? EInvoiceChip.Waiting
+            : record is { Country: EInvoiceCountry.Brazil, Status: EInvoiceStatus.Accepted } && (record.Ids.NfseCancelledAt != null || record.Ids.NfseReplacedBy != null)
+                ? EInvoiceChip.Neutral
+            : record is { Country: EInvoiceCountry.Pakistan, Status: EInvoiceStatus.Accepted, Ids.FbrCancelledInIrisAt: not null }
+                ? EInvoiceChip.Neutral
+                : Chip(record.Status));
 
     public static EInvoiceChip Chip(EInvoiceStatus status) => status switch
     {
@@ -71,6 +72,14 @@ public static class EInvoiceTexts
         EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending or EInvoiceStatus.Exported => EInvoiceChip.Waiting,
         _ => EInvoiceChip.Neutral
     };
+
+    /// <summary>A problem's meaning in the owner's language, with the values it names, such as the line a check found.</summary>
+    public static string MeaningOf(EInvoiceProblem problem) => Fill(problem.Meaning, problem.Values);
+
+    /// <summary>A problem's steps in the owner's language, with the values they name.</summary>
+    public static List<string> StepsOf(EInvoiceProblem problem) => problem.WhatToDo.Select(w => Fill(w, problem.Values)).ToList();
+
+    private static string Fill(string text, string[]? values) => values is { Length: > 0 } ? text.TranslateFormat(values) : text.Translate();
 
     /// <summary>The chip's colour for a record, which a French invoice takes from its latest status.</summary>
     public static EInvoiceChip ChipFor(EInvoiceRecord record) => record.France?.Latest?.Code switch
@@ -90,12 +99,12 @@ public static class EInvoiceTexts
             return FrenchListLine(french);
         if (record.Status is EInvoiceStatus.Rejected or EInvoiceStatus.RejectedByCustomer && record.Problems.FirstOrDefault() is { } problem)
         {
-            var meaning = string.IsNullOrWhiteSpace(problem.Meaning) ? problem.SystemText ?? string.Empty : problem.Meaning.Translate();
+            var meaning = string.IsNullOrWhiteSpace(problem.Meaning) ? problem.SystemText ?? string.Empty : MeaningOf(problem);
             return string.IsNullOrWhiteSpace(problem.Code) ? meaning : "{0}, {1}".TranslateFormat(problem.Code, meaning);
         }
         if (record.Country == EInvoiceCountry.Brazil && record.Ids.NfseNumber is { } number)
             return "NFS-e nº {0}".TranslateFormat(number);
-        return MainId(record.Ids);
+        return PeruChileListLine(record) ?? MainId(record.Ids);
     }
 
     private static string FrenchListLine(FrenchStatusEvent status)
@@ -172,6 +181,7 @@ public static class EInvoiceTexts
                 Add("Delivered on".Translate(), Stamp(delivered, seconds: true));
             Add("Data to IRAS".Translate(), ids.IrasStatus is { } iras ? iras.Translate() : null);
         }
+        AddPeruChileIdentifiers(record, Add);
         if (record.Country == EInvoiceCountry.Mexico)
         {
             Add("Folio fiscal (UUID)".Translate(), ids.Uuid);
@@ -231,6 +241,8 @@ public static class EInvoiceTexts
         var day = decided is { } d ? DateFormatService.Format(Local(d)) : string.Empty;
         var time = decided is { } t ? Local(t).ToString("HH:mm", CultureInfo.InvariantCulture) : string.Empty;
 
+        if (PeruChileSentence(record, day, time) is { } own)
+            return own;
         return record.Status switch
         {
             EInvoiceStatus.WaitingToSend when record.Offline =>
@@ -323,6 +335,8 @@ public static class EInvoiceTexts
     public static string? LockLine(EInvoiceRecord record, Customer? customer)
     {
         var system = EInvoiceCountries.SystemName(record.Country);
+        if (PeruChileLockLine(record) is { } own)
+            return own;
         return record.Status switch
         {
             EInvoiceStatus.Sending when record.AwaitsOwner =>
@@ -364,6 +378,8 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
         EInvoiceCountry.Mexico => "Printed on the invoice, so anyone can check it on the SAT's Verifica CFDI page.".Translate(),
         EInvoiceCountry.Colombia => "Printed on every page of the invoice, so anyone can check it in DIAN's catalogue with the CUFE.".Translate(),
+        EInvoiceCountry.Peru => "SUNAT's QR code, printed on the comprobante so your customer can check it with SUNAT.".Translate(),
+        EInvoiceCountry.Chile => "The timbre electrónico, printed on the DTE so anyone can check it at sii.cl.".Translate(),
         EInvoiceCountry.Spain => "Printed at the top of the invoice under «QR tributario:», so your customer can check it on the AEAT's website.".Translate(),
         EInvoiceCountry.Singapore => "Printed on the invoice.".Translate(),
         EInvoiceCountry.Brazil => "Printed at the top of the DANFSe, so anyone can check the NFS-e on the national portal.".Translate(),
@@ -386,6 +402,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Singapore => "Tax Invoice",
         EInvoiceCountry.France => "Facture",
         EInvoiceCountry.Brazil => "NFS-e",
+        EInvoiceCountry.Peru or EInvoiceCountry.Chile => "Factura",
         EInvoiceCountry.Pakistan => "Invoice",
         _ => "Rechnung"
     };
@@ -411,6 +428,8 @@ public static class EInvoiceTexts
         EInvoiceCountry.Mexico => "RFC",
         EInvoiceCountry.Colombia => "NIT",
         EInvoiceCountry.France => "N° TVA",
+        EInvoiceCountry.Peru => "RUC",
+        EInvoiceCountry.Chile => "RUT",
         EInvoiceCountry.Spain => "NIF",
         EInvoiceCountry.Singapore => "GST Reg No.",
         EInvoiceCountry.Brazil => "CNPJ",
@@ -431,6 +450,8 @@ public static class EInvoiceTexts
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
         EInvoiceCountry.Colombia => ("Subtotal", "IVA", "Total"),
         EInvoiceCountry.France => ("Total HT", "TVA", "Total TTC"),
+        EInvoiceCountry.Peru => ("Op. gravada", "IGV", "Importe total"),
+        EInvoiceCountry.Chile => ("Neto", "IVA", "Total"),
         EInvoiceCountry.Spain => ("Base imponible", "IVA", "Total factura"),
         EInvoiceCountry.Singapore => ("Subtotal", "GST", "Total"),
         EInvoiceCountry.Brazil => ("Valor do serviço", "ISS retido", "Valor líquido"),

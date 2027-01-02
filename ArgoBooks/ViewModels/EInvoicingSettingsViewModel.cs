@@ -224,6 +224,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         nameof(FinaCertificate), nameof(FiscalCertificate), nameof(TokenValidText), nameof(UsesKsefCertificate), nameof(UsesKsefToken),
         nameof(HasChanges), nameof(StartDate), nameof(SavedCertificateText), nameof(SelectedCertificate),
         nameof(MexicoRegimenChoices), nameof(SelectedMexicoRegimen), nameof(FacturapiKeyHint), nameof(MexicoPendingText), nameof(HasMexicoPending),
+        nameof(ChileResolutionPreview), nameof(ChileSignerRutError), nameof(ChileCertificate), nameof(HasChileFolios),
         nameof(SingaporePeppolId), nameof(UenProblem), nameof(HasUenProblem), nameof(IrasRequirementText), nameof(CorppassText), nameof(IrasDataText),
         nameof(NeedsCorppassAdmin), nameof(SingaporePeppolStatus), nameof(RequirementFrom), nameof(RequirementWarning), nameof(HasRequirementWarning),
         nameof(ColombiaCheckDigit),

@@ -38,6 +38,7 @@ public class EInvoicingSettings
 
     [JsonPropertyName("france")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FranceEInvoiceSettings? France { get; set; }
+
     [JsonPropertyName("spain")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SpainEInvoiceSettings? Spain { get; set; }
     [JsonPropertyName("singapore")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -47,6 +48,12 @@ public class EInvoicingSettings
     public BrazilEInvoiceSettings? Brazil { get; set; }
     [JsonPropertyName("pakistan")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PakistanEInvoiceSettings? Pakistan { get; set; }
+
+    [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PeruEInvoiceSettings? Peru { get; set; }
+
+    [JsonPropertyName("chile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChileEInvoiceSettings? Chile { get; set; }
 
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
@@ -64,6 +71,8 @@ public class EInvoicingSettings
         EInvoiceCountry.Mexico => Mexico,
         EInvoiceCountry.Colombia => Colombia,
         EInvoiceCountry.France => France,
+        EInvoiceCountry.Peru => Peru,
+        EInvoiceCountry.Chile => Chile,
         EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Singapore => Singapore,
         EInvoiceCountry.Brazil => Brazil,
@@ -84,6 +93,8 @@ public class EInvoicingSettings
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
         EInvoiceCountry.Colombia => Colombia ??= new ColombiaEInvoiceSettings(),
         EInvoiceCountry.France => France ??= new FranceEInvoiceSettings(),
+        EInvoiceCountry.Peru => Peru ??= new PeruEInvoiceSettings(),
+        EInvoiceCountry.Chile => Chile ??= new ChileEInvoiceSettings(),
         EInvoiceCountry.Spain => Spain ??= new SpainEInvoiceSettings(),
         EInvoiceCountry.Singapore => Singapore ??= new SingaporeEInvoiceSettings(),
         EInvoiceCountry.Brazil => Brazil ??= new BrazilEInvoiceSettings(),
@@ -680,6 +691,26 @@ public class EInvoiceCredentials
     /// <summary>The client secret of the API application the business made in its own account on its French registered platform.</summary>
     [JsonPropertyName("frenchPlatformSecret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FrenchPlatformSecret { get; set; }
+
+    /// <summary>The token of the business's Nubefact account, sent with every call to its ruta.</summary>
+    [JsonPropertyName("nubefactToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NubefactToken { get; set; }
+
+    /// <summary>The API key of the business's SimpleAPI account.</summary>
+    [JsonPropertyName("simpleApiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SimpleApiKey { get; set; }
+
+    /// <summary>The certificado digital (PKCS#12) of the person who signs the business's DTEs, which SimpleAPI needs on every call since it keeps nothing.</summary>
+    [JsonPropertyName("chileCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? ChileCertificate { get; set; }
+
+    [JsonPropertyName("chileCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ChileCertificatePassword { get; set; }
+
+    /// <summary>Each CAF's XML as the SII gave it, with the private key that signs each timbre, by DTE type and folio range such as 33:1201-1400.</summary>
+    [JsonPropertyName("chileCafs")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, byte[]>? ChileCafs { get; set; }
+
     /// <summary>The business's electronic certificate (PKCS#12) that signs in to the AEAT's VERI*FACTU service.</summary>
     [JsonPropertyName("aeatCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public byte[]? AeatCertificate { get; set; }
@@ -709,5 +740,7 @@ public class EInvoiceCredentials
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
         && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && DataicoToken == null && FrenchPlatformSecret == null
         && AeatCertificate == null && AeatCertificatePassword == null && AccessPointApiKey == null && CorppassAdminName == null && CorppassAdminEmail == null
-        && IcpCertificate == null && IcpCertificatePassword == null && FbrSandboxToken == null && FbrProductionToken == null;
+        && IcpCertificate == null && IcpCertificatePassword == null && NubefactToken == null && SimpleApiKey == null
+        && ChileCertificate == null && ChileCertificatePassword == null && ChileCafs is not { Count: > 0 }
+        && FbrSandboxToken == null && FbrProductionToken == null;
 }

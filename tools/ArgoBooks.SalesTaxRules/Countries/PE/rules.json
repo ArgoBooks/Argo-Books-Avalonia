@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "PE",
   "name": "Peru",
-  "revision": 3,
+  "revision": 4,
   "currency": "PEN",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -59,12 +59,12 @@
     }
   ],
   "codes": [
-    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
-    { "id": "standard", "name": "IGV {rate:pe-igv} + IPM {rate:pe-ipm}", "treatment": "Standard", "parts": [ { "partId": "pe-igv" }, { "partId": "pe-ipm" } ], "isDefault": true },
-    { "id": "mype-hospitality", "name": "IGV {rate:pe-igv-mype} + IPM {rate:pe-ipm} (small restaurants, hotels and lodging)", "treatment": "Reduced", "parts": [ { "partId": "pe-igv-mype" }, { "partId": "pe-ipm" } ] },
-    { "id": "exempt", "name": "Exonerated (Appendix I and II)", "treatment": "Exempt" },
-    { "id": "export", "name": "Export (not subject to IGV)", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "reverse-charge-purchase", "name": "IGV {rate:pe-igv} + IPM {rate:pe-ipm} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "pe-igv" }, { "partId": "pe-ipm" } ], "forSales": false }
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope", "eInvoice": { "category": "O" } },
+    { "id": "standard", "name": "IGV {rate:pe-igv} + IPM {rate:pe-ipm}", "treatment": "Standard", "parts": [ { "partId": "pe-igv" }, { "partId": "pe-ipm" } ], "isDefault": true, "eInvoice": { "category": "S" } },
+    { "id": "mype-hospitality", "name": "IGV {rate:pe-igv-mype} + IPM {rate:pe-ipm} (small restaurants, hotels and lodging)", "treatment": "Reduced", "parts": [ { "partId": "pe-igv-mype" }, { "partId": "pe-ipm" } ], "eInvoice": { "category": "S" } },
+    { "id": "exempt", "name": "Exonerated (Appendix I and II)", "treatment": "Exempt", "eInvoice": { "category": "E", "vatexReason": "Operación exonerada del IGV (Apéndices I y II del TUO de la Ley del IGV)" } },
+    { "id": "export", "name": "Export (not subject to IGV)", "treatment": "ZeroRated", "forPurchases": false, "eInvoice": { "category": "G" } },
+    { "id": "reverse-charge-purchase", "name": "IGV {rate:pe-igv} + IPM {rate:pe-ipm} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "pe-igv" }, { "partId": "pe-ipm" } ], "forSales": false, "eInvoice": { "category": "AE" } }
   ],
   "placeOfSupply": {
     "goods": "customer",

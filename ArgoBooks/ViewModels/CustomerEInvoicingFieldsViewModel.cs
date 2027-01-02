@@ -28,7 +28,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
         nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId), nameof(ShowColombia), nameof(ShowFrance),
         nameof(ShowSingapore), nameof(ShowSingaporeBusiness), nameof(KindHelp),
-        nameof(ShowBrazil), nameof(ShowBrazilBusiness), nameof(BrazilCityChoices), nameof(ShowPakistan), nameof(ShowKind))]
+        nameof(ShowBrazil), nameof(ShowBrazilBusiness), nameof(BrazilCityChoices),
+        nameof(ShowPeru), nameof(ShowChile), nameof(ShowPakistan), nameof(ShowKind))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
@@ -58,9 +59,9 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         }
     }
 
-    /// <summary>The registration number and electronic address rows, which a CFDI, a Colombian factura, an NFS-e and an FBR invoice have no place for.</summary>
-    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowColombia && !ShowBrazil && !ShowSingapore && !ShowPakistan && Country != EInvoiceCountry.France;
-    public bool ShowNationalTaxId => !ShowMexico && !ShowColombia && !ShowBrazil && !ShowSingapore && !ShowPakistan && Country != EInvoiceCountry.France;
+    /// <summary>The registration number and electronic address rows, which a CFDI, a Colombian factura, an NFS-e, a comprobante, a DTE and an FBR invoice have no place for.</summary>
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowColombia && !ShowBrazil && !ShowSingapore && Country != EInvoiceCountry.France && !ShowPeru && !ShowChile && !ShowPakistan;
+    public bool ShowNationalTaxId => !ShowMexico && !ShowColombia && !ShowBrazil && !ShowSingapore && Country != EInvoiceCountry.France && !ShowPeru && !ShowChile && !ShowPakistan;
 
     /// <summary>The business or consumer choice; FBR asks instead whether the buyer is registered for sales tax.</summary>
     public bool ShowKind => !ShowPakistan;
@@ -252,6 +253,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         MexicoPostalCodeError = null;
         LoadColombia(details);
         LoadFrance(details);
+        LoadPeruChile(details);
         CodiceError = null;
         LookUpMessage = null;
         LookUpFailed = false;
@@ -297,6 +299,9 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
             MexicoRegimenFiscal = SelectedMexicoRegimen?.Value,
             MexicoUsoCfdi = SelectedMexicoUse?.Value,
             MexicoPostalCode = Trimmed(MexicoPostalCode),
+            PeruIdentityType = SelectedPeruIdentityType?.Value,
+            ChileGiro = Trimmed(ChileGiro),
+            ChileComuna = Trimmed(ChileComuna),
             CzechFile = _savedCzechFile,
             FranceSiret = ShowFrance ? Core.EInvoicing.French.FrenchIds.Digits(FranceSiret) is { Length: > 0 } siret ? siret : null : null,
             FranceDirectory = ShowFrance ? SelectedDirectoryEntry() : null

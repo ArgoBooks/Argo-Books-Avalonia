@@ -36,6 +36,10 @@ public enum EInvoiceFormat
     DianUbl21,
     /// <summary>France's Factur-X: a PDF/A-3 with the EN 16931 CII inside, sent through a registered platform.</summary>
     FacturX,
+    /// <summary>Peru's UBL 2.1 comprobante, which Nubefact writes and signs from the JSON Argo sends.</summary>
+    SunatUbl21,
+    /// <summary>Chile's DTE XML with its timbre electrónico, signed with the business's certificate and folios.</summary>
+    SiiDte,
     /// <summary>Spain's VERI*FACTU invoice record (RegistroAlta or RegistroAnulacion), sent to the AEAT.</summary>
     Verifactu,
     /// <summary>Brazil's DPS, which the Sefin Nacional turns into an NFS-e of the national standard.</summary>
@@ -144,6 +148,14 @@ public class EInvoiceRecord
     [JsonPropertyName("france")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public French.FrenchInvoiceTrack? France { get; set; }
 
+    /// <summary>A Peruvian comprobante's series and number, SUNAT's answer and any comunicación de baja.</summary>
+    [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Peruvian.PeruTrack? Peru { get; set; }
+
+    /// <summary>A Chilean DTE's type and folio, the SII's answer and the customer's acceptance or claim.</summary>
+    [JsonPropertyName("chile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Chilean.ChileTrack? Chile { get; set; }
+
     /// <summary>True while the document can't be edited, deleted or cancelled, so every change is a corrective document.</summary>
     [JsonIgnore]
     public bool IsLocked => Status is EInvoiceStatus.Sending or EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered
@@ -151,6 +163,10 @@ public class EInvoiceRecord
 
     public void Log(DateTime at, string text, EInvoiceHistoryState state = EInvoiceHistoryState.Done) =>
         History.Add(new EInvoiceHistoryEntry { At = at, Text = text, State = state });
+
+    /// <summary>Adds a line whose text has placeholders, filled with <paramref name="values"/> once the text is translated.</summary>
+    public void Log(DateTime at, string text, string[] values, EInvoiceHistoryState state = EInvoiceHistoryState.Done) =>
+        History.Add(new EInvoiceHistoryEntry { At = at, Text = text, Values = values, State = state });
 }
 
 /// <summary>The identifiers a tax system or provider gives a document. Each country fills only its own.</summary>
@@ -385,6 +401,10 @@ public class EInvoiceHistoryEntry
     [JsonPropertyName("text")]
     public string Text { get; set; } = string.Empty;
 
+    /// <summary>What fills the text's placeholders, such as the numbers a document went under.</summary>
+    [JsonPropertyName("values")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Values { get; set; }
+
     [JsonPropertyName("state")]
     public EInvoiceHistoryState State { get; set; }
 }
@@ -449,4 +469,8 @@ public class EInvoiceProblem
 
     [JsonPropertyName("field")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public EInvoiceFieldRef? Field { get; set; }
+
+    /// <summary>What fills the placeholders of the meaning and the steps, such as the line a check found.</summary>
+    [JsonPropertyName("values")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Values { get; set; }
 }

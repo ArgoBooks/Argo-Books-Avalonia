@@ -299,6 +299,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     {
         Message = null;
         IsAnnulPanelOpen = false;
+        IsBajaPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
         IsFbrNumberPanelOpen = false;
@@ -320,6 +321,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         App.EInvoiceOutboxRan -= OnOutboxRan;
         IsOpen = false;
         IsAnnulPanelOpen = false;
+        IsBajaPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
         IsFbrNumberPanelOpen = false;
@@ -362,6 +364,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         QrCaption = HasQr ? EInvoiceTexts.QrCaption(record) : string.Empty;
 
         FillHistory(record);
+        FillPeruChile(record);
         FillProblems(record);
         FillActions(record);
         FillFrance(record);
@@ -575,7 +578,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         {
             var entry = entries[i];
             var now = stillWaiting && i == entries.Count - 1 && entry.State == EInvoiceHistoryState.Waiting;
-            History.Add(new EInvoiceHistoryRow(now ? "Now".Translate() : EInvoiceTexts.HistoryTime(entry.At), entry.Text.Translate(), entry.State));
+            History.Add(new EInvoiceHistoryRow(now ? EInvoiceTexts.WaitingTime(record) : EInvoiceTexts.HistoryTime(entry.At),
+                entry.Values is { Length: > 0 } values ? entry.Text.TranslateFormat(values) : entry.Text.Translate(), entry.State));
         }
     }
 
@@ -590,10 +594,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             {
                 Problems.Add(new EInvoiceProblemRow
                 {
-                    Meaning = problem.Meaning.Translate(),
+                    Meaning = EInvoiceTexts.MeaningOf(problem),
                     Code = problem.Code,
                     SystemText = problem.SystemText,
-                    WhatToDo = problem.WhatToDo.Select(w => w.Translate()).ToList(),
+                    WhatToDo = EInvoiceTexts.StepsOf(problem),
                     FixText = problem.Field is { } field && FixTextFor(field.Target) is { } text && record.Problems.Count > 1 ? text : null,
                     Field = problem.Field
                 });
@@ -601,8 +605,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
         HasProblems = Problems.Count > 0;
         ProblemsHeading = record.Status == EInvoiceStatus.RejectedByCustomer
-            ? "Why the customer rejected it".Translate()
-            : record.Status == EInvoiceStatus.Accepted ? "What the AEAT found".Translate()
+            ? record.Chile?.IsClaimed == true ? "Why the buyer claimed it".Translate() : "Why the customer rejected it".Translate()
+            : record.Status == EInvoiceStatus.Accepted && record.Country == EInvoiceCountry.Spain ? "What the AEAT found".Translate()
             : EInvoiceAttention.StoppedByChecks(record) ? "What to fix".Translate() : "Why {0} rejected it".TranslateFormat(EInvoiceCountries.Authority(record.Country));
 
         DeadlineLine = null;
@@ -634,6 +638,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     private void FillActions(EInvoiceRecord record)
     {
         Actions.Clear();
+        if (FillPeruChileActions(record))
+            return;
         var system = EInvoiceCountries.SystemName(record.Country);
         var italy = record.Country == EInvoiceCountry.Italy;
         void Add(string key, string text, bool primary = false) => Actions.Add(new EInvoiceAction(key, text, primary));
@@ -847,7 +853,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 App.GermanEInvoiceModalViewModel?.Open(_invoice);
                 break;
             default:
-                if (!RunFrenchAction(action.Key))
+                if (!RunFrenchAction(action.Key) && !await RunPeruChileAction(action.Key, record))
                 {
                     await RunRomaniaAction(action.Key, record);
                     await RunSpainActionAsync(action.Key, record);
@@ -926,6 +932,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     private void CancelPanel()
     {
         IsAnnulPanelOpen = false;
+        IsBajaPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
         IsFbrNumberPanelOpen = false;
@@ -1028,6 +1035,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
 
     private async Task SendNoteAgainAsync(CompanyData data, Invoice invoice, CorrectionNote note)
     {
+        var numberBefore = note.Number;
         var issue = EInvoiceIssuer.BeginCorrection(data, invoice, note);
         if (issue == null)
             return;
@@ -1039,12 +1047,17 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
         issue.Complete();
         data.MarkAsModified();
-        Changed("Sent again with the same number.".Translate());
+        Changed(note.Number == numberBefore ? "Sent again with the same number.".Translate() : "Sent again as {0}.".TranslateFormat(note.Number));
         await RunOutbox();
     }
 
     private async Task SaveNotePdfAsync(CompanyData data, Invoice invoice, CorrectionNote note)
     {
+        if (PeruChilePrint.ForNote(data, note, invoice) is { } legal)
+        {
+            await SaveFile(SafeFileName.Create(note.Number, "Note") + ".pdf", legal);
+            return;
+        }
         var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared).RenderCorrectionNote(note, invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data,
             CurrencyInfo.GetSymbol(invoice.OriginalCurrency), freePlanLine: !App.HasPremiumFeatures);
         if (await PrintPdf(html) is not { } pdf)

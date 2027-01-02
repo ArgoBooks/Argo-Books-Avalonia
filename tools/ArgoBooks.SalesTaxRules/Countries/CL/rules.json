@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "CL",
   "name": "Chile",
-  "revision": 2,
+  "revision": 3,
   "currency": "CLP",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -58,12 +58,12 @@
     }
   ],
   "codes": [
-    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "cl-iva" } ], "isDefault": true },
-    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
-    { "id": "export", "name": "Export", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
-    { "id": "vehicles", "name": "IVA {rate} (vehicles, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cl-iva", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
-    { "id": "fuel", "name": "IVA {rate} (fuel, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cl-iva", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false }
+    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "cl-iva" } ], "isDefault": true, "eInvoice": { "category": "S" } },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "eInvoice": { "category": "E", "vatexReason": "Operación exenta de IVA (artículo 12 del DL 825)" } },
+    { "id": "export", "name": "Export", "treatment": "ZeroRated", "forPurchases": false, "eInvoice": { "category": "G" } },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope", "eInvoice": { "category": "O" } },
+    { "id": "vehicles", "name": "IVA {rate} (vehicles, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cl-iva", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false, "eInvoice": { "category": "S" } },
+    { "id": "fuel", "name": "IVA {rate} (fuel, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cl-iva", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false, "eInvoice": { "category": "S" } }
   ],
   "placeOfSupply": {
     "goods": "customer",

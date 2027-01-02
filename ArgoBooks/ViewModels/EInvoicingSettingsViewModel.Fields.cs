@@ -129,6 +129,7 @@ public partial class EInvoicingSettingsViewModel
                 spain.CertificateValidTo = info?.ValidTo;
             });
         CertificateChoices = IsRomania && HasRouteChoice ? CertificateList() : [];
+        LoadPeruChile();
     }
 
     private EInvoicingCertificateSlot Slot(Func<byte[]?> file, Action<byte[]?> setFile, Func<string?> password, Action<string?> setPassword,

@@ -176,4 +176,18 @@ public sealed class EInvoiceCorrectionModalViewModelTests : ModalViewModelTestBa
         again.OpenNote(Company, draft);
         Assert.Equal(("1", "Returned one day"), (again.Rows[0].QuantityText, again.ReasonText));
     }
+
+    [Theory]
+    [InlineData("100", 2, "100.00")]
+    [InlineData("99.5", 2, "99.50")]
+    [InlineData("12.345", 2, "12.345")]
+    [InlineData("1200000", 0, "1200000")]
+    [InlineData("2.5", 0, "2.5")]
+    public void APrice_ShowsTheCurrencysPlaces_AndNeverFewerThanItHas(string price, int fewest, string shown)
+    {
+        var value = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(shown.Replace(".", System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator),
+            CorrectionLineRow.Amount(value, fewest));
+    }
 }

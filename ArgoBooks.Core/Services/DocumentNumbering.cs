@@ -84,6 +84,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
             {
                 EInvoiceCountry.Poland => "KOR/{YYYY}/{0000}",
                 EInvoiceCountry.Mexico => "NC-{0000}",
+                EInvoiceCountry.Peru => "FC01-{0}",
+                EInvoiceCountry.Chile => "NC {0}",
                 EInvoiceCountry.Spain => "R{YYYY}-{0000}",
                 EInvoiceCountry.Pakistan => "DN-{YYYY}-{0000}",
                 _ => "CN/{YYYY}/{0000}"
@@ -101,6 +103,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
             EInvoiceCountry.Mexico => "A-{0000}",
             EInvoiceCountry.Singapore => "INV-{YYYY}-{0000}",
             EInvoiceCountry.France => "FA-{YYYY}-{0000}",
+            EInvoiceCountry.Peru => "F001-{0}",
+            EInvoiceCountry.Chile => "FE {0}",
             EInvoiceCountry.Spain => "F{YYYY}-{0000}",
             // The DPS number is numeric only, so a Brazilian invoice's number is the plain running count.
             EInvoiceCountry.Brazil => "{0}",
@@ -334,6 +338,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
     /// <summary>Gives back a number no document went out with, when it is the last one its series gave out, so the next document takes it instead of leaving a gap.</summary>
     public void Release(SeriesNumber number)
     {
+        if (PeruChileNumbers.Release(data, number))
+            return;
         var key = KeyFor(number.Year, RestartEachApril);
         var all = data.Settings.DocumentSeries?.Series ?? [];
         var series = all.FirstOrDefault(s => s.Kind == number.Kind && s.Scope == number.Scope)

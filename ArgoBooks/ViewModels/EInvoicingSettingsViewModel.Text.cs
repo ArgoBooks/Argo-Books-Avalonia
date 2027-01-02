@@ -24,6 +24,8 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Mexico => "Facturapi",
         EInvoiceCountry.Colombia => "Dataico",
         EInvoiceCountry.France => FrenchPlatformName,
+        EInvoiceCountry.Peru => "Nubefact",
+        EInvoiceCountry.Chile => "SimpleAPI",
         EInvoiceCountry.Spain => "AEAT",
         EInvoiceCountry.Singapore => Draft<SingaporeEInvoiceSettings>()?.AccessPoint ?? "your access point",
         EInvoiceCountry.Brazil => "Sefin Nacional",
@@ -51,6 +53,8 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.France => "From 1 September 2027, invoices to French businesses go through a registered platform (plateforme agréée), which delivers them and tells the tax administration. Sales to households and abroad are reported instead. Argo uses {0}, on an account you open yourself.".TranslateFormat(FrenchPlatformName),
         EInvoiceCountry.Mexico => "Every invoice in Mexico is a CFDI, stamped by a provider the SAT authorises before your customer gets it. Argo stamps yours through Facturapi, on an account you open and pay for yourself.".Translate(),
         EInvoiceCountry.Colombia => "Every sale in Colombia is a factura electrónica that DIAN validates before your customer gets it. Argo sends yours through Dataico, a proveedor tecnológico, on an account you open and pay for yourself. Dataico also carries your support documents and the monthly nómina electrónica.".Translate(),
+        EInvoiceCountry.Peru => "Every sale in Peru needs a comprobante electrónico: a factura for a customer with a RUC, a boleta for anyone else. Argo sends each one to Nubefact, your OSE, which signs it and passes it to SUNAT, on an account you open and pay for yourself.".Translate(),
+        EInvoiceCountry.Chile => "Every sale in Chile is a DTE: a factura, a boleta or a note, signed with your certificado digital and numbered with a folio the SII authorised. Argo sends them through SimpleAPI, on an account you open and pay for yourself.".Translate(),
         EInvoiceCountry.Spain => "Under VERI*FACTU, every invoice you issue leaves a record chained to the one before it, which Argo sends to the AEAT as you issue it. The printed invoice carries a QR code your customer can check on the AEAT's website.".Translate(),
         EInvoiceCountry.Brazil => "Each invoice you issue becomes an NFS-e of the national standard. Argo signs its DPS with your e-CNPJ certificate and sends it to the Sefin Nacional, which returns the NFS-e with its access key. The printed copy is the DANFSe.".Translate(),
         EInvoiceCountry.Pakistan => "Every sales tax invoice must reach FBR before your customer gets it. Argo posts each one through PRAL, FBR's own integrator, with the token IRIS gives your business. FBR returns the invoice number and QR code that print on it, and the invoice loads into your Annex-C.".Translate(),
@@ -77,6 +81,8 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Mexico => "Connected to Facturapi in test mode".Translate(),
             EInvoiceCountry.Colombia => "Connected to Dataico in DIAN's test environment".Translate(),
             EInvoiceCountry.France => "Connected to {0}'s sandbox".TranslateFormat(FrenchPlatformName),
+            EInvoiceCountry.Peru => "Connected to Nubefact in demo mode".Translate(),
+            EInvoiceCountry.Chile => "Connected to the SII's certification environment".Translate(),
             EInvoiceCountry.Spain => "Connected to the AEAT's test environment".Translate(),
             EInvoiceCountry.Brazil => "Connected to the Sefin Nacional's test environment (produção restrita)".Translate(),
             EInvoiceCountry.Pakistan => "Connected to FBR's sandbox".Translate(),
@@ -131,6 +137,8 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Mexico => Join(Organization, "Test invoices never reach the SAT and don't count for tax.".Translate()),
                         EInvoiceCountry.Colombia => "Documents go to DIAN's habilitación environment and don't count for tax.".Translate(),
                         EInvoiceCountry.France => "Sandbox invoices aren't delivered and never reach the tax administration.".Translate(),
+                        EInvoiceCountry.Peru => "Demo comprobantes never reach SUNAT. When you move your Nubefact account to production, numbering starts again from 1.".Translate(),
+                        EInvoiceCountry.Chile => "DTEs go to the SII's certification environment and don't count for tax. Switch to production once the SII registers you as an electronic issuer.".Translate(),
                         EInvoiceCountry.Spain => "Signed with your certificate for NIF {0}. Test records don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Brazil => "Signed with your e-CNPJ for CNPJ {0}. Test NFS-e print \"sem validade jurídica\" and don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Pakistan => "Sandbox token for NTN {0}. Sandbox invoices only prove your scenarios and don't count for sales tax.".TranslateFormat(VatNumber ?? string.Empty),
@@ -162,6 +170,12 @@ public partial class EInvoicingSettingsViewModel
                             accepted != null ? "Last invoice stamped {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Colombia => Join("NIT {0}. Each document is validated by DIAN as you issue it and emailed to your customer with its XML.".TranslateFormat(DianIds.Format(VatNumber)),
                             accepted != null ? "Last one validated {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.Peru => Join(Join(Draft<PeruEInvoiceSettings>()?.LocalName is { Length: > 0 } local ? "Local {0}.".TranslateFormat(local) : string.Empty,
+                                "Facturas go to SUNAT as you issue them; boletas go in the daily summary Nubefact sends.".Translate()),
+                            accepted != null ? "Last comprobante accepted {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.Chile => Join(Join("Production environment. Each DTE is signed and sent to the SII as you issue it.".Translate(),
+                                Draft<ChileEInvoiceSettings>()?.PlanName is { Length: > 0 } plan ? "Your plan: {0}.".TranslateFormat(plan) : null),
+                            accepted != null ? "Last DTE accepted {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Spain => Join("Signed with your certificate for NIF {0}.".TranslateFormat(VatNumber ?? string.Empty),
                             accepted != null ? "Last record accepted {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Brazil => Join("Signed with your e-CNPJ for CNPJ {0}.".TranslateFormat(VatNumber ?? string.Empty),
@@ -257,6 +271,19 @@ public partial class EInvoicingSettingsViewModel
                     new(2, "There, under Applications, make one for Argo Books and paste its client ID and secret above.".Translate(), "superpdp.tech/documentation", FrenchPlatforms.For(FrenchPlatform.SuperPdp).DocsUrl),
                     new(3, "Press Test connection. Argo lists your SIREN in the national directory, so your suppliers' invoices come to {0}.".TranslateFormat(FrenchPlatformName))
                 ],
+                (EInvoiceCountry.Peru, _) =>
+                [
+                    new(1, "Open a Nubefact account for the company and add your series under Locales y series.".Translate(), "nubefact.com", "https://www.nubefact.com"),
+                    new(2, "In SUNAT Operaciones en Línea, register Nubefact as your OSE. Until you do, SUNAT rejects every comprobante.".Translate(), "sunat.gob.pe", "https://www.sunat.gob.pe"),
+                    new(3, "In Nubefact, under Configuración, API, copy the ruta and token and paste them above.".Translate())
+                ],
+                (EInvoiceCountry.Chile, _) =>
+                [
+                    new(1, "Buy a certificado digital for the person who signs, from a provider the SII accredits.".Translate(), "sii.cl", "https://www.sii.cl"),
+                    new(2, "Apply to the SII's market invoicing system. Argo sends the SII's test sets through SimpleAPI, then you declare compliance on sii.cl.".Translate()),
+                    new(3, "Open a SimpleAPI account and paste its API key above.".Translate(), "simpleapi.cl", "https://www.simpleapi.cl"),
+                    new(4, "Download folios for each type on sii.cl, under Timbraje electrónico, and load them in Manage folios.".Translate())
+                ],
                 (EInvoiceCountry.Spain, _) =>
                 [
                     new(1, "Get an electronic certificate for the business from the FNMT: a persona física one for an autónomo, a representante one for a company.".Translate(), "sede.fnmt.gob.es", "https://www.sede.fnmt.gob.es/certificados"),
@@ -309,6 +336,8 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Mexico => "The key is kept in this company file, encrypted with its password, and is sent only to Facturapi.".Translate(),
                 EInvoiceCountry.Colombia => "The token is kept in this company file, encrypted with its password, and is sent only to Dataico.".Translate(),
                 EInvoiceCountry.France => "The client secret is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(FrenchPlatformName),
+                EInvoiceCountry.Peru => "The token is kept in this company file, encrypted with its password, and is sent only to Nubefact.".Translate(),
+                EInvoiceCountry.Chile => "The API key, the certificate and its password are kept in this company file, encrypted with its password, and are sent only to SimpleAPI, which keeps none of them.".Translate(),
                 EInvoiceCountry.Spain => "The certificate is kept in this company file, encrypted with its password, and is used only to sign in to the AEAT.".Translate(),
                 EInvoiceCountry.Singapore => "The API key is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(ServiceName),
                 EInvoiceCountry.Brazil => "The certificate is kept in this company file, encrypted with its password, and is used only to sign your DPS and connect to the Sefin Nacional.".Translate(),

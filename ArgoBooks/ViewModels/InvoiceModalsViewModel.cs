@@ -810,11 +810,18 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (e.PropertyName is nameof(SelectedCustomer))
             {
                 FollowMexicoCustomer();
+                FollowPeruChileCustomer();
                 FollowSpainCustomer();
                 if (!IsLoadingDocument)
                     FollowPakistanCustomer();
                 OnPropertyChanged(nameof(PakistanBuyerLine));
                 FollowBrazilCustomer();
+            }
+            if (e.PropertyName is nameof(Total) or nameof(ModalDueDate) or nameof(ModalIssueDate) && (IsPeru || IsChile))
+            {
+                OnPropertyChanged(nameof(PeruCreditLine));
+                OnPropertyChanged(nameof(PeruNeedsDni));
+                OnPropertyChanged(nameof(PeruSendLine));
             }
             if (IsSpain && e.PropertyName is nameof(ModalIssueDate) or nameof(Total))
                 RefreshSpain();
@@ -1286,6 +1293,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadSavedTax(invoice.TaxParts, invoice.TaxAmount, invoice.PricesIncludeTax, invoice.SupplyPlace);
         LoadIndiaFrom(invoice);
         LoadMexicoFrom(invoice);
+        LoadPeruChileFrom(invoice);
         LoadSpainFrom(invoice);
         LoadBrazilFrom(invoice);
         LoadPakistanFrom(invoice);
@@ -1403,9 +1411,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     /// <summary>
     /// Cancels an invoice that keeps its number: it stays in the list as cancelled, while the revenue
-    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back.
+    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back,
+    /// unless the tax system cancelled it, as SUNAT does when it accepts a baja.
     /// </summary>
-    internal void CancelInvoice(Invoice invoice, string? description = null, Action? alsoApply = null, Action? alsoUndo = null)
+    internal void CancelInvoice(Invoice invoice, string? description = null, Action? alsoApply = null, Action? alsoUndo = null, bool undoable = true)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
@@ -1438,6 +1447,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var history = HistoryFields.Invoice.Capture(invoice);
         Apply();
         HistoryFields.Invoice.Note(history, invoice);
+        if (!undoable)
+            return;
         App.UndoRedoManager.RecordAction(new DelegateAction(
             description ?? $"Cancel invoice '{invoice.Id}'",
             () =>
@@ -1865,6 +1876,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         invoice.Total = WithRoundOff(exactTotal) + tcs;
         ApplyIndiaTo(invoice, exactTotal + tcs);
         ApplyMexicoTo(invoice);
+        ApplyPeruChileTo(invoice);
         ApplySpainTo(invoice);
         ApplyBrazilTo(invoice);
         if (App.CompanyManager?.CompanyData is { } data)
@@ -1962,6 +1974,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
+        ApplyPeruChileTo(previewInvoice);
         previewInvoice.Spain = SpainToSave(Core.Services.Spain.SpainCompany.NetBase(previewInvoice));
         if (App.CompanyManager?.CompanyData is { } data)
             Core.Services.Philippines.BirWithholding.StampSale(data, previewInvoice);
@@ -2437,6 +2450,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             return IdGenerator.FormatInvoiceNumber(1);
 
         var editing = string.IsNullOrEmpty(_editingInvoiceId) ? null : companyData.GetInvoice(_editingInvoiceId);
+        if (PeruChileNextNumber(companyData) is { } peruChileNumber)
+            return peruChileNumber;
         if (EInvoiceIssuer.PeekNumber(companyData, editing, ModalIssueDate?.DateTime ?? DateTime.Now) is { } eInvoiceNumber)
             return eInvoiceNumber;
 
@@ -3118,6 +3133,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringEndDate = null;
         ResetIndia();
         ResetMexico();
+        ResetPeruChile();
         ResetSpain();
         ResetBrazil();
         ResetPakistan();

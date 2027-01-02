@@ -113,6 +113,18 @@ public class CustomerEInvoiceDetails
     [JsonPropertyName("colombiaMunicipality")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ColombiaMunicipality { get; set; }
 
+    /// <summary>The kind of identity document a Peruvian customer is known by, as Nubefact codes it: 6 RUC, 1 DNI, 4 carnet de extranjería, 7 pasaporte.</summary>
+    [JsonPropertyName("peruIdentityType")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PeruIdentityType { get; set; }
+
+    /// <summary>A Chilean customer's giro, the line of business its DTEs name it by.</summary>
+    [JsonPropertyName("chileGiro")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ChileGiro { get; set; }
+
+    /// <summary>The comuna of a Chilean customer's address, which every DTE carries.</summary>
+    [JsonPropertyName("chileComuna")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ChileComuna { get; set; }
+
     /// <summary>The files a Czech customer's invoices go out as, or null for ISDOC inside the PDF.</summary>
     [JsonPropertyName("czechFile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Czech.CzechInvoiceFile? CzechFile { get; set; }
@@ -213,6 +225,14 @@ public class InvoiceEInvoiceDetails
     /// <summary>Where a French invoice's goods went or its work was done, when that isn't the customer's own address.</summary>
     [JsonPropertyName("franceDelivery")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public French.FrenchDeliveryAddress? FranceDelivery { get; set; }
+
+    /// <summary>A Peruvian invoice's comprobante, factura or boleta, with its series and how it is paid.</summary>
+    [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Peruvian.PeruInvoiceChoices? Peru { get; set; }
+
+    /// <summary>A Chilean invoice's DTE type, how it is paid and the documents it cites.</summary>
+    [JsonPropertyName("chile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Chilean.ChileInvoiceChoices? Chile { get; set; }
 }
 
 /// <summary>A tax code's e-invoice codes: the EN 16931 category and every code a country's file needs for it.</summary>
