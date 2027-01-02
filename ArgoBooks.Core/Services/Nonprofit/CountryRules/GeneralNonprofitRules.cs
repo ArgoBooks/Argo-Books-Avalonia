@@ -26,9 +26,9 @@ public class GeneralNonprofitRules : NonprofitRules
     public override string FunctionsHelp(ITranslationProvider t) =>
         t.Translate("Funders and annual reports often ask how much went on programs, management and fundraising.");
 
-    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, ITranslationProvider t)
+    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t)
     {
-        var total = gifts.Sum(NonprofitLedger.AmountOf);
+        var total = gifts.Sum(ledger.GiftAmount);
         yield return new ReceiptRow(donor, gifts.Count == 1 ? DonationReceiptKind.Single : DonationReceiptKind.Annual, gifts,
             total, 0, total, null, ReceiptState.Ready);
     }

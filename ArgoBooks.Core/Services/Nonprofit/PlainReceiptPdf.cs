@@ -77,7 +77,7 @@ public static class PlainReceiptPdf
                         table.Cell().Element(BodyCell).Text(Day(gift.Date));
                         table.Cell().Element(BodyCell).Text(gift.Gift?.IsNonCash == true && gift.Gift.PropertyDescription != null
                             ? gift.Gift.PropertyDescription : gift.Description);
-                        table.Cell().Element(BodyCell).AlignRight().Text(Money(issuer, NonprofitLedger.AmountOf(gift)));
+                        table.Cell().Element(BodyCell).AlignRight().Text(Money(issuer, print.Ledger.GiftAmount(gift)));
                     }
                     table.Cell().ColumnSpan(2).PaddingVertical(6).Text(t.Translate("Total")).SemiBold();
                     table.Cell().PaddingVertical(6).AlignRight().Text(Money(issuer, receipt.GiftAmount)).SemiBold().FontSize(12);

@@ -293,7 +293,7 @@ public partial class GrantModalViewModel(NonprofitChanges changes) : ViewModelBa
             BudgetLines.Add(new GrantBudgetLineEdit(Categories.FirstOrDefault(c => c.Id == line.CategoryId), Money(line.Amount), line.Note));
         Receipts = [new NamedOption { Name = "Not received yet".Translate() },
             ..data.Revenues.Where(r => r.GrantId == grant.Id).OrderBy(r => r.Date)
-                .Select(r => new NamedOption { Id = r.Id, Name = "{0}, {1}".TranslateFormat(Day(r.Date), CurrencyService.Format(NonprofitLedger.AmountOf(r))) })];
+                .Select(r => new NamedOption { Id = r.Id, Name = "{0}, {1}".TranslateFormat(Day(r.Date), CurrencyService.Format(ledger.AmountOf(r))) })];
         PaymentLines.Clear();
         foreach (var installment in grant.Installments.OrderBy(i => i.DueDate))
             PaymentLines.Add(new GrantInstallmentEdit(new DateTimeOffset(installment.DueDate), Money(installment.Amount), installment.Condition ?? string.Empty,

@@ -24,6 +24,9 @@ public abstract class NonprofitRules
     /// <summary>False where the document states only what was given, so the page, the gift card and the Issue window leave out the advantage and the eligible amount.</summary>
     public virtual bool HasEligibleAmount => true;
 
+    /// <summary>Which of the gift card's optional fields the country's documents use.</summary>
+    public virtual GiftFields GiftCard => new() { Advantage = HasEligibleAmount };
+
     /// <summary>The registration details the setup window's Organization tab asks for, in order.</summary>
     public abstract IReadOnlyList<RegistrationField> RegistrationFields(ITranslationProvider t);
 
@@ -53,8 +56,11 @@ public abstract class NonprofitRules
         string.Format(t.Translate("Your {0} donation receipt from {1}"), year, organization),
         string.Format(t.Translate("Thank you for your support of {0} in {1}. Your receipt is attached."), organization, year));
 
-    /// <summary>The documents a donor's gifts not yet receipted would be issued as, each row that can't go out yet carrying its <see cref="ReceiptProblem"/>.</summary>
-    public abstract IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, ITranslationProvider t);
+    /// <summary>
+    /// The documents a donor's gifts not yet receipted would be issued as, each row that can't go out yet carrying its <see cref="ReceiptProblem"/>.
+    /// The gifts are paid and valued; <see cref="NonprofitLedger.GiftAmount"/> and <see cref="NonprofitLedger.AdvantageOf"/> give their amounts in the company's currency.
+    /// </summary>
+    public abstract IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t);
 
     /// <summary>What the gift card on a revenue shows under the amounts: the amount the donor can claim, or null when no document may be issued, and a line explaining it.</summary>
     public abstract GiftCheck CheckGift(decimal amount, decimal advantage, Func<decimal, string> money, ITranslationProvider t);
@@ -84,6 +90,23 @@ public abstract class NonprofitRules
 
     /// <summary>The donor's tax number the customer window asks for, or null where a donor document doesn't need one.</summary>
     public virtual DonorIdentifier? DonorTaxId(ITranslationProvider t) => null;
+
+    /// <summary>What setup still needs before a document can be issued: each required registration detail, and the place of issue where the country asks for it. Empty when nothing is missing.</summary>
+    public List<string> MissingForIssue(NonprofitSetup? setup, ITranslationProvider t)
+    {
+        var missing = new List<string>();
+        foreach (var field in RegistrationFields(t).Where(f => f.Required))
+        {
+            var value = setup?.Field(field.Key)?.Trim();
+            if (string.IsNullOrEmpty(value))
+                missing.Add(string.Format(t.Translate("{0} is missing from setup."), field.Label));
+            else if (field.IsValid != null && !field.IsValid(value))
+                missing.Add(string.Format(t.Translate("{0} in setup isn't in the right form. {1}"), field.Label, field.FormatError));
+        }
+        if (Sections.LocationIssued && string.IsNullOrWhiteSpace(setup?.ReceiptLocality))
+            missing.Add(string.Format(t.Translate("{0} is missing from setup."), t.Translate("Location issued")));
+        return missing;
+    }
 }
 
 /// <summary>The sidebar's English names for the page.</summary>
@@ -113,8 +136,9 @@ public sealed record GiftCheck(decimal? Eligible, string Hint);
 /// <summary>Why a row can't go out yet: its status chip, the Issue window's line with {0} for the donor, the Needs attention card's line with {0} for a count, and the line under the donor's name.</summary>
 public sealed record ReceiptProblem(string Status, string LeftOut, string CountFormat, string? Detail = null);
 
-/// <summary>One registration detail the setup window asks for, saved under its key, with an optional format check and the line shown when the check fails.</summary>
-public sealed record RegistrationField(string Key, string Label, string Help, int MaxLength = 20, Func<string, bool>? IsValid = null, string? FormatError = null)
+/// <summary>One registration detail the setup window asks for, saved under its key, with an optional format check, the line shown when the check fails, and whether nothing can be issued without it.</summary>
+public sealed record RegistrationField(string Key, string Label, string Help, int MaxLength = 20, Func<string, bool>? IsValid = null, string? FormatError = null,
+    bool Required = false)
 {
     public const string RegistrationNumber = "registrationNumber";
     public const string Ein = "ein";
@@ -123,7 +147,7 @@ public sealed record RegistrationField(string Key, string Label, string Help, in
 /// <summary>The parts of the setup window only some countries use.</summary>
 public sealed record SetupSections
 {
-    /// <summary>The town or city a receipt says it was issued in.</summary>
+    /// <summary>The town or city a receipt must say it was issued in; nothing is issued until it is filled in.</summary>
     public bool LocationIssued { get; init; }
 
     /// <summary>The expense functions column that marks a category as the direct cost of an event.</summary>
@@ -136,6 +160,19 @@ public sealed record SetupSections
     public bool GiftAid { get; init; }
 }
 
+/// <summary>The gift card's optional fields on a revenue.</summary>
+public sealed record GiftFields
+{
+    /// <summary>What the donor received back for the gift and what it was worth.</summary>
+    public bool Advantage { get; init; }
+
+    /// <summary>The check box for a gift of property, with what was given.</summary>
+    public bool Property { get; init; } = true;
+
+    /// <summary>Who appraised a gift of property and their address, for a document that prints them.</summary>
+    public bool Appraiser { get; init; }
+}
+
 /// <summary>A tax number a donor document prints for the donor, asked for on the customer window.</summary>
 public sealed record DonorIdentifier(string Label, string Help, Func<string, bool>? IsValid = null, string? FormatError = null);
 
@@ -145,6 +182,9 @@ public sealed record AuthorityReport(string Name, string Description, Func<int, 
 /// <summary>Everything a country's printed donor document needs.</summary>
 public sealed record ReceiptPrint(CompanyData Data, ReceiptRow Row, int Year, ReceiptIssuer Issuer, DonationReceipt Receipt, string Language, ITranslationProvider T)
 {
+    /// <summary>The gifts' amounts in the company's currency, as the row worked them out.</summary>
+    public NonprofitLedger Ledger { get; } = new(Data);
+
     public Customer Donor => Row.Donor;
 
     public IReadOnlyList<Revenue> Gifts => Row.Gifts;

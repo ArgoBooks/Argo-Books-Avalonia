@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Nonprofit;
 using ArgoBooks.Core.Models.Transactions;
@@ -20,12 +21,15 @@ public sealed record GrantBudgetFigure(string? CategoryId, string Label, decimal
     public decimal? Used => Budget == 0 ? null : ToDate / Budget;
 }
 
-/// <summary>Reads a nonprofit's revenue and expenses by the fund and grant each is tagged with. Untagged money belongs to the general fund.</summary>
+/// <summary>Reads a nonprofit's revenue and expenses by the fund and grant each is tagged with, in the company's currency. Untagged money belongs to the general fund.</summary>
 public sealed class NonprofitLedger(CompanyData data)
 {
     public NonprofitBooks Books { get; } = data.Nonprofit ?? new NonprofitBooks();
 
     public CompanyData Data => data;
+
+    /// <summary>The currency every amount the ledger gives is in.</summary>
+    public string Currency { get; } = string.IsNullOrWhiteSpace(data.Settings.Localization.Currency) ? "USD" : data.Settings.Localization.Currency;
 
     /// <summary>The unrestricted fund untagged money belongs to.</summary>
     public Fund? GeneralFund => Books.Funds.FirstOrDefault(f => f.Kind == FundKind.Unrestricted && !f.IsClosed)
@@ -38,8 +42,60 @@ public sealed class NonprofitLedger(CompanyData data)
 
     public Grant? Grant(string? id) => Books.Grants.FirstOrDefault(g => g.Id == id);
 
-    /// <summary>The amount before tax, since a nonprofit's statement reports what it spent on goods, not the sales tax on them.</summary>
-    public static decimal AmountOf(Transaction transaction) => transaction.Total - transaction.TaxAmount;
+    /// <summary>
+    /// A record's amount before tax, since a nonprofit's statement reports what it spent on goods and not the sales tax on them, in <paramref name="currency"/>:
+    /// as entered when it is in that currency, otherwise its USD value at the record's date. Null while that day's rate is missing.
+    /// </summary>
+    public static decimal? InCurrency(Transaction transaction, string currency)
+    {
+        if (string.Equals(transaction.OriginalCurrency, currency, StringComparison.OrdinalIgnoreCase))
+            return transaction.Total - transaction.TaxAmount;
+        if (transaction.IsPendingConversion)
+            return null;
+        if (UsdConversion.IsUsd(currency))
+            return transaction.EffectiveSubtotalUSD;
+        return ExchangeRateService.Instance is { } rates && rates.TryConvertFromUSD(transaction.EffectiveSubtotalUSD, currency, transaction.Date, out var converted)
+            ? converted
+            : null;
+    }
+
+    /// <summary>A record's amount before tax in the company's currency, or null while the rate for its day is missing.</summary>
+    public decimal? ValueOf(Transaction transaction) => InCurrency(transaction, Currency);
+
+    /// <summary>A record's amount before tax in the company's currency, counting as nothing while the rate for its day is missing.</summary>
+    public decimal AmountOf(Transaction transaction) => ValueOf(transaction) ?? 0;
+
+    /// <summary>The share of a gift given back to the donor by a refund, a credit note or a return, from 0 to 1.</summary>
+    public decimal RefundedShare(Revenue gift)
+    {
+        if (gift.Total == 0)
+            return 0;
+        decimal refunded;
+        if (!string.IsNullOrEmpty(gift.InvoiceId))
+            refunded = data.Payments.Where(p => p.IsRefund && p.InvoiceId == gift.InvoiceId).Sum(p => Math.Abs(p.Amount) * p.RevenueShare);
+        else
+            refunded = data.Returns.Where(r => r.OriginalTransactionId == gift.Id && r.Status != ReturnStatus.Rejected).Sum(r => r.NetRefund);
+        return Math.Clamp(refunded / gift.Total, 0m, 1m);
+    }
+
+    /// <summary>Whether the donor has paid the gift in full, which a receipt or a Gift Aid claim needs.</summary>
+    public static bool IsCollected(Revenue gift) => RevenueAggregator.IsCollected(gift);
+
+    /// <summary>What the donor gave and kept given, in the company's currency: the gift less what was refunded, or null while the rate for its day is missing.</summary>
+    public decimal? GiftValue(Revenue gift) => ValueOf(gift) is { } value ? Math.Round(value * (1 - RefundedShare(gift)), 2, MidpointRounding.AwayFromZero) : null;
+
+    /// <summary>What the donor gave and kept given, in the company's currency, counting as nothing while the rate is missing.</summary>
+    public decimal GiftAmount(Revenue gift) => GiftValue(gift) ?? 0;
+
+    /// <summary>What the donor received back for a gift, in the company's currency, since the gift card takes it in the gift's own currency.</summary>
+    public decimal AdvantageOf(Revenue gift)
+    {
+        var advantage = gift.Gift?.AdvantageAmount ?? 0;
+        var entered = gift.Total - gift.TaxAmount;
+        if (advantage == 0 || entered == 0 || string.Equals(gift.OriginalCurrency, Currency, StringComparison.OrdinalIgnoreCase))
+            return advantage;
+        return Math.Round(advantage * AmountOf(gift) / entered, 2, MidpointRounding.AwayFromZero);
+    }
 
     public Category? CategoryOf(Transaction transaction)
     {
@@ -62,20 +118,23 @@ public sealed class NonprofitLedger(CompanyData data)
     public decimal TransferredOut(Fund fund, DateTime from, DateTime to) =>
         Books.Transfers.Where(t => t.FromFundId == fund.Id && Within(t.Date, from, to)).Sum(t => t.Amount);
 
+    /// <summary>What came in, went out and moved between funds from one day to another, net.</summary>
+    private decimal Net(Fund fund, DateTime from, DateTime to) =>
+        Income(fund, from, to) - Spent(fund, from, to) + TransferredIn(fund, from, to) - TransferredOut(fund, from, to);
+
+    /// <summary>The opening balance is what the fund held at the start of its opening day, so a period that starts on another day works out from it in either direction.</summary>
     public FundActivity Activity(Fund fund, DateTime from, DateTime to)
     {
         var opening = fund.OpeningBalance;
         if (from.Date > fund.OpeningDate.Date)
-        {
-            var before = from.AddDays(-1);
-            opening += Income(fund, fund.OpeningDate, before) - Spent(fund, fund.OpeningDate, before)
-                       + TransferredIn(fund, fund.OpeningDate, before) - TransferredOut(fund, fund.OpeningDate, before);
-        }
+            opening += Net(fund, fund.OpeningDate, from.AddDays(-1));
+        else if (from.Date < fund.OpeningDate.Date)
+            opening -= Net(fund, from, fund.OpeningDate.AddDays(-1));
         return new FundActivity(fund, opening, Income(fund, from, to), Spent(fund, from, to), TransferredIn(fund, from, to), TransferredOut(fund, from, to));
     }
 
     /// <summary>What a fund holds at the end of a day, for checking a transfer out of it.</summary>
-    public decimal BalanceOn(Fund fund, DateTime day) => Activity(fund, fund.OpeningDate, day).Closing;
+    public decimal BalanceOn(Fund fund, DateTime day) => Activity(fund, day, day).Closing;
 
     public IEnumerable<Revenue> PaymentsOf(Grant grant) => data.Revenues.Where(r => r.GrantId == grant.Id);
 

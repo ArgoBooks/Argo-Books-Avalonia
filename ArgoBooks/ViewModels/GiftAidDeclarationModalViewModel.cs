@@ -80,7 +80,8 @@ public partial class GiftAidDeclarationModalViewModel(NonprofitChanges changes) 
         if (Data is not { } data)
             return;
         var books = data.Nonprofit ?? new NonprofitBooks();
-        var givers = data.Revenues.Where(GiftAid.IsQualifying).Select(r => r.CustomerId).Concat(books.GiftAidDeclarations.Select(d => d.DonorId)).Append(donorId)
+        var ledger = new NonprofitLedger(data);
+        var givers = data.Revenues.Where(r => GiftAid.IsQualifying(r, ledger)).Select(r => r.CustomerId).Concat(books.GiftAidDeclarations.Select(d => d.DonorId)).Append(donorId)
             .ToHashSet();
         Donors = data.Customers.Where(c => givers.Contains(c.Id) || string.IsNullOrWhiteSpace(c.CompanyName))
             .OrderBy(c => c.Name).Select(c => new NamedOption { Id = c.Id, Name = c.Name }).ToList();
@@ -106,8 +107,9 @@ public partial class GiftAidDeclarationModalViewModel(NonprofitChanges changes) 
             return;
         }
         var books = data.Nonprofit ?? new NonprofitBooks();
-        Gifts = data.Revenues.Where(r => r.CustomerId == id && GiftAid.IsQualifying(r)).OrderByDescending(r => r.Date)
-            .Select(r => new NamedOption { Id = r.Id, Name = "{0}, {1}".TranslateFormat(DateFormatService.Format(r.Date), CurrencyService.Format(NonprofitLedger.AmountOf(r))) })
+        var ledger = new NonprofitLedger(data);
+        Gifts = data.Revenues.Where(r => r.CustomerId == id && GiftAid.IsQualifying(r, ledger)).OrderByDescending(r => r.Date)
+            .Select(r => new NamedOption { Id = r.Id, Name = "{0}, {1}".TranslateFormat(DateFormatService.Format(r.Date), CurrencyService.Format(ledger.GiftAmount(r))) })
             .ToList();
         Gift = Gifts.FirstOrDefault();
         History = books.GiftAidDeclarations.Where(d => d.DonorId == id).OrderByDescending(d => d.MadeOn).Select(d =>

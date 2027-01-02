@@ -17,6 +17,20 @@ public sealed partial class UnitedKingdomNonprofitRules : GeneralNonprofitRules
 
     public override SetupSections Sections => new() { GiftAid = true };
 
+    // A benefit the donor received decides whether a gift can be Gift Aided, so the card asks for it though the receipt doesn't print it.
+    public override GiftFields GiftCard => new() { Advantage = true };
+
+    public override DonorDocumentText Text(ITranslationProvider t) => base.Text(t) with
+    {
+        GiftAdvantageLabel = t.Translate("Benefit received"),
+        GiftAdvantageWhatLabel = t.Translate("What the benefit was")
+    };
+
+    public override GiftCheck CheckGift(decimal amount, decimal advantage, Func<decimal, string> money, ITranslationProvider t) =>
+        new(amount, advantage > GiftAid.BenefitLimit(amount)
+            ? string.Format(t.Translate("Over the Gift Aid benefit limit of {0}, so this gift can't be claimed."), money(GiftAid.BenefitLimit(amount)))
+            : string.Empty);
+
     public override string FunctionsHelp(ITranslationProvider t) =>
         t.Translate("The Statement of Financial Activities shows charitable activities apart from raising funds, with management costs shared between them.");
 

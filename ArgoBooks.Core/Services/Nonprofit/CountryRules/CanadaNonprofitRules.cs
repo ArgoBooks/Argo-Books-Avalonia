@@ -32,10 +32,12 @@ public sealed partial class CanadaNonprofitRules : NonprofitRules
         new(RegistrationField.RegistrationNumber, t.Translate("Charitable registration number"),
             t.Translate("As on your CRA registration letter: 9 digits, RR and 4 digits. Every official receipt prints it."),
             IsValid: value => BusinessNumber().IsMatch(value.Replace(" ", string.Empty)),
-            FormatError: t.Translate("Should be 9 digits, RR and 4 digits, such as 123456789 RR 0001."))
+            FormatError: t.Translate("Should be 9 digits, RR and 4 digits, such as 123456789 RR 0001."), Required: true)
     ];
 
     public override SetupSections Sections => new() { LocationIssued = true };
+
+    public override GiftFields GiftCard => new() { Advantage = true, Appraiser = true };
 
     public override string FunctionsHelp(ITranslationProvider t) =>
         t.Translate("The T3010 asks how much went on charitable programs (line 5000), management and administration (5010) and fundraising (5020).");
@@ -65,24 +67,25 @@ public sealed partial class CanadaNonprofitRules : NonprofitRules
         };
     }
 
-    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, ITranslationProvider t)
+    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t)
     {
         var problem = DonationReceipts.HasAddress(donor) ? null : NeedsAddress(t);
         var state = problem == null ? ReceiptState.Ready : ReceiptState.MissingDetail;
-        foreach (var gift in gifts.Where(g => g.Gift!.AdvantageAmount > 0 || g.Gift.IsNonCash))
+        foreach (var gift in gifts.Where(g => ledger.AdvantageOf(g) > 0 || g.Gift!.IsNonCash))
         {
-            var amount = NonprofitLedger.AmountOf(gift);
-            var eligible = Eligible(amount, gift.Gift!.AdvantageAmount);
-            var advantage = eligible is { } e ? amount - e : gift.Gift.AdvantageAmount;
-            yield return new ReceiptRow(donor, gift.Gift.IsNonCash ? DonationReceiptKind.NonCash : DonationReceiptKind.Single, [gift],
+            var amount = ledger.GiftAmount(gift);
+            var given = ledger.AdvantageOf(gift);
+            var eligible = Eligible(amount, given);
+            var advantage = eligible is { } e ? amount - e : given;
+            yield return new ReceiptRow(donor, gift.Gift!.IsNonCash ? DonationReceiptKind.NonCash : DonationReceiptKind.Single, [gift],
                 amount, advantage, eligible ?? 0, null, eligible == null ? ReceiptState.NotAllowed : state, advantage > 0,
                 eligible == null ? NotAGift(t) : problem);
         }
 
-        var cash = gifts.Where(g => g.Gift!.AdvantageAmount == 0 && !g.Gift.IsNonCash).ToList();
+        var cash = gifts.Where(g => ledger.AdvantageOf(g) == 0 && !g.Gift!.IsNonCash).ToList();
         if (cash.Count == 0)
             yield break;
-        var total = cash.Sum(NonprofitLedger.AmountOf);
+        var total = cash.Sum(ledger.GiftAmount);
         yield return new ReceiptRow(donor, cash.Count == 1 ? DonationReceiptKind.Single : DonationReceiptKind.Annual, cash, total, 0, total, null, state,
             Problem: problem);
     }
@@ -108,7 +111,7 @@ public sealed partial class CanadaNonprofitRules : NonprofitRules
     }
 
     public override byte[] Print(ReceiptPrint print) =>
-        CraReceiptPdf.Render(print.Issuer, print.Receipt, print.Donor, print.Gifts, print.Year, print.Language);
+        CraReceiptPdf.Render(print.Issuer, print.Receipt, print.Donor, print.Gifts, print.Ledger.GiftAmount, print.Year, print.Language);
 
     public override string FileName(ReceiptPrint print) => CraReceiptPdf.FileName(print.Receipt, print.Language);
 

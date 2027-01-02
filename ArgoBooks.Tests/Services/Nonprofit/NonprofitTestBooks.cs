@@ -123,6 +123,7 @@ internal sealed class NonprofitTestBooks
         record.Amount = amount;
         record.Total = amount;
         record.TotalUSD = amount;
+        record.OriginalCurrency = Data.Settings.Localization.Currency;
         record.FundId = fund?.Id;
     }
 }

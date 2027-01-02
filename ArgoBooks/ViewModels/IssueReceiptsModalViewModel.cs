@@ -89,6 +89,16 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _issueButtonText = string.Empty;
 
+    /// <summary>What setup still needs before anything can be issued, such as a registration number the country requires.</summary>
+    [ObservableProperty]
+    private List<string> _setupMissing = [];
+
+    [ObservableProperty]
+    private bool _hasSetupMissing;
+
+    [ObservableProperty]
+    private bool _canIssue;
+
     [ObservableProperty]
     private string _rulesNote = string.Empty;
 
@@ -144,7 +154,7 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
         var rules = NonprofitCountries.For(data);
         var text = rules.Text(t);
         _issuedNotice = text.IssuedNoticeFormat;
-        var rows = DonationReceipts.For(data, year, t);
+        var rows = DonationReceipts.For(data, year, t, amount => CurrencyService.Format(amount));
         _ready = rows.Where(r => r.State == ReceiptState.Ready).ToList();
         var first = NonprofitIssuing.NextFree(setup ?? new NonprofitSetup(), NonprofitHubViewModel.BooksOf(data));
         var count = _ready.Count.ToString("N0", CultureInfo.CurrentCulture);
@@ -179,6 +189,9 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
         LeftOutTitle = "{0} left out until they're sorted".TranslateFormat(LeftOut.Count);
         IssueButtonText = string.Format(text.IssueConfirmFormat, count);
         RulesNote = text.RulesNote;
+        SetupMissing = rules.MissingForIssue(setup, t);
+        HasSetupMissing = SetupMissing.Count > 0;
+        CanIssue = _ready.Count > 0 && !HasSetupMissing;
         IsIssuing = IsDone = false;
         _printBatch = null;
         HasPrintBatch = false;
@@ -212,14 +225,27 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
     [RelayCommand]
     private async Task IssueAsync()
     {
-        if (Data is not { } data || _ready.Count == 0 || !NonprofitPlan.Allows() || App.CompanyManager is not { } manager)
+        if (Data is not { } data || !CanIssue || !NonprofitPlan.Allows() || App.CompanyManager is not { } manager)
             return;
         if (string.IsNullOrWhiteSpace(data.Settings.Company.Nonprofit?.SignatoryName))
         {
             OpenSetup();
             return;
         }
+        if (!ReceiptIssuing.TryStart())
+            return;
+        try
+        {
+            await IssueAllAsync(data, manager);
+        }
+        finally
+        {
+            ReceiptIssuing.Finish();
+        }
+    }
 
+    private async Task IssueAllAsync(CompanyData data, Core.Services.CompanyManager manager)
+    {
         var on = IssuedOn?.Date ?? NonprofitPack.Today;
         var email = new EmailText(EmailSubject, EmailMessage);
         var t = LanguageServiceTranslationProvider.Instance;
@@ -249,10 +275,11 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
             return;
         }
 
-        // From here the numbers are taken: the receipts are recorded even if emailing fails, and can be emailed again from the page.
+        // From here the numbers are taken: the receipts are recorded and saved before any goes out, and can be emailed again from the page.
         NonprofitIssuing.Record(data, documents);
         manager.MarkChangedWithoutUndo();
         Issued?.Invoke(this, EventArgs.Empty);
+        var saved = await NonprofitReceiptFiles.SaveBooksAsync();
 
         var byEmail = documents.Where(d => d.Receipt.Delivery == ReceiptDelivery.Email).ToList();
         var byMail = documents.Where(d => d.Receipt.Delivery == ReceiptDelivery.Mail).ToList();
@@ -265,7 +292,7 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
             ProgressValue = 0;
             _stopEmailing = new CancellationTokenSource();
             using var client = NonprofitReceiptFiles.NewClient();
-            string? stoppedBy = null;
+            var stoppedBy = saved ? null : "Not sent until the company file is saved".Translate();
             foreach (var document in byEmail)
             {
                 ProgressText = "Emailing {0} of {1}".TranslateFormat(ProgressValue + 1, byEmail.Count);
@@ -365,4 +392,20 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
             await App.ShowErrorDialogAsync("Error".Translate(), "Could not save the PDF: {0}".TranslateFormat(ErrorText.For(ex)));
         }
     }
+}
+
+/// <summary>Lets one issue, or one cancel and replace, run at a time, since each takes the next receipt numbers.</summary>
+public static class ReceiptIssuing
+{
+    public static bool IsBusy { get; private set; }
+
+    public static bool TryStart()
+    {
+        if (IsBusy)
+            return false;
+        IsBusy = true;
+        return true;
+    }
+
+    public static void Finish() => IsBusy = false;
 }

@@ -17,7 +17,8 @@ public static class GiftAidConfirmationPdf
 
     public static string FileName(string donorName) => $"Gift-Aid-confirmation-{string.Concat(donorName.Where(char.IsLetterOrDigit))}.pdf";
 
-    public static byte[] Render(ReceiptIssuer issuer, Customer donor, GiftAidDeclaration declaration, Revenue? gift, DateTime sentOn)
+    /// <summary>The letter confirming an oral declaration; <paramref name="gift"/> is the day and amount of the one gift a declaration for one gift covers.</summary>
+    public static byte[] Render(ReceiptIssuer issuer, Customer donor, GiftAidDeclaration declaration, (DateTime Date, decimal Amount)? gift, DateTime sentOn)
     {
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(donor);
@@ -27,9 +28,9 @@ public static class GiftAidConfirmationPdf
         using var ms = new MemoryStream();
         var (title, _, surname) = GiftAidDeclarationPdf.SplitName(donor.Name);
         var greeting = title.Length > 0 && surname.Length > 0 ? $"Dear {title} {surname}," : $"Dear {donor.Name},";
-        var covered = declaration.CoversAll || gift == null
+        var covered = declaration.CoversAll || gift is not { } one
             ? $"Every donation you make to {issuer.Name} from {DayMonthYear(declaration.MadeOn)}, and any you made in the 4 years before that date"
-            : $"Your donation of {Money(issuer, NonprofitLedger.AmountOf(gift))} on {DayMonthYear(gift.Date)}";
+            : $"Your donation of {Money(issuer, one.Amount)} on {DayMonthYear(one.Date)}";
         var address = string.Join(", ", DonorAddress(donor.Address));
 
         Document.Create(container => container.Page(page =>

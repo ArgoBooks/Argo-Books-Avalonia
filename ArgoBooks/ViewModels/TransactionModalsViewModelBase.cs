@@ -1693,6 +1693,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             return;
         }
 
+        if (Nonprofit.Problem() is { } giftProblem)
+        {
+            ValidationMessage = giftProblem;
+            HasValidationMessage = true;
+            return;
+        }
+
         if (!IsRevenue && ModalIsAsset && ShowAssetUsefulLife && ModalAssetUsefulLife is not > 0)
         {
             ModalAssetUsefulLifeError = "Enter how many years the asset will be used for.".Translate();

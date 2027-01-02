@@ -103,6 +103,28 @@
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <Panel>
                             <StackPanel Margin="24" Spacing="18" IsVisible="{Binding IsForm}">
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasSetupMissing}">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,8,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Center"
+                                                      Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{loc:Loc 'Finish the setup before issuing'}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding SetupMissing}" Margin="21,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Classes="link-button" Command="{Binding OpenSetupCommand}" HorizontalAlignment="Left" Margin="21,0,0,0" Padding="0">
+                                            <TextBlock Text="{loc:Loc 'Open Nonprofit setup'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+
                                 <Border Classes="box">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel Grid.Column="0" Spacing="2">
@@ -242,7 +264,7 @@
                             <Panel>
                                 <StackPanel Classes="modal-actions" IsVisible="{Binding IsForm}">
                                     <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
-                                    <Button Classes="primary-button" Content="{Binding IssueButtonText}" Command="{Binding IssueCommand}" />
+                                    <Button Classes="primary-button" Content="{Binding IssueButtonText}" Command="{Binding IssueCommand}" IsEnabled="{Binding CanIssue}" />
                                 </StackPanel>
                                 <StackPanel Classes="modal-actions" IsVisible="{Binding IsEmailing}">
                                     <Button Classes="secondary-button" Content="{loc:Loc 'Stop emailing'}" Command="{Binding StopEmailingCommand}" />

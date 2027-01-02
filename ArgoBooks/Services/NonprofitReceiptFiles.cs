@@ -31,6 +31,26 @@ public static class NonprofitReceiptFiles
         return new EmailText(setup?.EmailSubject ?? wording.Subject, setup?.EmailMessage ?? wording.Message);
     }
 
+    /// <summary>Writes the company file at once, so a number given to a donor is kept even if the app closes before the next save; false when it could not be written.</summary>
+    public static async Task<bool> SaveBooksAsync()
+    {
+        if (App.CompanyManager is not { } manager)
+            return false;
+        App.SuppressNextSavedFeedback();
+        try
+        {
+            await manager.SaveCompanyAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.FileSystem, "Save after issuing donation receipts failed");
+            App.AddNotification("Not saved yet".Translate(),
+                "The receipts are issued but could not be written to the company file. Use Save to try again.".Translate(), ViewModels.NotificationType.Warning);
+            return false;
+        }
+    }
+
     /// <summary>Emails one receipt, and returns the reason it did not go, or null when it did.</summary>
     public static async Task<(string? Error, bool StopsBatch)> EmailAsync(ArgoEmailClient client, CompanyData data, ReceiptRow row, DonationReceipt receipt,
         byte[] pdf, string fileName, EmailText email, CancellationToken cancellationToken = default)

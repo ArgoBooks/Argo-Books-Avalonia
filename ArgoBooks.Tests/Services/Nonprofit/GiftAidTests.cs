@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Nonprofit;
 using ArgoBooks.Core.Models.Transactions;
@@ -55,9 +56,11 @@ public class GiftAidTests
         var books = Charity();
         var jane = Jane(books);
 
-        Assert.True(GiftAid.IsQualifying(books.Gift(new DateTime(2026, 6, 1), jane, 100m, advantage: 25m)));
-        Assert.False(GiftAid.IsQualifying(books.Gift(new DateTime(2026, 6, 1), jane, 100m, advantage: 25.01m)));
-        Assert.False(GiftAid.IsQualifying(books.Gift(new DateTime(2026, 6, 1), jane, 100m, nonCash: true)));
+        var ledger = new NonprofitLedger(books.Data);
+
+        Assert.True(GiftAid.IsQualifying(books.Gift(new DateTime(2026, 6, 1), jane, 100m, advantage: 25m), ledger));
+        Assert.False(GiftAid.IsQualifying(books.Gift(new DateTime(2026, 6, 1), jane, 100m, advantage: 25.01m), ledger));
+        Assert.False(GiftAid.IsQualifying(books.Gift(new DateTime(2026, 6, 1), jane, 100m, nonCash: true), ledger));
     }
 
     [Theory]
@@ -152,7 +155,7 @@ public class GiftAidTests
         books.Gift(new DateTime(2026, 6, 1), jane, 100m);
         books.Gift(new DateTime(2026, 9, 1), jane, 20m);
 
-        var first = GiftAid.Unclaimed(books.Data, Today);
+        var first = GiftAid.Unclaimed(books.Data, Today, Today);
 
         Assert.DoesNotContain(first, d => d.Revenue == tooOld);
         Assert.Equal(120m, first.Sum(d => d.Amount));
@@ -160,7 +163,61 @@ public class GiftAidTests
         Assert.Equal((120m, 2), (claim.Donations, claim.RevenueIds.Count));
 
         books.Gift(new DateTime(2027, 1, 10), jane, 10m);
-        Assert.Equal(10m, Assert.Single(GiftAid.Unclaimed(books.Data, Today)).Amount);
+        Assert.Equal(10m, Assert.Single(GiftAid.Unclaimed(books.Data, Today, Today)).Amount);
+    }
+
+    [Fact]
+    public void ClaimTax_IsAQuarterOfTheSummedDonations()
+    {
+        var books = Charity();
+        var jane = Jane(books);
+        Declare(books, jane, new DateTime(2026, 5, 1));
+        for (var month = 6; month <= 8; month++)
+            books.Gift(new DateTime(2026, month, 1), jane, 10.01m);
+
+        var donations = GiftAid.Unclaimed(books.Data, Today, Today);
+
+        Assert.Equal((30.03m, 7.51m), (donations.Sum(d => d.Amount), GiftAid.TaxOn(donations)));
+        Assert.Equal(7.51m, Assert.Single(GiftAid.Donors(books.Data, Today)).Tax);
+    }
+
+    [Fact]
+    public void CancelledDeclaration_StillCoversTheGiftsMadeBeforeIt()
+    {
+        var books = Charity();
+        var jane = Jane(books);
+        Declare(books, jane, new DateTime(2026, 5, 1), cancelled: new DateTime(2026, 10, 1));
+        var covered = books.Gift(new DateTime(2026, 6, 1), jane, 100m);
+        books.Gift(new DateTime(2026, 11, 1), jane, 50m);
+
+        var row = Assert.Single(GiftAid.Donors(books.Data, Today));
+
+        Assert.Equal((GiftAidBlock.Cancelled, true, 100m), (row.Block, row.IsClaimable, row.Donations));
+        Assert.Equal(covered, Assert.Single(GiftAid.Unclaimed(books.Data, Today, Today)).Revenue);
+    }
+
+    [Fact]
+    public void UnpaidGift_IsNotClaimed()
+    {
+        var books = Charity();
+        var jane = Jane(books);
+        Declare(books, jane, new DateTime(2026, 5, 1));
+        books.Gift(new DateTime(2026, 6, 1), jane, 100m).PaymentStatus = RevenuePaymentStatus.Unpaid;
+        books.Gift(new DateTime(2026, 7, 1), jane, 40m).PaymentStatus = RevenuePaymentStatus.Overdue;
+
+        Assert.Empty(GiftAid.Unclaimed(books.Data, Today, Today));
+    }
+
+    [Fact]
+    public void Unclaimed_LeavesOutGiftsWhoseDeadlineHasPassedToday()
+    {
+        var books = Charity();
+        var jane = Jane(books);
+        Declare(books, jane, new DateTime(2022, 1, 1));
+        books.Gift(new DateTime(2022, 3, 1), jane, 30m);
+
+        Assert.Single(GiftAid.Unclaimed(books.Data, new DateTime(2022, 12, 31), new DateTime(2026, 4, 5)));
+        Assert.Empty(GiftAid.Unclaimed(books.Data, new DateTime(2022, 12, 31), new DateTime(2026, 4, 6)));
     }
 
     [Fact]
@@ -190,7 +247,7 @@ public class GiftAidTests
         books.Gift(new DateTime(2026, 9, 1), jane, 20m);
         books.Gift(new DateTime(2026, 6, 1), jane, 100m);
 
-        var ods = GiftAidSchedule.Write(GiftAid.Unclaimed(books.Data, Today));
+        var ods = GiftAidSchedule.Write(GiftAid.Unclaimed(books.Data, Today, Today));
 
         using var zip = new ZipArchive(new MemoryStream(ods));
         Assert.Equal("mimetype", zip.Entries[0].FullName);

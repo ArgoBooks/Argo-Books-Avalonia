@@ -21,6 +21,19 @@ public sealed class NonprofitChanges(Action changed)
 {
     private static readonly JsonSerializerOptions Json = new();
 
+    // The days oral declarations' confirmations went out, which undo and redo keep since the letters can't be taken back.
+    private readonly Dictionary<(string DonorId, DateTime MadeOn), DateTime> _confirmations = [];
+
+    /// <summary>Drops what was remembered about the company that is closing.</summary>
+    public void Forget() => _confirmations.Clear();
+
+    /// <summary>Remembers the day a declaration's confirmation was sent, so putting back an earlier copy of the declarations keeps it.</summary>
+    public void KeepConfirmation(GiftAidDeclaration declaration)
+    {
+        if (declaration.ConfirmationSentOn is { } sent)
+            _confirmations[(declaration.DonorId, declaration.MadeOn)] = sent;
+    }
+
     /// <summary>Makes a change and records it, with the signature picture before and after when the change replaces it.</summary>
     public void Record(string description, NonprofitPart part, Action change, (byte[]? Before, byte[]? After)? signature = null)
     {
@@ -74,7 +87,12 @@ public sealed class NonprofitChanges(Action changed)
                 books.Transfers = JsonSerializer.Deserialize<List<FundTransfer>>(json, Json) ?? [];
                 break;
             case NonprofitPart.Declarations:
+                foreach (var current in books.GiftAidDeclarations)
+                    KeepConfirmation(current);
                 books.GiftAidDeclarations = JsonSerializer.Deserialize<List<GiftAidDeclaration>>(json, Json) ?? [];
+                foreach (var restored in books.GiftAidDeclarations.Where(d => d.ConfirmationSentOn == null))
+                    if (_confirmations.TryGetValue((restored.DonorId, restored.MadeOn), out var sent))
+                        restored.ConfirmationSentOn = sent;
                 break;
             case NonprofitPart.Claims:
                 books.GiftAidClaims = JsonSerializer.Deserialize<List<GiftAidClaim>>(json, Json) ?? [];

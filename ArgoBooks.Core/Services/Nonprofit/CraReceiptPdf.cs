@@ -150,7 +150,9 @@ public static class CraReceiptPdf
     public static string FileName(DonationReceipt receipt, string language) =>
         $"{(language == ReceiptLanguage.English ? CraWording.English : CraWording.French).FilePrefix}-{receipt.Number}.pdf";
 
-    public static byte[] Render(ReceiptIssuer issuer, DonationReceipt receipt, Customer donor, IReadOnlyList<Revenue> gifts, int year, string language)
+    /// <summary>The receipt, listing each gift of an annual receipt at <paramref name="amountOf"/>, its amount in the company's currency.</summary>
+    public static byte[] Render(ReceiptIssuer issuer, DonationReceipt receipt, Customer donor, IReadOnlyList<Revenue> gifts, Func<Revenue, decimal> amountOf, int year,
+        string language)
     {
         ArgumentNullException.ThrowIfNull(issuer);
         ArgumentNullException.ThrowIfNull(receipt);
@@ -280,7 +282,7 @@ public static class CraReceiptPdf
                         {
                             table.Cell().Element(BodyCell).Text(w.Date(gift.Date));
                             table.Cell().Element(BodyCell).Text(gift.Description);
-                            table.Cell().Element(BodyCell).AlignRight().Text(Amount(NonprofitLedger.AmountOf(gift)));
+                            table.Cell().Element(BodyCell).AlignRight().Text(Amount(amountOf(gift)));
                         }
                     });
                 }

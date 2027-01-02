@@ -15,6 +15,8 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
     private bool _loading;
     private string _noneAllowed = string.Empty;
     private string _loaded = string.Empty;
+    private string? _currentFundId;
+    private string? _currentGrantId;
 
     public bool IsRevenue => isRevenue;
 
@@ -25,10 +27,19 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
 
     private NonprofitRules _rules = NonprofitCountries.General;
 
-    /// <summary>False where the donor's document states only what was given, which hides the advantage and eligible amount.</summary>
+    /// <summary>False where the donor's document states only what was given, which hides the eligible amount.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowAdvantage))]
+    [NotifyPropertyChangedFor(nameof(ShowsLooseHint))]
     private bool _showsEligible = true;
+
+    [ObservableProperty]
+    private bool _showAdvantage = true;
+
+    [ObservableProperty]
+    private bool _showProperty = true;
+
+    [ObservableProperty]
+    private bool _showAppraiser;
 
     [ObservableProperty]
     private List<NamedOption> _funds = [];
@@ -79,8 +90,6 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
 
     public bool ShowGiftFields => IsGift && IsReceipted;
 
-    public bool ShowAdvantage => ShowsEligible;
-
     [ObservableProperty]
     private string _advantageText = string.Empty;
 
@@ -90,10 +99,19 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
     private string _advantageDescription = string.Empty;
 
     [ObservableProperty]
+    private string _advantageError = string.Empty;
+
+    [ObservableProperty]
+    private string _advantageDescriptionError = string.Empty;
+
+    [ObservableProperty]
     private bool _isNonCash;
 
     [ObservableProperty]
     private string _propertyDescription = string.Empty;
+
+    [ObservableProperty]
+    private string _propertyError = string.Empty;
 
     [ObservableProperty]
     private string _appraiserName = string.Empty;
@@ -120,7 +138,11 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
     private string _eligibleText = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsLooseHint))]
     private string _eligibleHint = string.Empty;
+
+    /// <summary>Where the eligible amount isn't shown, its hint sits under the advantage instead.</summary>
+    public bool ShowsLooseHint => !ShowsEligible && EligibleHint.Length > 0;
 
     private decimal Advantage => decimal.TryParse(AdvantageText, NumberStyles.Number, CultureInfo.CurrentCulture, out var a) ? a : 0;
 
@@ -138,8 +160,16 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
         var ledger = new NonprofitLedger(data);
         _rules = NonprofitCountries.For(data);
         ShowsEligible = _rules.HasEligibleAmount;
-        Funds = ledger.Books.Funds.Where(f => !f.IsClosed).Select(f => new NamedOption { Id = f.Id, Name = f.Name }).ToList();
+        var fields = _rules.GiftCard;
+        ShowAdvantage = fields.Advantage;
+        ShowProperty = fields.Property;
+        ShowAppraiser = fields.Appraiser;
+        AdvantageError = AdvantageDescriptionError = PropertyError = string.Empty;
         var fund = transaction == null ? ledger.GeneralFund : ledger.FundOf(transaction);
+        _currentFundId = fund?.Id;
+        _currentGrantId = transaction?.GrantId;
+        // A closed fund or grant the record is already in stays on the list, so saving the record never moves it out.
+        Funds = ledger.Books.Funds.Where(f => !f.IsClosed || f.Id == _currentFundId).Select(f => new NamedOption { Id = f.Id, Name = f.Name }).ToList();
         Fund = Funds.FirstOrDefault(f => f.Id == fund?.Id) ?? Funds.FirstOrDefault();
         FillGrants(transaction?.GrantId);
 
@@ -177,7 +207,7 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
         var books = data?.Nonprofit;
         var grants = new List<NamedOption> { new() { Id = NoGrant, Name = "No grant".Translate() } };
         if (books != null)
-            grants.AddRange(books.Grants.Where(g => g.FundId == Fund?.Id && g.Stage == GrantStage.Awarded)
+            grants.AddRange(books.Grants.Where(g => g.FundId == Fund?.Id && g.Stage == GrantStage.Awarded || g.Id == _currentGrantId && Fund?.Id == _currentFundId)
                 .Select(g => new NamedOption { Id = g.Id, Name = g.Name }));
         Grants = grants;
         Grant = Grants.FirstOrDefault(g => g.Id == selectedId) ?? Grants[0];
@@ -204,7 +234,7 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
             }
             else
             {
-                var spent = ledger.SpendingOf(grant).Where(e => ledger.CategoryOf(e)?.Id == line.CategoryId).Sum(NonprofitLedger.AmountOf);
+                var spent = ledger.SpendingOf(grant).Where(e => ledger.CategoryOf(e)?.Id == line.CategoryId).Sum(ledger.AmountOf);
                 var left = line.Amount - spent;
                 var name = data.GetCategory(line.CategoryId)?.Name ?? string.Empty;
                 FundHint = left >= 0
@@ -224,6 +254,24 @@ public partial class NonprofitFormViewModel(bool isRevenue, Func<decimal> amount
         var check = _rules.CheckGift(amountBeforeTax(), Advantage, amount => CurrencyService.Format(amount), LanguageServiceTranslationProvider.Instance);
         EligibleText = check.Eligible is { } eligible ? CurrencyService.Format(eligible) : _noneAllowed;
         EligibleHint = check.Hint;
+    }
+
+    /// <summary>Checks the gift's details and marks the fields that need changing, returning the line for the window's message, or null when they are fine.</summary>
+    public string? Problem()
+    {
+        AdvantageError = AdvantageDescriptionError = PropertyError = string.Empty;
+        if (!IsShown || !IsRevenue || !ShowGiftFields)
+            return null;
+        if (ShowAdvantage && Advantage > 0)
+        {
+            if (Advantage > amountBeforeTax())
+                AdvantageError = "This is more than the gift.".Translate();
+            if (string.IsNullOrWhiteSpace(AdvantageDescription))
+                AdvantageDescriptionError = "Say what the donor received.".Translate();
+        }
+        if (ShowProperty && IsNonCash && string.IsNullOrWhiteSpace(PropertyDescription))
+            PropertyError = "Say what was given.".Translate();
+        return AdvantageError.Length + AdvantageDescriptionError.Length + PropertyError.Length == 0 ? null : "Check the donation's details.".Translate();
     }
 
     /// <summary>Puts the card's choices on the record being saved.</summary>

@@ -172,7 +172,7 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
         var t = LanguageServiceTranslationProvider.Instance;
         _rules = NonprofitCountries.For(data);
         var text = _rules.Text(t);
-        var rows = DonationReceipts.For(data, year, t);
+        var rows = DonationReceipts.For(data, year, t, amount => CurrencyService.Format(amount));
         _all.AddRange(rows
             .OrderBy(r => r.State switch { ReceiptState.MissingDetail => 0, ReceiptState.NotAllowed => 1, ReceiptState.Ready => 2, ReceiptState.Issued => 3, ReceiptState.Cancelled => 5, _ => 4 })
             .ThenBy(r => r.Receipt?.Number)
@@ -205,7 +205,8 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
         AttentionDetail = attention.Where(r => r.Problem != null).GroupBy(r => r.Problem!.CountFormat).MaxBy(g => g.Count()) is { } commonest
             ? string.Format(commonest.Key, commonest.Count())
             : "Nothing waiting".Translate();
-        GiftsText = CurrencyService.Format(gifts.Sum(NonprofitLedger.AmountOf));
+        var ledger = new NonprofitLedger(data);
+        GiftsText = CurrencyService.Format(gifts.Sum(ledger.GiftAmount));
         GiftsDetail = "{0} gifts from {1} donors".TranslateFormat(gifts.Count.ToString("N0", CultureInfo.CurrentCulture),
             rows.Select(r => r.Donor.Id).Distinct().Count().ToString("N0", CultureInfo.CurrentCulture));
 
@@ -322,7 +323,7 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
             CancelButtonText = "Keep it".Translate(),
             IsPrimaryDestructive = true
         });
-        if (answer != ConfirmationResult.Primary)
+        if (answer != ConfirmationResult.Primary || !ReceiptIssuing.TryStart())
             return;
 
         var today = NonprofitPack.Today;
@@ -335,10 +336,11 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
             await manager.WriteCompanyFilesAsync([(NonprofitIssuing.StoredName(receipt.Number), stamped)], NonprofitIssuing.Folder);
             NonprofitIssuing.Cancel(receipt, today);
             manager.MarkChangedWithoutUndo();
+            var saved = await NonprofitReceiptFiles.SaveBooksAsync();
 
             var gifts = receipt.RevenueIds.ToHashSet();
             var t = LanguageServiceTranslationProvider.Instance;
-            var replacement = DonationReceipts.For(data, year, t)
+            var replacement = DonationReceipts.For(data, year, t, amount => CurrencyService.Format(amount))
                 .FirstOrDefault(r => r.State == ReceiptState.Ready && r.Donor.Id == receipt.DonorId && r.Gifts.Any(g => gifts.Contains(g.Id)));
             if (replacement == null)
             {
@@ -352,10 +354,15 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
             await manager.WriteCompanyFilesAsync(documents.Select(d => (NonprofitIssuing.StoredName(d.Receipt.Number), d.Pdf)).ToList(), NonprofitIssuing.Folder);
             NonprofitIssuing.Record(data, documents);
             manager.MarkChangedWithoutUndo();
+            saved = await NonprofitReceiptFiles.SaveBooksAsync() && saved;
             var document = documents[0];
             Load();
 
-            if (document.Receipt.Delivery == ReceiptDelivery.Email)
+            if (document.Receipt.Delivery == ReceiptDelivery.Email && !saved)
+                await App.ShowErrorDialogAsync("Not sent".Translate(),
+                    "{0} replaces {1}, but was not emailed until the company file is saved. Save it, then email it from its row.".TranslateFormat(
+                        document.Receipt.Number, receipt.Number));
+            else if (document.Receipt.Delivery == ReceiptDelivery.Email)
             {
                 using var client = NonprofitReceiptFiles.NewClient();
                 var (error, _) = await NonprofitReceiptFiles.EmailAsync(client, data, document.Row, document.Receipt, document.Pdf, document.FileName,
@@ -387,6 +394,7 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
         }
         finally
         {
+            ReceiptIssuing.Finish();
             IsLoadingRecords = false;
             Load();
         }

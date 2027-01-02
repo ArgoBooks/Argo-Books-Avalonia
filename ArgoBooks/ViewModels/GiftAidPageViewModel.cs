@@ -111,16 +111,16 @@ public partial class GiftAidPageViewModel : SortablePageViewModelBase
         var books = data.Nonprofit ?? new NonprofitBooks();
         var rows = GiftAid.Donors(data, today);
         _all.AddRange(rows
-            .OrderBy(r => r.Block switch { GiftAidBlock.AwaitingConfirmation => 0, GiftAidBlock.NeedsAddress => 1, GiftAidBlock.NoDeclaration => 2, _ => 3 })
+            .OrderBy(r => r.Block switch { GiftAidBlock.AwaitingConfirmation => 0, GiftAidBlock.NeedsAddress => 1, GiftAidBlock.NoDeclaration => 2, GiftAidBlock.Cancelled => 4, _ => 3 })
             .ThenBy(r => r.Donor.Name)
             .Select(r => new GiftAidDisplayItem(r, today)));
 
-        var ready = rows.Where(r => r.Block == GiftAidBlock.None && r.Gifts.Count > 0).ToList();
-        ReadyText = CurrencyService.Format(ready.Sum(r => r.Tax));
+        var ready = rows.Where(r => r.IsClaimable).ToList();
+        ReadyText = CurrencyService.Format(GiftAid.TaxOn(ready.Sum(r => r.Donations)));
         ReadyDetail = "On {0} donations from {1} donors".TranslateFormat(ready.Sum(r => r.Gifts.Count).ToString("N0", CultureInfo.CurrentCulture),
             ready.Count.ToString("N0", CultureInfo.CurrentCulture));
         var waiting = rows.Where(r => r.Block == GiftAidBlock.NoDeclaration && r.Gifts.Count > 0).ToList();
-        WaitingText = CurrencyService.Format(waiting.Sum(r => r.Tax));
+        WaitingText = CurrencyService.Format(GiftAid.TaxOn(waiting.Sum(r => r.Donations)));
         WaitingDetail = "{0} donors without a declaration".TranslateFormat(waiting.Count.ToString("N0", CultureInfo.CurrentCulture));
         var confirm = rows.Count(r => r.Block == GiftAidBlock.AwaitingConfirmation);
         ConfirmText = confirm.ToString("N0", CultureInfo.CurrentCulture);
@@ -138,7 +138,7 @@ public partial class GiftAidPageViewModel : SortablePageViewModelBase
     {
         IEnumerable<GiftAidDisplayItem> list = StatusIndex switch
         {
-            1 => _all.Where(r => r.Row.Block == GiftAidBlock.None && r.Row.Gifts.Count > 0),
+            1 => _all.Where(r => r.Row.IsClaimable),
             2 => _all.Where(r => r.Row.Block == GiftAidBlock.NoDeclaration),
             3 => _all.Where(r => r.Row.Block == GiftAidBlock.AwaitingConfirmation),
             4 => _all.Where(r => r.Row.Block == GiftAidBlock.NeedsAddress),
@@ -236,7 +236,9 @@ public partial class GiftAidPageViewModel : SortablePageViewModelBase
             return;
         var today = NonprofitPack.Today;
         var sentOn = declaration.ConfirmationSentOn ?? today;
-        var gift = declaration.RevenueId == null ? null : data.Revenues.FirstOrDefault(r => r.Id == declaration.RevenueId);
+        (DateTime, decimal)? gift = declaration.RevenueId != null && data.Revenues.FirstOrDefault(r => r.Id == declaration.RevenueId) is { } one
+            ? (one.Date, new NonprofitLedger(data).GiftAmount(one))
+            : null;
         var issuer = ReceiptIssuer.From(data.Settings, NonprofitSignature.Load(data));
         var fileName = GiftAidConfirmationPdf.FileName(donor.Name);
         bool sent;
@@ -270,13 +272,15 @@ public partial class GiftAidPageViewModel : SortablePageViewModelBase
         if (!sent || declaration.ConfirmationSentOn != null)
             return;
 
-        var donorId = declaration.DonorId;
-        var madeOn = declaration.MadeOn;
-        _hub.Changes.Record($"Gift Aid confirmation sent to '{donor.Name}'", NonprofitPart.Declarations, () =>
+        // A letter that has gone out can't be taken back, so the day it went is kept outside undo.
+        if (data.Nonprofit?.GiftAidDeclarations.FirstOrDefault(d => d.DonorId == declaration.DonorId && d.MadeOn == declaration.MadeOn && d.ConfirmationSentOn == null)
+            is { } stored)
         {
-            if (data.Nonprofit?.GiftAidDeclarations.FirstOrDefault(d => d.DonorId == donorId && d.MadeOn == madeOn && d.ConfirmationSentOn == null) is { } stored)
-                stored.ConfirmationSentOn = sentOn;
-        });
+            stored.ConfirmationSentOn = sentOn;
+            _hub.Changes.KeepConfirmation(stored);
+            App.CompanyManager?.MarkChangedWithoutUndo();
+            _hub.RaiseChanged();
+        }
         App.AddNotification("Success".Translate(), "The confirmation went to {0}.".TranslateFormat(donor.Name), NotificationType.Success);
     }
 
@@ -342,15 +346,17 @@ public class GiftAidDisplayItem(GiftAidDonorRow row, DateTime today)
         GiftAidBlock.NoDeclaration => "Needs a declaration".Translate(),
         GiftAidBlock.AwaitingConfirmation => "Confirmation to send".Translate(),
         GiftAidBlock.NeedsAddress => "Needs an address".Translate(),
+        GiftAidBlock.Cancelled when row.Gifts.Count > 0 => "Cancelled, earlier gifts still covered".Translate(),
+        GiftAidBlock.Cancelled => "Cancelled".Translate(),
         _ when row.Gifts.Count == 0 => "Nothing to claim".Translate(),
         _ => "Ready to claim".Translate()
     };
 
-    public bool IsReady => row.Block == GiftAidBlock.None && row.Gifts.Count > 0;
+    public bool IsReady => row.IsClaimable;
 
     public bool IsWarning => row.Block is GiftAidBlock.AwaitingConfirmation or GiftAidBlock.NeedsAddress;
 
-    public bool IsInfo => row.Block == GiftAidBlock.NoDeclaration;
+    public bool IsInfo => row.Block == GiftAidBlock.NoDeclaration || row.Block == GiftAidBlock.Cancelled && row.Gifts.Count == 0;
 
     public bool CanConfirm => row.Declaration is { IsOral: true, CancelledOn: null };
 

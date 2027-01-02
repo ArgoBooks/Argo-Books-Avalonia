@@ -27,6 +27,11 @@ public sealed class DonationReceipt
     [JsonPropertyName("donorId")]
     public string DonorId { get; set; } = string.Empty;
 
+    /// <summary>The donor's name when the receipt was issued, which the page shows if the donor is later deleted.</summary>
+    [JsonPropertyName("donorName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DonorName { get; set; }
+
     [JsonPropertyName("kind")]
     public DonationReceiptKind Kind { get; set; }
 

@@ -1,8 +1,11 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Nonprofit;
 using ArgoBooks.Core.Utilities;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 
 namespace ArgoBooks.Core.Services.Nonprofit;
 
@@ -10,7 +13,7 @@ namespace ArgoBooks.Core.Services.Nonprofit;
 public sealed record IssuedDocument(DonationReceipt Receipt, ReceiptRow Row, byte[] Pdf, string FileName);
 
 /// <summary>Issues a nonprofit's donor documents: numbers them in one unbroken series, prints each in its country's form, keeps a copy with the books, and cancels one that has to be replaced.</summary>
-public static class NonprofitIssuing
+public static partial class NonprofitIssuing
 {
     /// <summary>The folder in the company file that keeps a copy of every document issued.</summary>
     public const string Folder = "donation_receipts";
@@ -121,9 +124,10 @@ public static class NonprofitIssuing
             var overlay = Path.Combine(folder, "stamp.pdf");
             var output = Path.Combine(folder, "cancelled.pdf");
             File.WriteAllBytes(input, pdf);
+            var (width, height) = PageSizeOf(pdf);
             Document.Create(container => container.Page(page =>
             {
-                page.Size(PageSizes.Letter);
+                page.Size(width, height, Unit.Point);
                 page.PageColor(Colors.Transparent);
                 page.Content().AlignCenter().AlignMiddle().Rotate(-30)
                     .Border(4).BorderColor("#B91C1C").PaddingHorizontal(24).PaddingVertical(8)
@@ -135,6 +139,23 @@ public static class NonprofitIssuing
             return File.ReadAllBytes(output);
         });
     }
+
+    /// <summary>The size of a PDF's first page in points, read from its media box, or US Letter when none can be read.</summary>
+    public static (float Width, float Height) PageSizeOf(byte[] pdf)
+    {
+        var box = MediaBox().Match(System.Text.Encoding.Latin1.GetString(pdf));
+        if (box.Success
+            && float.TryParse(box.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var left)
+            && float.TryParse(box.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var bottom)
+            && float.TryParse(box.Groups[3].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var right)
+            && float.TryParse(box.Groups[4].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var top)
+            && right - left > 0 && top - bottom > 0)
+            return (right - left, top - bottom);
+        return (PageSizes.Letter.Width, PageSizes.Letter.Height);
+    }
+
+    [GeneratedRegex(@"/MediaBox\s*\[\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\]")]
+    private static partial Regex MediaBox();
 
     private static byte[] WithTempFolder(Func<string, byte[]> work)
     {

@@ -65,7 +65,7 @@ public static class NonprofitStatement
         foreach (var group in expenses.GroupBy(e => ledger.CategoryOf(e)?.Id)
                      .OrderBy(g => order.IndexOf(g.Key ?? string.Empty) is var i && i < 0 ? int.MaxValue : i))
         {
-            var amount = group.Sum(NonprofitLedger.AmountOf);
+            var amount = group.Sum(ledger.AmountOf);
             var split = SplitOf(group.Key);
             if (split.IsEventDirectCost)
             {
@@ -135,7 +135,7 @@ public static class NonprofitStatement
         var revenues = ledger.Data.Revenues.Where(r => NonprofitLedger.Within(r.Date, from, to)).ToList();
         var donations = new decimal[3];
         foreach (var revenue in revenues.Where(IsGiftOrGrant))
-            donations[Column(ledger.FundOf(revenue))] += NonprofitLedger.AmountOf(revenue);
+            donations[Column(ledger.FundOf(revenue))] += ledger.AmountOf(revenue);
         var income = new List<(string Label, decimal[] Values)> { (style.Donations, donations) };
         income.AddRange(ByCategory(ledger, revenues.Where(r => !IsGiftOrGrant(r)), Column, CategoryType.Revenue, style));
         var totalIncome = Add(table, income, style.Income, style.TotalIncome);
@@ -145,7 +145,7 @@ public static class NonprofitStatement
         foreach (var group in ledger.Data.Expenses.Where(e => NonprofitLedger.Within(e.Date, from, to))
                      .GroupBy(e => (Category: ledger.CategoryOf(e)?.Id, Column: Column(ledger.FundOf(e)))))
         {
-            var amount = group.Sum(NonprofitLedger.AmountOf);
+            var amount = group.Sum(ledger.AmountOf);
             var split = splits.FirstOrDefault(s => s.CategoryId == group.Key.Category) ?? new ExpenseFunctionSplit();
             var toManagement = Math.Round(amount * split.ManagementPercent / 100m, 2, MidpointRounding.AwayFromZero);
             var toFundraising = Math.Round(amount * split.FundraisingPercent / 100m, 2, MidpointRounding.AwayFromZero);
@@ -217,10 +217,10 @@ public static class NonprofitStatement
             splits.FirstOrDefault(s => s.CategoryId == category?.Id) ?? new ExpenseFunctionSplit();
 
         var expenses = ledger.Data.Expenses.Where(e => NonprofitLedger.Within(e.Date, from, to)).ToList();
-        var eventCosts = expenses.Where(e => SplitOf(ledger.CategoryOf(e)).IsEventDirectCost).Sum(NonprofitLedger.AmountOf);
+        var eventCosts = expenses.Where(e => SplitOf(ledger.CategoryOf(e)).IsEventDirectCost).Sum(ledger.AmountOf);
         var operating = expenses.Where(e => !SplitOf(ledger.CategoryOf(e)).IsEventDirectCost).ToList();
         // A restriction that ends, or a board moving money across, releases net assets the same way spending does.
-        var released = operating.Where(e => Column(ledger.FundOf(e)) == 1).Sum(NonprofitLedger.AmountOf)
+        var released = operating.Where(e => Column(ledger.FundOf(e)) == 1).Sum(ledger.AmountOf)
                        - Transfers(ledger, from, to, Column)[1];
 
         var revenue = ByCategory(ledger, ledger.Data.Revenues.Where(r => NonprofitLedger.Within(r.Date, from, to)), Column, CategoryType.Revenue, style);
@@ -232,7 +232,7 @@ public static class NonprofitStatement
         decimal program = 0, management = 0, fundraising = 0;
         foreach (var group in operating.GroupBy(e => ledger.CategoryOf(e)?.Id))
         {
-            var amount = group.Sum(NonprofitLedger.AmountOf);
+            var amount = group.Sum(ledger.AmountOf);
             var split = SplitOf(ledger.Data.GetCategory(group.Key ?? string.Empty));
             var toManagement = Math.Round(amount * split.ManagementPercent / 100m, 2, MidpointRounding.AwayFromZero);
             var toFundraising = Math.Round(amount * split.FundraisingPercent / 100m, 2, MidpointRounding.AwayFromZero);
@@ -274,7 +274,7 @@ public static class NonprofitStatement
             var key = ledger.CategoryOf(record)?.Id ?? string.Empty;
             if (!sums.TryGetValue(key, out var values))
                 sums[key] = values = new decimal[3];
-            values[column(ledger.FundOf(record))] += NonprofitLedger.AmountOf(record);
+            values[column(ledger.FundOf(record))] += ledger.AmountOf(record);
         }
 
         var order = ledger.Data.Categories.Where(c => c.Type == type).Select(c => c.Id).ToList();

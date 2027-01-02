@@ -5,11 +5,8 @@ using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.Nonprofit;
 
-/// <summary>One gift a Gift Aid claim can include, with the tax it reclaims.</summary>
-public sealed record GiftAidDonation(Revenue Revenue, Customer Donor, decimal Amount)
-{
-    public decimal Tax => GiftAid.TaxOn(Amount);
-}
+/// <summary>One gift a Gift Aid claim can include, at the amount in pence its schedule row lists.</summary>
+public sealed record GiftAidDonation(Revenue Revenue, Customer Donor, decimal Amount);
 
 /// <summary>Why a donor's gifts can't be claimed yet.</summary>
 public enum GiftAidBlock
@@ -20,16 +17,20 @@ public enum GiftAidBlock
     /// <summary>An oral declaration has no effect until its written confirmation is sent.</summary>
     AwaitingConfirmation,
 
+    /// <summary>The declaration was cancelled: the gifts it covered before then can still be claimed, later ones need a new declaration.</summary>
+    Cancelled,
+
     /// <summary>HMRC's schedule needs a UK donor's house name or number and postcode.</summary>
     NeedsAddress
 }
 
-/// <summary>A donor on the Gift Aid page: their declaration, what stops a claim, and the gifts a claim could include.</summary>
-public sealed record GiftAidDonorRow(Customer Donor, GiftAidDeclaration? Declaration, GiftAidBlock Block, IReadOnlyList<Revenue> Gifts)
+/// <summary>A donor on the Gift Aid page: their declaration, what stops a claim, and the gifts a claim could include with their total.</summary>
+public sealed record GiftAidDonorRow(Customer Donor, GiftAidDeclaration? Declaration, GiftAidBlock Block, IReadOnlyList<Revenue> Gifts, decimal Donations)
 {
-    public decimal Donations => Gifts.Sum(NonprofitLedger.AmountOf);
+    public decimal Tax => GiftAid.TaxOn(Donations);
 
-    public decimal Tax => Gifts.Sum(g => GiftAid.TaxOn(NonprofitLedger.AmountOf(g)));
+    /// <summary>Whether a claim can include the donor's gifts now.</summary>
+    public bool IsClaimable => Block is GiftAidBlock.None or GiftAidBlock.Cancelled && Gifts.Count > 0;
 }
 
 /// <summary>HMRC's Gift Aid rules: which gifts a declaration covers, the benefits a donor may receive, and what a claim reclaims.</summary>
@@ -45,6 +46,9 @@ public static class GiftAid
     public const int CoolingOffDays = 30;
 
     public static decimal TaxOn(decimal donation) => Math.Round(donation * TaxRate, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>What a claim reclaims: a quarter of its donations added up, as HMRC works it out from the schedule's total.</summary>
+    public static decimal TaxOn(IEnumerable<GiftAidDonation> donations) => TaxOn(donations.Sum(d => d.Amount));
 
     /// <summary>The most a donor may receive back for a gift and still have it Gift Aided: 25% of the first £100 and 5% of the rest, up to £2,500.</summary>
     public static decimal BenefitLimit(decimal donation) =>
@@ -69,10 +73,13 @@ public static class GiftAid
             : declaration.RevenueId == gift.Id;
     }
 
-    /// <summary>A gift of money on which the donor received no more than the benefit limit back.</summary>
-    public static bool IsQualifying(Revenue gift) =>
-        gift is { Gift: { IsNonCash: false } details, CustomerId: not null }
-        && details.AdvantageAmount <= BenefitLimit(NonprofitLedger.AmountOf(gift));
+    /// <summary>A gift of money the donor has paid and not had back, on which they received no more than the benefit limit.</summary>
+    public static bool IsQualifying(Revenue gift, NonprofitLedger ledger) =>
+        gift is { Gift.IsNonCash: false, CustomerId: not null } && NonprofitLedger.IsCollected(gift)
+        && ledger.GiftValue(gift) is { } value && value > 0 && ledger.AdvantageOf(gift) <= BenefitLimit(value);
+
+    /// <summary>A gift's amount in pounds and pence, as the schedule lists it.</summary>
+    public static decimal AmountOf(Revenue gift, NonprofitLedger ledger) => Math.Round(ledger.GiftAmount(gift), 2, MidpointRounding.AwayFromZero);
 
     /// <summary>The donor's declaration in force today, or the latest one when none is.</summary>
     public static GiftAidDeclaration? CurrentDeclaration(NonprofitBooks books, string donorId, DateTime today) =>
@@ -94,10 +101,11 @@ public static class GiftAid
     /// <summary>Every donor with a declaration or a gift that could still be claimed, with the gifts a claim would include once nothing blocks it.</summary>
     public static List<GiftAidDonorRow> Donors(CompanyData data, DateTime today)
     {
-        var books = data.Nonprofit ?? new NonprofitBooks();
+        var ledger = new NonprofitLedger(data);
+        var books = ledger.Books;
         var claimed = Claimed(books);
         var open = data.Revenues
-            .Where(r => r.Date.Date <= today.Date && IsQualifying(r) && !claimed.Contains(r.Id) && ClaimDeadline(r.Date) >= today.Date)
+            .Where(r => r.Date.Date <= today.Date && IsQualifying(r, ledger) && !claimed.Contains(r.Id) && ClaimDeadline(r.Date) >= today.Date)
             .GroupBy(r => r.CustomerId!)
             .ToDictionary(g => g.Key, g => g.OrderBy(r => r.Date).ToList());
         var donorIds = open.Keys.Concat(books.GiftAidDeclarations.Select(d => d.DonorId)).Distinct();
@@ -110,25 +118,29 @@ public static class GiftAid
             var block = BlockFor(books, donor, today);
             var gifts = open.TryGetValue(id, out var list) ? list : [];
             // A donor who can be claimed for lists only the gifts a declaration covers; the rest show what a new declaration would bring in.
-            if (block is GiftAidBlock.None or GiftAidBlock.NeedsAddress)
+            if (block is GiftAidBlock.None or GiftAidBlock.NeedsAddress or GiftAidBlock.Cancelled)
                 gifts = gifts.Where(g => books.GiftAidDeclarations.Any(d => Covers(d, g))).ToList();
-            rows.Add(new GiftAidDonorRow(donor, CurrentDeclaration(books, id, today), block, gifts));
+            if (block == GiftAidBlock.Cancelled && gifts.Count > 0 && !GiftAidSchedule.HasScheduleAddress(donor))
+                block = GiftAidBlock.NeedsAddress;
+            rows.Add(new GiftAidDonorRow(donor, CurrentDeclaration(books, id, today), block, gifts, gifts.Sum(g => AmountOf(g, ledger))));
         }
         return rows;
     }
 
-    /// <summary>The qualifying gifts up to a day that a declaration covers, no claim has included yet and are still in time, oldest first.</summary>
-    public static List<GiftAidDonation> Unclaimed(CompanyData data, DateTime upTo)
+    /// <summary>The qualifying gifts up to a day that a declaration covers, no claim has included yet and can still be claimed today, oldest first.</summary>
+    public static List<GiftAidDonation> Unclaimed(CompanyData data, DateTime upTo, DateTime? today = null)
     {
-        var books = data.Nonprofit ?? new NonprofitBooks();
+        var ledger = new NonprofitLedger(data);
+        var books = ledger.Books;
         var claimed = Claimed(books);
+        var now = (today ?? NonprofitPack.Today).Date;
         var donations = new List<GiftAidDonation>();
-        foreach (var gift in data.Revenues.Where(r => r.Date.Date <= upTo.Date && IsQualifying(r) && !claimed.Contains(r.Id) && ClaimDeadline(r.Date) >= upTo.Date)
+        foreach (var gift in data.Revenues.Where(r => r.Date.Date <= upTo.Date && IsQualifying(r, ledger) && !claimed.Contains(r.Id) && ClaimDeadline(r.Date) >= now)
                      .OrderBy(r => r.Date))
         {
             if (data.GetCustomer(gift.CustomerId!) is not { } donor || !books.GiftAidDeclarations.Any(d => Covers(d, gift)))
                 continue;
-            donations.Add(new GiftAidDonation(gift, donor, NonprofitLedger.AmountOf(gift)));
+            donations.Add(new GiftAidDonation(gift, donor, AmountOf(gift, ledger)));
         }
         return donations;
     }
@@ -137,8 +149,10 @@ public static class GiftAid
     public static GiftAidBlock BlockFor(NonprofitBooks books, Customer donor, DateTime today)
     {
         var declaration = CurrentDeclaration(books, donor.Id, today);
-        if (declaration == null || declaration.CancelledOn is { } cancelled && cancelled.Date <= today.Date)
+        if (declaration == null)
             return GiftAidBlock.NoDeclaration;
+        if (declaration.CancelledOn is { } cancelled && cancelled.Date <= today.Date)
+            return CancelledAsIfNeverMade(declaration) ? GiftAidBlock.NoDeclaration : GiftAidBlock.Cancelled;
         if (!IsEffective(declaration))
             return GiftAidBlock.AwaitingConfirmation;
         return GiftAidSchedule.HasScheduleAddress(donor) ? GiftAidBlock.None : GiftAidBlock.NeedsAddress;

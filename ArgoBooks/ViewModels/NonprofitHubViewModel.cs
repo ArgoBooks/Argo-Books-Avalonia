@@ -49,5 +49,9 @@ public partial class NonprofitHubViewModel : ViewModelBase, ICompanyWindow
 
     public void CloseAll() => HeldWindows.CloseAll(this);
 
-    public void CloseForCompanyChange() => CloseAll();
+    public void CloseForCompanyChange()
+    {
+        CloseAll();
+        Changes.Forget();
+    }
 }

@@ -68,19 +68,26 @@ public sealed partial class UnitedStatesNonprofitRules : NonprofitRules
     public override EmailText DefaultEmail(string language, string organization, int year, ITranslationProvider t) =>
         new($"Your {year} giving statement from {organization}", $"Thank you for supporting {organization} in {year}. Your written acknowledgment for tax purposes is attached.");
 
-    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, ITranslationProvider t)
+    public override IEnumerable<ReceiptRow> Rows(Customer donor, IReadOnlyList<Revenue> gifts, NonprofitLedger ledger, ITranslationProvider t)
     {
         decimal amount = 0, benefits = 0;
         var needed = false;
         var disclosure = false;
         foreach (var gift in gifts)
         {
-            var payment = NonprofitLedger.AmountOf(gift);
-            var benefit = Insubstantial(payment, gift.Gift!.AdvantageAmount) ? 0 : gift.Gift.AdvantageAmount;
+            var payment = ledger.GiftAmount(gift);
+            // A gift of property is described without a value, which is the donor's to work out, so it stays out of the totals.
+            if (gift.Gift!.IsNonCash)
+            {
+                needed |= payment >= 250m;
+                continue;
+            }
+            var given = ledger.AdvantageOf(gift);
+            var benefit = Insubstantial(payment, given) ? 0 : given;
             amount += payment;
             benefits += benefit;
             needed |= payment - benefit >= 250m;
-            disclosure |= NeedsDisclosure(payment, gift.Gift.AdvantageAmount);
+            disclosure |= NeedsDisclosure(payment, given);
         }
         var state = needed || disclosure ? ReceiptState.Ready : ReceiptState.NotRequired;
         yield return new ReceiptRow(donor, gifts.Count == 1 ? DonationReceiptKind.Single : DonationReceiptKind.Annual, gifts,
@@ -107,8 +114,8 @@ public sealed partial class UnitedStatesNonprofitRules : NonprofitRules
     }
 
     public override byte[] Print(ReceiptPrint print) =>
-        UsAcknowledgmentPdf.Render(print.Issuer, print.Donor, print.Year, print.Gifts.Select(AcknowledgedGift.From).ToList(),
-            print.Row.Receipt?.IssuedOn ?? NonprofitPack.Today, null);
+        UsAcknowledgmentPdf.Render(print.Issuer, print.Donor, print.Year, print.Gifts.Select(g => AcknowledgedGift.From(g, print.Ledger)).ToList(),
+            print.Receipt.IssuedOn, null, print.Receipt.Number, print.Receipt.ReplacesNumber);
 
     public override string FileName(ReceiptPrint print) => UsAcknowledgmentPdf.FileName(print.Donor.Name, print.Year);
 

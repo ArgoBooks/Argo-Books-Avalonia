@@ -21,6 +21,11 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
+        <Style Selector="TextBlock.field-error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
@@ -82,21 +87,28 @@
                                 <TextBlock Classes="field-label" Text="{Binding AdvantageLabel}" />
                                 <TextBox Text="{Binding AdvantageText}" Classes="form-input" PlaceholderText="0.00"
                                          behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                <TextBlock Classes="field-error" Text="{Binding AdvantageError}"
+                                           IsVisible="{Binding AdvantageError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Spacing="6">
                                 <TextBlock Classes="field-label" Text="{Binding AdvantageWhatLabel}" />
                                 <TextBox Text="{Binding AdvantageDescription}" Classes="form-input" MaxLength="120"
                                          PlaceholderText="{loc:Loc 'Such as a dinner, a ticket or an auction item'}" />
+                                <TextBlock Classes="field-error" Text="{Binding AdvantageDescriptionError}"
+                                           IsVisible="{Binding AdvantageDescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </Grid>
+                        <TextBlock Classes="hint" Text="{Binding EligibleHint}" IsVisible="{Binding ShowsLooseHint}" />
 
-                        <CheckBox IsChecked="{Binding IsNonCash}" Content="{loc:Loc 'A gift of property, not money'}" />
+                        <CheckBox IsChecked="{Binding IsNonCash}" Content="{loc:Loc 'A gift of property, not money'}" IsVisible="{Binding ShowProperty}" />
                         <StackPanel Spacing="12" IsVisible="{Binding IsNonCash}">
                             <StackPanel Spacing="6">
                                 <TextBlock Classes="field-label" Text="{loc:Loc 'What was given'}" />
                                 <TextBox Text="{Binding PropertyDescription}" Classes="form-input" MaxLength="200" />
+                                <TextBlock Classes="field-error" Text="{Binding PropertyError}"
+                                           IsVisible="{Binding PropertyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
-                            <Grid ColumnDefinitions="*,16,*">
+                            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowAppraiser}">
                                 <StackPanel Grid.Column="0" Spacing="6">
                                     <TextBlock Classes="field-label" Text="{loc:Loc 'Appraised by'}" />
                                     <TextBox Text="{Binding AppraiserName}" Classes="form-input" MaxLength="100" />
@@ -109,7 +121,7 @@
                         </StackPanel>
 
                         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="6" Padding="12,10" IsVisible="{Binding ShowAdvantage}">
+                                BorderThickness="1" CornerRadius="6" Padding="12,10" IsVisible="{Binding ShowsEligible}">
                             <StackPanel Spacing="4">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBlock Grid.Column="0" Text="{Binding EligibleLabel}" FontSize="13" FontWeight="Medium"

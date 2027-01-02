@@ -97,7 +97,7 @@ public partial class GiftAidClaimModalViewModel(NonprofitChanges changes) : View
             : "From {0} donors, {1} to {2}".TranslateFormat(_included.Select(d => d.Donor.Id).Distinct().Count().ToString("N0", CultureInfo.CurrentCulture),
                 DateFormatService.Format(_included.Min(d => d.Revenue.Date)), DateFormatService.Format(_included.Max(d => d.Revenue.Date)));
         DonationsText = CurrencyService.Format(_included.Sum(d => d.Amount));
-        TaxText = CurrencyService.Format(_included.Sum(d => d.Tax));
+        TaxText = CurrencyService.Format(GiftAid.TaxOn(_included));
         OverLimitNote = withAddress.Count > GiftAid.ScheduleRows
             ? "HMRC takes up to {0} donations in one schedule. The oldest {0} are in this one; claim again for the other {1}.".TranslateFormat(
                 GiftAid.ScheduleRows.ToString("N0", CultureInfo.CurrentCulture), (withAddress.Count - GiftAid.ScheduleRows).ToString("N0", CultureInfo.CurrentCulture))

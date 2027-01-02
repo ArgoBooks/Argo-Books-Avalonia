@@ -16,13 +16,14 @@ public static class NonprofitDocuments
     {
         Number = number,
         DonorId = row.Donor.Id,
+        DonorName = row.Donor.Name,
         Kind = row.Kind,
         GiftYear = row.Gifts.FirstOrDefault()?.Date.Year ?? issuedOn.Year,
         GiftDate = row.Kind == DonationReceiptKind.Annual ? null : row.Gifts.FirstOrDefault()?.Date,
         IssuedOn = issuedOn,
         GiftAmount = row.Amount,
         AdvantageAmount = row.Advantage,
-        AdvantageDescription = row.Gifts.FirstOrDefault(g => g.Gift?.AdvantageAmount > 0)?.Gift?.AdvantageDescription,
+        AdvantageDescription = row.Advantage > 0 ? row.Gifts.FirstOrDefault(g => g.Gift?.AdvantageAmount > 0)?.Gift?.AdvantageDescription : null,
         EligibleAmount = row.Eligible,
         PropertyDescription = row.Gifts.FirstOrDefault()?.Gift?.PropertyDescription,
         AppraiserName = row.Gifts.FirstOrDefault()?.Gift?.AppraiserName,
@@ -36,7 +37,8 @@ public static class NonprofitDocuments
     {
         var company = data.Settings.Company;
         var setup = company.Nonprofit;
-        var receipt = row.Receipt ?? Draft(row, NumberFor(setup, setup?.NextReceiptNumber ?? 1), NonprofitPack.Today);
+        var receipt = row.Receipt ?? Draft(row, NumberFor(setup, NonprofitIssuing.NextFree(setup ?? new NonprofitSetup(), data.Nonprofit ?? new NonprofitBooks())),
+            NonprofitPack.Today);
         return new ReceiptPrint(data, row, year, ReceiptIssuer.From(data.Settings, signature), receipt,
             NonprofitCountries.For(data).ReceiptLanguageOf(company), t ?? DefaultTranslationProvider.Instance);
     }

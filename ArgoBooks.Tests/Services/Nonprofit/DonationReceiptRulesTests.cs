@@ -1,5 +1,7 @@
 using System.Globalization;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Nonprofit;
+using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Services.Nonprofit;
 using ArgoBooks.Core.Services.Nonprofit.CountryRules;
 using Xunit;
@@ -85,6 +87,54 @@ public class DonationReceiptRulesTests
 
         Assert.Equal(ReceiptState.NotRequired, rows.Single(r => r.Donor == small).State);
         Assert.Equal(ReceiptState.Ready, rows.Single(r => r.Donor == enough).State);
+    }
+
+    [Fact]
+    public void OnlyPaidGifts_AreReceipted_LessWhatWasRefunded()
+    {
+        var books = new NonprofitTestBooks("Canada", "CAD");
+        var donor = books.Donor("Gordon Whitehorse");
+        books.Gift(new DateTime(2026, 2, 1), donor, 100m);
+        books.Gift(new DateTime(2026, 3, 1), donor, 40m).PaymentStatus = RevenuePaymentStatus.Unpaid;
+        books.Gift(new DateTime(2026, 4, 1), donor, 60m).PaymentStatus = RevenuePaymentStatus.Partial;
+        var returned = books.Gift(new DateTime(2026, 5, 1), donor, 200m);
+        var halfBack = books.Gift(new DateTime(2026, 6, 1), donor, 80m);
+        books.Data.Returns.Add(new Return { Id = "RET-1", OriginalTransactionId = returned.Id, RefundAmount = 200m, Status = ReturnStatus.Completed });
+        books.Data.Returns.Add(new Return { Id = "RET-2", OriginalTransactionId = halfBack.Id, RefundAmount = 30m, Status = ReturnStatus.Completed });
+
+        var row = Assert.Single(DonationReceipts.For(books.Data, 2026));
+
+        Assert.Equal((DonationReceiptKind.Annual, 2, 150m, 150m), (row.Kind, row.Gifts.Count, row.Amount, row.Eligible));
+    }
+
+    [Fact]
+    public void MinimumGift_CountsTheDonorsWholeYear()
+    {
+        var books = new NonprofitTestBooks("Canada", "CAD");
+        books.Setup.MinimumToReceipt = 20m;
+        var donor = books.Donor("Gordon Whitehorse");
+        books.Gift(new DateTime(2026, 2, 1), donor, 10m);
+        books.Gift(new DateTime(2026, 3, 14), donor, 15m, nonCash: true);
+
+        var rows = DonationReceipts.For(books.Data, 2026);
+
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r => Assert.Equal(ReceiptState.Ready, r.State));
+    }
+
+    [Fact]
+    public void UsGiftOfProperty_IsDescribedWithoutAValue()
+    {
+        var books = new NonprofitTestBooks("United States");
+        var donor = books.Donor("Jennifer L. Vasquez");
+        books.Gift(new DateTime(2026, 5, 15), donor, 300m);
+        var refrigerator = books.Gift(new DateTime(2026, 8, 1), donor, 900m, nonCash: true);
+
+        var row = Assert.Single(DonationReceipts.For(books.Data, 2026));
+        var letter = AcknowledgedGift.From(refrigerator, new NonprofitLedger(books.Data));
+
+        Assert.Equal((300m, 300m, ReceiptState.Ready), (row.Amount, row.Eligible, row.State));
+        Assert.Equal((0m, "Two-door refrigerator", true), (letter.Amount, letter.Property, letter.IsProperty));
     }
 
     [Fact]

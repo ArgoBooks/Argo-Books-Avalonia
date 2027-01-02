@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Nonprofit;
 using ArgoBooks.Core.Services.Nonprofit;
 using Xunit;
 
@@ -40,6 +41,26 @@ public class NonprofitStatementTests
         var statement = NonprofitStatement.Build(books.Data, From, To);
         Assert.Equal([2_000m, -2_000m, 0m, 0m], Line(statement, "Interfund transfers"));
         Assert.Equal([8_000m, 3_000m, 0m, 11_000m], statement.Rows[^1].Values);
+    }
+
+    [Fact]
+    public void CharitySetUpInJanuary2027_ViewingLastYear_EndsAtTheOpeningBalance()
+    {
+        var books = new NonprofitTestBooks("Canada", "CAD");
+        var donations = books.Category(CategoryType.Revenue, "Donations");
+        var programs = books.Category(CategoryType.Expense, "Programs");
+        var building = books.AddFund("FND-004", "Building fund", FundKind.Restricted, opening: 5_000m);
+        building.OpeningDate = new DateTime(2027, 1, 1);
+        books.Income(new DateTime(2026, 12, 15), 1_000m, donations, building);
+        books.Cost(new DateTime(2027, 1, 20), 400m, programs, building);
+        var ledger = new NonprofitLedger(books.Data);
+
+        var lastYear = ledger.Activity(building, From, To);
+        var thisYear = ledger.Activity(building, new DateTime(2027, 1, 1), new DateTime(2027, 12, 31));
+
+        Assert.Equal((4_000m, 1_000m, 5_000m), (lastYear.Opening, lastYear.Income, lastYear.Closing));
+        Assert.Equal((5_000m, 0m, 400m, 4_600m), (thisYear.Opening, thisYear.Income, thisYear.Spent, thisYear.Closing));
+        Assert.Equal(5_000m, ledger.BalanceOn(building, new DateTime(2026, 12, 31)));
     }
 
     [Fact]

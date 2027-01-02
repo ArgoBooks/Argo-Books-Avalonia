@@ -179,7 +179,7 @@ public partial class NonprofitSetupModalViewModel(NonprofitChanges changes) : Vi
         ShowSignature();
         SignatureError = NextNumberError = MinimumError = FunctionsError = string.Empty;
         ReceiptPrefix = setup.ReceiptPrefix ?? string.Empty;
-        NextNumberText = setup.NextReceiptNumber.ToString(CultureInfo.CurrentCulture);
+        NextNumberText = NonprofitIssuing.NextFree(setup, data.Nonprofit ?? new NonprofitBooks()).ToString(CultureInfo.CurrentCulture);
         MinimumText = setup.MinimumToReceipt?.ToString("0.00", CultureInfo.CurrentCulture) ?? string.Empty;
         Languages = [.. _rules.ReceiptLanguages(t)];
         HasLanguages = Languages.Count > 0;
@@ -191,7 +191,8 @@ public partial class NonprofitSetupModalViewModel(NonprofitChanges changes) : Vi
         Language = Languages.FirstOrDefault(l => l.Code == language);
 
         FunctionsHelp = _rules.FunctionsHelp(t);
-        var used = data.Expenses.Select(e => data.GetProduct(e.LineItems.FirstOrDefault()?.ProductId ?? string.Empty)?.CategoryId).ToHashSet();
+        var used = data.Expenses.Select(e => data.GetProduct(e.LineItems.FirstOrDefault()?.ProductId ?? string.Empty)?.CategoryId)
+            .Concat(setup.Functions.Select(f => f.CategoryId)).ToHashSet();
         Functions = data.Categories.Where(c => c.Type == CategoryType.Expense && used.Contains(c.Id))
             .Select(c => new FunctionSplitRow(c.Id, c.Name, setup.Functions.FirstOrDefault(f => f.CategoryId == c.Id) ?? new ExpenseFunctionSplit { CategoryId = c.Id }, ShowsEventCosts))
             .ToList();
@@ -304,7 +305,7 @@ public partial class NonprofitSetupModalViewModel(NonprofitChanges changes) : Vi
             ? string.Empty
             : "Enter an amount, or leave it empty to receipt every gift.".Translate();
         var off = Functions.Where(f => f.TotalError.Length > 0).Select(f => f.Name).ToList();
-        FunctionsError = off.Count == 0 ? string.Empty : "Each split has to add up to 100%. Check {0}.".TranslateFormat(string.Join(", ", off));
+        FunctionsError = off.Count == 0 ? string.Empty : "Each split has to add up to 100%, with no share below 0%. Check {0}.".TranslateFormat(string.Join(", ", off));
 
         if (RegistrationFields.Any(f => f.HasError))
             SelectedTab = OrganizationTab;
@@ -327,6 +328,10 @@ public partial class NonprofitSetupModalViewModel(NonprofitChanges changes) : Vi
         var signatureBytes = _signatureBytes;
         var signatureChanged = _signatureChanged;
         (byte[]?, byte[]?)? signature = signatureChanged ? (NonprofitSignature.Load(data), signatureBytes) : null;
+        var shown = Functions.Select(f => f.CategoryId).ToHashSet();
+        // A split for a category the window doesn't list, such as one deleted since, is kept as it was.
+        var kept = (company.Nonprofit?.Functions ?? []).Where(f => !shown.Contains(f.CategoryId)).ToList();
+        var splits = Functions.Select(f => f.ToSplit()).Concat(kept).ToList();
 
         changes.Record("Edit nonprofit setup", NonprofitPart.Setup, () =>
         {
@@ -346,7 +351,7 @@ public partial class NonprofitSetupModalViewModel(NonprofitChanges changes) : Vi
                 setup.MinimumToReceipt = decimal.TryParse(MinimumText, NumberStyles.Number, CultureInfo.CurrentCulture, out var minimum) && minimum > 0 ? minimum : null;
             setup.EmailSubject = EmailSubject == _defaultEmail.Subject ? null : Text(EmailSubject);
             setup.EmailMessage = EmailMessage == _defaultEmail.Message ? null : Text(EmailMessage);
-            setup.Functions = Functions.Select(f => f.ToSplit()).ToList();
+            setup.Functions = splits;
             if (signatureChanged)
             {
                 setup.SignatureFileName = signatureBytes == null ? null : NonprofitSignature.FileName;
@@ -401,6 +406,8 @@ public partial class FunctionSplitRow : ObservableObject
         _isEventDirectCost = split.IsEventDirectCost;
     }
 
+    public string CategoryId => _categoryId;
+
     public string Name { get; }
 
     public bool ShowEventCost { get; }
@@ -425,8 +432,10 @@ public partial class FunctionSplitRow : ObservableObject
 
     private static decimal Number(string text) => decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var n) ? n : 0;
 
-    public string TotalError => IsEventDirectCost || Number(Program) + Number(Management) + Number(Fundraising) == 100 ? string.Empty : "Adds up to {0}%".TranslateFormat(
-        (Number(Program) + Number(Management) + Number(Fundraising)).ToString("0", CultureInfo.CurrentCulture));
+    public string TotalError => IsEventDirectCost ? string.Empty
+        : Number(Program) < 0 || Number(Management) < 0 || Number(Fundraising) < 0 ? "No share can be below 0%".Translate()
+        : Number(Program) + Number(Management) + Number(Fundraising) == 100 ? string.Empty
+        : "Adds up to {0}%".TranslateFormat((Number(Program) + Number(Management) + Number(Fundraising)).ToString("0", CultureInfo.CurrentCulture));
 
     public ExpenseFunctionSplit ToSplit() => new()
     {
