@@ -812,6 +812,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 FollowSpainCustomer();
                 if (!IsLoadingDocument)
                     FollowPakistanCustomer();
+                OnPropertyChanged(nameof(PakistanBuyerLine));
             }
             if (IsSpain && e.PropertyName is nameof(ModalIssueDate) or nameof(Total))
                 RefreshSpain();
