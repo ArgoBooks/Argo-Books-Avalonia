@@ -75,12 +75,12 @@
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24,16,24,20" Spacing="18">
-                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="12,10">
+                                <Border Background="{DynamicResource TagChipBlueBgBrush}" CornerRadius="8" Padding="12,10">
                                     <Grid ColumnDefinitions="Auto,*">
                                         <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Lock}" Width="14" Height="14"
-                                                  Foreground="{DynamicResource InfoTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                  Foreground="{DynamicResource TagChipBlueTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
                                         <TextBlock Grid.Column="1" Text="{Binding LockInfo}" TextWrapping="Wrap" FontSize="13"
-                                                   Foreground="{DynamicResource InfoTextBrush}" />
+                                                   Foreground="{DynamicResource TagChipBlueTextBrush}" />
                                     </Grid>
                                 </Border>
 
@@ -141,7 +141,7 @@
                                                 </Grid>
                                             </StackPanel>
                                         </Grid>
-                                        <Border IsVisible="{Binding HasSatBlock}" Background="{DynamicResource WarningLightBrush}" CornerRadius="6" Padding="10,8">
+                                        <Border IsVisible="{Binding HasSatBlock}" Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8">
                                             <TextBlock Text="{Binding SatBlockText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
                                         </Border>
                                     </StackPanel>
@@ -287,7 +287,7 @@
                                 </Border>
 
                                 <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextWrapping="Wrap" FontSize="13"
-                                           Foreground="{DynamicResource ErrorTextBrush}" />
+                                           Foreground="{DynamicResource TagChipRedTextBrush}" />
                             </StackPanel>
                         </ScrollViewer>
 

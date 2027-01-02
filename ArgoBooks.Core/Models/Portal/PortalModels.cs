@@ -492,6 +492,11 @@ public class PortalPublishRequest
     /// </summary>
     [JsonPropertyName("passProcessingFee")]
     public bool PassProcessingFee { get; set; } = true;
+
+    /// <summary>Whether the business is on the free plan, which the portal keeps with the invoice so its emails about it end with the "Made with Argo Books" line.</summary>
+    [JsonPropertyName("freePlan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? FreePlan { get; set; }
 }
 
 /// <summary>

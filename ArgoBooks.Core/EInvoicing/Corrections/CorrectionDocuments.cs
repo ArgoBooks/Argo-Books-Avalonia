@@ -37,6 +37,8 @@ public static class CorrectionDocuments
     public const string PeruvianDebitName = "Nota de débito electrónica";
     public const string ChileanCreditName = "Nota de crédito electrónica (61)";
     public const string ChileanDebitName = "Nota de débito electrónica (56)";
+    public const string SpanishDifferenceName = "Rectifying invoice by differences (R1)";
+    public const string SpanishSubstitutionName = "Rectifying invoice by substitution (R1)";
 
     private static readonly CorrectionDocument Kor = new(EInvoiceTypeCodes.CreditNote, "KOR", KorName);
     private static readonly CorrectionDocument KorMore = new(EInvoiceTypeCodes.Corrected, "KOR", KorName);
@@ -75,6 +77,10 @@ public static class CorrectionDocuments
 
         (EInvoiceCountry.Chile, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "56", ChileanDebitName),
         (EInvoiceCountry.Chile, _) => new(EInvoiceTypeCodes.CreditNote, "61", ChileanCreditName),
+
+        (EInvoiceCountry.Spain, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "R1", SpanishDifferenceName),
+        (EInvoiceCountry.Spain, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.Corrected, "R1", SpanishSubstitutionName),
+        (EInvoiceCountry.Spain, _) => new(EInvoiceTypeCodes.CreditNote, "R1", SpanishDifferenceName),
 
         (_, CorrectionKind.CreditPart or CorrectionKind.CancelInFull) => Credit381,
         _ => Corrected384

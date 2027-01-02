@@ -22,6 +22,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Mexico => "Facturapi",
         EInvoiceCountry.Peru => "Nubefact",
         EInvoiceCountry.Chile => "SimpleAPI",
+        EInvoiceCountry.Spain => "AEAT",
         _ => SystemName
     };
 
@@ -41,6 +42,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Mexico => "Every invoice in Mexico is a CFDI, stamped by a provider the SAT authorises before your customer gets it. Argo stamps yours through Facturapi, on an account you open and pay for yourself.".Translate(),
         EInvoiceCountry.Peru => "Every sale in Peru needs a comprobante electrónico: a factura for a customer with a RUC, a boleta for anyone else. Argo sends each one to Nubefact, your OSE, which signs it and passes it to SUNAT, on an account you open and pay for yourself.".Translate(),
         EInvoiceCountry.Chile => "Every sale in Chile is a DTE: a factura, a boleta or a note, signed with your certificado digital and numbered with a folio the SII authorised. Argo sends them through SimpleAPI, on an account you open and pay for yourself.".Translate(),
+        EInvoiceCountry.Spain => "Under VERI*FACTU, every invoice you issue leaves a record chained to the one before it, which Argo sends to the AEAT as you issue it. The printed invoice carries a QR code your customer can check on the AEAT's website.".Translate(),
         _ => string.Empty
     };
 
@@ -64,6 +66,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Mexico => "Connected to Facturapi in test mode".Translate(),
             EInvoiceCountry.Peru => "Connected to Nubefact in demo mode".Translate(),
             EInvoiceCountry.Chile => "Connected to the SII's certification environment".Translate(),
+            EInvoiceCountry.Spain => "Connected to the AEAT's test environment".Translate(),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
         },
         _ => _country switch
@@ -73,6 +76,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Italy => "Sending to SdI from your PEC mailbox".Translate(),
             EInvoiceCountry.Romania => "Connected to RO e-Factura with your qualified certificate".Translate(),
             EInvoiceCountry.Croatia => "Connected to FINA and the Tax Administration".Translate(),
+            EInvoiceCountry.Spain => "Sending VERI*FACTU records to the AEAT".Translate(),
             _ => "Connected to {0}".TranslateFormat(ServiceName)
         }
     };
@@ -110,6 +114,7 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Mexico => Join(Organization, "Test invoices never reach the SAT and don't count for tax.".Translate()),
                         EInvoiceCountry.Peru => "Demo comprobantes never reach SUNAT. When you move your Nubefact account to production, numbering starts again from 1.".Translate(),
                         EInvoiceCountry.Chile => "DTEs go to the SII's certification environment and don't count for tax. Switch to production once the SII registers you as an electronic issuer.".Translate(),
+                        EInvoiceCountry.Spain => "Signed with your certificate for NIF {0}. Test records don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
                         _ => "Test invoices don't count for tax.".Translate()
                     };
                 default:
@@ -138,6 +143,8 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Chile => Join(Join("Production environment. Each DTE is signed and sent to the SII as you issue it.".Translate(),
                                 Draft<ChileEInvoiceSettings>()?.PlanName is { Length: > 0 } plan ? "Your plan: {0}.".TranslateFormat(plan) : null),
                             accepted != null ? "Last DTE accepted {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.Spain => Join("Signed with your certificate for NIF {0}.".TranslateFormat(VatNumber ?? string.Empty),
+                            accepted != null ? "Last record accepted {0}.".TranslateFormat(accepted) : null),
                         _ => string.Empty
                     };
             }
@@ -222,6 +229,12 @@ public partial class EInvoicingSettingsViewModel
                     new(3, "Open a SimpleAPI account and paste its API key above.".Translate(), "simpleapi.cl", "https://www.simpleapi.cl"),
                     new(4, "Download folios for each type on sii.cl, under Timbraje electrónico, and load them in Manage folios.".Translate())
                 ],
+                (EInvoiceCountry.Spain, _) =>
+                [
+                    new(1, "Get an electronic certificate for the business from the FNMT: a persona física one for an autónomo, a representante one for a company.".Translate(), "sede.fnmt.gob.es", "https://www.sede.fnmt.gob.es/certificados"),
+                    new(2, "Export it with its private key as a .pfx file, choose it above and press Test connection.".Translate()),
+                    new(3, "Nothing to register with the AEAT: the first record Argo sends tells it you use VERI*FACTU.".Translate(), "sede.agenciatributaria.gob.es", "https://sede.agenciatributaria.gob.es")
+                ],
                 (EInvoiceCountry.Germany, _) =>
                 [
                     new(1, "Ask your business customers which format they take. ZUGFeRD suits most, since it is also a PDF anyone can read.".Translate()),
@@ -255,6 +268,7 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Mexico => "The key is kept in this company file, encrypted with its password, and is sent only to Facturapi.".Translate(),
                 EInvoiceCountry.Peru => "The token is kept in this company file, encrypted with its password, and is sent only to Nubefact.".Translate(),
                 EInvoiceCountry.Chile => "The API key, the certificate and its password are kept in this company file, encrypted with its password, and are sent only to SimpleAPI, which keeps none of them.".Translate(),
+                EInvoiceCountry.Spain => "The certificate is kept in this company file, encrypted with its password, and is used only to sign in to the AEAT.".Translate(),
                 EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),
                 _ => null
             };

@@ -45,4 +45,9 @@ public class Revenue : Transaction
     [JsonPropertyName("shopifyOrderId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ShopifyOrderId { get; set; }
+
+    /// <summary>The receipt details when the money is a nonprofit's donation, or null for any other sale.</summary>
+    [JsonPropertyName("gift")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Nonprofit.DonationGift? Gift { get; set; }
 }

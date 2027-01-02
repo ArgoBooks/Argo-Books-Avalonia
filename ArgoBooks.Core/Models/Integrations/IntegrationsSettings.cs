@@ -24,4 +24,31 @@ public class IntegrationsSettings
     /// <summary>The user's Steamworks partner account, read with a Financial API group key.</summary>
     [JsonPropertyName("steam")]
     public SteamIntegrationSettings Steam { get; set; } = new();
+
+    /// <summary>The seller's Square account as the file has it, left out of the file until Square is first used.</summary>
+    [JsonPropertyName("square")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SquareIntegrationSettings? SquareIfUsed { get; set; }
+
+    /// <summary>The seller's Square account: daily sales, tips, refunds, card fees and payouts.</summary>
+    [JsonIgnore]
+    public SquareIntegrationSettings Square { get => SquareIfUsed ??= new(); set => SquareIfUsed = value; }
+
+    /// <summary>The business's Wise account as the file has it, left out of the file until Wise is first used.</summary>
+    [JsonPropertyName("wise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BankFeedSettings? WiseIfUsed { get; set; }
+
+    /// <summary>The business's Wise account: each currency balance comes into Bank Matching.</summary>
+    [JsonIgnore]
+    public BankFeedSettings Wise { get => WiseIfUsed ??= new(); set => WiseIfUsed = value; }
+
+    /// <summary>The business's Qonto accounts as the file has them, left out of the file until Qonto is first used.</summary>
+    [JsonPropertyName("qonto")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BankFeedSettings? QontoIfUsed { get; set; }
+
+    /// <summary>The business's Qonto accounts, with the receipts added in Qonto.</summary>
+    [JsonIgnore]
+    public BankFeedSettings Qonto { get => QontoIfUsed ??= new() { ConversionsAsTransfers = false }; set => QontoIfUsed = value; }
 }

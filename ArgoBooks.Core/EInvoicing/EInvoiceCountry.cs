@@ -14,6 +14,7 @@ public enum EInvoiceCountry
     Slovakia,
     Germany,
     Mexico,
+    Spain,
     Peru,
     Chile
 }
@@ -44,6 +45,8 @@ public static class EInvoiceCountries
         "MX" => EInvoiceCountry.Mexico,
         "PE" => EInvoiceCountry.Peru,
         "CL" => EInvoiceCountry.Chile,
+        // Spain counts only once released, so a Spanish company sees no e-invoicing fields before then.
+        "ES" when Services.Spain.SpainRelease.Ready => EInvoiceCountry.Spain,
         _ => null
     };
 
@@ -59,6 +62,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Mexico => "MX",
         EInvoiceCountry.Peru => "PE",
         EInvoiceCountry.Chile => "CL",
+        EInvoiceCountry.Spain => "ES",
         _ => "DE"
     };
 
@@ -75,6 +79,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Mexico => "CFDI",
         EInvoiceCountry.Peru => "SUNAT",
         EInvoiceCountry.Chile => "SII",
+        EInvoiceCountry.Spain => "VERI*FACTU",
         _ => "E-Rechnung"
     };
 }

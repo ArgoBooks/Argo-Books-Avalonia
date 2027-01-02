@@ -136,6 +136,16 @@ public abstract class Transaction : IRecord
     [JsonPropertyName("notes")]
     public string Notes { get; set; } = string.Empty;
 
+    /// <summary>The nonprofit fund the money came into or was spent from, or null for the general fund.</summary>
+    [JsonPropertyName("fundId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FundId { get; set; }
+
+    /// <summary>The grant the money came from or was spent on, or null when it is not grant money.</summary>
+    [JsonPropertyName("grantId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? GrantId { get; set; }
+
     /// <summary>
     /// Associated receipt ID.
     /// </summary>

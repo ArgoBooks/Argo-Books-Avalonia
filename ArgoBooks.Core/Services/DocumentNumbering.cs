@@ -77,6 +77,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
                 EInvoiceCountry.Mexico => "NC-{0000}",
                 EInvoiceCountry.Peru => "FC01-{0}",
                 EInvoiceCountry.Chile => "NC {0}",
+                EInvoiceCountry.Spain => "R{YYYY}-{0000}",
                 _ => "CN/{YYYY}/{0000}"
             };
         if (kind == DocumentKind.SelfInvoice)
@@ -92,6 +93,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
             EInvoiceCountry.Mexico => "A-{0000}",
             EInvoiceCountry.Peru => "F001-{0}",
             EInvoiceCountry.Chile => "FE {0}",
+            EInvoiceCountry.Spain => "F{YYYY}-{0000}",
             _ => "INV/{YYYY}/{0000}"
         };
     }
@@ -245,8 +247,9 @@ public sealed partial class DocumentNumbering(CompanyData data)
     {
         if (_country == null)
             return SeriesOf(kind);
+        // Spain asks for rectifying invoices in a series of their own (RD 1619/2012 article 6.1.a).
         if (kind is DocumentKind.CreditNote or DocumentKind.DebitNote or DocumentKind.CorrectiveInvoice)
-            return data.Settings.DocumentSeries?.Series.Any(s => s.Kind == DocumentKind.CorrectiveInvoice) == true
+            return _country == EInvoiceCountry.Spain || data.Settings.DocumentSeries?.Series.Any(s => s.Kind == DocumentKind.CorrectiveInvoice) == true
                 ? DocumentKind.CorrectiveInvoice
                 : DocumentKind.Invoice;
         // Italy's guide to TD17 to TD19 advises a series of their own for self-invoices.

@@ -166,6 +166,10 @@
                                 </StackPanel>
                             </Grid>
 
+                            <Panel IsVisible="{Binding Nonprofit.IsShown}">
+                                <controls:NonprofitTransactionCard DataContext="{Binding Nonprofit}" />
+                            </Panel>
+
                             <!-- Line Items Section -->
                             <StackPanel x:Name="LineItemsSection" Spacing="12">
                                 <TextBlock Text="{loc:Loc 'Line Items'}"

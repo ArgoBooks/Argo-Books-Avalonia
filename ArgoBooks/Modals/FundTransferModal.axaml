@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:Class="ArgoBooks.Modals.FundTransferModal"
+             x:DataType="vm:FundTransferModalViewModel">
+
+    <UserControl.Styles>
+        <StyleInclude Source="avares://ArgoBooks/Styles/NonprofitModalStyles.axaml" />
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="600" MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Move money between funds'}" CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+                                <TextBlock Classes="note" Text="{loc:Loc 'For a restriction that has ended or a board decision. No money leaves the bank: the books show it held in another fund.'}" />
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc From}" />
+                                        <ComboBox ItemsSource="{Binding Funds}" SelectedItem="{Binding FromFund}" Classes="form-combobox" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:NamedOption">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc To}" />
+                                        <ComboBox ItemsSource="{Binding Funds}" SelectedItem="{Binding ToFund}" Classes="form-combobox" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:NamedOption">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Classes="field-error" Text="{Binding FundsError}" Margin="0,-10,0,0"
+                                           IsVisible="{Binding FundsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Amount}" />
+                                        <TextBox Text="{Binding AmountText, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True" MaxLength="13" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Date}" />
+                                        <DatePicker SelectedDate="{Binding Date, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Spacing="4" Margin="0,-10,0,0">
+                                    <TextBlock Classes="field-error" Text="{Binding AmountError}"
+                                               IsVisible="{Binding AmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Classes="field-help" Text="{Binding HoldsText}" />
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Reason}" />
+                                    <TextBox Text="{Binding Reason, Mode=TwoWay}" Classes="form-input" MaxLength="200"
+                                             PlaceholderText="{loc:Loc 'Such as: freezer bought, restriction met'}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8" IsVisible="{Binding HasTransfers}">
+                                    <TextBlock Classes="section" Text="{Binding TransfersTitle}" />
+                                    <ItemsControl ItemsSource="{Binding Transfers}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FundTransferRow">
+                                                <Border Classes="table-row">
+                                                    <Grid ColumnDefinitions="100,*,110,Auto">
+                                                        <TextBlock Grid.Column="0" Classes="cell" Text="{Binding DateText}" />
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock Classes="cell" Text="{Binding FundsText}" />
+                                                            <TextBlock Classes="field-help" Text="{Binding Reason}" IsVisible="{Binding HasReason}" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Classes="cell num" Text="{Binding AmountText}" Margin="0,0,12,0" />
+                                                        <Button Grid.Column="3" Classes="icon-button danger" ToolTip.Tip="{loc:Loc Remove}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:FundTransferModalViewModel)DataContext).RemoveCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Move money'}" Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

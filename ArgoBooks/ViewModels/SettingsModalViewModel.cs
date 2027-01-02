@@ -3672,6 +3672,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         ShowPayrollSection != _originalShowPayrollSection ||
         InvoiceSettingsChanged ||
         EInvoicing.HasChanges ||
+        FeedSettingsChanged ||
         ComputeBankRulesSignature() != _originalBankRulesSignature;
 
     // Baselines for the two server-side email preferences.
@@ -3807,6 +3808,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
 
         LoadInvoiceSettings(App.CompanyManager?.CompanyData);
         LoadEInvoicingSettings(App.CompanyManager?.CompanyData);
+        LoadFeeds(App.CompanyManager?.CompanyData, DateTime.Now);
 
         // Load mobile sync state (paired devices)
         LoadMobileSync();
@@ -4074,6 +4076,7 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
 
             SaveInvoiceSettings(settings);
             EInvoicing.Save();
+            SaveFeedSettings(App.CompanyManager?.CompanyData);
 
             // Commit the bank-rule drafts into company settings. Blank rows (no pattern) are dropped so an unfilled "Add rule" is discarded.
             settings.BankCategoryRules.Clear();

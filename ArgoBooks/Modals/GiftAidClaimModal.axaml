@@ -1,0 +1,124 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:Class="ArgoBooks.Modals.GiftAidClaimModal"
+             x:DataType="vm:GiftAidClaimModalViewModel">
+
+    <UserControl.Styles>
+        <StyleInclude Source="avares://ArgoBooks/Styles/NonprofitModalStyles.axaml" />
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="640" MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Claim Gift Aid'}" CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Donations up to'}" />
+                                    <DatePicker SelectedDate="{Binding UpTo, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" Width="220" HorizontalAlignment="Left" />
+                                </StackPanel>
+
+                                <Border Classes="box">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <TextBlock Text="{Binding CountText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Classes="note" Text="{Binding CountDetail}" />
+                                            <TextBlock Classes="note" IsVisible="{Binding HasDonations}">
+                                                <Run Text="{loc:Loc 'Donations'}" /><Run Text=": " /><Run Text="{Binding DonationsText}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="2" HorizontalAlignment="Right" Margin="24,0,0,0">
+                                            <TextBlock Classes="note" Text="{loc:Loc 'Gift Aid to reclaim'}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding TaxText}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                        IsVisible="{Binding OverLimitNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Text="{Binding OverLimitNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                </Border>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section" Text="{loc:Loc 'How to claim'}" />
+                                    <TextBlock Classes="note" Text="{loc:Loc '1. Save the schedule: HMRC\'s Gift Aid spreadsheet with each donation filled in.'}" />
+                                    <TextBlock Classes="note" Text="{loc:Loc '2. Sign in to Charities Online with your charity\'s Government Gateway account, start a claim and upload the schedule.'}" />
+                                    <TextBlock Classes="note" Text="{loc:Loc '3. Once it is sent, mark the donations claimed so they are never claimed twice.'}" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasLeftOut}">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,8,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Center"
+                                                      Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding LeftOutTitle}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding LeftOut}" Margin="21,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Spacing="0" IsVisible="{Binding HasClaims}">
+                                    <TextBlock Classes="section" Text="{loc:Loc 'Recent claims'}" Margin="0,0,0,8" />
+                                    <Border Classes="table-head">
+                                        <Grid ColumnDefinitions="*,*,120,120">
+                                            <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc Claimed}" />
+                                            <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc Donations}" />
+                                            <TextBlock Grid.Column="2" Classes="head num" Text="{loc:Loc Amount}" />
+                                            <TextBlock Grid.Column="3" Classes="head num" Text="{loc:Loc 'Gift Aid'}" />
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Claims}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:GiftAidClaimRow">
+                                                <Border Classes="table-row">
+                                                    <Grid ColumnDefinitions="*,*,120,120">
+                                                        <TextBlock Grid.Column="0" Classes="cell" Text="{Binding DateText}" />
+                                                        <TextBlock Grid.Column="1" Classes="cell" Text="{Binding CountText}" />
+                                                        <TextBlock Grid.Column="2" Classes="cell num" Text="{Binding DonationsText}" />
+                                                        <TextBlock Grid.Column="3" Classes="cell num" Text="{Binding TaxText}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="secondary-button" Command="{Binding SaveScheduleCommand}" IsEnabled="{Binding HasDonations}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
+                                        <TextBlock Text="{loc:Loc 'Save the schedule'}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="primary-button" Content="{loc:Loc 'Mark claimed'}" Command="{Binding MarkClaimedCommand}" IsEnabled="{Binding CanMarkClaimed}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

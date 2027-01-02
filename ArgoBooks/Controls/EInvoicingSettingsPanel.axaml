@@ -337,6 +337,18 @@
                 <TextBlock Classes="hint" Text="{Binding ChileResolutionPreview}" />
             </StackPanel>
 
+            <!-- Spain: NIF and the name the AEAT holds -->
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsSpain}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="NIF" />
+                    <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="9" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Name or company name at the AEAT'}" />
+                    <TextBox Classes="form-input" Text="{Binding SpainLegalName, Mode=TwoWay}" MaxLength="120" />
+                </StackPanel>
+            </Grid>
+
             <!-- Every other country: the start date on its own row -->
             <StackPanel Spacing="6" IsVisible="{Binding !IsPoland}">
                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding !IsHungary}">
@@ -803,6 +815,36 @@
             </Border>
             <TextBlock Classes="hint" IsVisible="{Binding !HasChileFolios}"
                        Text="{loc:Loc 'No folios loaded yet. Download a CAF for each type on sii.cl and load it in Manage folios.'}" />
+        </StackPanel>
+
+        <!-- Spain: the AEAT certificate, the chain of records and the declaration -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsSpain}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Signing in to the AEAT'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{loc:Loc 'Electronic certificate'}" />
+                <ContentControl Content="{Binding AeatCertificate}" />
+            </StackPanel>
+
+            <TextBlock Classes="section" Text="{loc:Loc 'Your records'}" Margin="0,8,0,0" />
+            <Border Classes="status-panel">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <PathIcon Data="{x:Static icons:Icons.History}" Width="16" Height="16" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding SpainChainText}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'See records'}" Command="{Binding OpenVerifactuRecordsCommand}" />
+                </Grid>
+            </Border>
+            <Border Classes="status-panel">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{loc:Loc 'Argo Books declares that this version meets the rules for invoicing software. The law lets you ask to see the declaration.'}" />
+                    <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Declaración responsable'}" Command="{Binding OpenDeclarationCommand}" />
+                </Grid>
+            </Border>
         </StackPanel>
 
         <!-- Germany: format, turnover, save folder and mailbox -->

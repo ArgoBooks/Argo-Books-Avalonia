@@ -321,6 +321,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     // Called when SelectedCounterparty changes - allows derived classes to notify alias properties
     partial void OnSelectedCounterpartyChanged(CounterpartyOption? value)
     {
+        // A box made after the pick, as on the window's first opening, takes its text from here, so it carries the picked name.
+        if (value != null && CounterpartyText != value.Name)
+            CounterpartyText = value.Name;
         CustomerTagWarning = IsRevenue ? RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id) : null;
         OnCounterpartyChanged(value);
         if (_pricesIncludeTaxFollowsCounterparty && IsRevenue)
@@ -503,12 +506,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalIsAsset ||
         LineItems.Any(li => li.SelectedProduct != null || li.SelectedCategory != null || !string.IsNullOrWhiteSpace(li.Description) || (li.UnitPrice ?? 0) > 0 ||
                             !string.IsNullOrWhiteSpace(li.ItemText) || !string.IsNullOrWhiteSpace(li.CategoryText)) ||
+        Nonprofit.IsChanged ||
         HasOwnChanges;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal compared to original values.
     /// </summary>
-    public bool HasEditModalChanges => Capture() != _original || HasOwnChanges;
+    public bool HasEditModalChanges => Capture() != _original || Nonprofit.IsChanged || HasOwnChanges;
 
     /// <summary>Whether fields only one kind of record has differ from how the form opened.</summary>
     protected virtual bool HasOwnChanges => false;
@@ -518,6 +522,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     /// <summary>The Italian self-invoice card of the expense form. Null on the revenue form.</summary>
     public virtual ItalySelfInvoiceViewModel? ItalySelfInvoice => null;
+
+    /// <summary>The fund, grant and gift fields a nonprofit's form shows.</summary>
+    public NonprofitFormViewModel Nonprofit { get; }
 
     /// <summary>
     /// Captures the current form state as original values for change detection.
@@ -1075,6 +1082,12 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         TaxPicker = new TaxCodePickerViewModel(() => TaxRules, () => TaxDate) { ForPurchases = !IsRevenue };
         TaxPicker.CodeChosen += SelectTaxCode;
         TaxPicker.CodeRemoved += OnTaxCodeRemoved;
+        Nonprofit = new NonprofitFormViewModel(IsRevenue, () => Total - TaxAmount, () => LineItems.FirstOrDefault()?.SelectedCategory?.Id);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Total))
+                Nonprofit.Refresh();
+        };
         LoadCounterpartyOptions();
         LoadCategoryOptions();
         LoadProductOptions();
@@ -1325,6 +1338,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         // Check if stored total matches recomputed total (catches AI receipt scan mismatches)
         ValidateTotalMismatch(transaction.Total);
+        Nonprofit.Load(transaction);
     }
 
     #endregion
@@ -1675,6 +1689,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         if (Total < 0)
         {
             ValidationMessage = "The discount is more than the rest of this adds up to. Lower it, or add to the line items.".Translate();
+            HasValidationMessage = true;
+            return;
+        }
+
+        if (Nonprofit.Problem() is { } giftProblem)
+        {
+            ValidationMessage = giftProblem;
             HasValidationMessage = true;
             return;
         }
@@ -2127,6 +2148,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         BillForPurchaseOrder = null;
         ClearValidationErrors();
         StartNewTax();
+        Nonprofit.Load(null);
     }
 
     /// <summary>
