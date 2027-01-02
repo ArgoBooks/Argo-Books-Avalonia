@@ -62,4 +62,32 @@ public class FranceEInvoiceSettings : EInvoiceCountrySettings
     /// <summary>The last status event read from the platform, where the next poll carries on.</summary>
     [JsonPropertyName("lastEventId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LastEventId { get; set; }
+
+    /// <summary>When the status events were last read, which happens every hour while the company is open.</summary>
+    [JsonPropertyName("eventsReadAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? EventsReadAt { get; set; }
+
+    /// <summary>The last supplier invoice fetched from the platform, where the next fetch carries on.</summary>
+    [JsonPropertyName("lastIncomingId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastIncomingId { get; set; }
+
+    /// <summary>The VAT regime and débits option the platform was last told, so a change in settings is passed on once.</summary>
+    [JsonPropertyName("platformVatRegime")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PlatformVatRegime { get; set; }
+
+    /// <summary>True once the platform's own address refused this computer and calls go through its EU proxy.</summary>
+    [JsonPropertyName("viaEuProxy")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ViaEuProxy { get; set; }
+
+    /// <summary>The due dates of e-reporting periods the owner was already reminded of.</summary>
+    [JsonPropertyName("remindedDues")]
+    public List<DateTime> RemindedDues { get; set; } = [];
+
+    /// <summary>When the background work may call the platform again after a failed call; kept only while the company is open.</summary>
+    [JsonIgnore]
+    public DateTime? RetryAt { get; set; }
+
+    /// <summary>Statuses the platform refused this session, so the background work doesn't send them again and again.</summary>
+    [JsonIgnore]
+    public HashSet<string> RefusedStatuses { get; set; } = [];
 }

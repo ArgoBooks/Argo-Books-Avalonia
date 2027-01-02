@@ -168,7 +168,7 @@ public static class FrenchEReporting
         }
     }
 
-    private static IEnumerable<(Invoice Invoice, EInvoiceDocument Document)> Documents(CompanyData data)
+    internal static IEnumerable<(Invoice Invoice, EInvoiceDocument Document)> Documents(CompanyData data)
     {
         var module = new FranceModule();
         foreach (var invoice in data.Invoices.Where(i => i.Status != Enums.InvoiceStatus.Draft && i.Status != Enums.InvoiceStatus.Cancelled))

@@ -112,6 +112,8 @@ namespace ArgoBooks.Core.EInvoicing.French
         {
             var xml = CiiWriter.Write(document, EInvoiceProfile.ZugferdEn16931);
             var readable = FrenchInvoicePdf.Render(document, LookFor(data, document), Settings(data), pdfA: true);
+            if (NeedsEInvoice(document))
+                (record.France ??= new FrenchInvoiceTrack()).RecipientAddress ??= RecipientAddress(document);
             return new EInvoiceFile
             {
                 Content = ZugferdPdf.Attach(document, xml, readable),
@@ -121,8 +123,14 @@ namespace ArgoBooks.Core.EInvoicing.French
             };
         }
 
-        // The Super PDP client is built with the engine; until then invoices are made and kept but not sent.
-        public IEInvoiceRoute? CreateRoute(EInvoiceRouteContext context) => null;
+        public IEInvoiceRoute? CreateRoute(EInvoiceRouteContext context) =>
+            context.Settings is FranceEInvoiceSettings { Route: EInvoiceRouteChoice.Live } ? new FranceRoute(context) : null;
+
+        /// <summary>The customer's directory address the invoice goes to, such as 0225:534072194, as BT-49 carries it.</summary>
+        public static string? RecipientAddress(EInvoiceDocument document) =>
+            document.Buyer.ElectronicAddress is { Value.Length: > 0 } address
+                ? (address.Scheme is { Length: > 0 } scheme ? $"{scheme}:{address.Value}" : address.Value)
+                : null;
 
         public static FranceEInvoiceSettings? Settings(CompanyData data) => data.Settings.EInvoicing?.France;
 

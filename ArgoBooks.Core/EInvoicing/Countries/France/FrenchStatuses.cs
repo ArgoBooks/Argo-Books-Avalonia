@@ -27,6 +27,7 @@ public static class FrenchStatuses
     public const int Endorsed = 214;
     public const int Cancelled = 220;
     public const int RoutingError = 221;
+    public const int Inadmissible = 501;
 
     // The texts are constants because the windows translate them when they show them, and the translation tool reads constants.
     public const string DepositedMeaning = "Your platform checked the invoice and took it in. Its data goes to the tax administration.";
@@ -46,6 +47,7 @@ public static class FrenchStatuses
     public const string EndorsedMeaning = "An agent working for the customer checked it.";
     public const string CancelledMeaning = "The customer marked it cancelled after you replaced it with a corrected invoice.";
     public const string RoutingErrorMeaning = "The customer's platform doesn't handle the address it went to. Your platform sends it again once the directory is right.";
+    public const string InadmissibleMeaning = "Your platform couldn't take the file in, for example because it couldn't read it. For tax purposes it was never issued.";
 
     public static IReadOnlyList<FrenchStatus> All { get; } =
     [
@@ -74,18 +76,23 @@ public static class FrenchStatuses
     /// <summary>The statuses a customer sets on a supplier's invoice from the incoming window.</summary>
     public static IReadOnlyList<int> BuyerChoices { get; } = [TakenOn, Approved, PartlyApproved, Disputed, Suspended, Refused, PaymentSent];
 
-    public static FrenchStatus? Find(int code) => All.FirstOrDefault(s => s.Code == code);
+    // Irrecevable happens before an invoice exists, so the guide of statuses an invoice goes through leaves it out.
+    private static readonly FrenchStatus InadmissibleStatus = new(Inadmissible, "Irrecevable", InadmissibleMeaning, FrenchStatusParty.SellerPlatform, false);
+
+    public static FrenchStatus? Find(int code) => code == Inadmissible ? InadmissibleStatus : All.FirstOrDefault(s => s.Code == code);
 
     public static string Name(int code) => Find(code)?.Name ?? code.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>What an invoice's statuses mean for the engine: sent and waiting, issued, rejected by a platform, or refused by the customer.</summary>
-    public static EInvoiceStatus StatusOf(FrenchInvoiceTrack track) => track.Latest?.Code switch
-    {
-        null or RoutingError => EInvoiceStatus.Sending,
-        Rejected => EInvoiceStatus.Rejected,
-        Refused => EInvoiceStatus.RejectedByCustomer,
-        _ => EInvoiceStatus.Accepted
-    };
+    public static EInvoiceStatus StatusOf(FrenchInvoiceTrack track) =>
+        track.Has(Rejected) || track.Has(Inadmissible) ? EInvoiceStatus.Rejected
+        : track.Has(Refused) ? EInvoiceStatus.RejectedByCustomer
+        : track.Events.Any(e => e.Code is >= Deposited and <= Endorsed) ? EInvoiceStatus.Accepted
+        : EInvoiceStatus.Sending;
+
+    /// <summary>The day a business of this size must start sending e-invoices and e-reporting: the large ones a year before the others.</summary>
+    public static DateOnly SendingStart(FrenchCompanySize size) =>
+        size is FrenchCompanySize.Large or FrenchCompanySize.Eti ? new DateOnly(2026, 9, 1) : new DateOnly(2027, 9, 1);
 
     /// <summary>How much of the invoice the Encaissée statuses sent so far have reported as received.</summary>
     public static decimal CashedSoFar(FrenchInvoiceTrack track) => track.Events.Where(e => e.Code == Cashed).Sum(e => e.Amount ?? 0m);

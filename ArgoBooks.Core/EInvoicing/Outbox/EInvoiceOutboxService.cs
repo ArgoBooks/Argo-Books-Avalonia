@@ -15,6 +15,9 @@ public sealed record EInvoiceDeadlineWarning(EInvoiceDocumentKind Kind, string D
 /// <summary>A document the tax system or the customer refused in this pass.</summary>
 public sealed record EInvoiceRejection(EInvoiceDocumentKind Kind, string DocumentId, string Number, EInvoiceCountry Country, EInvoiceStatus Status);
 
+/// <summary>Something a pass wants the owner told, such as an e-reporting period coming due; the texts are translated with their arguments.</summary>
+public sealed record EInvoiceNotice(string Title, string Text, IReadOnlyList<string> Arguments, string Page);
+
 /// <summary>What one pass of the outbox did.</summary>
 public sealed class EInvoiceOutboxPass
 {
@@ -24,6 +27,7 @@ public sealed class EInvoiceOutboxPass
     public int IncomingAdded { get; internal set; }
     public List<EInvoiceRejection> Rejections { get; } = [];
     public List<EInvoiceDeadlineWarning> Warnings { get; } = [];
+    public List<EInvoiceNotice> Notices { get; } = [];
 
     /// <summary>True when the pass changed the company's data, so it needs saving.</summary>
     public bool Changed { get; internal set; }
@@ -73,6 +77,7 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
             }
 
             await FetchIncomingAsync(data, fetchNow, pass, cancellationToken);
+            await RunBackgroundWorkAsync(data, fetchNow, pass, cancellationToken);
             WarnOfDeadlines(data, pass);
             if (pass.Changed)
                 data.MarkAsModified();
@@ -269,6 +274,21 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
         }
         settings.LastFetchedAt = now;
         pass.Changed = true;
+    }
+
+    private async Task RunBackgroundWorkAsync(CompanyData data, bool now, EInvoiceOutboxPass pass, CancellationToken cancellationToken)
+    {
+        if (EInvoiceCountries.For(data) is not { } country || data.Settings.EInvoicing?.For(country) is not { Enabled: true }
+            || EInvoiceModules.For(country)?.CreateRoute(EInvoiceRouteContext.For(data, country, http, _clock)) is not IEInvoiceBackgroundWork work)
+            return;
+        try
+        {
+            await work.RunAsync(pass, now, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            logError?.Invoke(ex, $"E-invoicing background work for {country}");
+        }
     }
 
     private void WarnOfDeadlines(CompanyData data, EInvoiceOutboxPass pass)

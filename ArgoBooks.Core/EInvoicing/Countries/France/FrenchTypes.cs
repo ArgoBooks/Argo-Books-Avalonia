@@ -85,6 +85,10 @@ public class FrenchStatusEvent
     [JsonPropertyName("reason")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Reason { get; set; }
 
+    /// <summary>The official reason code (MDT-113) behind the reason, such as DOUBLON, which the platform sends.</summary>
+    [JsonPropertyName("reasonCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReasonCode { get; set; }
+
     /// <summary>The note the other side added, such as the customer's message with a refusal.</summary>
     [JsonPropertyName("note")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Note { get; set; }
@@ -124,6 +128,10 @@ public class FrenchInvoiceTrack
     /// <summary>The customer's address in the national directory, such as 0225:534072194.</summary>
     [JsonPropertyName("recipientAddress")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RecipientAddress { get; set; }
+
+    /// <summary>When Argo last handed the file to the platform, so a send whose answer was lost is looked for before the file goes again.</summary>
+    [JsonPropertyName("sendTriedAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? SendTriedAt { get; set; }
 
     [JsonPropertyName("events")]
     public List<FrenchStatusEvent> Events { get; set; } = [];
