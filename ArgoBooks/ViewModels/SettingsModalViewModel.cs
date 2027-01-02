@@ -51,6 +51,11 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
     private bool _originalShowInventorySection = true;
     private bool _originalShowRentalsSection = true;
     private bool _originalShowPayrollSection = true;
+    private bool _originalShowQuotesPage = true;
+    private bool _originalShowReceiptsPage = true;
+    private bool _originalShowMileagePage = true;
+    private bool _originalShowAssetsPage = true;
+    private bool _originalShowLoansPage = true;
 
     // Flag to prevent firing LanguageChanged when loading from settings
     private bool _isLoadingLanguage;
@@ -256,6 +261,21 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
 
     [ObservableProperty]
     private bool _showPayrollSection = true;
+
+    [ObservableProperty]
+    private bool _showQuotesPage = true;
+
+    [ObservableProperty]
+    private bool _showReceiptsPage = true;
+
+    [ObservableProperty]
+    private bool _showMileagePage = true;
+
+    [ObservableProperty]
+    private bool _showAssetsPage = true;
+
+    [ObservableProperty]
+    private bool _showLoansPage = true;
 
     #endregion
 
@@ -3671,6 +3691,11 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         ShowInventorySection != _originalShowInventorySection ||
         ShowRentalsSection != _originalShowRentalsSection ||
         ShowPayrollSection != _originalShowPayrollSection ||
+        ShowQuotesPage != _originalShowQuotesPage ||
+        ShowReceiptsPage != _originalShowReceiptsPage ||
+        ShowMileagePage != _originalShowMileagePage ||
+        ShowAssetsPage != _originalShowAssetsPage ||
+        ShowLoansPage != _originalShowLoansPage ||
         InvoiceSettingsChanged ||
         EInvoicing.HasChanges ||
         FeedSettingsChanged ||
@@ -3782,6 +3807,12 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
             ShowInventorySection = visible.Inventory;
             ShowRentalsSection = visible.Rentals;
             ShowPayrollSection = visible.Payroll;
+            var pages = FeatureVisibility.Pages(settings);
+            ShowQuotesPage = pages.Quotes;
+            ShowReceiptsPage = pages.Receipts;
+            ShowMileagePage = pages.Mileage;
+            ShowAssetsPage = pages.Assets;
+            ShowLoansPage = pages.Loans;
         }
         else
         {
@@ -3842,6 +3873,11 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         _originalShowInventorySection = ShowInventorySection;
         _originalShowRentalsSection = ShowRentalsSection;
         _originalShowPayrollSection = ShowPayrollSection;
+        _originalShowQuotesPage = ShowQuotesPage;
+        _originalShowReceiptsPage = ShowReceiptsPage;
+        _originalShowMileagePage = ShowMileagePage;
+        _originalShowAssetsPage = ShowAssetsPage;
+        _originalShowLoansPage = ShowLoansPage;
 
         // Not part of the save/cancel cycle: signing up hits the server when the modal's button
         // is pressed, so there is nothing here to revert.
@@ -3950,6 +3986,11 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         ShowInventorySection = _originalShowInventorySection;
         ShowRentalsSection = _originalShowRentalsSection;
         ShowPayrollSection = _originalShowPayrollSection;
+        ShowQuotesPage = _originalShowQuotesPage;
+        ShowReceiptsPage = _originalShowReceiptsPage;
+        ShowMileagePage = _originalShowMileagePage;
+        ShowAssetsPage = _originalShowAssetsPage;
+        ShowLoansPage = _originalShowLoansPage;
         RevertFranchiseSettings();
         RevertInvoiceSettings();
         EInvoicing.Revert();
@@ -4049,6 +4090,11 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         _originalShowInventorySection = ShowInventorySection;
         _originalShowRentalsSection = ShowRentalsSection;
         _originalShowPayrollSection = ShowPayrollSection;
+        _originalShowQuotesPage = ShowQuotesPage;
+        _originalShowReceiptsPage = ShowReceiptsPage;
+        _originalShowMileagePage = ShowMileagePage;
+        _originalShowAssetsPage = ShowAssetsPage;
+        _originalShowLoansPage = ShowLoansPage;
 
         // The server owns these two, so Save is what actually applies them.
         _ = PushPortalPreferencesAsync();
@@ -4073,6 +4119,11 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
             settings.Features.ShowInventory = ShowInventorySection;
             settings.Features.ShowRentals = ShowRentalsSection;
             settings.Features.ShowPayroll = ShowPayrollSection;
+            settings.Features.ShowQuotes = ShowQuotesPage;
+            settings.Features.ShowReceipts = ShowReceiptsPage;
+            settings.Features.ShowMileage = ShowMileagePage;
+            settings.Features.ShowAssets = ShowAssetsPage;
+            settings.Features.ShowLoans = ShowLoansPage;
             App.ApplyFeatureVisibility(settings);
 
             // Save payment portal settings

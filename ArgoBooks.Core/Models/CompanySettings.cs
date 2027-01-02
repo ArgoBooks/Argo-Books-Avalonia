@@ -221,6 +221,21 @@ public class FeatureSettings
     public bool? ShowRentals { get; set; }
     [JsonPropertyName("showPayroll")]
     public bool? ShowPayroll { get; set; }
+    [JsonPropertyName("showQuotes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ShowQuotes { get; set; }
+    [JsonPropertyName("showReceipts")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ShowReceipts { get; set; }
+    [JsonPropertyName("showMileage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ShowMileage { get; set; }
+    [JsonPropertyName("showAssets")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ShowAssets { get; set; }
+    [JsonPropertyName("showLoans")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ShowLoans { get; set; }
 }
 
 /// <summary>

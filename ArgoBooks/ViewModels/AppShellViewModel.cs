@@ -1897,6 +1897,20 @@ public partial class AppShellViewModel : ViewModelBase
             franchise: Core.Services.Franchise.FranchisePack.RoleOf(App.CompanyManager?.CompanyData),
             showNonprofit: NonprofitPack.IsOn(settings));
 
+        var pages = FeatureVisibility.Pages(settings);
+        foreach (var item in SidebarViewModel.RevenueItems.Concat(SidebarViewModel.ExpenseItems).Concat(SidebarViewModel.ImportItems))
+        {
+            item.IsVisible = item.PageName switch
+            {
+                PageNames.Quotes => pages.Quotes,
+                PageNames.Receipts => pages.Receipts,
+                PageNames.Mileage => pages.Mileage,
+                PageNames.Assets => pages.Assets,
+                PageNames.Loans => pages.Loans,
+                _ => item.IsVisible
+            };
+        }
+
         // The page is named for the country's donor document, such as a US nonprofit's acknowledgments.
         if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.DonationReceipts) is { } receipts)
             receipts.Text = NonprofitCountries.For(settings).SidebarName;

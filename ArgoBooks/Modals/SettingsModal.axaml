@@ -330,6 +330,117 @@
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                            Margin="0,12,0,0" />
+
+                                <TextBlock Text="{loc:Loc 'Pages'}"
+                                           FontSize="14"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Margin="0,20,0,8" />
+                                <Border Classes="settings-group">
+                                  <StackPanel>
+
+                                    <!-- Quotes -->
+                                    <Border Classes="settings-row"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc Quotes}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Quotes you send before an invoice'}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1"
+                                                          IsChecked="{Binding ShowQuotesPage}"
+                                                          VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Receipts -->
+                                    <Border Classes="settings-row"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc Receipts}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Receipt images attached to expenses and revenue'}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1"
+                                                          IsChecked="{Binding ShowReceiptsPage}"
+                                                          VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Mileage -->
+                                    <Border Classes="settings-row"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc Mileage}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Business trips and the mileage owed for them'}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1"
+                                                          IsChecked="{Binding ShowMileagePage}"
+                                                          VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Assets -->
+                                    <Border Classes="settings-row"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc Assets}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Equipment and vehicles, and their depreciation'}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1"
+                                                          IsChecked="{Binding ShowAssetsPage}"
+                                                          VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Loans -->
+                                    <Border Classes="settings-row"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc Loans}"
+                                                           FontSize="14"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Money borrowed, its payments and its interest'}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1"
+                                                          IsChecked="{Binding ShowLoansPage}"
+                                                          VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                  </StackPanel>
+                                </Border>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>

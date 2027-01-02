@@ -28,4 +28,12 @@ public static class FeatureVisibility
             chosen?.ShowRentals ?? (defaults.Rentals || usesRentals),
             chosen?.ShowPayroll ?? (defaults.Payroll || usesPayroll));
     }
+
+    /// <summary>Which single pages inside Revenue, Expenses and Import the company shows. Each stays on until the owner turns it off.</summary>
+    public static (bool Quotes, bool Receipts, bool Mileage, bool Assets, bool Loans) Pages(CompanySettings? settings)
+    {
+        var chosen = settings?.Features;
+        return (chosen?.ShowQuotes ?? true, chosen?.ShowReceipts ?? true, chosen?.ShowMileage ?? true,
+            chosen?.ShowAssets ?? true, chosen?.ShowLoans ?? true);
+    }
 }
