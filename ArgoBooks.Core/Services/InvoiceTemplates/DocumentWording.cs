@@ -72,13 +72,26 @@ public sealed record DocumentWording
     /// <summary>The currency whose amounts due print without the currency code after them, as its symbol already names it at home.</summary>
     public string? HomeCurrency { get; init; }
 
+    /// <summary>Writes the symbol before the number, as "$ 1.076.580,00" is written in Colombia, where the separators alone would put it after.</summary>
+    public bool SymbolFirst { get; init; }
+
+    /// <summary>The symbol the home currency prints with instead of the one passed in, such as "$" for pesos in Colombia.</summary>
+    public string? LocalSymbol { get; init; }
+
     public string FormatDate(DateTime date) => date.ToString(DateFormat, CultureInfo.InvariantCulture);
 
     /// <summary>An amount with its currency symbol, such as "$1,250.00" or "1 250,00 Kč".</summary>
     public string Money(decimal amount, string symbol, int decimals, string? currency)
     {
         if (Numbers is { } numbers)
-            return string.IsNullOrEmpty(symbol) ? amount.ToString("N" + decimals, numbers) : amount.ToString("N" + decimals, numbers) + "\u00A0" + symbol;
+        {
+            string number = amount.ToString("N" + decimals, numbers);
+            if (string.IsNullOrEmpty(symbol))
+                return number;
+            if (LocalSymbol != null && string.Equals(currency ?? HomeCurrency, HomeCurrency, StringComparison.OrdinalIgnoreCase))
+                symbol = LocalSymbol;
+            return SymbolFirst ? symbol + "\u00A0" + number : number + "\u00A0" + symbol;
+        }
         return symbol + (MoneyFormat.IsRupees(currency)
             ? MoneyFormat.Number(amount, "INR", decimals)
             : amount.ToString($"N{decimals}", CultureInfo.InvariantCulture));

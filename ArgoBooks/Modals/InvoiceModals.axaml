@@ -197,6 +197,7 @@
                                             <controls:IndiaInvoiceOptions IsVisible="{Binding IsIndia}" />
                                             <controls:MexicoInvoiceOptions IsVisible="{Binding IsMexico}" />
                                             <controls:SpainInvoiceOptions IsVisible="{Binding ShowsSpainIrpf}" />
+                                            <controls:BrazilInvoiceOptions IsVisible="{Binding IsBrazil}" />
                                             <controls:PakistanInvoiceOptions IsVisible="{Binding IsPakistan}" />
                                             <TextBlock Text="{Binding CroatianNotice}" IsVisible="{Binding ShowsCroatianNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
 

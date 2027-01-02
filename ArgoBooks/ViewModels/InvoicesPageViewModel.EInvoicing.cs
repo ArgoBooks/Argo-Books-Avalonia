@@ -50,6 +50,8 @@ public partial class InvoicesPageViewModel
     {
         LoadFrance(data);
         ShowsEInvoiceColumn = EInvoiceAttention.Shows(data);
+        ColumnWidths.FitPesoAmounts(Core.Services.Colombia.ColombiaRelease.IsOn(data));
+        ColumnWidths.FitFbrNumbers(Core.Services.Pakistan.PakistanRelease.IsOn(data));
         ColumnWidths.ShowEInvoiceColumn(ShowsEInvoiceColumn);
         if (!ShowsEInvoiceColumn || data == null || EInvoiceCountries.For(data) is not { } country)
         {
@@ -71,8 +73,8 @@ public partial class InvoicesPageViewModel
         if (bySystem.Count > 0)
         {
             EInvoiceRejectionTitle = bySystem.Count == 1
-                ? "1 invoice was rejected by {0}".TranslateFormat(system)
-                : "{0} invoices were rejected by {1}".TranslateFormat(bySystem.Count, system);
+                ? "1 invoice was rejected by {0}".TranslateFormat(EInvoiceCountries.Authority(country))
+                : "{0} invoices were rejected by {1}".TranslateFormat(bySystem.Count, EInvoiceCountries.Authority(country));
             EInvoiceRejectionText = "Open it to see what to fix. Argo sends it again with the same number when you save.".Translate();
         }
         else if (byCustomer.Count > 0)

@@ -309,6 +309,12 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
             return (CurrencyService.Format(UsRemittanceModalViewModel.NextDueAmount(owed)), UsRemittanceModalViewModel.NextDueText(owed));
         }
 
+        if (PayrollCountry.For(data) == PayrollRegion.Colombia)
+        {
+            decimal pila = Core.Services.Payroll.Co.CoPayrollService.PilaOwed(data, today);
+            return (CurrencyService.Format(pila), pila > 0 ? "PILA due".Translate() : "Nothing owing");
+        }
+
         if (PayrollCountry.For(data) is PayrollRegion.India or PayrollRegion.SouthAfrica or PayrollRegion.Singapore or PayrollRegion.Ireland)
         {
             decimal owing = PayrollBooks.OwingAsOf(data, today).Sum(o => o.Amount);

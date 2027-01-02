@@ -45,7 +45,7 @@ public static partial class CorrectionNotes
     /// <summary>The id the tax system gave an invoice, which a corrective document cites.</summary>
     public static string? SystemIdOf(Invoice invoice) => invoice.EInvoice?.Ids is { } ids
         ? ids.KsefNumber ?? ids.NavTransactionId ?? ids.SdiIdentifier ?? ids.Mark ?? ids.AnafDownloadId ?? ids.FinaElectronicId
-          ?? ids.Jir ?? ids.B2BrouterId ?? ids.Uuid ?? ids.FbrInvoiceNumber
+          ?? ids.Jir ?? ids.B2BrouterId ?? ids.Uuid ?? ids.Cufe ?? ids.FbrInvoiceNumber
         : null;
 
     /// <summary>

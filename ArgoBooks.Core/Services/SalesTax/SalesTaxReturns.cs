@@ -268,7 +268,7 @@ public static class SalesTaxReturns
         RegistrationAmounts amounts = For(data, reg, period, rules: rules);
         WithoutPartsAmounts loose = TaxWithoutParts(data, reg, period, WithoutPartsTaker(data, rules),
             (usd, date) => DisplayCurrency.FromUSD(usd, amounts.Currency, date), rules);
-        return new SalesTaxFiling
+        var filing = new SalesTaxFiling
         {
             Frequency = reg.Frequency,
             PeriodStart = period.Start,
@@ -290,6 +290,17 @@ public static class SalesTaxReturns
                 ? amounts.Surcharges.Select(s => new FiledSurcharge { Id = s.Id, Name = s.Name, Amount = s.Amount }).ToList()
                 : null
         };
+        if (SingaporeReturns.Applies(reg))
+        {
+            SingaporeReturnPlan plan = SingaporeReturns.Plan(data, reg, rules);
+            SalesTaxForm form = SingaporeReturns.Form(data, reg, period, rules, plan);
+            filing.Boxes = SalesTaxForms.Boxes(form);
+            filing.Owed = form.Result;
+            IReadOnlyList<FiledCorrection> carried = plan.CarriedInto(period);
+            filing.Corrections = carried.Count > 0 ? [.. carried] : null;
+        }
+
+        return filing;
     }
 
     /// <summary>The registration that takes a record without parts, from its code and place: the home one for a code of the home file, else the first in the place's country, or the business's own when it has no place, else the first home registration.</summary>

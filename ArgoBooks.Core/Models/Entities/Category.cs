@@ -59,4 +59,9 @@ public class Category : IRecord
     [JsonPropertyName("taxCodeId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TaxCodeId { get; set; }
+
+    /// <summary>The account number from a franchise template, for a category the template made; locked while the location follows the template.</summary>
+    [JsonPropertyName("franchiseAccount")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FranchiseAccount { get; set; }
 }

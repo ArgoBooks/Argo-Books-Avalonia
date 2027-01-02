@@ -28,7 +28,7 @@ public static partial class EInvoiceIssuer
 
     /// <summary>Whether the expense is from a supplier abroad and dated when the company's Italian e-invoicing is on, so a self-invoice belongs to it.</summary>
     public static bool SelfInvoiceShows(CompanyData data, Expense expense) =>
-        expense.SelfInvoice != null || (CountryFor(data, expense.Date) == EInvoiceCountry.Italy && SupplierCountry(data, expense) is { } code && code != "IT");
+        expense.SelfInvoice is { Record.Country: not EInvoiceCountry.Colombia } || (CountryFor(data, expense.Date) == EInvoiceCountry.Italy && SupplierCountry(data, expense) is { } code && code != "IT");
 
     /// <summary>Whether a self-invoice can be issued for the expense now: none has gone yet, or the one that did was rejected.</summary>
     public static bool SelfInvoiceApplies(CompanyData data, Expense expense) =>
@@ -137,7 +137,10 @@ public static partial class EInvoiceIssuer
     /// <summary>The prepared model of a self-invoice already issued, which the outbox hands its route with the stored file.</summary>
     internal static EInvoiceDocument SelfInvoiceDocumentFor(CompanyData data, Expense expense)
     {
-        var document = SelfInvoiceDocument(data, expense, expense.SelfInvoice!, null);
+        var self = expense.SelfInvoice!;
+        if (self.DocumentType == Colombian.ColombiaDocuments.SupportDocumentType)
+            return Colombian.ColombiaSupportDocuments.FromPurchase(data, expense, self.Number, self.IssueDate);
+        var document = SelfInvoiceDocument(data, expense, self, null);
         EInvoiceModules.For(EInvoiceCountry.Italy)?.Prepare(data, document);
         return document;
     }

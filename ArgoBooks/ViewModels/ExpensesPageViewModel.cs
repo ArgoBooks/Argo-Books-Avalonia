@@ -566,6 +566,7 @@ public ExpensesPageViewModel()
                 Date = purchase.Date,
                 LockedTooltip = FiledPeriodText.Tooltip(companyData, purchase.Date),
                 DeleteLockedTooltip = FiledPeriodText.DeleteTooltip(companyData, purchase.Id, purchase.Date),
+                VoidsInsteadOfDeleting = Core.Services.Philippines.BirVoids.Locks(companyData, purchase),
                 UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, purchase.Id),
                 UndoLostLockedTooltip = statusDisplay == "Lost / Damaged" ? FiledPeriodText.UndoLostTooltip(companyData, purchase.Id) : null,
                 Total = purchase.Total,
@@ -685,6 +686,11 @@ public ExpensesPageViewModel()
     partial void OnBulkProductChanged(NamedOption? value)
     {
         if (value?.Id is not { Length: > 0 } productId || App.ExpenseModalsViewModel is not { } modals) return;
+        if (RefusedForBirBooks())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => BulkProduct = null);
+            return;
+        }
         var result = modals.SetProduct(Selection.SelectedIds.ToList(), productId);
         Selection.ShowResult(result,
             result.Changed == 1
@@ -697,6 +703,11 @@ public ExpensesPageViewModel()
     partial void OnBulkCounterpartyChanged(NamedOption? value)
     {
         if (value == null || App.ExpenseModalsViewModel is not { } modals) return;
+        if (RefusedForBirBooks())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => BulkCounterparty = null);
+            return;
+        }
         var counterpartyId = string.IsNullOrEmpty(value.Id) ? null : value.Id;
         var result = modals.SetCounterparty(Selection.SelectedIds.ToList(), counterpartyId);
         var text = counterpartyId == null
@@ -715,6 +726,7 @@ public ExpensesPageViewModel()
     {
         var count = Selection.SelectedIds.Count;
         if (count == 0 || App.ExpenseModalsViewModel is not { } modals) return;
+        if (RefusedForBirBooks()) return;
 
         if (!await ConfirmDeleteAsync(
                 count == 1 ? "Delete Expense".Translate() : "Delete Expenses".Translate(),
@@ -1007,13 +1019,13 @@ public partial class ExpenseDisplayItem : ObservableObject, ISelectableRow
     public bool IsLocked => LockedTooltip != null;
 
     // Edit and Delete give the filed-return reason while the row is locked.
-    public string EditTip => LockedTooltip ?? "Edit".Translate();
+    public string EditTip => LockedTooltip ?? (VoidsInsteadOfDeleting ? "Void and enter again".Translate() : "Edit".Translate());
     /// <summary>Why a filed return keeps this row from being deleted, which includes the refund of one of its returns.</summary>
     public string? DeleteLockedTooltip { get; init; }
 
     public bool IsDeleteLocked => DeleteLockedTooltip != null;
 
-    public string DeleteTip => DeleteLockedTooltip ?? "Delete".Translate();
+    public string DeleteTip => DeleteLockedTooltip ?? (VoidsInsteadOfDeleting ? "Void expense".Translate() : "Delete".Translate());
     /// <summary>Why a filed refund keeps the latest return from being undone, or null when its refund is in an open period.</summary>
     public string? UndoReturnLockedTooltip { get; init; }
 

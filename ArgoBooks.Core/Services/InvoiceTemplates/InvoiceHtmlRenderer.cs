@@ -154,8 +154,11 @@ public partial class InvoiceHtmlRenderer(
         IReadOnlyList<LineItem>? taxLines = null,
         IndiaInvoiceDetails? india = null,
         bool freePlanLine = false) =>
-        // A Pakistani sales tax invoice prints FBR's particulars, logo and QR code, and the editor shows the invoice it will post.
-        labels?.IsQuote != true && Pakistan.FbrDigitalInvoicing.Is(companyData) && EInvoicing.EInvoicingRelease.Pakistan
+        // A Brazilian invoice is its NFS-e, so it prints as the DANFSe, and the editor shows the DANFSe it will issue.
+        labels?.IsQuote != true && Brazil.BrazilCompany.PrintsAsDanfse(companyData, invoice)
+            ? Brazil.DanfseHtml.Render(companyData, invoice)
+            // A Pakistani sales tax invoice prints FBR's particulars, logo and QR code, and the editor shows the invoice it will post.
+            : labels?.IsQuote != true && Pakistan.FbrDigitalInvoicing.Is(companyData) && EInvoicing.EInvoicingRelease.Pakistan
             ? FreePlanLine(Pakistan.FbrInvoiceHtml.Render(companyData, invoice), freePlanLine)
             : Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, freePlanLine,
                 editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
@@ -178,19 +181,33 @@ public partial class InvoiceHtmlRenderer(
         if (india == null)
         {
             var czech = Czech.CzechPack.IsOn(companyData);
+            var colombia = Colombia.ColombiaInvoiceHtml.IsOn(companyData);
             var spain = Spain.SpainRelease.IsOn(companyData);
             if (czech)
                 labels = Czech.CzechInvoiceHtml.Labels(labels ?? DocumentLabels.Invoice, template, companyData, editable);
+            else if (colombia)
+                labels = Colombia.ColombiaInvoiceHtml.Labels(labels ?? DocumentLabels.Invoice, template, editable);
             else if (spain)
                 labels = Spain.SpanishInvoiceHtml.Labels(labels ?? DocumentLabels.Invoice, template, editable);
             var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
                 taxLines, wording, companyData, marks);
             if (czech)
                 Czech.CzechInvoiceHtml.AddTo(context, invoice, template, customer, companyData, labels!, editable, _rules, labels!.Wording.TaxWords ?? _t);
+            else if (colombia)
+                Colombia.ColombiaInvoiceHtml.AddTo(context, customer, companyData, labels!);
             else if (spain)
                 Spain.SpanishInvoiceHtml.AddTo(context, invoice, customer, companyData, labels!, editable);
+            var bir = !czech && !editable && labels?.HidePaymentDetails != true && Philippines.BirPack.IsOn(companyData);
+            if (bir)
+                Philippines.BirInvoiceHtml.AddTo(context, invoice, template, customer, companyData);
+            if (bir)
+                Philippines.BirInvoiceSeller.TakeFromFooter(context, template);
             var page = ProcessTemplate(html, context);
-            return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : page);
+            if (bir)
+                page = Philippines.BirInvoiceHtml.AddWithholdingLine(page, invoice, companyData, template);
+            if (bir)
+                page = Philippines.BirInvoiceSeller.AddTo(page, template, companyData);
+            return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : colombia ? Colombia.ColombiaInvoiceHtml.Finish(page, marks, Colombia.ColombiaInvoiceHtml.HasNoDueDate(labels!)) : page);
         }
 
         // Three copies print the whole document once for each label, one after another in the same file.

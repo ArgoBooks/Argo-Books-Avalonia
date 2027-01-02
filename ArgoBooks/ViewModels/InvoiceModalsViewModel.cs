@@ -674,6 +674,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         OnPropertyChanged(nameof(TotalFormatted));
         if (IsIndia)
             OnIndiaChanged();
+        RefreshBrazilLines();
     }
 
     [RelayCommand]
@@ -813,9 +814,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 if (!IsLoadingDocument)
                     FollowPakistanCustomer();
                 OnPropertyChanged(nameof(PakistanBuyerLine));
+                FollowBrazilCustomer();
             }
             if (IsSpain && e.PropertyName is nameof(ModalIssueDate) or nameof(Total))
                 RefreshSpain();
+            if (e.PropertyName is nameof(ModalIssueDate))
+                RefreshBrazilLines();
         };
         PropertyChanged += OnCzechPropertyChanged;
 
@@ -1283,6 +1287,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadIndiaFrom(invoice);
         LoadMexicoFrom(invoice);
         LoadSpainFrom(invoice);
+        LoadBrazilFrom(invoice);
         LoadPakistanFrom(invoice);
         IsLoadingDocument = false;
         UpdateTotals();
@@ -1316,11 +1321,16 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (await RefusedAsLockedAsync(App.CompanyManager?.CompanyData?.GetInvoice(item.Id)))
                 return;
 
+            if (await OpenBirVoidInsteadAsync(item.Id))
+                return;
+
             if (!await ConfirmFrenchReportedAsync(App.CompanyManager?.CompanyData, App.CompanyManager?.CompanyData?.GetInvoice(item.Id), null, removing: true))
                 return;
 
+            // A BIR-registered CAS keeps every number of its series, so a draft is cancelled too.
             if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
-                && DocumentNumbering.CancelsInsteadOfDeleting(numbered))
+                && (DocumentNumbering.CancelsInsteadOfDeleting(numbered)
+                    || (Core.Services.Philippines.BirPack.IsOn(App.CompanyManager.CompanyData) && !string.IsNullOrEmpty(numbered.InvoiceNumber))))
             {
                 await OpenCancelConfirmAsync(numbered);
                 return;
@@ -1393,10 +1403,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     /// <summary>
     /// Cancels an invoice that keeps its number: it stays in the list as cancelled, while the revenue
-    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back,
-    /// with <paramref name="alongside"/> done and undone in the same step.
+    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back.
     /// </summary>
-    internal void CancelInvoice(Invoice invoice, (Action Do, Action Undo)? alongside = null)
+    internal void CancelInvoice(Invoice invoice, string? description = null, Action? alsoApply = null, Action? alsoUndo = null)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
@@ -1419,7 +1428,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             UsdConversion.Restore(companyData, queueKeys, []);
             restoreStatus = DocumentNumbering.Cancel(invoice);
             restoreEInvoice = EInvoiceLock.Withdraw(companyData, invoice, DateTime.UtcNow);
-            alongside?.Do();
+            alsoApply?.Invoke();
             companyData.MarkAsModified();
             InvoiceSaved?.Invoke(this, EventArgs.Empty);
             if (published)
@@ -1430,12 +1439,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         Apply();
         HistoryFields.Invoice.Note(history, invoice);
         App.UndoRedoManager.RecordAction(new DelegateAction(
-            $"Cancel invoice '{invoice.Id}'",
+            description ?? $"Cancel invoice '{invoice.Id}'",
             () =>
             {
                 restoreStatus();
                 restoreEInvoice();
-                alongside?.Undo();
+                alsoUndo?.Invoke();
                 foreach (var revenue in linkedRevenues)
                 {
                     companyData.Revenues.RestoreRecord(revenue);
@@ -1857,6 +1866,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         ApplyIndiaTo(invoice, exactTotal + tcs);
         ApplyMexicoTo(invoice);
         ApplySpainTo(invoice);
+        ApplyBrazilTo(invoice);
+        if (App.CompanyManager?.CompanyData is { } data)
+            Core.Services.Philippines.BirWithholding.StampSale(data, invoice);
         ApplyPakistanTo(invoice);
     }
 
@@ -1951,7 +1963,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
         previewInvoice.Spain = SpainToSave(Core.Services.Spain.SpainCompany.NetBase(previewInvoice));
-        previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m);
+        if (App.CompanyManager?.CompanyData is { } data)
+            Core.Services.Philippines.BirWithholding.StampSale(data, previewInvoice);
+        previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m) - (previewInvoice.BirCwt?.Tax ?? 0m);
+        ApplyBrazilTo(previewInvoice);
         ApplyPakistanTo(previewInvoice);
         return previewInvoice;
     }
@@ -3104,6 +3119,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         ResetIndia();
         ResetMexico();
         ResetSpain();
+        ResetBrazil();
         ResetPakistan();
         ResetCzech();
         foreach (var item in LineItems)

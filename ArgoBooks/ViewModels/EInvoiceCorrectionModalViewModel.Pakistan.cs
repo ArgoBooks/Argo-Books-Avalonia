@@ -56,6 +56,7 @@ public partial class EInvoiceCorrectionModalViewModel
     {
         OnPropertyChanged(nameof(IsPakistan));
         OnPropertyChanged(nameof(ShowsFbrNote));
+        OnPropertyChanged(nameof(ReasonLabel));
         if (!IsPakistan)
             return;
         var record = _invoice!.EInvoice!;

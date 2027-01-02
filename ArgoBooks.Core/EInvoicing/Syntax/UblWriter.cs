@@ -49,6 +49,7 @@ public static class UblWriter
             Text(Cbc + "CustomizationID", EInvoiceProfiles.SpecificationId(profile)),
             Text(Cbc + "ProfileID", process),
             Text(Cbc + "ID", d.Number),
+            profile == EInvoiceProfile.PintSg && d.Country.Singapore?.Uuid is { } uuid ? Text(Cbc + "UUID", uuid) : null,
             Text(Cbc + "IssueDate", Date(d.IssueDate)),
             croatia && d.IssueTime is { } time ? Text(Cbc + "IssueTime", Time(time)) : null,
             !credit && d.DueDate is { } due ? Text(Cbc + "DueDate", Date(due)) : null,

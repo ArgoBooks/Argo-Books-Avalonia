@@ -67,6 +67,9 @@ public static class AccountantExportAvailability
     /// <summary>DATEV's SKR 03 and SKR 04 are German charts; Austria books in SKR 07, which DATEV does not publish.</summary>
     public static bool OffersDatev(string? country) => Countries.Find(country)?.Code == "DE";
 
+    /// <summary>Domínio, Thomson Reuters' accounting system, is what most Brazilian contadores keep their clients' books in.</summary>
+    public static bool OffersDominio(string? country) => EInvoicing.EInvoicingRelease.Brazil && Countries.Find(country)?.Code == "BR";
+
     /// <summary>Each financial year from the one holding the company's first record to the one holding today, newest first, by the year each ends in.</summary>
     public static IReadOnlyList<int> FinancialYears(CompanyData data, DateTime today)
     {

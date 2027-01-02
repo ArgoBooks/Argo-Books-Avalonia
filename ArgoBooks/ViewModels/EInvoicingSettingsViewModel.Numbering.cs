@@ -42,7 +42,9 @@ public partial class EInvoicingSettingsViewModel
     }
 
     /// <summary>What the placeholders in a pattern mean.</summary>
-    public string NumberingHint => IsCroatia
+    public string NumberingHint => IsBrazil
+        ? "The invoice's number is its DPS number in series {0}, a running count that never starts again. The Sefin Nacional gives the NFS-e its own number.".TranslateFormat(BrazilDpsSeries ?? "00001")
+        : IsCroatia
         ? "Numbers start again at 1 each year. {0} is the running number, {PREMISES} the premises mark and {DEVICE} the device mark.".Translate()
         : "Numbers start again at 1 each year. {YYYY} is the year, {MM} the month, and {0000} the running number with at least that many digits.".Translate();
 

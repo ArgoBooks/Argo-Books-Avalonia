@@ -25,7 +25,8 @@ public static partial class HistoryFields
         .Date("Paid on", f => f?.PaidDate)
         .Text("Paid by", f => f?.PaymentMethod)
         .Text("Confirmation number", f => f?.ConfirmationNumber)
-        .YesNo("Locked", f => f is { Unlocked: false, PaidAhead: false });
+        .YesNo("Locked", f => f is { Unlocked: false, PaidAhead: false })
+        .Date("GST F7 filed on", f => f?.CorrectedOn);
 
     /// <summary>A GST return, payment or amendment marked as filed on the GST Returns page. One not filed reads as null.</summary>
     public static readonly HistoryFields<GstFiledReturn?> GstReturn = new HistoryFields<GstFiledReturn?>()

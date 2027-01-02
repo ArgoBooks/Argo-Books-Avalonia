@@ -3,6 +3,7 @@ using System.Globalization;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Colombian;
 using ArgoBooks.Core.EInvoicing.Corrections;
 using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Italian;
@@ -14,6 +15,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Brazil;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Utilities;
@@ -348,7 +350,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         foreach (var field in EInvoiceTexts.Identifiers(record))
             Identifiers.Add(field);
 
-        var payload = record.Ids.QrUrl ?? (record.Country == EInvoiceCountry.Pakistan ? record.Ids.FbrInvoiceNumber : null);
+        var payload = record.Ids.QrUrl ?? (record.Status == EInvoiceStatus.Accepted ? record.Ids.DianQrText : null)
+            ?? (record.Country == EInvoiceCountry.Pakistan ? record.Ids.FbrInvoiceNumber : null);
         if (payload != QrPayload)
         {
             QrPayload = payload;
@@ -373,7 +376,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
 
         var invoice = _invoice!;
-        Title = EInvoiceTexts.InvoiceWord(record.Country) + " " + invoice.InvoiceNumber;
+        Title = record.Country != EInvoiceCountry.Brazil ? EInvoiceTexts.InvoiceWord(record.Country) + " " + invoice.InvoiceNumber
+            : record.Ids.NfseNumber is { } nfse ? "Invoice {0} · NFS-e nº {1}".TranslateFormat(invoice.InvoiceNumber, nfse)
+            : "Invoice {0}".TranslateFormat(invoice.InvoiceNumber);
         var total = CurrencyInfo.FormatAmount(invoice.Total, currency);
         if (EInvoiceTexts.IsFiscalisedReceipt(record, _customer))
         {
@@ -445,7 +450,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
 
         Add("Customer".Translate(), CustomerShownName);
-        Add(record.Country == EInvoiceCountry.Pakistan ? PakistanTaxIdLabel(invoice) : EInvoiceTexts.TaxIdLabel(record.Country), _customer?.TaxNumber);
+        Add(record.Country == EInvoiceCountry.Pakistan ? PakistanTaxIdLabel(invoice) : EInvoiceTexts.TaxIdLabel(record.Country),
+            record.Country == EInvoiceCountry.Colombia ? DianIds.Format(_customer?.TaxNumber) : _customer?.TaxNumber);
         Add("Issue date".Translate(), DateFormatService.Format(invoice.IssueDate));
         Add("Due date".Translate(), DateFormatService.Format(invoice.DueDate));
         if (record.Country == EInvoiceCountry.Italy)
@@ -456,6 +462,15 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             else
                 Add("PEC", routing?.Pec);
         }
+        if (record.Country == EInvoiceCountry.Brazil && invoice.Brazil is { } brazil)
+        {
+            var service = BrazilServices.Find(brazil.ServiceCode);
+            Add("Service (cTribNac)".Translate(), service?.Label ?? brazil.ServiceCode);
+            Add("Place of service".Translate(), BrazilCities.NameOf(brazil.PlaceCode));
+            Add("ISS due in".Translate(), brazil.IssWithheld
+                ? "{0}, withheld by the customer".TranslateFormat(BrazilCities.NameOf(brazil.IssCityCode))
+                : BrazilCities.NameOf(brazil.IssCityCode));
+        }
         if (record.Country == EInvoiceCountry.Mexico)
         {
             Add("Use of the CFDI (uso CFDI)".Translate(), Coded(details?.MexicoUsoCfdi, SatCatalogs.UseName));
@@ -464,6 +479,14 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
         if (record.Country == EInvoiceCountry.Pakistan)
             FillPakistanSummary(record, invoice, Add);
+        if (record.Country == EInvoiceCountry.Colombia)
+        {
+            var credit = invoice.DueDate.Date > invoice.IssueDate.Date;
+            Add("Payment form (forma de pago)".Translate(), credit
+                ? "Credit, {0} days".TranslateFormat((invoice.DueDate.Date - invoice.IssueDate.Date).Days)
+                : "Cash (contado)".Translate());
+            Add("Payment means (medio de pago)".Translate(), DianCodes.Named(DianCodes.PaymentMeans, details?.PaymentMeansCode ?? (credit ? "47" : "10")));
+        }
     }
 
     private static string? Coded(string? code, Func<string?, string?> name) =>
@@ -509,6 +532,19 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         if (country == EInvoiceCountry.Pakistan)
         {
             FillPakistanTotals(invoice, currency);
+            return;
+        }
+
+        if (country == EInvoiceCountry.Brazil)
+        {
+            var withheld = invoice.Brazil is { IssWithheld: true } brazil ? brazil.IssAmount : 0m;
+            Totals.Add(new EInvoiceField(netWord, CurrencyInfo.FormatAmount(invoice.Subtotal, currency)));
+            if (withheld != 0)
+            {
+                var issRate = invoice.Brazil!.IssRate?.ToString("0.00", CultureInfo.CurrentCulture);
+                Totals.Add(new EInvoiceField(issRate == null ? vatWord : $"{vatWord} {issRate}%", "−" + CurrencyInfo.FormatAmount(withheld, currency)));
+            }
+            Totals.Add(new EInvoiceField(totalWord, CurrencyInfo.FormatAmount(invoice.Subtotal - withheld, currency)));
             return;
         }
         var stamp = invoice.LineItems.Where(l => ItalyStampDuty.IsStampLine(l.Description)).Sum(l => l.Subtotal);
@@ -565,7 +601,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         ProblemsHeading = record.Status == EInvoiceStatus.RejectedByCustomer
             ? "Why the customer rejected it".Translate()
             : record.Status == EInvoiceStatus.Accepted ? "What the AEAT found".Translate()
-            : EInvoiceAttention.StoppedByChecks(record) ? "What to fix".Translate() : "Why {0} rejected it".TranslateFormat(EInvoiceCountries.SystemName(record.Country));
+            : EInvoiceAttention.StoppedByChecks(record) ? "What to fix".Translate() : "Why {0} rejected it".TranslateFormat(EInvoiceCountries.Authority(record.Country));
 
         DeadlineLine = null;
         if (record.Deadline is { } deadline && record.Status is EInvoiceStatus.Rejected or EInvoiceStatus.WaitingToSend or EInvoiceStatus.Exported)
@@ -632,6 +668,14 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 AddPakistanActions(record, Add);
                 break;
 
+            case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil:
+                Add(PrintAgain, "Print DANFSe".Translate());
+                if (DownloadOf(record) != null)
+                    Add(DownloadFile, DownloadText(record));
+                if (record.Ids.NfseCancelledAt == null && record.Ids.NfseReplacedBy == null)
+                    Add(Correct, "Cancel or replace".Translate(), primary: true);
+                break;
+
             case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico:
                 if (record.Receipts.Any(r => r.Kind == CfdiCancellation.AcuseKind))
                     Add(DownloadAcuse, "Download acuse".Translate());
@@ -639,6 +683,13 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                     Add(DownloadFile, DownloadText(record));
                 if (_note == null && CfdiCancellation.CancelledOn(record) == null)
                     Add(Correct, "Cancel or correct".Translate(), primary: true);
+                break;
+
+            case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Colombia:
+                if (DownloadOf(record) != null)
+                    Add(DownloadFile, DownloadText(record));
+                if (_note == null)
+                    Add(Correct, "Issue a credit or debit note".Translate(), primary: true);
                 break;
 
             case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Spain:

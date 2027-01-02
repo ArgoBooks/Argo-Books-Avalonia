@@ -104,7 +104,7 @@ public partial class EInvoiceDetailsModalViewModel
             Changed("Marked as cancelled in IRIS, so it no longer counts for sales tax. It has payments, so it stays in your books until they are deleted.".Translate());
             return;
         }
-        invoices.CancelInvoice(invoice, (Mark, Unmark));
+        invoices.CancelInvoice(invoice, alsoApply: Mark, alsoUndo: Unmark);
         Changed("Marked as cancelled in IRIS and cancelled in your books. It no longer counts for sales tax.".Translate());
     }
 

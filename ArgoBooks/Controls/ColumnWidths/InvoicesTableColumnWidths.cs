@@ -52,10 +52,41 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
 
     private bool _noteButtons;
     private bool _eInvoiceColumn;
+    private bool _pesoAmounts;
+    private readonly double _eInvoiceStar = Core.Services.Spain.SpainRelease.Ready ? 1.3 : 1.1;
+
+    /// <summary>Gives a Colombian company's amount column some of the DIAN column's width, since its peso totals run to nine digits.</summary>
+    public void FitPesoAmounts(bool colombian)
+    {
+        if (_pesoAmounts == colombian)
+            return;
+        _pesoAmounts = colombian;
+        Columns["Amount"].StarValue = colombian ? 1.15 : 1.0;
+        Columns["EInvoice"].StarValue = colombian ? 1.0 : _eInvoiceStar;
+        RecalculateWidths();
+    }
+
+    private bool _fbrNumbers;
     private readonly Dictionary<string, double> _usualMinWidths = [];
 
-    private static readonly (string Column, double MinWidth)[] EInvoiceMinWidths =
-        [("Id", 160), ("Customer", 160), ("IssueDate", 105), ("DueDate", 105), ("Status", 80)];
+    private static readonly (string Column, double MinWidth)[] FbrMinWidths =
+        [("Id", 160), ("Customer", 160), ("IssueDate", 105), ("DueDate", 105)];
+
+    /// <summary>Gives a Pakistani company's number column room for its STI-2027-0011 series and INV-2027-00031 drafts, taking it from the customer and date columns.</summary>
+    public void FitFbrNumbers(bool pakistani)
+    {
+        if (_fbrNumbers == pakistani)
+            return;
+        _fbrNumbers = pakistani;
+        foreach (var (column, minWidth) in FbrMinWidths)
+        {
+            _usualMinWidths.TryAdd(column, Columns[column].MinWidth);
+            Columns[column].MinWidth = pakistani ? minWidth : _usualMinWidths[column];
+        }
+        Columns["Id"].StarValue = pakistani ? 1.4 : 0.8;
+        Columns["Customer"].StarValue = pakistani ? 1.3 : 1.4;
+        RecalculateWidths();
+    }
 
     /// <summary>Shows the tax system's status column, which only a company that issues official e-invoices has.</summary>
     public void ShowEInvoiceColumn(bool show)
@@ -63,14 +94,6 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
         if (_eInvoiceColumn == show)
             return;
         _eInvoiceColumn = show;
-        // Series numbers such as FV/2027/0001 and draft numbers such as INV-2027-00031 are long, so the dates, customer and status give the number column room.
-        foreach (var (column, minWidth) in EInvoiceMinWidths)
-        {
-            _usualMinWidths.TryAdd(column, Columns[column].MinWidth);
-            Columns[column].MinWidth = show ? minWidth : _usualMinWidths[column];
-        }
-        Columns["Id"].StarValue = show ? 1.4 : 0.8;
-        Columns["Customer"].StarValue = show ? 1.3 : 1.4;
         RecalculateWidths();
     }
 

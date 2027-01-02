@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="288" d:DesignHeight="400"
+             x:Class="ArgoBooks.Controls.BrazilInvoiceOptions"
+             x:DataType="vm:InvoiceModalsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.sidebar-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="WrappedChoice" x:DataType="x:Object">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- The editor sidebar's NFS-e section for a Brazilian invoice, between CURRENCY and DISPLAY. -->
+    <StackPanel Spacing="10">
+        <TextBlock Text="NFS-E" Classes="sidebar-label" Margin="0" />
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Service (código de tributação nacional)'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding BrazilServiceChoices}" SelectedItem="{Binding BrazilService}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
+            <TextBlock Text="{Binding BrazilNbsLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Where it is provided (local da prestação)'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding BrazilPlaceChoices}" SelectedItem="{Binding BrazilPlace}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
+        </StackPanel>
+
+        <Border Background="{DynamicResource PrimaryIconBgBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding !BrazilIssWithheld}">
+            <Grid ColumnDefinitions="Auto,6,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                          Foreground="{DynamicResource PrimaryBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding BrazilIssLine}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+        </Border>
+
+        <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding BrazilIssWithheld}">
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="Auto,6,*">
+                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                              Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding BrazilIssLine}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                </Grid>
+                <TextBlock Text="{Binding BrazilNetLine}" FontSize="12" FontWeight="SemiBold" Margin="18,0,0,0"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{loc:Loc 'The rate is your effective ISS rate of last month, as the Simples Nacional sets for withholding.'}"
+                           FontSize="12" TextWrapping="Wrap" Margin="18,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="{Binding BrazilCompetenceLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+    </StackPanel>
+</UserControl>
