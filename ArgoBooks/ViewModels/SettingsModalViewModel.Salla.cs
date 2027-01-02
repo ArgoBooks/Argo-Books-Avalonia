@@ -1,7 +1,9 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Integrations;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Integrations;
+using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -52,39 +54,85 @@ public partial class SettingsModalViewModel
 
     public bool CanConnectSalla => !IsConnectingSalla && ShopifyApiClient.NormalizeCode(SallaCodeInput).Length == ShopifyApiClient.CodeLength;
 
+    /// <summary>Claims the typed code for this company and stores the connection to the store behind it.</summary>
+    public async Task<bool> TryConnectSallaAsync(SallaApiClient client, CompanyData data)
+    {
+        IsConnectingSalla = true;
+        SallaError = null;
+        SallaPairResult result;
+        var salla = data.Settings.Integrations.Salla;
+        try
+        {
+            // Every integration names the company with one id, so the server sees the same books behind each.
+            var api = data.Settings.Integrations.ArgoApi;
+            var uid = api.CompanyUid ?? salla.CompanyUid ?? data.Settings.Integrations.Shopify.CompanyUid ?? data.Settings.MobileSync.CompanyUid ?? Guid.NewGuid().ToString("N");
+            api.CompanyUid = uid;
+            salla.CompanyUid = uid;
+            result = await client.ClaimCodeAsync(SallaCodeInput, uid, data.Settings.Company.Name,
+                LicenseAuthHelper.GetDeviceId() ?? string.Empty, LicenseAuthHelper.GetLicenseKey());
+        }
+        catch (Exception ex) when (ex is SallaApiException or HttpRequestException or TaskCanceledException)
+        {
+            SallaError = ex is SallaApiException { Code: "INVALID_CODE" or "CODE_EXPIRED" }
+                ? "That code didn't work. Open the Argo Books app in Salla for a new one.".Translate()
+                : ErrorText.For(ex);
+            return false;
+        }
+        finally
+        {
+            IsConnectingSalla = false;
+        }
+
+        salla.Connected = true;
+        salla.ConnectionToken = result.ConnectionToken;
+        salla.StoreId = result.StoreId;
+        salla.StoreName = result.StoreName;
+        salla.StoreDomain = result.StoreDomain;
+        salla.ImportFrom = DateTime.TryParse(result.ImportFrom, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var from) ? from.Date : null;
+        salla.EndedReason = null;
+        data.MarkAsModified();
+
+        SallaCodeInput = string.Empty;
+        ShowSallaState(salla);
+        return true;
+    }
+
     [RelayCommand]
-    private void ConnectSalla()
+    private async Task ConnectSalla()
     {
         if (!CanConnectSalla)
             return;
-        SallaError = "Argo Books can't reach Salla yet. Try again after the next update.".Translate();
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || !Core.Services.Gulf.SaudiRelease.IsOn(data) || App.SharedHttpClient == null)
+            return;
+        if (!await TryConnectSallaAsync(new SallaApiClient(App.SharedHttpClient), data))
+            return;
+        await SaveIntegrationChangeAsync();
+        await SyncSallaCommand.ExecuteAsync(null);
     }
 
-    /// <summary>Shows what the store has waiting and brings it in when the merchant chooses Import.</summary>
+    /// <summary>Shows what the store has waiting and brings it in when the merchant chooses Import, through the flow the Revenue page shares.</summary>
     [RelayCommand]
     private async Task SyncSalla()
     {
         var data = App.CompanyManager?.CompanyData;
-        if (IsSyncingSalla || data?.Settings.Integrations.Salla is not { Connected: true } salla)
+        if (IsSyncingSalla || !SallaSync.IsConnected(data) || App.SharedHttpClient == null)
             return;
+        var salla = data!.Settings.Integrations.Salla;
 
         IsSyncingSalla = true;
         SallaError = null;
-        SallaSyncStatus = "Checking Salla for new orders...".Translate();
         try
         {
-            if (await SallaSync.PendingAsync(data) is not { } page || page.Orders.Count + page.Refunds.Count == 0)
+            await IntegrationImportFlow.RunSallaAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
             {
-                await App.ShowInfoDialogAsync("Salla".Translate(), "Nothing new to bring in.".Translate());
-                return;
-            }
-            var preview = SallaSyncPreview.From(page.Orders, page.Refunds);
-            var subtitle = salla.LastSyncTime is { } last
-                ? "Since your last sync on {0}. Nothing is saved until you choose Import.".TranslateFormat(DateFormatService.Format(last))
-                : "Nothing is saved until you choose Import.".Translate();
-            SallaSyncStatus = string.Empty;
-            if (App.ShopifyImportPreview is { } window)
-                await window.ShowAsync(SallaSync.Rows(preview), subtitle, "Bring in from Salla".Translate());
+                SetStatus = v => SallaSyncStatus = v,
+                SetBusy = busy => IsSyncingSalla = busy,
+                // A message box, not a notification: this modal sits over where notifications appear.
+                Inform = App.ShowInfoDialogAsync,
+                AfterChange = () => ShowSallaState(salla)
+            });
         }
         finally
         {
@@ -94,17 +142,22 @@ public partial class SettingsModalViewModel
         }
     }
 
+    /// <summary>Ends the connection and forgets its token, keeping what was imported and the Salla balance for payout matching.</summary>
+    public async Task DisconnectSallaAsync(SallaSyncService service, CompanyData data)
+    {
+        await service.DisconnectAsync(data);
+        SallaSync.Disconnect(data, "disconnected");
+        SallaError = null;
+        ShowSallaState(data.Settings.Integrations.Salla);
+    }
+
     [RelayCommand]
     private async Task DisconnectSalla()
     {
         var data = App.CompanyManager?.CompanyData;
-        if (data == null)
+        if (data == null || App.SharedHttpClient == null)
             return;
-        var salla = data.Settings.Integrations.Salla;
-        salla.Connected = false;
-        salla.ConnectionToken = null;
-        data.MarkAsModified();
-        ShowSallaState(salla);
+        await DisconnectSallaAsync(SallaSync.Service(App.SharedHttpClient), data);
         await SaveIntegrationChangeAsync();
     }
 
@@ -121,7 +174,7 @@ public partial class SettingsModalViewModel
         SallaStoreDomain = SallaConnected ? salla?.StoreDomain : null;
         SallaLastSyncText = salla?.LastSyncTime is { } t ? "Last synced {0}".TranslateFormat(DateFormatService.Format(t) + " " + t.ToString("h:mm tt")) : null;
         SallaImportFromText = salla?.ImportFrom is { } from ? "Orders from {0} on".TranslateFormat(DateFormatService.Format(from)) : null;
-        SallaEndedText = SallaConnected || salla?.EndedReason == null ? null : "Argo Books was removed from your Salla store, so the connection ended.".Translate();
+        SallaEndedText = SallaConnected ? null : SallaSync.EndedText(salla?.EndedReason);
         OnPropertyChanged(nameof(IsSallaTabVisible));
     }
 

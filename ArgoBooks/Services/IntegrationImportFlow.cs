@@ -28,7 +28,7 @@ public sealed record IntegrationImportResult(IntegrationImportOutcome Outcome, i
 /// page's banners and from Settings. Only how each entry point shows progress and messages, and
 /// what it refreshes afterwards, differs (<see cref="Host"/>).
 /// </summary>
-public static class IntegrationImportFlow
+public static partial class IntegrationImportFlow
 {
     public sealed class Host
     {
@@ -671,6 +671,8 @@ public static class IntegrationImportFlow
         {
             ShopifyApiException { Code: "RATE_LIMITED" or "SYNC_UNFINISHED" or "INVALID_CONNECTION" or "SHOP_UNINSTALLED" or "CONNECTION_REPLACED" or "DISCONNECTED" } shopify => shopify.Code,
             ShopifyApiException => null,
+            SallaApiException { Code: "RATE_LIMITED" or "SALLA_UNAVAILABLE" or "STORE_UNINSTALLED" or "CONNECTION_REPLACED" or "DISCONNECTED" or "INVALID_CONNECTION" } salla => salla.Code,
+            SallaApiException => null,
             HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } when title == "Steam" => "SteamKeyRejected",
             HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } => "StripeKeyRejected",
             ArgoApiException { Code: "RATE_LIMITED" or "PREMIUM_REQUIRED" or "API_NOT_ENABLED" } argo => argo.Code,

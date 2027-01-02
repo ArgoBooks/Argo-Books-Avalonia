@@ -35,8 +35,37 @@ public class SallaIntegrationSettings
     [JsonPropertyName("importedBatches")]
     public List<string> ImportedBatches { get; set; } = [];
 
+    /// <summary>Batches undone while argorobots.com couldn't be reached, handed back on the next sync.</summary>
+    [JsonPropertyName("unreleasedBatches")]
+    public List<string> UnreleasedBatches { get; set; } = [];
+
+    /// <summary>Keys of claims whose answer never arrived and whose import was rolled back, so the next sync hands back any batch they made.</summary>
+    [JsonPropertyName("unansweredClaims")]
+    public List<string> UnansweredClaims { get; set; } = [];
+
+    /// <summary>What each order paid through Salla Payments left in the Salla balance after fees, until a payout to the bank carries it.</summary>
+    [JsonPropertyName("balance")]
+    public List<SallaBalanceEntry> Balance { get; set; } = [];
+
     /// <summary>Why the connection ended, when the merchant removed the app or Salla withdrew its access.</summary>
     [JsonPropertyName("endedReason")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? EndedReason { get; set; }
+}
+
+/// <summary>One order's share of the Salla balance, in halalas, and the bank line of the payout that carried it once matched.</summary>
+public class SallaBalanceEntry
+{
+    [JsonPropertyName("orderId")]
+    public string OrderId { get; set; } = string.Empty;
+
+    [JsonPropertyName("date")]
+    public DateTime Date { get; set; }
+
+    [JsonPropertyName("net")]
+    public long Net { get; set; }
+
+    [JsonPropertyName("paidOutLineId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PaidOutLineId { get; set; }
 }

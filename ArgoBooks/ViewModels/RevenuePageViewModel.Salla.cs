@@ -1,5 +1,5 @@
+using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services.Integrations;
-using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,36 +18,63 @@ public partial class RevenuePageViewModel
     [ObservableProperty]
     private bool _isSyncingSalla;
 
+    [ObservableProperty]
+    private string _sallaSyncStatus = string.Empty;
+
+    /// <summary>Shows the banner when the store has anything waiting; a store that can't be reached leaves the banner as it was.</summary>
     private async Task CheckSallaPendingAsync()
     {
-        var page = await SallaSync.PendingAsync(App.CompanyManager?.CompanyData);
-        var orders = page?.Orders.Count ?? 0;
-        var refunds = page?.Refunds.Count ?? 0;
-        SallaBannerText = SallaSync.BannerText(orders, refunds);
-        SallaBannerVisible = orders + refunds > 0;
+        var data = App.CompanyManager?.CompanyData;
+        if (!SallaSync.IsConnected(data))
+        {
+            SallaBannerVisible = false;
+            return;
+        }
+        try
+        {
+            if (await SallaSync.CountsAsync(data, App.SharedHttpClient) is not { } counts)
+                return;
+            SallaBannerText = SallaSync.BannerText(counts.Orders, counts.Refunds);
+            SallaBannerVisible = counts.Orders + counts.Refunds > 0;
+        }
+        catch (Exception ex) when (ex is SallaApiException or HttpRequestException or TaskCanceledException)
+        {
+            if (SallaSync.TryEnd(data!, ex) != null)
+            {
+                SallaBannerVisible = false;
+                App.SettingsModalViewModel?.ShowSallaState(data!.Settings.Integrations.Salla);
+            }
+            else
+                App.ErrorLogger?.LogWarning("Checking Salla for new orders failed", ex.Message, ErrorCategory.Api);
+        }
     }
 
     [RelayCommand]
     private async Task SyncSallaFromBannerAsync()
     {
         var data = App.CompanyManager?.CompanyData;
-        if (IsSyncingSalla || data?.Settings.Integrations.Salla is not { Connected: true } salla)
+        if (IsSyncingSalla || !SallaSync.IsConnected(data) || App.SharedHttpClient == null)
             return;
 
         IsSyncingSalla = true;
         try
         {
-            if (await SallaSync.PendingAsync(data) is not { } page || page.Orders.Count + page.Refunds.Count == 0)
-                return;
-            var subtitle = salla.LastSyncTime is { } last
-                ? "Since your last sync on {0}. Nothing is saved until you choose Import.".TranslateFormat(DateFormatService.Format(last))
-                : "Nothing is saved until you choose Import.".Translate();
-            if (App.ShopifyImportPreview is { } window)
-                await window.ShowAsync(SallaSync.Rows(SallaSyncPreview.From(page.Orders, page.Refunds)), subtitle, "Bring in from Salla".Translate());
+            await IntegrationImportFlow.RunSallaAsync(data!, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => SallaSyncStatus = v,
+                SetBusy = busy => IsSyncingSalla = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue,
+                AfterQueueChange = CheckSallaPendingAsync
+            });
         }
         finally
         {
             IsSyncingSalla = false;
+            SallaSyncStatus = string.Empty;
+            // An ended connection is reconnected from Settings, so the banner has nothing more to offer.
+            if (!SallaSync.IsConnected(data))
+                SallaBannerVisible = false;
         }
     }
 

@@ -46,6 +46,20 @@ public class Revenue : Transaction
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ShopifyOrderId { get; set; }
 
+    /// <summary>The Salla order a Salla sync made this sale from.</summary>
+    [JsonPropertyName("sallaOrderId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SallaOrderId { get; set; }
+
+    /// <summary>The number of the simplified tax invoice Salla issued and reported to ZATCA for the order, so Argo never reports it again.</summary>
+    [JsonPropertyName("sallaInvoiceNumber")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SallaInvoiceNumber { get; set; }
+
+    [JsonPropertyName("sallaInvoiceUuid")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SallaInvoiceUuid { get; set; }
+
     /// <summary>The receipt details when the money is a nonprofit's donation, or null for any other sale.</summary>
     [JsonPropertyName("gift")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

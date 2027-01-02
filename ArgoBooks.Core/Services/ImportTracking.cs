@@ -16,6 +16,7 @@ public static class ImportTracking
     public const string Shopify = "shopify";
     public const string Steam = "steam";
     public const string Square = "square";
+    public const string Salla = "salla";
 
     /// <summary>The note a bank statement import puts on each sale and purchase it brings in.</summary>
     public const string BankNote = "Imported from bank statement";
@@ -28,6 +29,9 @@ public static class ImportTracking
 
     /// <summary>The note a Square sync puts on each record it brings in.</summary>
     public const string SquareNote = "Imported from Square";
+
+    /// <summary>The note a Salla sync puts on each record it brings in.</summary>
+    public const string SallaNote = "Imported from Salla";
 
     /// <summary>A change long after the import is ordinary bookkeeping, not a correction of how it was read.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(30);

@@ -6,6 +6,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Gulf;
 using ArgoBooks.Modals;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
@@ -87,8 +88,11 @@ internal sealed class AppSession
     private void MakeGulf()
     {
         // Both countries are drawn before their release, so the tool turns their switches on for its own run only.
-        typeof(EInvoicingRelease).GetProperty(nameof(EInvoicingRelease.SaudiArabia))!.SetValue(null, true);
-        typeof(EInvoicingRelease).GetProperty(nameof(EInvoicingRelease.UnitedArabEmirates))!.SetValue(null, true);
+        typeof(SaudiRelease).GetProperty(nameof(SaudiRelease.Ready))!.SetValue(null, true);
+        typeof(UaeRelease).GetProperty(nameof(UaeRelease.Ready))!.SetValue(null, true);
+        // There is no Salla store behind the sample, so the store's waiting orders come from it.
+        typeof(SallaSync).GetProperty("Reader", Any)!.SetValue(null,
+            new Func<Core.Data.CompanyData, Task<Core.Services.Integrations.SallaPendingPage?>>(_ => Task.FromResult<Core.Services.Integrations.SallaPendingPage?>(SampleGulf.SallaWaiting())));
         // The sample company hides the E-invoicing settings and the integrations, so the run treats it as the business's own file inside the sandbox.
         typeof(CompanyManager).GetProperty(nameof(CompanyManager.CurrentFilePath))!
             .SetValue(App.CompanyManager, Path.Combine(AppContext.BaseDirectory, "sandbox-appdata", "Nasaem Al Diriyah.argo"));

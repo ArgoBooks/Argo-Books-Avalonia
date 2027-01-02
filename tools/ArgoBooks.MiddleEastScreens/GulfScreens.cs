@@ -258,10 +258,6 @@ internal static class GulfScreens
     {
         await UseAsync(context, SampleBusiness.Riyadh);
         ConnectSalla(App.CompanyManager!.CompanyData!);
-        // The server's Salla endpoints don't exist yet, so the store's waiting orders come from the sample.
-        var reader = typeof(SallaSync).GetProperty("Reader", Any)!;
-        reader.SetValue(null, new Func<Core.Data.CompanyData, Task<SallaPendingPage?>>(_ => Task.FromResult<SallaPendingPage?>(SallaWaiting())));
-        context.OnDone(() => reader.SetValue(null, null));
         context.ShowAppPage(PageNames.Revenue);
         await context.WaitAsync(1500);
         App.RevenueColumnWidths.ResizeColumn("Id", 26);
