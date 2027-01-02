@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -35,8 +37,9 @@ internal static class Program
         }
 
         Sandbox.Prepare(Path.Combine(AppContext.BaseDirectory, "sandbox-appdata"));
-        // The PDF merge tool cannot open paths over 260 characters, which a temp folder under bin can pass.
-        Sandbox.UseOwnTemp(Path.Combine(Path.GetTempPath(), "argo-nonprofit-screens"));
+        // The PDF merge tool cannot open paths over 260 characters, so the temp folder sits under the user's temp, one per copy of the tool.
+        var copy = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(AppContext.BaseDirectory)))[..8];
+        Sandbox.UseOwnTemp(Path.Combine(Path.GetTempPath(), "argo-nonprofit-screens-" + copy));
         var lifetime = new ClassicDesktopStyleApplicationLifetime { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         AppBuilder.Configure<App>()
             .UseSkia()
