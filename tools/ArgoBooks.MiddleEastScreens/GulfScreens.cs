@@ -75,7 +75,7 @@ internal static class GulfScreens
                 return GulfInvoicePdf.Render(SaudiPrintout.Note(data, note, data.Invoices.Single(i => i.Id == note.InvoiceId)));
             })));
 
-        Both(list, "15-salla-connect", "Settings, Integrations: connecting the Salla store with the code from the Argo Books app in Salla",
+        Both(list, "15-salla-connect", "Settings, Integrations: connecting the Salla store with the code emailed to the store",
             (context, _) => OpenSallaSettingsAsync(context, connected: false));
         Both(list, "16-salla-connected", "Settings, Integrations: the Salla store connected, with what Sync now brings in",
             (context, _) => OpenSallaSettingsAsync(context, connected: true));

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ArgoBooks.Core.Models.Integrations;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Tests.Services.Accountant;
 using Xunit;
 
@@ -29,6 +30,7 @@ public sealed class FeedSettingsSaveTests : IDisposable
     {
         var json = JsonSerializer.Serialize(new IntegrationsSettings());
 
+        Assert.DoesNotContain("\"salla\"", json);
         Assert.DoesNotContain("\"square\"", json);
         Assert.DoesNotContain("\"wise\"", json);
         Assert.DoesNotContain("\"qonto\"", json);
@@ -79,6 +81,29 @@ public sealed class FeedSettingsSaveTests : IDisposable
         var reopened = _manager.CompanyData!.Settings.Integrations.Square;
         Assert.Equal("Kettle & Crumb Café", reopened.MerchantName);
         Assert.Equal("a", Assert.Single(reopened.ImportedDays).Fingerprint);
+        await _manager.CloseCompanyAsync();
+    }
+
+    [Fact]
+    public async Task ACompanyThatNeverUsesSalla_SavesWithoutIt()
+    {
+        var path = Path.Combine(_root, "Nasaem Al Diriyah.argo");
+        await _manager.CreateCompanyAsync(path, "Nasaem Al Diriyah");
+        var data = _manager.CompanyData!;
+        data.Settings.Company.Country = "Saudi Arabia";
+        var before = JsonSerializer.Serialize(data.Settings.Integrations, FileService.JsonOptions);
+
+        SallaPayouts.AutoIgnore([], data);
+        Assert.False(ArgoBooks.Services.SallaSync.IsConnected(data));
+        await _manager.SaveCompanyAsync();
+        Assert.True(await _manager.SaveSettingsOnlyAsync());
+        await _manager.CloseCompanyAsync();
+        await _manager.OpenCompanyAsync(path);
+
+        var integrations = _manager.CompanyData!.Settings.Integrations;
+        Assert.Null(integrations.SallaIfUsed);
+        Assert.Equal(before, JsonSerializer.Serialize(integrations, FileService.JsonOptions));
+        Assert.DoesNotContain("\"salla\"", JsonSerializer.Serialize(_manager.CompanyData.Settings, FileService.JsonOptions));
         await _manager.CloseCompanyAsync();
     }
 }

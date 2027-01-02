@@ -299,4 +299,35 @@ public sealed class UaeTests : IDisposable
         Assert.Equal(UaeMessages.LoginRefused, refused.HistoryText);
         Assert.Null(submission.Record.Uae!.ProviderId);
     }
+
+    [Fact]
+    public async Task Send_ARefusalForADocumentAcubeAlreadyHas_FollowsTheOneItHas()
+    {
+        var (route, submission, http) = Route();
+        http.Answer(HttpStatusCode.OK, """{"token":"day-token"}""");
+        http.Answer(HttpStatusCode.UnprocessableEntity, """{"violations":[{"propertyPath":"invoiceNumber","message":"An invoice with this number already exists."}]}""");
+        http.Answer(HttpStatusCode.OK, """{"member":[{"uuid":"a11b","invoiceNumber":"MB-2027-00140","status":"sent"},{"uuid":"7d3f0a62","invoiceNumber":"MB-2027-0014","status":"sending","recipientIdentifier":"0235:1002173948"}]}""");
+
+        var result = await route.SendAsync(submission, CancellationToken.None);
+
+        Assert.Equal(EInvoiceStatus.Sending, result.Status);
+        Assert.Equal(UaeMessages.SentToProvider, result.HistoryText);
+        Assert.Equal("7d3f0a62", submission.Record.Uae!.ProviderId);
+        Assert.Equal("https://ae.api.acubeapi.com/invoices?direction=outgoing&invoiceNumber=MB-2027-0014", http.Calls[2].Url);
+        Assert.Equal(HttpMethod.Get, http.Calls[2].Method);
+    }
+
+    [Fact]
+    public void Deadline_CountsFourteenDaysFromTheSupply_WhenTheInvoiceHasOne()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "United Arab Emirates";
+        var invoice = new Core.Models.Transactions.Invoice { Id = "INV-AE-15", IssueDate = new DateTime(2027, 1, 27), SupplyDate = new DateTime(2027, 1, 18) };
+        var supplied = new Core.EInvoicing.Issuing.EInvoiceIssue(data, EInvoiceCountry.UnitedArabEmirates, invoice, null, "MB-2027-0015", null);
+        var undated = new Core.EInvoicing.Issuing.EInvoiceIssue(data, EInvoiceCountry.UnitedArabEmirates,
+            new Core.Models.Transactions.Invoice { Id = "INV-AE-16", IssueDate = new DateTime(2027, 1, 27) }, null, "MB-2027-0016", null);
+
+        Assert.Equal(new DateTime(2027, 1, 18), supplied.DeadlineFrom);
+        Assert.Equal(new DateTime(2027, 1, 27), undated.DeadlineFrom);
+    }
 }

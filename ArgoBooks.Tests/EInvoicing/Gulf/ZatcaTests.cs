@@ -377,4 +377,103 @@ public sealed class ZatcaTests : IDisposable
         Assert.Equal(EInvoiceStatus.WaitingToSend, result.Status);
         Assert.Equal(ZatcaRoute.CertificateRefused, result.HistoryText);
     }
+
+    private const string ClearedXml = "<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\"><cac:AdditionalDocumentReference><cbc:ID>QR</cbc:ID><cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode=\"text/plain\">QR-FROM-ZATCA</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference></Invoice>";
+
+    private static string AlreadyCleared() => JsonSerializer.Serialize(new
+    {
+        validationResults = new { status = "WARNING", warningMessages = new[] { new { code = "Invoice-Hash-Previously-Submitted", message = "The invoice hash was submitted before." } } },
+        clearanceStatus = "CLEARED",
+        clearedInvoice = Convert.ToBase64String(Encoding.UTF8.GetBytes(ClearedXml))
+    });
+
+    [Fact]
+    public async Task DuplicateAnswer_AfterATryWhoseAnswerWasLost_CountsAsCleared()
+    {
+        var (submission, _, http, route) = Send(ZatcaCheckDocument.StandardInvoice);
+        http.Throw();
+        http.Answer((HttpStatusCode)208, AlreadyCleared());
+
+        var lost = await route.SendAsync(submission, CancellationToken.None);
+        var again = await route.SendAsync(submission, CancellationToken.None);
+
+        Assert.True(lost.TryAgain);
+        Assert.Equal(EInvoiceStatus.Accepted, again.Status);
+        Assert.Equal(ZatcaRoute.Cleared, again.HistoryText);
+        Assert.Equal("QR-FROM-ZATCA", again.Ids!.QrUrl);
+    }
+
+    [Fact]
+    public async Task DuplicateAnswer_OnAFirstTry_IsARejection()
+    {
+        var (submission, _, http, route) = Send(ZatcaCheckDocument.StandardInvoice);
+        http.Answer((HttpStatusCode)208, AlreadyCleared());
+
+        var result = await route.SendAsync(submission, CancellationToken.None);
+
+        Assert.Equal(EInvoiceStatus.Rejected, result.Status);
+    }
+
+    [Fact]
+    public async Task DuplicateReport_AfterZatcaWasBusy_CountsAsReported()
+    {
+        var (submission, _, http, route) = Send(ZatcaCheckDocument.SimplifiedInvoice);
+        http.Answer(HttpStatusCode.ServiceUnavailable);
+        http.Answer(HttpStatusCode.Conflict, """{"reportingStatus":"NOT_REPORTED","validationResults":{"status":"ERROR","errorMessages":[{"code":"Invoice-Hash-Already-Reported","message":"The invoice was reported before."}]}}""");
+
+        var busy = await route.SendAsync(submission, CancellationToken.None);
+        var again = await route.SendAsync(submission, CancellationToken.None);
+
+        Assert.True(busy.TryAgain);
+        Assert.Equal(EInvoiceStatus.Accepted, again.Status);
+        Assert.Equal(ZatcaRoute.Reported, again.HistoryText);
+    }
+
+    [Fact]
+    public async Task DuplicateReport_ForADocumentIssuedOffline_CountsAsReported()
+    {
+        var (submission, record, http, route) = Send(ZatcaCheckDocument.SimplifiedInvoice);
+        record.Offline = true;
+        http.Answer(HttpStatusCode.Conflict, """{"reportingStatus":"NOT_REPORTED"}""");
+
+        var result = await route.SendAsync(submission, CancellationToken.None);
+
+        Assert.Equal(EInvoiceStatus.Accepted, result.Status);
+    }
+
+    [Fact]
+    public async Task FreshOnboarding_StartsTheChainAtZero_WhileARenewalKeepsIt()
+    {
+        var data = Riyadh();
+        var unit = Unit(data);
+        unit.Counter = 57;
+        unit.LastHash = "hash-of-counter-57";
+        var csid = JsonSerializer.Serialize(new
+        {
+            requestID = 1234567890123L, dispositionMessage = "ISSUED", secret = "new-unit-secret",
+            binarySecurityToken = ZatcaApi.TokenOf(Certificate(Credentials(data).ZatcaPrivateKey!))
+        });
+        var http = new GulfHttp();
+        http.Answer(HttpStatusCode.OK, csid);
+        foreach (var _ in ZatcaFacts.ChecksFor(unit.InvoiceTypes))
+            http.Answer(HttpStatusCode.OK, """{"validationResults":{"status":"PASS"},"clearanceStatus":"CLEARED","reportingStatus":"REPORTED"}""");
+        http.Answer(HttpStatusCode.OK, csid);
+
+        var fresh = await ZatcaOnboarding.RunAsync(data, "123456", EInvoiceEnvironment.Production, renew: false, new HttpClient(http),
+            new ZatcaOnboardingProgress(), _scope.Clock, CancellationToken.None);
+
+        Assert.True(fresh.Ok, fresh.Detail);
+        Assert.Equal(0, unit.Counter);
+        Assert.Equal(ZatcaFacts.FirstPreviousHash, unit.LastHash);
+
+        unit.Counter = 12;
+        unit.LastHash = "hash-of-counter-12";
+        var renewed = await ZatcaOnboarding.RunAsync(data, "654321", EInvoiceEnvironment.Production, renew: true, new HttpClient(http),
+            new ZatcaOnboardingProgress(), _scope.Clock, CancellationToken.None);
+
+        Assert.True(renewed.Ok, renewed.Detail);
+        Assert.Equal(HttpMethod.Patch, http.Calls[^1].Method);
+        Assert.Equal(12, unit.Counter);
+        Assert.Equal("hash-of-counter-12", unit.LastHash);
+    }
 }
