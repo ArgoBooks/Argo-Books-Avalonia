@@ -1,0 +1,257 @@
+using System.Text;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Nonprofit;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Nonprofit;
+using ArgoBooks.Core.Services.Nonprofit.CountryRules;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.Nonprofit;
+
+/// <summary>New Zealand receipts follow IR255 and the $5 rule, and the Tier 4 cash statement and Form 4B figures follow the research's Maitai Valley Food Rescue Trust.</summary>
+public class NewZealandNonprofitRulesTests
+{
+    private static NonprofitTestBooks Maitai()
+    {
+        var books = new NonprofitTestBooks("New Zealand", "NZD");
+        books.Setup.RegistrationNumber = "CC61847";
+        books.Setup.SetField(NewZealandNonprofitRules.IrdKey, "139-418-623");
+        books.Setup.SetField(NewZealandNonprofitRules.DoneeFromKey, "1/07/2021");
+        books.Setup.SignatoryName = "Ngaire Thompson";
+        books.Setup.SignatoryTitle = "Treasurer";
+        books.Setup.ReceiptPrefix = "2026-";
+        books.Setup.NextReceiptNumber = 64;
+        return books;
+    }
+
+    private static bool IsPdf(byte[] bytes) => bytes.Length > 4 && Encoding.ASCII.GetString(bytes, 0, 4) == "%PDF";
+
+    [Fact]
+    public void Registry_PicksTheNewZealandRules() => Assert.IsType<NewZealandNonprofitRules>(NonprofitCountries.For("New Zealand"));
+
+    [Theory]
+    [InlineData("49091850", true)]
+    [InlineData("35901981", true)]
+    [InlineData("136410132", true)]
+    [InlineData("9125568", false)]
+    [InlineData("139418623", true)]
+    [InlineData("139-418-623", true)]
+    [InlineData("139418624", false)]
+    [InlineData("200000001", false)]
+    [InlineData("ABC", false)]
+    public void IrdNumber_PassesInlandRevenuesCheckDigit(string number, bool valid) => Assert.Equal(valid, NewZealandNonprofitRules.IsIrdNumber(number));
+
+    [Fact]
+    public void IrdNumber_PrintsInGroupsOfThree()
+    {
+        Assert.Equal("139-418-623", NewZealandNonprofitRules.FormatIrd("139418623"));
+        Assert.Equal("49-091-850", NewZealandNonprofitRules.FormatIrd("49091850"));
+    }
+
+    [Theory]
+    [InlineData("CC61847", true)]
+    [InlineData("cc61847", true)]
+    [InlineData("CC6184", false)]
+    [InlineData("61847", false)]
+    public void CharitiesNumber_IsCcAndDigits(string number, bool valid) => Assert.Equal(valid, NewZealandNonprofitRules.IsCharitiesNumber(number));
+
+    [Fact]
+    public void Setup_NeedsTheIrdNumberAndDoneeDate_NotTheCharitiesNumber()
+    {
+        var rules = NonprofitCountries.For("New Zealand");
+        Assert.Equal(2, rules.MissingForIssue(new NonprofitSetup(), DefaultTranslationProvider.Instance).Count);
+        Assert.Empty(rules.MissingForIssue(Maitai().Setup, DefaultTranslationProvider.Instance));
+    }
+
+    [Fact]
+    public void TaxYear_RunsFromAprilToMarch()
+    {
+        Assert.Equal(new DateTime(2025, 4, 1), NewZealandNonprofitRules.TaxYearStart(new DateTime(2026, 3, 31)));
+        Assert.Equal(new DateTime(2026, 4, 1), NewZealandNonprofitRules.TaxYearStart(new DateTime(2026, 4, 1)));
+        Assert.Equal("the year ended 31 March 2026", NewZealandNonprofitRules.TaxYearName(new DateTime(2025, 8, 2)));
+    }
+
+    [Fact]
+    public void MonthlyGifts_MakeOneReceiptForTheTaxYear()
+    {
+        var books = Maitai();
+        var aroha = books.Donor("Aroha Walker", "17 Tasman Street", "Nelson", "7010");
+        for (var month = 0; month < 12; month++)
+            books.Gift(new DateTime(2025, 4, 1).AddMonths(month), aroha, 40m);
+
+        foreach (var year in new[] { 2025, 2026 })
+        {
+            var row = Assert.Single(DonationReceipts.For(books.Data, year));
+            Assert.Equal((480m, 12, DonationReceiptKind.Annual, ReceiptState.Ready), (row.Eligible, row.Gifts.Count, row.Kind, row.State));
+        }
+    }
+
+    [Fact]
+    public void GiftsUnderFive_CountOnlyUnderAnInstalmentArrangement()
+    {
+        var books = Maitai();
+        var grace = books.Donor("Grace Liu", "9 Brougham Street", "Nelson", "7010");
+        for (var week = 0; week < 52; week++)
+            books.Gift(new DateTime(2025, 4, 6).AddDays(7 * week), grace, 2m);
+        books.Gift(new DateTime(2026, 2, 14), books.Donor("Tom Hayes"), 3m);
+
+        var refused = DonationReceipts.For(books.Data, 2026);
+        Assert.All(refused, r => Assert.Equal(ReceiptState.NotAllowed, r.State));
+        Assert.Contains(refused, r => r.Donor.Name == "Tom Hayes");
+
+        grace.Tags.Add(NewZealandNonprofitRules.InstalmentTag);
+        var rows = DonationReceipts.For(books.Data, 2026);
+        var yearly = rows.Single(r => r.Donor.Name == "Grace Liu");
+        Assert.Equal((104m, 52, ReceiptState.Ready), (yearly.Eligible, yearly.Gifts.Count, yearly.State));
+        Assert.Equal(ReceiptState.NotAllowed, rows.Single(r => r.Donor.Name == "Tom Hayes").State);
+    }
+
+    [Fact]
+    public void TicketPaidSeparately_IsLeftOutOfTheDonation_AndATicketInThePriceGetsNoReceipt()
+    {
+        var books = Maitai();
+        books.Gift(new DateTime(2026, 1, 30), books.Donor("Hemi Tane", "4 Collingwood Street", "Nelson", "7010"), 200m, advantage: 120m);
+        books.Gift(new DateTime(2026, 1, 30), books.Donor("Sarah Bennett"), 150m, advantage: 150m);
+
+        var rows = DonationReceipts.For(books.Data, 2026);
+
+        var hemi = rows.Single(r => r.Donor.Name == "Hemi Tane");
+        Assert.Equal((200m, 120m, 80m, ReceiptState.Ready), (hemi.Amount, hemi.Advantage, hemi.Eligible, hemi.State));
+        var sarah = rows.Single(r => r.Donor.Name == "Sarah Bennett");
+        Assert.Equal(ReceiptState.NotAllowed, sarah.State);
+    }
+
+    [Fact]
+    public void GiftOfGoods_GetsAnAcknowledgmentWithNoAmount()
+    {
+        var books = Maitai();
+        books.Gift(new DateTime(2026, 2, 18), books.Donor("Stoke Fresh Produce Limited"), 0m, nonCash: true);
+
+        var row = Assert.Single(DonationReceipts.For(books.Data, 2026));
+
+        Assert.Equal((DonationReceiptKind.NonCash, 0m, ReceiptState.Ready), (row.Kind, row.Eligible, row.State));
+    }
+
+    [Fact]
+    public void PaymentWithNoName_WaitsForTheDonor_AndNoSignerWaitsToo()
+    {
+        var books = Maitai();
+        books.Gift(new DateTime(2026, 1, 20), books.Donor("Unknown payer"), 150m);
+
+        Assert.Equal("Needs the donor's name", Assert.Single(DonationReceipts.For(books.Data, 2026)).Problem!.Status);
+
+        books.Gift(new DateTime(2026, 1, 21), books.Donor("Aroha Walker"), 40m);
+        books.Setup.SignatoryName = null;
+        var row = DonationReceipts.For(books.Data, 2026).Single(r => r.Donor.Name == "Aroha Walker");
+        Assert.Equal((ReceiptState.MissingDetail, "Needs a signer"), (row.State, row.Problem!.Status));
+    }
+
+    [Fact]
+    public void DonationBeforeDoneeStatus_GetsNoReceipt_AndThatYearsDonationsAreReceiptedOneByOne()
+    {
+        var books = Maitai();
+        books.Setup.SetField(NewZealandNonprofitRules.DoneeFromKey, "1/10/2025");
+        var donor = books.Donor("Peter Aldous");
+        books.Gift(new DateTime(2025, 9, 1), donor, 50m);
+        books.Gift(new DateTime(2025, 11, 1), donor, 50m);
+        books.Gift(new DateTime(2025, 12, 1), donor, 50m);
+
+        var rows = DonationReceipts.For(books.Data, 2025);
+
+        Assert.Single(rows, r => r.State == ReceiptState.NotAllowed);
+        Assert.Equal(2, rows.Count(r => r.State == ReceiptState.Ready && r.Kind == DonationReceiptKind.Single));
+    }
+
+    [Fact]
+    public void GiftCard_SplitsTheTicketFromTheDonation()
+    {
+        var rules = NonprofitCountries.For("New Zealand");
+        string Money(decimal value) => "$" + value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(80m, rules.CheckGift(200m, 120m, Money, DefaultTranslationProvider.Instance).Eligible);
+        Assert.Null(rules.CheckGift(150m, 150m, Money, DefaultTranslationProvider.Instance).Eligible);
+        Assert.Null(rules.CheckGift(124m, 120m, Money, DefaultTranslationProvider.Instance).Eligible);
+    }
+
+    [Fact]
+    public void Receipts_Print()
+    {
+        var books = Maitai();
+        books.Gift(new DateTime(2026, 1, 30), books.Donor("Hemi Tane"), 200m, advantage: 120m);
+        books.Gift(new DateTime(2026, 2, 18), books.Donor("Stoke Fresh Produce Limited"), 0m, nonCash: true);
+
+        var documents = NonprofitIssuing.Prepare(books.Data, DonationReceipts.For(books.Data, 2026), 2026, new DateTime(2027, 1, 15), signature: null);
+
+        Assert.Equal(2, documents.Count);
+        Assert.All(documents, d => Assert.True(IsPdf(d.Pdf)));
+        Assert.Equal("This receipt is for a donation. Nothing was given to the donor in return.", NewZealandReceiptPdf.DonationStatement);
+    }
+
+    private static NonprofitTestBooks MaitaiYear()
+    {
+        var books = Maitai();
+        books.General.OpeningBalance = 24_310.55m;
+        books.General.OpeningDate = new DateTime(2025, 4, 1);
+        books.Restricted.OpeningDate = new DateTime(2025, 4, 1);
+        books.Restricted.Name = "Chiller expansion";
+        var funder = books.Donor("Nelson Bays Community Fund");
+        books.Books.Grants.Add(new Grant { Id = "GRT-001", Name = "Chiller expansion", FunderId = funder.Id, FundId = books.Restricted.Id, Amount = 25_000m });
+
+        books.Gift(new DateTime(2025, 6, 1), books.Donor("Supporters"), 33_620m, books.Category(CategoryType.Revenue, "Donations"));
+        books.Income(new DateTime(2025, 8, 2), 4_800m, books.Category(CategoryType.Revenue, "Dinner tickets"));
+        books.Income(new DateTime(2025, 7, 1), 25_000m, books.Category(CategoryType.Revenue, "Grants received"), books.Restricted, "GRT-001");
+        books.Income(new DateTime(2026, 3, 31), 612.40m, books.Category(CategoryType.Revenue, "Interest received"));
+
+        books.Cost(new DateTime(2025, 8, 2), 3_150m, books.Category(CategoryType.Expense, "Fundraising dinner costs"));
+        books.Cost(new DateTime(2025, 12, 1), 1_240m, books.Category(CategoryType.Expense, "Volunteer costs"));
+        books.Cost(new DateTime(2026, 3, 1), 49_870.35m, books.Category(CategoryType.Expense, "Food rescue operations"));
+        books.Cost(new DateTime(2026, 2, 1), 1_000m, books.Category(CategoryType.Expense, "Grants and donations paid"));
+        var chiller = books.Category(CategoryType.Expense, "Chiller panels");
+        chiller.PurchaseKind = "capital";
+        books.Cost(new DateTime(2025, 10, 1), 6_480m, chiller, books.Restricted);
+        // After the balance date, so this return leaves it out.
+        books.Cost(new DateTime(2026, 4, 1), 500m, books.Category(CategoryType.Expense, "Rent"));
+        return books;
+    }
+
+    [Fact]
+    public void AnnualReturn_FollowsTable1_InWholeDollarsWithTheCentsDropped()
+    {
+        var figures = NewZealandAnnualReturn.For(MaitaiYear().Data, 2026);
+
+        Assert.Equal((new DateTime(2025, 4, 1), new DateTime(2026, 3, 31)), (figures.From, figures.To));
+        var expected = new Dictionary<string, long>
+        {
+            ["donations"] = 38420, ["generalGrants"] = 25000, ["serviceGrants"] = 0, ["interest"] = 612, ["totalReceived"] = 64032,
+            ["fundraising"] = 3150, ["volunteers"] = 1240, ["delivery"] = 49870, ["grantsPaid"] = 1000, ["totalPaid"] = 55260,
+            ["gst"] = 0, ["operating"] = 8772, ["buyAssets"] = 6480, ["totalOtherPaid"] = 6480, ["other"] = -6480, ["increase"] = 2292,
+            [AnnualReturnForm.Bank] = 26602
+        };
+        foreach (var (key, dollars) in expected)
+            Assert.True(dollars == figures[key].Dollars, $"{key}: expected {dollars}, got {figures[key].Dollars}");
+        Assert.Equal(64_032.40m, figures["totalReceived"].Current);
+        Assert.Equal(55_260.35m, figures["totalPaid"].Current);
+        Assert.Equal(24_310.55m, figures.Opening);
+        Assert.Equal(26_602.60m, figures.Closing);
+        Assert.True(figures.Tier4);
+        Assert.True(figures.FeeDue);
+    }
+
+    [Fact]
+    public void AnnualReturn_NotesTheUnspentGrant()
+    {
+        var restricted = Assert.Single(NewZealandAnnualReturn.For(MaitaiYear().Data, 2026).Restricted);
+
+        Assert.Equal((25_000m, 6_480m, 18_520m), (restricted.Received, restricted.Spent, restricted.Unspent));
+    }
+
+    [Fact]
+    public void AnnualReturn_IsDueSixMonthsAfterTheBalanceDate_AndPrints()
+    {
+        Assert.Equal(new DateTime(2026, 9, 30), NewZealandAnnualReturn.DueDate(2026));
+        var report = NonprofitCountries.For("New Zealand").YearlyReport(DefaultTranslationProvider.Instance)!;
+
+        Assert.True(IsPdf(report.Export(MaitaiYear().Data, 2026)));
+        Assert.Equal("Annual-return-2026-figures.pdf", report.FileName(2026));
+    }
+}

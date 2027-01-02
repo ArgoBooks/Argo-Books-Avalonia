@@ -202,7 +202,7 @@ public class DonationReceiptRulesTests
         Assert.False(NonprofitCountries.For("Canada").Sections.GiftAid);
         Assert.True(NonprofitCountries.For("United States").AnalysesExpensesByFunction);
         Assert.False(NonprofitCountries.For("Canada").AnalysesExpensesByFunction);
-        Assert.Same(NonprofitCountries.General, NonprofitCountries.For("Australia"));
+        Assert.Same(NonprofitCountries.General, NonprofitCountries.For("Japan"));
         Assert.True(NonprofitCountries.General.Sections.MinimumGift);
     }
 }
