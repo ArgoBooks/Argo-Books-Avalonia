@@ -419,6 +419,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
                 var remaining = fullPhone[dialCode.DialCode.Length..].Trim();
                 PhoneNumber = NationalDigits(remaining);
                 _formattedPhoneNumber = FormatPhoneNumber(PhoneNumber);
+                ShowFormattedNumber();
                 RaisePropertyChanged(nameof(FormattedPhoneNumber));
                 _isUpdatingText = false;
                 return;
@@ -429,8 +430,19 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
         SelectedCountry = AllDialCodes.FirstOrDefault(c => c.Code == "US");
         PhoneNumber = ExtractDigits(fullPhone);
         _formattedPhoneNumber = FormatPhoneNumber(PhoneNumber);
+        ShowFormattedNumber();
         RaisePropertyChanged(nameof(FormattedPhoneNumber));
         _isUpdatingText = false;
+    }
+
+    /// <summary>Puts a number set from outside into the box, which otherwise keeps the last record's number when the window is reused.</summary>
+    private void ShowFormattedNumber()
+    {
+        if (_phoneNumberBox == null)
+            return;
+        _isFormattingPhone = true;
+        _phoneNumberBox.Text = _formattedPhoneNumber;
+        _isFormattingPhone = false;
     }
 
     /// <summary>
