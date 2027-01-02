@@ -116,6 +116,7 @@ internal static class SampleSpain
         data.CorrectionNotes = [];
         data.SpainFiledReturns = [];
         data.EInvoiceOutbox = [];
+        data.Settings.DocumentSeries = null;
     }
 
     #region Lucía Ferrer Puig
@@ -571,6 +572,7 @@ internal static class SampleSpain
             EInvoiceResults.Apply(record, VerifactuRoute.ResultFor(link, cancellation: false), answeredAt, link.IssueDate);
         }
         data.EInvoiceOutbox = [];
+        data.Settings.DocumentSeries = null;
         spain.LastAcceptedAt = data.Verifactu.Max(l => l.AnsweredAt);
         spain.LastConnectedAt = spain.LastAcceptedAt;
     }
