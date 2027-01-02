@@ -25,7 +25,7 @@ public partial class FrenchDirectoryOption(FrenchDirectoryEntry entry, string ti
 /// <summary>The French rows of the customer window: the SIREN and SIRET, and where the national directory says their invoices go.</summary>
 public partial class CustomerEInvoicingFieldsViewModel
 {
-    /// <summary>Asks the company's platform what the national directory holds for a SIREN; null until a platform is connected.</summary>
+    /// <summary>Stands in for the platform's directory lookup when set, as the screens tool does; null asks the open company's platform.</summary>
     public static Func<string, Task<IReadOnlyList<FrenchDirectoryEntry>>>? FrenchDirectoryLookup { get; set; }
 
     /// <summary>The clock the "checked" line reads; the screens tool sets the day it shows.</summary>
@@ -77,21 +77,27 @@ public partial class CustomerEInvoicingFieldsViewModel
             DirectoryProblem = "Enter the customer's 9-digit SIREN first.".Translate();
             return;
         }
-        if (FrenchDirectoryLookup == null)
+        var lookup = FrenchDirectoryLookup
+                     ?? (App.CompanyManager?.CompanyData is { } data ? s => FrenchPlatformActions.LookUpAsync(data, s) : null);
+        if (lookup == null)
         {
-            DirectoryProblem = "Connect your platform in Settings, E-invoicing first.".Translate();
+            DirectoryProblem = FrenchPlatformMessages.NotConnected.Translate();
             return;
         }
         IsLookingUpDirectory = true;
         try
         {
-            ShowDirectory(await FrenchDirectoryLookup(siren), FrenchIds.Digits(FranceSiret));
+            ShowDirectory(await lookup(siren), FrenchIds.Digits(FranceSiret));
             if (!HasDirectoryResult)
                 DirectoryProblem = "The national directory has no business with this SIREN.".Translate();
         }
         catch (HttpRequestException)
         {
             DirectoryProblem = "Couldn't reach your platform. Try again in a moment.".Translate();
+        }
+        catch (FrenchPlatformException ex)
+        {
+            DirectoryProblem = ex.Message.Translate();
         }
         finally
         {

@@ -2027,7 +2027,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (!await ConfirmGermanPdfOnlyAsync(companyData, recipient))
             return;
 
-        if (!await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
+        if (await ConfirmFrenchSendAsync(companyData) is { } frenchAnswer ? !frenchAnswer : !await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
         {
             return;
         }
@@ -2236,6 +2236,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Tax applies to the subtotal AFTER discount and the taxable fee plus shipping (docs/Calculations.md §4).
         var taxableBase = InvoiceMath.TaxableBase(invoice.Subtotal, discCalc, feeCalc, invoice.ShippingAmount);
         ApplyTaxTo(invoice, taxableBase);
+        ApplyFranceTo(invoice);
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;

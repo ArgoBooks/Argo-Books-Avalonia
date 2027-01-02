@@ -22,8 +22,9 @@ public sealed record FrenchReasonChoice(string Code, string Text)
 /// <summary>The incoming window's French parts: each supplier invoice's statuses, and the ones the owner sends back as the buyer.</summary>
 public partial class IncomingEInvoicesModalViewModel
 {
-    /// <summary>Hands a buyer status to the company's platform; until its client is built the status is kept on the invoice.</summary>
-    internal Func<CompanyData, IncomingEInvoice, FrenchStatusEvent, Task<bool>> SendFrenchStatus { get; set; } = (_, _, _) => Task.FromResult(true);
+    /// <summary>Hands a buyer status to the company's platform; null once it went, else the words for why not. Tests put a stand-in here.</summary>
+    internal Func<CompanyData, IncomingEInvoice, FrenchStatusEvent, Task<string?>> SendFrenchStatus { get; set; } =
+        (data, item, status) => FrenchPlatformActions.SendStatusAsync(data, item.France!, status, item.Currency);
 
     [ObservableProperty]
     private bool _showFrenchStatus;
@@ -73,32 +74,6 @@ public partial class IncomingEInvoicesModalViewModel
     private string _frenchReasonNote = string.Empty;
 
     private int _frenchReasonCode;
-
-    // The reasons in the owner's words; the platform client maps each to the reason code of the DGFiP external specifications.
-    private static readonly IReadOnlyList<FrenchReasonChoice> RefusalReasons =
-    [
-        new("duplicate", "You already received this invoice"),
-        new("wrong-recipient", "It isn't addressed to your business"),
-        new("no-order", "No order of yours matches it"),
-        new("wrong-amount", "Prices or amounts are wrong"),
-        new("not-delivered", "What it bills wasn't delivered"),
-        new("other", "Another reason")
-    ];
-
-    private static readonly IReadOnlyList<FrenchReasonChoice> DisputeReasons =
-    [
-        new("wrong-amount", "Prices or amounts are wrong"),
-        new("wrong-quantity", "Quantities don't match what arrived"),
-        new("not-delivered", "What it bills wasn't delivered"),
-        new("other", "Another reason")
-    ];
-
-    private static readonly IReadOnlyList<FrenchReasonChoice> SuspensionReasons =
-    [
-        new("missing-proof", "A delivery note or proof of the work is missing"),
-        new("missing-order", "Your order number is missing"),
-        new("other", "Something else is missing")
-    ];
 
     private void FillFrench(CompanyData data, IncomingEInvoice item)
     {
@@ -191,8 +166,8 @@ public partial class IncomingEInvoicesModalViewModel
                 "{0} is told what you need, such as a delivery note, before you pay.".TranslateFormat(supplier), "Send".Translate())
         };
         FrenchReasons.Clear();
-        foreach (var reason in code switch { FrenchStatuses.Refused => RefusalReasons, FrenchStatuses.Disputed => DisputeReasons, _ => SuspensionReasons })
-            FrenchReasons.Add(reason with { Text = reason.Text.Translate() });
+        foreach (var reason in Core.EInvoicing.French.FrenchReasons.For(code))
+            FrenchReasons.Add(new FrenchReasonChoice(reason.Code, reason.Choice.Translate()));
         SelectedFrenchReason = FrenchReasons[0];
         FrenchReasonNote = string.Empty;
         IsFrenchReasonOpen = true;
@@ -202,17 +177,39 @@ public partial class IncomingEInvoicesModalViewModel
     private void CancelFrenchReason() => IsFrenchReasonOpen = false;
 
     [RelayCommand]
-    private Task SendFrenchReason() => SendFrenchAsync(_frenchReasonCode, SelectedFrenchReason?.Text, string.IsNullOrWhiteSpace(FrenchReasonNote) ? null : FrenchReasonNote.Trim());
-
-    private async Task SendFrenchAsync(int code, string? reason, string? note)
+    private Task SendFrenchReason()
     {
-        if (SelectedRow?.Item is not { France: { } track } item || _data() is not { } data)
-            return;
-        var status = new FrenchStatusEvent { Code = code, At = Now(), By = FrenchStatusParty.Buyer, Reason = reason, Note = note };
-        if (!await SendFrenchStatus(data, item, status))
+        var note = string.IsNullOrWhiteSpace(FrenchReasonNote) ? null : FrenchReasonNote.Trim();
+        if (note == null && Core.EInvoicing.French.FrenchReasons.Find(_frenchReasonCode, SelectedFrenchReason?.Code) is { NeedsNote: true })
         {
-            PanelProblem = "Couldn't reach your platform. Try again in a moment.".Translate();
+            PanelProblem = Core.EInvoicing.French.FrenchReasons.NoteNeeded.Translate();
+            return Task.CompletedTask;
+        }
+        return SendFrenchAsync(_frenchReasonCode, SelectedFrenchReason?.Code, note);
+    }
+
+    private bool _sendingFrench;
+
+    // The status keeps the reason's official code and French label, which is what the supplier reads on their side.
+    private async Task SendFrenchAsync(int code, string? reasonCode, string? note)
+    {
+        if (_sendingFrench || SelectedRow?.Item is not { France: { } track } item || _data() is not { } data)
             return;
+        var reason = Core.EInvoicing.French.FrenchReasons.Label(reasonCode);
+        var status = new FrenchStatusEvent { Code = code, At = Now(), By = FrenchStatusParty.Buyer, Reason = reason, ReasonCode = reasonCode, Note = note };
+        PanelProblem = null;
+        _sendingFrench = true;
+        try
+        {
+            if (await SendFrenchStatus(data, item, status) is { } problem)
+            {
+                PanelProblem = problem.Translate();
+                return;
+            }
+        }
+        finally
+        {
+            _sendingFrench = false;
         }
         track.Events.Add(status);
         if (code == FrenchStatuses.Refused)

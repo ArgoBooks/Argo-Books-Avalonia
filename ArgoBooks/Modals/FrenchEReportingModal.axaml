@@ -188,6 +188,10 @@
                                         </Grid>
                                     </Border>
 
+                                    <Border Background="{DynamicResource ErrorLightBrush}" CornerRadius="8" Padding="12,10" IsVisible="{Binding HasSendProblem}">
+                                        <TextBlock Text="{Binding SendProblem}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource ErrorTextBrush}" />
+                                    </Border>
+
                                     <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,0,-12,0">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>

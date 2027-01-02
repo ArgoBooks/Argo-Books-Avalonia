@@ -29,8 +29,13 @@ public partial class EInvoiceDetailsModalViewModel
     public const string MarkCashed = "MarkCashed";
     public const string StatusGuide = "StatusGuide";
 
-    /// <summary>Hands a status the owner sets to the company's platform; until its client is built the status waits in the record.</summary>
-    internal Func<CompanyData, EInvoiceRecord, FrenchStatusEvent, Task<bool>> SendFrenchStatus { get; set; } = (_, _, _) => Task.FromResult(true);
+    /// <summary>Stands in for the company's platform when set, as tests do; null sends to the platform.</summary>
+    internal Func<CompanyData, EInvoiceRecord, FrenchStatusEvent, Task<string?>>? SendFrenchStatus { get; set; }
+
+    // Null once the status went, else the words for why not.
+    private Task<string?> SendToPlatformAsync(CompanyData data, EInvoiceRecord record, FrenchStatusEvent status) =>
+        SendFrenchStatus?.Invoke(data, record, status)
+        ?? FrenchPlatformActions.SendStatusAsync(data, record.France!, status, _invoice?.OriginalCurrency ?? "EUR");
 
     [ObservableProperty]
     private bool _isFrance;
@@ -214,8 +219,20 @@ public partial class EInvoiceDetailsModalViewModel
     private void FillCashRates(decimal amount)
     {
         CashRates.Clear();
+        foreach (var share in CashShares(amount))
+        {
+            var vat = Math.Round(share.Amount * share.Rate / (100m + share.Rate), 2, MidpointRounding.AwayFromZero);
+            CashRates.Add(new EInvoiceField("At {0}%".TranslateFormat(share.Rate.ToString("0.##", CultureInfo.CurrentCulture)),
+                "{0}, of which VAT {1}".TranslateFormat(CurrencyInfo.FormatAmount(share.Amount, "EUR"), CurrencyInfo.FormatAmount(vat, "EUR"))));
+        }
+    }
+
+    // Shared in proportion to each VAT rate's part of the total, with the last rate taking the rounding, as the background work does.
+    private List<FrenchRateAmount> CashShares(decimal amount)
+    {
+        var shares = new List<FrenchRateAmount>();
         if (_invoice == null)
-            return;
+            return shares;
         var rates = _invoice.TaxParts.GroupBy(p => p.Percent).Select(g => (Rate: g.Key, Gross: g.Sum(p => p.Taxable + p.Amount))).Where(r => r.Gross != 0).ToList();
         var total = rates.Sum(r => r.Gross);
         var left = amount;
@@ -223,10 +240,9 @@ public partial class EInvoiceDetailsModalViewModel
         {
             var share = i == rates.Count - 1 ? left : Math.Round(amount * rates[i].Gross / total, 2, MidpointRounding.AwayFromZero);
             left -= share;
-            var vat = Math.Round(share * rates[i].Rate / (100m + rates[i].Rate), 2, MidpointRounding.AwayFromZero);
-            CashRates.Add(new EInvoiceField("At {0}%".TranslateFormat(rates[i].Rate.ToString("0.##", CultureInfo.CurrentCulture)),
-                "{0}, of which VAT {1}".TranslateFormat(CurrencyInfo.FormatAmount(share, "EUR"), CurrencyInfo.FormatAmount(vat, "EUR"))));
+            shares.Add(new FrenchRateAmount { Rate = rates[i].Rate, Amount = share });
         }
+        return shares;
     }
 
     // The panel has its own send button, so the footer's button that opened it steps aside while it is open.
@@ -251,21 +267,37 @@ public partial class EInvoiceDetailsModalViewModel
     [RelayCommand]
     private async Task SendCashed()
     {
-        if (_data == null || Record is not { France: { } track } record || IsBusy
-            || !decimal.TryParse(CashAmount, NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) || amount <= 0)
+        if (_data == null || Record is not { France: { } track } record || IsBusy)
             return;
+        var owed = InvoiceTotal - CashedSoFar(track);
+        if (!decimal.TryParse(CashAmount, NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) || amount <= 0)
+        {
+            Message = "Enter the amount you were paid.".Translate();
+            return;
+        }
+        if (amount > owed + 0.005m)
+        {
+            Message = "That is more than the {0} still owed on the invoice.".TranslateFormat(CurrencyInfo.FormatAmount(owed, "EUR"));
+            return;
+        }
+        if (CashDate is { } day && day.Date > _now().Date)
+        {
+            Message = "The payment date can't be in the future.".Translate();
+            return;
+        }
         IsBusy = true;
         try
         {
-            var rates = _invoice!.TaxParts.GroupBy(p => p.Percent).Select(g => (Rate: g.Key, Gross: g.Sum(p => p.Taxable + p.Amount))).ToList();
-            var total = rates.Sum(r => r.Gross);
             var status = new FrenchStatusEvent
             {
                 Code = FrenchStatuses.Cashed, At = (CashDate ?? new DateTimeOffset(_now())).Date.Add(_now().TimeOfDay), By = FrenchStatusParty.Seller, Amount = amount,
-                ByRate = rates.Select(r => new FrenchRateAmount { Rate = r.Rate, Amount = total == 0 ? 0 : Math.Round(amount * r.Gross / total, 2) }).ToList()
+                ByRate = CashShares(amount)
             };
-            if (!await SendFrenchStatus(_data, record, status))
+            if (await SendToPlatformAsync(_data, record, status) is { } problem)
+            {
+                Message = problem.Translate();
                 return;
+            }
             track.Events.Add(status);
             record.Log(_now(), string.Format(CultureInfo.InvariantCulture, "Encaissée sent to {0}", PlatformName));
             IsCashPanelOpen = false;

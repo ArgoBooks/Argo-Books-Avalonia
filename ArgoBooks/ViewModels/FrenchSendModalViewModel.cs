@@ -10,6 +10,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -40,8 +41,7 @@ public partial class FrenchSendModalViewModel : ViewModelBase
     /// <summary>The clock the e-reporting period is found with; the screens tool sets the day it shows.</summary>
     internal static Func<DateTime> Now { get; set; } = () => DateTime.Now;
 
-    /// <summary>Raised when the owner sends the invoice, so the issuer queues it for the platform.</summary>
-    public event Action<Invoice>? SendRequested;
+    private TaskCompletionSource<bool>? _answer;
 
     [ObservableProperty]
     private bool _isOpen;
@@ -126,11 +126,67 @@ public partial class FrenchSendModalViewModel : ViewModelBase
 
     public ObservableCollection<EInvoiceField> ReportFields { get; } = [];
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblem))]
+    private string? _problem;
+
+    public bool HasProblem => !string.IsNullOrEmpty(Problem);
+
+    /// <summary>
+    /// Opens the window for the invoice the editor is about to send and waits for the owner: true once they press Send, with the
+    /// category and delivery address they chose on the invoice, false when they close it.
+    /// </summary>
+    public async Task<bool> ConfirmAsync(Invoice invoice)
+    {
+        _answer?.TrySetResult(false);
+        var answer = _answer = new TaskCompletionSource<bool>();
+        if (_data() is { } data)
+            await LookUpMissingAddressAsync(data, invoice);
+        Open(invoice);
+        if (!IsOpen)
+            answer.TrySetResult(false);
+        return await answer.Task;
+    }
+
+    // A customer never looked up in the directory is looked up now, so the invoice goes to the address the directory holds.
+    private static async Task LookUpMissingAddressAsync(CompanyData data, Invoice invoice)
+    {
+        if (data.GetCustomer(invoice.CustomerId) is not { } customer || customer.EInvoicing?.FranceDirectory != null
+            || FrenchIds.Digits(customer.EInvoicing?.LegalId) is not { } siren || !FrenchIds.IsSiren(siren))
+            return;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        try
+        {
+            var entries = await FrenchPlatformActions.LookUpAsync(data, siren, timeout.Token);
+            var siret = FrenchIds.Digits(customer.EInvoicing?.FranceSiret);
+            var chosen = entries.FirstOrDefault(e => !string.IsNullOrEmpty(siret) && e.Identifier.EndsWith("_" + siret, StringComparison.Ordinal))
+                         ?? entries.FirstOrDefault(e => !e.Identifier.Contains('_')) ?? entries.FirstOrDefault();
+            if (chosen == null)
+                return;
+            customer.EInvoicing!.FranceDirectory = chosen;
+            data.MarkAsModified();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or FrenchPlatformException or OperationCanceledException)
+        {
+            // The check in the window then says the customer has no live address, which the owner can look up from the customer.
+        }
+    }
+
+    partial void OnIsOpenChanged(bool value)
+    {
+        if (!value && _answer is { } answer)
+        {
+            _answer = null;
+            answer.TrySetResult(false);
+        }
+    }
+
     public void Open(Invoice invoice)
     {
         if (_data() is not { } data)
             return;
         _invoice = invoice;
+        Problem = null;
         var customer = data.GetCustomer(invoice.CustomerId);
         var details = invoice.EInvoiceDetails;
         _document = EInvoiceBuilder.FromInvoice(data, invoice);
@@ -195,6 +251,7 @@ public partial class FrenchSendModalViewModel : ViewModelBase
         }
         else
             FillReport(data, _document, name);
+        OnPropertyChanged(nameof(CanPreviewPdf));
         IsOpen = true;
     }
 
@@ -268,20 +325,56 @@ public partial class FrenchSendModalViewModel : ViewModelBase
     {
         if (_invoice == null || !CanSend)
             return;
-        if (HasDelivery)
+        if (IsEInvoice && HasDelivery)
+        {
+            if (string.IsNullOrWhiteSpace(DeliveryStreet) || string.IsNullOrWhiteSpace(DeliveryPostCode) || string.IsNullOrWhiteSpace(DeliveryCity))
+            {
+                Problem = "Enter the street, postcode and town of the delivery address, or untick it.".Translate();
+                return;
+            }
             (_invoice.EInvoiceDetails ??= new InvoiceEInvoiceDetails()).FranceDelivery = new FrenchDeliveryAddress
             {
                 Name = string.IsNullOrWhiteSpace(DeliveryName) ? null : DeliveryName.Trim(),
                 Line1 = DeliveryStreet.Trim(), PostCode = DeliveryPostCode.Trim(), City = DeliveryCity.Trim()
             };
+        }
+        var answer = _answer;
+        _answer = null;
         IsOpen = false;
-        SendRequested?.Invoke(_invoice);
+        answer?.TrySetResult(true);
     }
 
+    /// <summary>True when the preview has something to show: the facture the platform carries, or a saved invoice's own view.</summary>
+    public bool CanPreviewPdf => IsEInvoice || (_invoice != null && _data()?.Invoices.Any(i => i.Id == _invoice.Id) == true);
+
+    // The facture as it would leave now, with the category and delivery address as the window holds them.
     [RelayCommand]
-    private void PreviewPdf()
+    private async Task PreviewPdf()
     {
-        if (_invoice != null)
+        if (_invoice == null || _data() is not { } data)
+            return;
+        if (!IsEInvoice)
+        {
             App.InvoiceModalsViewModel?.OpenViewInvoice(_invoice.Id);
+            return;
+        }
+        var document = EInvoiceBuilder.FromInvoice(data, _invoice);
+        var france = document.Country.France ??= new EInvoiceFranceData();
+        france.Category = SelectedCategory?.Value ?? france.Category;
+        france.Delivery = HasDelivery && !string.IsNullOrWhiteSpace(DeliveryStreet)
+            ? new FrenchDeliveryAddress
+            {
+                Name = string.IsNullOrWhiteSpace(DeliveryName) ? null : DeliveryName.Trim(),
+                Line1 = DeliveryStreet.Trim(), PostCode = DeliveryPostCode.Trim(), City = DeliveryCity.Trim()
+            }
+            : null;
+        new FranceModule().Prepare(data, document);
+        var pdf = FrenchInvoicePdf.Render(document, FranceModule.LookFor(data, document), FranceModule.Settings(data), pdfA: false);
+        var folder = Path.Combine(Path.GetTempPath(), "ArgoBooks", "EInvoices");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, FranceModule.FileName(document));
+        await File.WriteAllBytesAsync(path, pdf);
+        if (App.DesktopMainWindow?.Launcher is { } launcher)
+            await launcher.LaunchFileInfoAsync(new FileInfo(path));
     }
 }

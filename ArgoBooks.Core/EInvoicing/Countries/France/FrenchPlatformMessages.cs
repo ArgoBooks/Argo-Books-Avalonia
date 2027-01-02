@@ -43,13 +43,14 @@ public static class FrenchPlatformMessages
     public const string MissingStep = "Send it again, or check it in your platform account first.";
 
     // Statuses the business sends.
-    public const string StatusRefused = "Your platform refused the status: {0}";
     public const string StatusNotSent = "Couldn't reach your platform. Try again in a moment.";
     public const string NotConnected = "Connect your platform in Settings, E-invoicing first.";
+    public const string NotOnPlatformYet = "This invoice hasn't reached your platform yet. Try again once it has.";
 
     // E-reporting.
-    public const string ReportRefused = "Your platform refused the e-reporting data: {0}";
     public const string ReportRejected = "The tax administration rejected the data. Check the invoices and payments of these days.";
+    /// <summary>The notice's page for the e-reporting window, which the app opens when the notice is clicked.</summary>
+    public const string EReportingPage = "FrenchEReporting";
     public const string ReminderTitle = "E-reporting due";
     public const string RejectedTitle = "E-reporting rejected";
     public const string ReportRejectedNotice = "The tax administration rejected a period of e-reporting. Open the e-reporting window to see which one and send it again.";

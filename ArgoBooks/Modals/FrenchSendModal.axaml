@@ -205,12 +205,16 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
+
+                                <Border Background="{DynamicResource ErrorLightBrush}" CornerRadius="8" Padding="12,10" IsVisible="{Binding HasProblem}">
+                                    <TextBlock Text="{Binding Problem}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource ErrorTextBrush}" />
+                                </Border>
                             </StackPanel>
                         </ScrollViewer>
 
                         <Border Classes="modal-footer" Grid.Row="2">
                             <StackPanel Classes="modal-actions">
-                                <Button Classes="secondary-button" Content="{loc:Loc 'Preview PDF'}" Command="{Binding PreviewPdfCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Preview PDF'}" Command="{Binding PreviewPdfCommand}" IsVisible="{Binding CanPreviewPdf}" />
                                 <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
                                 <Button Classes="primary-button" Command="{Binding SendCommand}" IsEnabled="{Binding CanSend}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">

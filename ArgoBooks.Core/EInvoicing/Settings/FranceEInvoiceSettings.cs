@@ -67,6 +67,10 @@ public class FranceEInvoiceSettings : EInvoiceCountrySettings
     [JsonPropertyName("eventsReadAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? EventsReadAt { get; set; }
 
+    /// <summary>The platform company and system the two cursors belong to, so a switch to another account starts them over.</summary>
+    [JsonPropertyName("cursorsFor")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CursorsFor { get; set; }
+
     /// <summary>The last supplier invoice fetched from the platform, where the next fetch carries on.</summary>
     [JsonPropertyName("lastIncomingId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LastIncomingId { get; set; }

@@ -58,6 +58,7 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
             return new EInvoiceConnectionResult { Ok = true, Summary = VerificationPending };
 
         Settings.PlatformCompanyName = found.CompanyName;
+        StartOverIfMoved(found);
         var siren = FrenchReports.OwnSiren(context.Company);
         if (found.Environment == EInvoiceEnvironment.Production && found.Siren is { Length: > 0 } held && siren != null && held != siren)
             return Failed(SirenMismatch);
@@ -93,6 +94,21 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
         Settings.ReceivingAddress = registered.Value!.Identifier;
         Settings.ReceivingSince = registered.Value.Since ?? LocalNow.Date;
         return ReceivingRegistered;
+    }
+
+    // Event and invoice ids belong to one platform company, so another account's feed starts from its beginning.
+    private void StartOverIfMoved(FrenchPlatformAccount account)
+    {
+        var owner = $"{account.Environment}:{account.Siren ?? account.CompanyName}";
+        if (Settings.CursorsFor == owner)
+            return;
+        Settings.CursorsFor = owner;
+        Settings.LastEventId = null;
+        Settings.LastIncomingId = null;
+        Settings.EventsReadAt = null;
+        Settings.PlatformVatRegime = null;
+        Settings.ReceivingAddress = null;
+        Settings.ReceivingSince = null;
     }
 
     private string WantedRegime => Settings.VatRegime + (Settings.VatOnDebits ? "|debits" : "|receipts");
@@ -292,8 +308,10 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
                 ok &= await HandOverReportsAsync(pass, cancellationToken);
             }
             if (ok)
+            {
                 Settings.EventsReadAt = time;
-            pass.Changed = true;
+                pass.Changed = true;
+            }
         }
         if (Settings.Verification == FrenchVerification.Verified)
         {
@@ -314,6 +332,7 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
         if (Settings.Verification == FrenchVerification.Verified)
         {
             Settings.PlatformCompanyName = account.Value.CompanyName;
+            StartOverIfMoved(account.Value);
             await ReceiveAsync(account.Value, FrenchReports.OwnSiren(context.Company), cancellationToken);
         }
         pass.Changed |= was != Settings.Verification;
@@ -459,7 +478,7 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
             return !declarations.Passing;
         var before = Settings.Reports.Count(r => r.State == FrenchReportState.Sent);
         if (FrenchReports.Apply(Settings, declarations.Value!).Count > 0)
-            pass.Notices.Add(new EInvoiceNotice(RejectedTitle, ReportRejectedNotice, [], "Invoices"));
+            pass.Notices.Add(new EInvoiceNotice(RejectedTitle, ReportRejectedNotice, [], EReportingPage));
         pass.Changed |= before != Settings.Reports.Count(r => r.State == FrenchReportState.Sent);
         return true;
     }
@@ -505,7 +524,7 @@ public sealed class FranceRoute(EInvoiceRouteContext context) : IEInvoiceRoute, 
                     continue;
                 Settings.RemindedDues.Add(due);
                 pass.Notices.Add(new EInvoiceNotice(ReminderTitle, kind == FrenchReportKind.Transactions ? TransactionsReminder : PaymentsReminder,
-                    [Short(period.From), Short(period.To), Short(period.Due)], "Invoices"));
+                    [Short(period.From), Short(period.To), Short(period.Due)], EReportingPage));
                 pass.Changed = true;
             }
         }

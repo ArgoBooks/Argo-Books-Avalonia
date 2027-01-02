@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.French;
+using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Platform;
@@ -86,6 +88,10 @@ internal sealed class AppSession
     {
         // French e-invoicing is drawn before its release, so the tool turns the switch on for its own run only.
         typeof(EInvoicingRelease).GetProperty(nameof(EInvoicingRelease.France))!.SetValue(null, true);
+        // Every platform call gets the tool's own answer, and the outbox stays still, so nothing leaves the machine or changes the sample.
+        typeof(FrenchPlatformApis).GetProperty("Override", Any)!
+            .SetValue(null, (Func<EInvoiceRouteContext, IFrenchPlatformApi?>)(_ => new StandInPlatform()));
+        typeof(App).GetMethod("StopEInvoiceOutbox", Any)!.Invoke(null, null);
         // The sample company hides the E-invoicing settings, so the run treats it as a file of the firm's own inside the sandbox.
         typeof(CompanyManager).GetProperty(nameof(CompanyManager.CurrentFilePath))!
             .SetValue(App.CompanyManager, Path.Combine(AppContext.BaseDirectory, "sandbox-appdata", "Plomberie Fourviere.argo"));

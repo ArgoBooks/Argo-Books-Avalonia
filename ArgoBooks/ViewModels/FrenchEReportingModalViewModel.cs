@@ -64,8 +64,9 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
 
     internal static Func<DateTime> Now { get; set; } = () => DateTime.Now;
 
-    /// <summary>Hands a finished period to the platform; the screens tool and the build replace it.</summary>
-    internal static Func<CompanyData, FrenchReportPeriod, Task<bool>> SendPeriod { get; set; } = (_, _) => Task.FromResult(true);
+    /// <summary>Hands a finished period to the platform and records it; the screens tool puts a stand-in here.</summary>
+    internal static Func<CompanyData, FrenchReportPeriod, Task<FrenchReportOutcome>> SendPeriod { get; set; } =
+        (data, period) => FrenchPlatformActions.SendPeriodAsync(data, period);
 
     [ObservableProperty]
     private bool _isOpen;
@@ -115,6 +116,16 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _sendNowText = string.Empty;
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SendNowCommand))]
+    private bool _isSending;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSendProblem))]
+    private string? _sendProblem;
+
+    public bool HasSendProblem => !string.IsNullOrEmpty(SendProblem);
+
     public string LeftOutText => "Invoices between French businesses aren't in here: their e-invoices already carry the figures, and the Encaissée status carries the payments.".Translate();
 
     public void Open(FrenchReportKind kind = FrenchReportKind.Transactions, DateOnly? day = null)
@@ -130,17 +141,13 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
             FrenchVatRegime.QuarterlyReal => "Sales and payments go every month, as your quarterly VAT return sets.".Translate(),
             _ => "Sales and payments go every two months, as the franchise en base sets.".Translate()
         };
-        var start = StartOf(settings);
+        var start = FrenchStatuses.SendingStart(settings.Size);
         Fill(SalesPeriods, data, settings, FrenchReportKind.Transactions, start, today);
         Fill(PaymentPeriods, data, settings, FrenchReportKind.Payments, start, today);
         var list = kind == FrenchReportKind.Transactions ? SalesPeriods : PaymentPeriods;
         Choose(day is { } d ? list.FirstOrDefault(p => p.Period.Contains(d)) ?? list.FirstOrDefault() : list.FirstOrDefault());
         IsOpen = true;
     }
-
-    // Businesses of the two smaller sizes start e-reporting a year after the large ones.
-    private static DateOnly StartOf(FranceEInvoiceSettings settings) =>
-        settings.Size is FrenchCompanySize.Large or FrenchCompanySize.Eti ? new DateOnly(2026, 9, 1) : new DateOnly(2027, 9, 1);
 
     private static void Fill(ObservableCollection<FrenchPeriodRow> rows, CompanyData data, FranceEInvoiceSettings settings, FrenchReportKind kind,
         DateOnly start, DateOnly today)
@@ -161,7 +168,7 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
             };
             var detail = sent == null
                 ? "Due {0}".TranslateFormat(Short(period.Due))
-                : "Sent {0}".TranslateFormat(Short(DateOnly.FromDateTime(sent.SentAt)));
+                : "Sent {0}".TranslateFormat(Short(DateOnly.FromDateTime(Local(sent.SentAt))));
             rows.Add(new FrenchPeriodRow(period, Range(period), detail, state, chip, sent));
         }
     }
@@ -174,6 +181,7 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
         foreach (var other in SalesPeriods.Concat(PaymentPeriods))
             other.IsSelected = other == row;
         Selected = row;
+        SendProblem = null;
         var period = row.Period;
         var kind = period.Kind == FrenchReportKind.Transactions ? "Sales".Translate() : "Payments".Translate();
         PeriodTitle = "{0}, {1}".TranslateFormat(kind, Range(period, withYear: true));
@@ -287,22 +295,31 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
             : "It is due by {0}.".TranslateFormat(Short(period.Due)));
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSend))]
     private async Task SendNow()
     {
-        if (Selected is not { } row || !CanSendNow || _data() is not { } data || FranceModule.Settings(data) is not { } settings)
+        if (Selected is not { } row || !CanSendNow || _data() is not { } data || FranceModule.Settings(data) is null)
             return;
-        if (!await SendPeriod(data, row.Period))
-            return;
-        settings.Reports.Add(new FrenchReportSubmission
+        SendProblem = null;
+        IsSending = true;
+        try
         {
-            Kind = row.Period.Kind, From = row.Period.From.ToDateTime(TimeOnly.MinValue), To = row.Period.To.ToDateTime(TimeOnly.MinValue),
-            SentAt = Now(), State = FrenchReportState.Sent
-        });
-        data.MarkAsModified();
-        var kind = row.Period.Kind;
-        Open(kind, row.Period.From);
+            var outcome = await SendPeriod(data, row.Period);
+            if (!outcome.Ok)
+            {
+                SendProblem = (outcome.Problem ?? FrenchPlatformMessages.Unreachable).Translate();
+                return;
+            }
+            data.MarkAsModified();
+            Open(row.Period.Kind, row.Period.From);
+        }
+        finally
+        {
+            IsSending = false;
+        }
     }
+
+    private bool CanSend() => !IsSending;
 
     [RelayCommand]
     private void Close() => IsOpen = false;
@@ -343,7 +360,9 @@ public partial class FrenchEReportingModalViewModel : ViewModelBase
 
     private static string Short(DateOnly day) => day.ToString("d MMM", CultureInfo.CurrentCulture);
 
-    private static string When(DateTime at) => DateFormatService.Format(at) + " " + at.ToString("t", CultureInfo.CurrentCulture);
+    private static string When(DateTime at) => DateFormatService.Format(Local(at)) + " " + Local(at).ToString("t", CultureInfo.CurrentCulture);
+
+    private static DateTime Local(DateTime at) => at.Kind == DateTimeKind.Utc ? at.ToLocalTime() : at;
 
     private static string Range(FrenchReportPeriod period, bool withYear = false)
     {
