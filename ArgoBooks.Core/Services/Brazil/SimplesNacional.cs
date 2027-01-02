@@ -14,6 +14,9 @@ public sealed record SimplesBand(int Number, decimal UpTo, decimal Rate, decimal
 /// <summary>A tax's part of a month's DAS.</summary>
 public sealed record SimplesTax(string Tax, decimal Share, decimal EffectivePercent, decimal Amount);
 
+/// <summary>The month's revenue whose ISS the DAS carries for one city, which the PGDAS-D declares city by city.</summary>
+public sealed record SimplesIssCity(string CityCode, decimal Revenue, int Invoices);
+
 /// <summary>A month's DAS worked out from the books, the way the PGDAS-D works it out.</summary>
 public sealed record SimplesMonth(
     int Year,
@@ -34,7 +37,8 @@ public sealed record SimplesMonth(
     bool ReformShares,
     IReadOnlyList<SimplesTax> Taxes,
     decimal Total,
-    DateTime Due)
+    DateTime Due,
+    IReadOnlyList<SimplesIssCity> IssCities)
 {
     public DateTime Period => new(Year, Month, 1);
 
@@ -54,6 +58,13 @@ public static class SimplesNacional
     public const decimal FatorRThreshold = 0.28m;
 
     private const decimal IssCap = 0.05m;
+
+    /// <summary>The ISS rate a customer withholds at in the provider's first month of activity: the lowest ISS rate of Anexos III to V.</summary>
+    public const decimal FirstMonthWithholdingRate = 2.00m;
+
+    // Where the ISS share of Anexo III's faixa 5 would pass 5%, the excess goes to these taxes in these proportions (LC 123/2006 Anexo III, note).
+    private static readonly SimplesShare[] IssExcess2026 = S(("IRPJ", 6.02m), ("CSLL", 5.26m), ("Cofins", 19.28m), ("PIS/Pasep", 4.18m), ("CPP", 65.26m));
+    private static readonly SimplesShare[] IssExcess2027 = S(("IRPJ", 6.02m), ("CSLL", 5.26m), ("CBS", 23.20m), ("CPP", 65.26m), ("IBS", 0.26m));
 
     private static SimplesShare[] S(params (string Tax, decimal Percent)[] shares) => shares.Select(s => new SimplesShare(s.Tax, s.Percent)).ToArray();
 
@@ -159,12 +170,19 @@ public static class SimplesNacional
         var shares = (reform ? band.Shares2027 : band.Shares2026) ?? band.Shares2026;
         var issShare = shares.FirstOrDefault(s => s.Tax == "ISS")?.Percent / 100m ?? 0m;
         var issRate = Math.Min(effective * issShare, IssCap);
+        var excess = effective * issShare - issRate;
+        var excessShares = reform && band.Shares2027 != null ? IssExcess2027 : IssExcess2026;
 
         var start = new DateTime(year, month, 1);
         var invoices = Counted(data).Where(i => i.IssueDate >= start && i.IssueDate < start.AddMonths(1)).ToList();
         var revenue = invoices.Sum(i => i.Subtotal);
         var withheld = invoices.Where(i => i.Brazil?.IssWithheld == true).ToList();
         var withheldRevenue = withheld.Sum(i => i.Subtotal);
+        var home = BrazilCompany.HomeCity(data);
+        var issCities = invoices.Where(i => i.Brazil?.IssWithheld != true)
+            .GroupBy(i => string.IsNullOrEmpty(i.Brazil?.IssCityCode) ? home : i.Brazil!.IssCityCode)
+            .Select(g => new SimplesIssCity(g.Key, g.Sum(i => i.Subtotal), g.Count()))
+            .OrderBy(c => c.CityCode == home ? 0 : 1).ThenByDescending(c => c.Revenue).ToList();
 
         var taxes = new List<SimplesTax>();
         foreach (var share in shares)
@@ -172,16 +190,20 @@ public static class SimplesNacional
             var percent = effective * share.Percent / 100m;
             if (share.Tax == "ISS")
                 percent = issRate;
+            else if (excess > 0)
+                percent += excess * (excessShares.FirstOrDefault(s => s.Tax == share.Tax)?.Percent ?? 0m) / 100m;
             var baseAmount = share.Tax == "ISS" ? revenue - withheldRevenue : revenue;
             taxes.Add(new SimplesTax(share.Tax, share.Percent, percent, Math.Round(baseAmount * percent, 2, MidpointRounding.AwayFromZero)));
         }
         return new SimplesMonth(year, month, from, to, rbt12, payroll, fatorR, annex, band, effective, issRate, revenue, withheldRevenue,
-            invoices.Count, withheld.Count, reform && band.Shares2027 != null, taxes, taxes.Sum(t => t.Amount), DueDate(year, month));
+            invoices.Count, withheld.Count, reform && band.Shares2027 != null, taxes, taxes.Sum(t => t.Amount), DueDate(year, month), issCities);
     }
 
-    /// <summary>The ISS rate a Simples company states on an NFS-e whose ISS the customer withholds: its effective ISS rate of the month before, to two places (LC 123/2006 art. 21 § 4º I).</summary>
+    /// <summary>The ISS rate a Simples company states on an NFS-e whose ISS the customer withholds: its effective ISS rate of the month before, to two places, or 2% in its first month of activity (LC 123/2006 art. 21 § 4º I and IV).</summary>
     public static decimal WithholdingRate(CompanyData data, DateTime issued)
     {
+        if (data.Settings.Company.Brazil?.SimplesSince is { } since && since.Year == issued.Year && since.Month == issued.Month)
+            return FirstMonthWithholdingRate;
         var before = new DateTime(issued.Year, issued.Month, 1).AddMonths(-1);
         var month = For(data, before.Year, before.Month);
         return Math.Round(month.IssRate * 100m, 2, MidpointRounding.AwayFromZero);

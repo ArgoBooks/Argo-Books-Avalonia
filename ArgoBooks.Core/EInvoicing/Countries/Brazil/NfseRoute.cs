@@ -94,7 +94,7 @@ public sealed class NfseRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         NfseAnswer answer;
         try
         {
-            answer = await client.SendDpsAsync(Encoding.UTF8.GetString(record.File), cancellationToken);
+            answer = await client.SendDpsAsync(Encoding.UTF8.GetString(record.File ?? []), cancellationToken);
         }
         catch (NfseTransportException ex)
         {
@@ -162,7 +162,7 @@ public sealed class NfseRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         var record = submission.Record;
         var now = Now;
         if (record.File is { Length: > 0 } dps && !record.Receipts.Any(r => r.Kind == DpsReceipt))
-            record.Receipts.Add(new EInvoiceReceipt { At = now, Kind = DpsReceipt, FileName = record.FileName, Content = dps });
+            record.Receipts.Add(new EInvoiceReceipt { At = now, Kind = DpsReceipt, FileName = record.FileName ?? $"{record.Ids.DpsId}.xml", Content = dps });
         record.File = new UTF8Encoding(false).GetBytes(xml);
         record.FileName = $"NFSe_{nfse.Key}.xml";
 
@@ -196,7 +196,7 @@ public sealed class NfseRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         NfseAnswer answer;
         try
         {
-            answer = await client.SendEventAsync(key, Encoding.UTF8.GetString(record.File), cancellationToken);
+            answer = await client.SendEventAsync(key, Encoding.UTF8.GetString(record.File ?? []), cancellationToken);
         }
         catch (NfseTransportException ex)
         {

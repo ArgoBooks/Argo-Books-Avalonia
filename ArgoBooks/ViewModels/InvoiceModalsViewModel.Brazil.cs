@@ -13,16 +13,23 @@ namespace ArgoBooks.ViewModels;
 public partial class InvoiceModalsViewModel
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BrazilServiceChoices), nameof(BrazilPlaceChoices))]
     private bool _isBrazil;
 
-    public IReadOnlyList<EInvoicingChoice<string>> BrazilServiceChoices { get; } =
-        BrazilServices.All.Select(s => new EInvoicingChoice<string>(s.Code, s.Label)).ToList();
+    private IReadOnlyList<EInvoicingChoice<string>>? _brazilServiceChoices;
+    private IReadOnlyList<EInvoicingChoice<string>>? _brazilPlaceChoices;
+
+    // The official lists are read only for a Brazilian company, so no other company's invoice window loads them.
+    public IReadOnlyList<EInvoicingChoice<string>> BrazilServiceChoices => IsBrazil
+        ? _brazilServiceChoices ??= BrazilServices.All.Select(s => new EInvoicingChoice<string>(s.Code, s.Label)).ToList()
+        : [];
 
     [ObservableProperty]
     private EInvoicingChoice<string>? _brazilService;
 
-    public IReadOnlyList<EInvoicingChoice<string>> BrazilPlaceChoices { get; } =
-        BrazilCities.All.Select(c => new EInvoicingChoice<string>(c.Code, c.Label)).ToList();
+    public IReadOnlyList<EInvoicingChoice<string>> BrazilPlaceChoices => IsBrazil
+        ? _brazilPlaceChoices ??= BrazilCities.All.Select(c => new EInvoicingChoice<string>(c.Code, c.Label)).ToList()
+        : [];
 
     [ObservableProperty]
     private EInvoicingChoice<string>? _brazilPlace;

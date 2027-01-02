@@ -122,6 +122,9 @@ public partial class SimplesDasModalViewModel : ViewModelBase
         if (m.RevenueIssWithheld > 0)
             MonthFigures.Add(new SimplesFigureLine("Of which ISS withheld by customers".Translate(), Money(m.RevenueIssWithheld),
                 m.InvoicesIssWithheld == 1 ? "1 NFS-e, so no ISS on it in the DAS".Translate() : "{0} NFS-e, so no ISS on them in the DAS".TranslateFormat(m.InvoicesIssWithheld)));
+        foreach (var city in m.IssCities.Where(c => c.CityCode != BrazilCompany.HomeCity(data)))
+            MonthFigures.Add(new SimplesFigureLine("Of which ISS due to {0}".TranslateFormat(BrazilCities.Find(city.CityCode)?.Name ?? city.CityCode), Money(city.Revenue),
+                "Declared apart in the PGDAS-D, which passes the ISS to that city".Translate()));
 
         Taxes.Clear();
         foreach (var tax in m.Taxes)
@@ -155,10 +158,7 @@ public partial class SimplesDasModalViewModel : ViewModelBase
     {
         if (_data == null || _month == null || !CanMarkPaid)
             return;
-        var company = _data.Settings.Company.Brazil ??= new CompanyBrazil();
-        company.DasPayments.Add(new DasPayment { Year = _month.Year, Month = _month.Month, PaidOn = _today().Date, Amount = _month.Total });
-        App.CompanyManager?.MarkAsChanged();
-        SimplesNacionalPageViewModel.RaisePaymentsChanged();
+        SimplesNacionalPageViewModel.ChangePayment(_data, new DasPayment { Year = _month.Year, Month = _month.Month, PaidOn = _today().Date, Amount = _month.Total }, add: true);
         Fill(_data, _month);
         Message = "Marked as paid.".Translate();
     }

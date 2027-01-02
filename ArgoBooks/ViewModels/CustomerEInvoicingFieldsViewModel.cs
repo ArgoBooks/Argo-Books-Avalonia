@@ -27,7 +27,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
         nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId),
-        nameof(ShowBrazil), nameof(ShowBrazilBusiness))]
+        nameof(ShowBrazil), nameof(ShowBrazilBusiness), nameof(BrazilCityChoices))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;

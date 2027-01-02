@@ -53,12 +53,13 @@ public static partial class NfseXml
     public static XDocument Dps(CompanyData data, DpsFacts dps)
     {
         var settings = BrazilCompany.Nfse(data) ?? new BrazilEInvoiceSettings();
+        var city = settings.MunicipalityCode ?? string.Empty;
         var cnpj = BrazilCompany.Digits(BrazilCompany.Cnpj(data));
         var number = long.Parse(dps.Number, CultureInfo.InvariantCulture);
         var facts = dps.Facts;
         var competence = facts.Competence ?? dps.IssuedAt.ToOffset(Brasilia).Date;
 
-        var info = new XElement(Ns + "infDPS", new XAttribute("Id", NfseKeys.DpsId(settings.MunicipalityCode, cnpj, settings.DpsSeries, number)),
+        var info = new XElement(Ns + "infDPS", new XAttribute("Id", NfseKeys.DpsId(city, cnpj, settings.DpsSeries, number)),
             E("tpAmb", settings.Environment == EInvoiceEnvironment.Production ? "1" : "2"),
             E("dhEmi", Time(dps.IssuedAt)),
             E("verAplic", AppVersion),
@@ -67,7 +68,7 @@ public static partial class NfseXml
             E("dCompet", competence.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             E("tpEmit", "1"),
             E("finNFSe", "0"),
-            E("cLocEmi", settings.MunicipalityCode),
+            E("cLocEmi", city),
             dps.Substitution is { } substitution
                 ? new XElement(Ns + "subst", E("chSubstda", substitution.ReplacedKey), E("cMotivo", substitution.Motive), Optional("xMotivo", Text(substitution.Reason, 255)))
                 : null,
@@ -90,7 +91,7 @@ public static partial class NfseXml
             E("dhEvento", Time(at)),
             E("CNPJAutor", BrazilCompany.Digits(BrazilCompany.Cnpj(data))),
             E("chNFSe", key),
-            new XElement(Ns + "e" + CancellationEvent, E("xDesc", "Cancelamento de NFS-e"), E("cMotivo", motive), E("xMotivo", Text(reason, 255))));
+            new XElement(Ns + "e" + CancellationEvent, E("xDesc", "Cancelamento de NFS-e"), E("cMotivo", motive), E("xMotivo", Text(reason, 255) ?? string.Empty)));
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), new XElement(Ns + "pedRegEvento", new XAttribute("versao", Version), info));
     }
 

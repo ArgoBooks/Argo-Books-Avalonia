@@ -15,8 +15,12 @@ public partial class CustomerEInvoicingFieldsViewModel
     public bool ShowBrazil => Country == EInvoiceCountry.Brazil;
     public bool ShowBrazilBusiness => ShowBrazil && IsBusiness;
 
-    public IReadOnlyList<EInvoicingChoice<string?>> BrazilCityChoices { get; } =
-        [new(null, "Choose a city".Translate()), .. BrazilCities.All.Select(c => new EInvoicingChoice<string?>(c.Code, c.Label))];
+    private IReadOnlyList<EInvoicingChoice<string?>>? _brazilCityChoices;
+
+    // The 5,571 cities are listed only for a Brazilian company, so no other customer window reads the list.
+    public IReadOnlyList<EInvoicingChoice<string?>> BrazilCityChoices => ShowBrazil
+        ? _brazilCityChoices ??= [new(null, "Choose a city".Translate()), .. BrazilCities.All.Select(c => new EInvoicingChoice<string?>(c.Code, c.Label))]
+        : [];
 
     [ObservableProperty]
     private EInvoicingChoice<string?>? _selectedBrazilCity;
@@ -31,7 +35,7 @@ public partial class CustomerEInvoicingFieldsViewModel
 
     public void LoadBrazil(CustomerBrazil? brazil)
     {
-        SelectedBrazilCity = BrazilCityChoices.FirstOrDefault(c => c.Value == brazil?.MunicipalityCode) ?? BrazilCityChoices[0];
+        SelectedBrazilCity = BrazilCityChoices.FirstOrDefault(c => c.Value == brazil?.MunicipalityCode) ?? BrazilCityChoices.FirstOrDefault();
         BrazilMunicipalRegistration = brazil?.MunicipalRegistration ?? "";
         BrazilWithholdsIss = brazil?.WithholdsIss ?? true;
         _loadedBrazilJson = BrazilJson(BrazilToSave());

@@ -5,6 +5,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.Brazil;
@@ -24,6 +25,12 @@ public static class DanfseHtml
     private static string E(string? text) => WebUtility.HtmlEncode(text ?? string.Empty);
 
     private static string Dash(string? text) => string.IsNullOrWhiteSpace(text) ? "-" : E(text);
+
+    /// <summary>The NFS-e XML, which is the legal document, to attach to the invoice's email once the Sefin Nacional has issued it.</summary>
+    public static InvoiceEmailFiles? EmailFiles(CompanyData data, Invoice invoice) =>
+        BrazilRelease.IsOn(data) && invoice.EInvoice is { Country: EInvoiceCountry.Brazil, Status: EInvoiceStatus.Accepted, File: { Length: > 0 } file } record
+            ? new InvoiceEmailFiles(null, null, file, record.FileName)
+            : null;
 
     public static string Render(CompanyData data, Invoice invoice)
     {

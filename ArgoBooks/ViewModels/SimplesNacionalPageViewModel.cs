@@ -100,6 +100,30 @@ public partial class SimplesNacionalPageViewModel : SortablePageViewModelBase
 
     public static void RaisePaymentsChanged() => PaymentsChanged?.Invoke(null, EventArgs.Empty);
 
+    /// <summary>Records a month's DAS as paid, or takes the payment back, as one step the user can undo.</summary>
+    public static void ChangePayment(CompanyData data, DasPayment payment, bool add)
+    {
+        var payments = (data.Settings.Company.Brazil ??= new CompanyBrazil()).DasPayments;
+        void Add()
+        {
+            payments.Add(payment);
+            App.CompanyManager?.MarkAsChanged();
+            RaisePaymentsChanged();
+        }
+        void Remove()
+        {
+            payments.Remove(payment);
+            App.CompanyManager?.MarkAsChanged();
+            RaisePaymentsChanged();
+        }
+        if (add)
+            Add();
+        else
+            Remove();
+        App.UndoRedoManager.RecordAction(new DelegateAction(add ? "Mark DAS as paid".Translate() : "Undo DAS payment".Translate(),
+            add ? Remove : Add, add ? Add : Remove));
+    }
+
     public override void Cleanup()
     {
         base.Cleanup();
@@ -231,10 +255,7 @@ public partial class SimplesNacionalPageViewModel : SortablePageViewModelBase
     {
         if (row == null || _data() is not { } data)
             return;
-        var company = data.Settings.Company.Brazil ??= new CompanyBrazil();
-        company.DasPayments.Add(new DasPayment { Year = row.Month.Year, Month = row.Month.Month, PaidOn = _today().Date, Amount = row.Month.Total });
-        App.CompanyManager?.MarkAsChanged();
-        Reload();
+        ChangePayment(data, new DasPayment { Year = row.Month.Year, Month = row.Month.Month, PaidOn = _today().Date, Amount = row.Month.Total }, add: true);
     }
 
     [RelayCommand]
@@ -242,9 +263,7 @@ public partial class SimplesNacionalPageViewModel : SortablePageViewModelBase
     {
         if (row == null || _data() is not { } data || SimplesNacional.Paid(data, row.Month.Year, row.Month.Month) is not { } paid)
             return;
-        data.Settings.Company.Brazil!.DasPayments.Remove(paid);
-        App.CompanyManager?.MarkAsChanged();
-        Reload();
+        ChangePayment(data, paid, add: false);
     }
 
     [RelayCommand]

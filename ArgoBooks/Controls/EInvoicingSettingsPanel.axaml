@@ -307,6 +307,10 @@
                 <StackPanel Spacing="6">
                     <TextBlock Classes="label" Text="{loc:Loc 'Tax regime'}" />
                     <ComboBox Classes="form-combobox" ItemsSource="{Binding BrazilSimplesChoices}" SelectedItem="{Binding SelectedBrazilSimples, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
+                            IsVisible="{Binding BrazilRegimeNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding BrazilRegimeNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Border>
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Classes="label" Text="{loc:Loc 'IBS and CBS from March 2027'}" />

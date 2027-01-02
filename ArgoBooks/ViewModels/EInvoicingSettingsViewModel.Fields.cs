@@ -1032,8 +1032,13 @@ public partial class EInvoicingSettingsViewModel
         }
     }
 
-    public IReadOnlyList<EInvoicingChoice<string>> BrazilCityChoices { get; } =
-        Core.Services.Brazil.BrazilCities.All.Select(c => new EInvoicingChoice<string>(c.Code, $"{c.Label} · {c.Code}")).ToList();
+    private IReadOnlyList<EInvoicingChoice<string>>? _brazilCityChoices;
+    private IReadOnlyList<EInvoicingChoice<string>>? _brazilServiceChoices;
+
+    // The official lists are read only for a Brazilian company, so no other company's settings load them.
+    public IReadOnlyList<EInvoicingChoice<string>> BrazilCityChoices => IsBrazil
+        ? _brazilCityChoices ??= Core.Services.Brazil.BrazilCities.All.Select(c => new EInvoicingChoice<string>(c.Code, $"{c.Label} · {c.Code}")).ToList()
+        : [];
 
     public EInvoicingChoice<string>? SelectedBrazilCity
     {
@@ -1062,6 +1067,13 @@ public partial class EInvoicingSettingsViewModel
         }
     }
 
+    /// <summary>What a company outside the Simples Nacional is told, since Argo issues NFS-e for the Simples only.</summary>
+    public string BrazilRegimeNotice => Draft<BrazilEInvoiceSettings>() is { Simples: BrazilSimplesOption.NotOptant } brazil
+        ? (brazil.MunicipalityCode == Core.Services.Brazil.BrazilCities.SaoPaulo
+            ? Core.EInvoicing.Brazilian.BrazilModule.SaoPauloOwnSystem
+            : Core.EInvoicing.Brazilian.BrazilModule.SimplesOnly).Translate()
+        : string.Empty;
+
     public IReadOnlyList<EInvoicingChoice<BrazilIbsCbsRegime>> BrazilIbsCbsChoices { get; } =
     [
         new(BrazilIbsCbsRegime.InDas, "Inside the DAS with your other Simples taxes".Translate()),
@@ -1082,8 +1094,9 @@ public partial class EInvoicingSettingsViewModel
         ? "Each NFS-e shows IBS and CBS at the full rates, and your business customers take credit for them.".Translate()
         : "Each NFS-e shows the IBS and CBS inside your DAS. You can opt for the regular regime each March and September.".Translate();
 
-    public IReadOnlyList<EInvoicingChoice<string>> BrazilServiceChoices { get; } =
-        Core.Services.Brazil.BrazilServices.All.Select(s => new EInvoicingChoice<string>(s.Code, s.Label)).ToList();
+    public IReadOnlyList<EInvoicingChoice<string>> BrazilServiceChoices => IsBrazil
+        ? _brazilServiceChoices ??= Core.Services.Brazil.BrazilServices.All.Select(s => new EInvoicingChoice<string>(s.Code, s.Label)).ToList()
+        : [];
 
     public EInvoicingChoice<string>? SelectedBrazilService
     {
