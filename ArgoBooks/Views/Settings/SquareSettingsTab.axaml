@@ -126,11 +126,11 @@
                                 <ItemsControl ItemsSource="{Binding TaxRows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SquareTaxRow">
-                                            <Grid ColumnDefinitions="120,Auto" ColumnSpacing="10" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="110,*" ColumnSpacing="10" Margin="0,0,0,6">
                                                 <TextBlock Grid.Column="0" Text="{Binding SquareLabel}" FontSize="13" VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
-                                                          Classes="form-combobox" Width="300" />
+                                                          Classes="form-combobox" Width="200" HorizontalAlignment="Left" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
