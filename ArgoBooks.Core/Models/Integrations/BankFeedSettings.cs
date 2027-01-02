@@ -98,6 +98,11 @@ public class BankFeedAccount
 
     [JsonPropertyName("lastSyncTime")]
     public DateTime? LastSyncTime { get; set; }
+
+    /// <summary>Wise: the last day covered by the newest statement file imported for the balance.</summary>
+    [JsonPropertyName("statementUpTo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? StatementUpTo { get; set; }
 }
 
 /// <summary>One sync of a connected service, for the sync status list.</summary>
