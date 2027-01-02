@@ -12,10 +12,7 @@ using ArgoBooks.Core.Services.Integrations;
 
 namespace ArgoBooks.Tests.Services.Integrations;
 
-/// <summary>
-/// argorobots.com's feed read endpoint and Qonto's file links, answering with Qonto's JSON as its documentation gives it,
-/// filled with Maison Corbel's accounts and lines from the feed screens.
-/// </summary>
+/// <summary>argorobots.com's feed reads and Qonto's file links, answering with Qonto's documented JSON filled with Maison Corbel's accounts and lines.</summary>
 internal sealed class QontoFeedFake : HttpMessageHandler
 {
     public const string Main = "7a9c1e52-4d1b-4c1f-9b3e-0f2a6d8e4821";

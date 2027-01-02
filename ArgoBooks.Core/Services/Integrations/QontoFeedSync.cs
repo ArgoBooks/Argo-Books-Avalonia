@@ -44,10 +44,7 @@ public sealed class AttachedReceipts
     }
 }
 
-/// <summary>
-/// Brings a business's Qonto accounts into Bank Matching through argorobots.com: each account's transactions by the time
-/// they last changed, with Qonto's fees, VAT and the receipts the team added in Qonto.
-/// </summary>
+/// <summary>Brings a business's Qonto accounts into Bank Matching through argorobots.com, with Qonto's fees, VAT and the receipts added in Qonto.</summary>
 /// <param name="files">Downloads the receipt files from the short-lived links Qonto gives; receipts are left alone without it.</param>
 public sealed class QontoFeedSync(FeedApiClient api, HttpClient? files = null)
 {
@@ -113,11 +110,7 @@ public sealed class QontoFeedSync(FeedApiClient api, HttpClient? files = null)
             gone.Included = false;
     }
 
-    /// <summary>
-    /// One sync: each included account's transactions changed since its last sync, all pages, into its Bank Matching
-    /// lines, then the matcher on the new lines and the receipts of matched expenses. Records the sync in the history.
-    /// Returns null when Qonto is not connected.
-    /// </summary>
+    /// <summary>One sync of every included account into Bank Matching, then the matcher and the receipts, recorded in the history; null when Qonto is not connected.</summary>
     public async Task<QontoSyncOutcome?> SyncAsync(CompanyData data, DateTime now, CancellationToken ct = default)
     {
         var feed = data.Settings.Integrations.Qonto;
@@ -198,10 +191,7 @@ public sealed class QontoFeedSync(FeedApiClient api, HttpClient? files = null)
         return outcome;
     }
 
-    /// <summary>
-    /// Downloads the receipts Qonto holds for a line matched to an expense and attaches them to it, each once.
-    /// Returns how many were added. Nothing happens for a line from elsewhere or while receipts are switched off.
-    /// </summary>
+    /// <summary>Attaches the receipts Qonto holds for a line matched to an expense, each once, and returns how many were added.</summary>
     public async Task<int> AttachReceiptsAsync(CompanyData data, BankStatementLine line, AttachedReceipts? attached = null, CancellationToken ct = default)
     {
         var feed = data.Settings.Integrations.Qonto;

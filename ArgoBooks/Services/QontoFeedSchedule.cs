@@ -6,10 +6,7 @@ using ArgoBooks.Core.Services.Integrations;
 
 namespace ArgoBooks.Services;
 
-/// <summary>
-/// The Qonto sync, run every hour, from Sync now and when Bank Matching opens: new lines go into each account's Bank
-/// Matching session and are matched, and matched expenses get the receipts added in Qonto.
-/// </summary>
+/// <summary>The Qonto sync, run every hour, from Sync now and when Bank Matching opens.</summary>
 public static class QontoFeedSchedule
 {
     /// <summary>How soon after a sync opening Bank Matching asks Qonto again.</summary>
