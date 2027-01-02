@@ -118,6 +118,13 @@ public interface IEInvoiceRoute
         Task.FromResult(new EInvoiceRouteResult { Status = submission.Record.Status });
 }
 
+/// <summary>A route with work of its own on every outbox pass, such as France's status feed, Encaissées and e-reporting.</summary>
+public interface IEInvoiceBackgroundWork
+{
+    /// <summary>Does what is due; <paramref name="now"/> does the hourly part whatever the hour, as Check now asks.</summary>
+    Task RunAsync(EInvoiceOutboxPass pass, bool now, CancellationToken cancellationToken);
+}
+
 /// <summary>A route that tells the tax system the business refuses a supplier's invoice, as Croatia and Greece let it.</summary>
 public interface IEInvoiceRejectsIncoming
 {
@@ -243,6 +250,7 @@ public static partial class EInvoiceModules
         RegisterGermany(modules, readers);
         RegisterMexico(modules, readers);
         RegisterColombia(modules, readers);
+        RegisterFrance(modules, readers);
         RegisterSpain(modules, readers);
         return (modules.ToDictionary(m => m.Country), readers);
     }
@@ -258,5 +266,6 @@ public static partial class EInvoiceModules
     static partial void RegisterGermany(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
     static partial void RegisterMexico(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
     static partial void RegisterColombia(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
+    static partial void RegisterFrance(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
     static partial void RegisterSpain(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
 }

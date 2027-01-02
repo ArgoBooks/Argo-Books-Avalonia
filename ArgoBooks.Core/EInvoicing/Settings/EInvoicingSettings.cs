@@ -35,6 +35,9 @@ public class EInvoicingSettings
 
     [JsonPropertyName("colombia")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ColombiaEInvoiceSettings? Colombia { get; set; }
+
+    [JsonPropertyName("france")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FranceEInvoiceSettings? France { get; set; }
     [JsonPropertyName("spain")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SpainEInvoiceSettings? Spain { get; set; }
 
@@ -53,6 +56,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
         EInvoiceCountry.Colombia => Colombia,
+        EInvoiceCountry.France => France,
         EInvoiceCountry.Spain => Spain,
         _ => Germany
     };
@@ -69,6 +73,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
         EInvoiceCountry.Colombia => Colombia ??= new ColombiaEInvoiceSettings(),
+        EInvoiceCountry.France => France ??= new FranceEInvoiceSettings(),
         EInvoiceCountry.Spain => Spain ??= new SpainEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
@@ -482,6 +487,9 @@ public class EInvoiceCredentials
     [JsonPropertyName("dataicoToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DataicoToken { get; set; }
 
+    /// <summary>The client secret of the API application the business made in its own account on its French registered platform.</summary>
+    [JsonPropertyName("frenchPlatformSecret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FrenchPlatformSecret { get; set; }
     /// <summary>The business's electronic certificate (PKCS#12) that signs in to the AEAT's VERI*FACTU service.</summary>
     [JsonPropertyName("aeatCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public byte[]? AeatCertificate { get; set; }
@@ -495,6 +503,6 @@ public class EInvoiceCredentials
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && DataicoToken == null && AeatCertificate == null
-        && AeatCertificatePassword == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && DataicoToken == null
+        && FrenchPlatformSecret == null && AeatCertificate == null && AeatCertificatePassword == null;
 }

@@ -28,6 +28,10 @@ public class CompanyEInvoiceIdentity
     /// <summary>The electronic address scheme (EAS), such as 0245 Slovak DIČ, 9934 Croatian OIB or EM email.</summary>
     [JsonPropertyName("electronicAddressScheme")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ElectronicAddressScheme { get; set; }
+
+    /// <summary>BT-29: the SIRET of the establishment a French company invoices from; its SIREN is the legal registration.</summary>
+    [JsonPropertyName("franceSiret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FranceSiret { get; set; }
 }
 
 /// <summary>The German e-invoice format a business customer gets.</summary>
@@ -112,6 +116,14 @@ public class CustomerEInvoiceDetails
     /// <summary>The files a Czech customer's invoices go out as, or null for ISDOC inside the PDF.</summary>
     [JsonPropertyName("czechFile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Czech.CzechInvoiceFile? CzechFile { get; set; }
+
+    /// <summary>BT-46: the SIRET of the customer's establishment invoices are made out to; the SIREN is the legal ID.</summary>
+    [JsonPropertyName("franceSiret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FranceSiret { get; set; }
+
+    /// <summary>What the French national directory said about the customer when last looked up, including the address chosen for its invoices.</summary>
+    [JsonPropertyName("franceDirectory")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public French.FrenchDirectoryEntry? FranceDirectory { get; set; }
 }
 
 /// <summary>An invoice's e-invoicing fields beyond what every invoice has.</summary>
@@ -193,6 +205,14 @@ public class InvoiceEInvoiceDetails
     /// <summary>PUE when the invoice is paid in one payment by the end of its month, PPD when it is paid later or in instalments.</summary>
     [JsonPropertyName("mexicoMetodoPago")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MexicoMetodoPago { get; set; }
+
+    /// <summary>Whether a French invoice covers goods, services or both, or null to go by its products.</summary>
+    [JsonPropertyName("franceCategory")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public French.FrenchOperationCategory? FranceCategory { get; set; }
+
+    /// <summary>Where a French invoice's goods went or its work was done, when that isn't the customer's own address.</summary>
+    [JsonPropertyName("franceDelivery")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public French.FrenchDeliveryAddress? FranceDelivery { get; set; }
 }
 
 /// <summary>A tax code's e-invoice codes: the EN 16931 category and every code a country's file needs for it.</summary>

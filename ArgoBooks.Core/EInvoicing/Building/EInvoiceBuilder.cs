@@ -125,6 +125,19 @@ public static class EInvoiceBuilder
                 LogoId = invoice.LogoId
             };
 
+        if (document.Seller.Address.CountryCode == "FR")
+            document.Country.France = new EInvoiceFranceData
+            {
+                Category = details?.FranceCategory,
+                Delivery = details?.FranceDelivery,
+                SellerSiret = Trimmed(company.EInvoicing?.FranceSiret),
+                BuyerSiret = Trimmed(customer?.EInvoicing?.FranceSiret),
+                BuyerDirectoryAddress = customer?.EInvoicing?.FranceDirectory is { IsActive: true } entry ? Trimmed(entry.Identifier) : null,
+                CustomerId = customer?.Id,
+                TemplateId = string.IsNullOrEmpty(invoice.TemplateId) ? null : invoice.TemplateId,
+                LogoId = invoice.LogoId
+            };
+
         // An empty type lets the Greek module pick the myDATA type from the customer and the lines.
         if (document.Seller.Address.CountryCode == "GR")
             document.Country.Greece = new EInvoiceGreeceData { InvoiceType = Trimmed(details?.GreeceInvoiceType) ?? string.Empty };

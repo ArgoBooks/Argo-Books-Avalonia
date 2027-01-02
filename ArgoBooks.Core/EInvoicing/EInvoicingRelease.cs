@@ -38,6 +38,9 @@ public static class EInvoicingRelease
     /// <summary>Colombian factura electrónica validated through the business's own proveedor tecnológico account.</summary>
     public static bool Colombia { get => Services.Colombia.ColombiaRelease.Ready; internal set => Services.Colombia.ColombiaRelease.Ready = value; }
 
+    /// <summary>French e-invoices, statuses and e-reporting through a registered platform, on the business's own account.</summary>
+    public static bool France { get; internal set; }
+
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
         EInvoiceCountry.Poland => Poland,
@@ -49,6 +52,7 @@ public static class EInvoicingRelease
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
         EInvoiceCountry.Colombia => Colombia,
+        EInvoiceCountry.France => France,
         EInvoiceCountry.Spain => Spain,
         _ => Germany
     };
@@ -66,6 +70,7 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
             case EInvoiceCountry.Mexico: Mexico = on; break;
             case EInvoiceCountry.Colombia: Colombia = on; break;
+            case EInvoiceCountry.France: France = on; break;
             case EInvoiceCountry.Spain: Spain = on; break;
             default: Germany = on; break;
         }

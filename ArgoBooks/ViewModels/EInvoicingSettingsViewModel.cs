@@ -108,6 +108,9 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         var eInvoicing = data.Settings.EInvoicing;
         _loaded = eInvoicing?.For(country) is { } live ? EInvoiceSettingsDraft.Copy(live) : new EInvoicingSettings().Ensure(country);
         _draft = EInvoiceSettingsDraft.Copy(_loaded);
+        // A French setup not saved yet starts from how the company files its VAT, which the first save keeps.
+        if (eInvoicing?.For(country) == null && _draft is FranceEInvoiceSettings fresh)
+            Core.EInvoicing.French.FrenchReports.FillFromFiling(data, fresh);
         _loadedCredentials = EInvoiceSettingsDraft.Copy(eInvoicing?.Credentials ?? new EInvoiceCredentials());
         _credentials = EInvoiceSettingsDraft.Copy(_loadedCredentials);
         _loadedIdentity = EInvoiceSettingsDraft.Copy(data.Settings.Company.EInvoicing ?? new CompanyEInvoiceIdentity());
