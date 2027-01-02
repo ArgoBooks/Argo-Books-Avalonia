@@ -24,7 +24,7 @@ public class PeruEInvoiceSettings : EInvoiceCountrySettings
     [JsonPropertyName("regime")]
     public string Regime { get; set; } = "RMT";
 
-    /// <summary>True for a micro or small business living mainly from restaurants, hotels or lodging, which charges the reduced IGV of Ley 31556.</summary>
+    /// <summary>True for a micro or small business living mainly from restaurants, hotels or lodging, which charges the reduced IGV of Ley 31556 as Ley 32219 extends it, so new sales start with that rate.</summary>
     [JsonPropertyName("hospitalityRate")]
     public bool HospitalityRate { get; set; }
 

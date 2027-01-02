@@ -725,10 +725,12 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="vm:PeruSeriesRow">
-                            <Grid ColumnDefinitions="*,120,12,120">
+                            <Grid ColumnDefinitions="*,120,12,120" RowDefinitions="Auto,Auto">
                                 <TextBlock Text="{Binding Label}" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBox Grid.Column="1" Classes="form-input" Text="{Binding Serie, Mode=TwoWay}" MaxLength="4" />
                                 <TextBox Grid.Column="3" Classes="form-input" Text="{Binding NextNumber, Mode=TwoWay}" MaxLength="8" />
+                                <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Margin="0,4,0,0" Text="{Binding Error}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasError}" />
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

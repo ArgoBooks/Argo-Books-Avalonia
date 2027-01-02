@@ -18,6 +18,8 @@ public sealed partial class PeruSeriesRow(PeruSeries series, Action changed) : O
     {
         PeruDocumentType.Factura => "Facturas".Translate(),
         PeruDocumentType.Boleta => "Boletas".Translate(),
+        PeruDocumentType.DebitNote when series.Modifies == PeruDocumentType.Boleta => "Debit notes to boletas".Translate(),
+        PeruDocumentType.DebitNote => "Debit notes to facturas".Translate(),
         _ when series.Modifies == PeruDocumentType.Boleta => "Notes to boletas".Translate(),
         _ => "Notes to facturas".Translate()
     };
@@ -32,9 +34,27 @@ public sealed partial class PeruSeriesRow(PeruSeries series, Action changed) : O
                 return;
             series.Serie = text;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(Error));
+            OnPropertyChanged(nameof(HasError));
             changed();
         }
     }
+
+    /// <summary>Why SUNAT wouldn't take the series, or null: four letters or digits, starting with F for facturas and their notes, B for boletas and theirs.</summary>
+    public string? Error
+    {
+        get
+        {
+            var letter = PeruDocuments.SeriesLetter(series.Type, series.Modifies);
+            if (series.Serie.Length == 0)
+                return null;
+            if (series.Serie.Length != 4 || !series.Serie.All(char.IsAsciiLetterOrDigit))
+                return "A series has four letters or digits, such as {0}001.".TranslateFormat(letter);
+            return series.Serie[0] == letter ? null : "This series starts with {0}.".TranslateFormat(letter);
+        }
+    }
+
+    public bool HasError => Error != null;
 
     public string NextNumber
     {
