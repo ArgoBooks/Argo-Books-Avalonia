@@ -1,0 +1,228 @@
+using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
+using ArgoBooks.Core.Models.Payroll.Co;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll.Co;
+using ArgoBooks.Tests.Services.EInvoicing;
+using ArgoBooks.ViewModels;
+using Xunit;
+using static ArgoBooks.Tests.EInvoicing.Colombia.ColombiaTestKit;
+
+namespace ArgoBooks.Tests.EInvoicing.Colombia;
+
+/// <summary>January's payroll for the bakery, and its nómina electrónica sent to DIAN through Dataico's payroll API.</summary>
+[Collection(EInvoicingStaticsCollection.Name)]
+public sealed class CoNominaTests : IDisposable
+{
+    private readonly ColombiaScope _scope = new();
+
+    public void Dispose() => _scope.Dispose();
+
+    private static decimal Number(JsonNode? node) => node!.GetValue<decimal>();
+
+    private static string Text(JsonNode? node) => node!.GetValue<string>();
+
+    [Fact]
+    public void January_GivesTheDesignsFigures()
+    {
+        var data = Company();
+        var run = Payroll(data);
+        var lines = run.Lines.Select(l => l.Co!).ToList();
+        var andres = run.Lines.Single(l => l.EmployeeId == Andres).Co!;
+
+        Assert.Equal((2_735_556m, 2_201_302m, 88_052m, 88_052m, 2_559_452m), (andres.Earned, andres.Ibc, andres.Health, andres.Pension, andres.Net));
+        Assert.Equal(21_634_467m, lines.Sum(l => l.Earned));
+        Assert.Equal(20_097_756m, lines.Sum(l => l.Net));
+        Assert.Equal(75_769m, lines.Sum(l => l.Withholding));
+        Assert.Equal(4_135_465m, lines.Sum(l => l.Provisions));
+        Assert.Equal(4_735_214m, CoPayrollService.PilaParts(data, January).Sum(p => p.Total));
+        Assert.Equal(new DateTime(2027, 2, 9), CoPayrollService.PilaDueDate(Nit, January));
+        Assert.Equal(new DateTime(2027, 2, 10), CoPayrollService.NominaDueDate(January));
+    }
+
+    [Fact]
+    public void Payload_CarriesEachAccrualAndDeductionAndAddsUpToThePayslip()
+    {
+        var data = Company();
+        var run = Payroll(data);
+        var line = run.Lines.Single(l => l.EmployeeId == Andres);
+        var document = Document(line.EmployeeId, line.EmployeeName, line.Co!, "NE309", run.Id);
+
+        var body = CoNominaPayload.Build(data, document, production: true, SentAt);
+
+        Assert.Equal(("PRODUCCION", "NE", 309L, "MENSUAL"), (Text(body["env"]), Text(body["prefix"]), body["number"]!.GetValue<long>(), Text(body["periodicity"])));
+        Assert.Equal(("01/01/2027", "31/01/2027", "29/01/2027", "29/01/2027 10:42:18"),
+            (Text(body["initial-settlement-date"]), Text(body["final-settlement-date"]), Text(body["payment-date"]), Text(body["issue-date"])));
+        var employee = body["employee"]!.AsObject();
+        Assert.Equal(("Andrés", "Felipe", "Cardona", "Ríos"), (Text(employee["first-name"]), Text(employee["other-names"]), Text(employee["last-name"]), Text(employee["second-last-name"])));
+        Assert.Equal(("1036654221", "CEDULA_DE_CIUDADANIA", "TERMINO_INDEFINIDO", "CONSIGNACION_BANCARIA"),
+            (Text(employee["identification"]), Text(employee["identification-type"]), Text(employee["contract-type"]), Text(employee["payment-means"])));
+        Assert.Equal(("05", "001", "05/02/2024"), (Text(employee["address"]!["department"]), Text(employee["address"]!["city"]), Text(employee["start-date"])));
+        Assert.True(employee["transport-help"]!.GetValue<bool>());
+
+        var accruals = body["accruals"]!.AsArray();
+        Assert.Equal(["BASICO", "AUXILIO_DE_TRANSPORTE", "HORA_RECARGO_NOCTURNO", "HORA_RECARGO_DIURNA_DF", "CESANTIAS_INTERESES"], accruals.Select(a => Text(a!["code"])));
+        var night = accruals.Single(a => Text(a!["code"]) == "HORA_RECARGO_NOCTURNO")!;
+        var holiday = accruals.Single(a => Text(a!["code"]) == "HORA_RECARGO_DIURNA_DF")!;
+        Assert.Equal((44m, 35m), (Number(night["hours"]), Number(night["percentage"])));
+        Assert.Equal((16m, 90m), (Number(holiday["hours"]), Number(holiday["percentage"])));
+        Assert.Equal(2_735_556m, accruals.Sum(a => Number(a!["amount"])));
+        var deductions = body["deductions"]!.AsArray();
+        Assert.Equal([("SALUD", 4m, 88_052m), ("FONDO_PENSION", 4m, 88_052m)], deductions.Select(d => (Text(d!["code"]), Number(d["percentage"]), Number(d["amount"]))));
+    }
+
+    [Fact]
+    public void Payload_PutsANonSalaryAllowanceApartAndAReplacementCitesTheOriginal()
+    {
+        var data = Company();
+        var run = Payroll(data);
+        var line = run.Lines.Single(l => l.EmployeeId == Kevin);
+        var original = Document(line.EmployeeId, line.EmployeeName, line.Co!, "NE312", run.Id);
+        original.Cune = "cune-ne312";
+        data.CoPayrollFilings = new CoPayrollFilingRecords { Documents = [original] };
+        var replacement = original with { Number = "NA1", Kind = CoNominaKind.Replace, Adjusts = "NE312", AdjustsCune = "cune-ne312", Cune = string.Empty, Reason = "Cuenta mal digitada." };
+
+        var body = CoNominaPayload.Build(data, replacement, production: true, SentAt);
+
+        var rodamiento = body["accruals"]!.AsArray().Single(a => Text(a!["code"]) == "AUXILIO")!;
+        Assert.Equal(250_000m, Number(rodamiento["amount-ns"]));
+        Assert.Equal(("NE", 312L, "cune-ne312"), (Text(body["replacement-for"]!["prefix"]), body["replacement-for"]!["number"]!.GetValue<long>(), Text(body["replacement-for"]!["cune"])));
+        Assert.Equal("Cuenta mal digitada.", Text(body["notes"]![0]!["text"]));
+        Assert.Equal("/payroll-replacements", CoNominaPayload.PathOf(CoNominaKind.Replace));
+    }
+
+    [Theory]
+    [InlineData(1, null, 180)]
+    [InlineData(7, null, 180)]
+    [InlineData(6, "2027-03-16", 105)]
+    [InlineData(12, "2027-06-30", 180)]
+    public void Prima_CountsTheHalfYearsDaysThirtyToAMonth(int month, string? start, int days) =>
+        Assert.Equal(days, CoNominaPayload.SemesterDays(new DateTime(2027, month, 20), start == null ? null : DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture)));
+
+    [Fact]
+    public async Task Send_AcceptedByDian_KeepsTheCuneAndXmlAndAnAcceptedReplacementRetiresTheOriginal()
+    {
+        var data = Company();
+        var run = Payroll(data);
+        var line = run.Lines.Single(l => l.EmployeeId == Andres);
+        var original = Document(line.EmployeeId, line.EmployeeName, line.Co!, "NE309", run.Id);
+        data.CoPayrollFilings = new CoPayrollFilingRecords { Documents = [original] };
+        var fake = new FakeDataico().On("POST /payroll-entries", NominaAnswer("DIAN_ACEPTADO", "cune-ne309"));
+
+        var status = await new CoNominaSender(fake.Client(), _scope.Clock).SendAsync(data, original);
+
+        Assert.Equal(CoNominaStatus.Accepted, status);
+        Assert.Equal(("cune-ne309", "<NominaIndividual/>"), (original.Cune, Encoding.UTF8.GetString(original.Xml!)));
+        Assert.Equal(_scope.Clock.Now, original.AcceptedAt);
+        Assert.Equal("GET /payroll-entries/NE/309", fake.Requests[0].Call);
+        Assert.Equal(Token, fake.Requests[1].Token);
+
+        var replacement = original with { Number = "NA1", Kind = CoNominaKind.Replace, Adjusts = "NE309", AdjustsCune = "cune-ne309", Status = CoNominaStatus.Draft, Cune = string.Empty };
+        data.CoPayrollFilings.Documents.Add(replacement);
+        fake.On("POST /payroll-replacements", NominaAnswer("DIAN_ACEPTADO", "cune-na1"));
+        await new CoNominaSender(fake.Client(), _scope.Clock).SendAsync(data, replacement);
+
+        Assert.Equal((CoNominaStatus.Accepted, CoNominaStatus.Replaced), (replacement.Status, original.Status));
+        Assert.Equal("cune-ne309", fake.BodyOf("POST /payroll-replacements")["replacement-for"]!["cune"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Send_RefusedUnreachableOrWithoutAKey_SaysWhyAndKeepsTheDocumentToSendAgain()
+    {
+        var data = Company();
+        var run = Payroll(data);
+        var line = run.Lines.Single(l => l.EmployeeId == Andres);
+        var document = Document(line.EmployeeId, line.EmployeeName, line.Co!, "NE309", run.Id);
+        data.CoPayrollFilings = new CoPayrollFilingRecords { Documents = [document] };
+
+        var refused = new FakeDataico().On("POST /payroll-entries", new JsonObject
+        {
+            ["errors"] = new JsonArray(new JsonObject { ["path"] = "employee.identification", ["error"] = "Regla: NIE041, Rechazo: El documento del trabajador no es válido" })
+        }, HttpStatusCode.BadRequest);
+        Assert.Equal(CoNominaStatus.Rejected, await new CoNominaSender(refused.Client(), _scope.Clock).SendAsync(data, document));
+        Assert.Equal("Regla: NIE041, Rechazo: El documento del trabajador no es válido", document.Problem);
+
+        var down = new FakeDataico().Fail("GET /payroll-entries/NE/309");
+        Assert.Equal(CoNominaStatus.Rejected, await new CoNominaSender(down.Client(), _scope.Clock).SendAsync(data, document));
+        Assert.Equal(CoNominaSender.Unreachable, document.Problem);
+
+        data.Settings.EInvoicing!.Credentials.DataicoToken = null;
+        var none = new FakeDataico();
+        await new CoNominaSender(none.Client(), _scope.Clock).SendAsync(data, document);
+        Assert.Equal(CoNominaSender.TokenMissing, document.Problem);
+        Assert.Empty(none.Requests);
+    }
+
+    [Fact]
+    public async Task Send_ADocumentDataicoAlreadyHas_IsReadBackInsteadOfSentTwice()
+    {
+        var data = Company();
+        var run = Payroll(data);
+        var line = run.Lines.Single(l => l.EmployeeId == Andres);
+        var document = Document(line.EmployeeId, line.EmployeeName, line.Co!, "NE309", run.Id);
+        data.CoPayrollFilings = new CoPayrollFilingRecords { Documents = [document] };
+        var fake = new FakeDataico()
+            .On("GET /payroll-entries/NE/309", "{}", HttpStatusCode.NotFound)
+            .On("GET /payroll-entries/NE/309", NominaAnswer("DIAN_PENDIENTE"))
+            .On("POST /payroll-entries", "{}", HttpStatusCode.SeeOther);
+
+        Assert.Equal(CoNominaStatus.Sent, await new CoNominaSender(fake.Client(), _scope.Clock).SendAsync(data, document));
+
+        var later = new FakeDataico().On("GET /payroll-entries/NE/309", NominaAnswer("DIAN_ACEPTADO"));
+        Assert.Equal(CoNominaStatus.Accepted, await new CoNominaSender(later.Client(), _scope.Clock).SendAsync(data, document));
+        Assert.Single(fake.To("POST /payroll-entries"));
+        Assert.Empty(later.To("POST /payroll-entries"));
+    }
+
+    [Fact]
+    public async Task TheWindow_SendsTheMonthNumbersEachEmployeeAndSavesFirst()
+    {
+        var data = Company();
+        Payroll(data);
+        var fake = new FakeDataico().On("POST /payroll-entries", NominaAnswer("DIAN_ACEPTADO"));
+        var saves = 0;
+        var before = App.CompanyManager;
+        App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(data));
+        try
+        {
+            var window = new CoNominaModalViewModel
+            {
+                AsOf = new DateTime(2027, 2, 4), Sender = new CoNominaSender(fake.Client(), _scope.Clock),
+                Save = () => { saves++; return Task.CompletedTask; }
+            };
+            window.Open();
+            Assert.Equal("Send 6 documents to DIAN", window.SendText);
+
+            await window.SendCommand.ExecuteAsync(null);
+
+            var documents = data.CoPayrollFilings!.Documents;
+            Assert.Equal(["NE307", "NE308", "NE309", "NE310", "NE311", "NE312"], documents.Select(d => d.Number));
+            Assert.All(documents, d => Assert.Equal(CoNominaStatus.Accepted, d.Status));
+            Assert.Equal(313, data.Settings.Company.CoPayroll!.NextNominaNumber);
+            Assert.Equal(2, saves);
+            Assert.True(window.IsAllAccepted);
+            Assert.False(window.CanSend);
+
+            window.OpenAdjustment("NE309");
+            window.AdjustReason = "Cédula mal digitada.";
+            fake.On("POST /payroll-replacements", NominaAnswer("DIAN_ACEPTADO", "cune-na1"));
+            await window.SendAdjustmentCommand.ExecuteAsync(null);
+
+            Assert.Equal((CoNominaStatus.Replaced, CoNominaStatus.Accepted), (documents.Single(d => d.Number == "NE309").Status, documents.Single(d => d.Number == "NA1").Status));
+            Assert.Equal(2, data.Settings.Company.CoPayroll.NextAdjustmentNumber);
+        }
+        finally
+        {
+            App.UndoRedoManager.Clear();
+            App.SetCompanyManagerForTesting(before);
+        }
+    }
+
+    private static CoNominaDocument Document(string employeeId, string name, CoPayLine line, string number, string runId) => new()
+    {
+        Number = number, Kind = CoNominaKind.Individual, Month = January, EmployeeId = employeeId, EmployeeName = name,
+        DocumentNumber = employeeId == Andres ? "1036654221" : "1000392718", Earned = line.Earned, Deductions = line.Deductions,
+        Status = CoNominaStatus.Draft, IssuedAt = SentAt, RunId = runId
+    };
+}

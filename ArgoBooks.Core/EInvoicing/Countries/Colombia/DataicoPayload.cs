@@ -379,7 +379,7 @@ public static class DataicoPayload
             body["notes"] = new JsonArray([.. notes.Select(n => (JsonNode)n!)]);
     }
 
-    private static bool Contingency(Invoice? invoice) => invoice?.EInvoiceDetails?.TypeCode == "03";
+    private static bool Contingency(Invoice? invoice) => invoice?.EInvoiceDetails?.ColombiaContingency == true;
 
     private static bool IsAbroad(Customer? customer, EInvoiceDocument? document)
     {

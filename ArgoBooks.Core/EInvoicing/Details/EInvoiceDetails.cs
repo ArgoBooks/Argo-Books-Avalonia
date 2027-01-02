@@ -138,6 +138,10 @@ public class InvoiceEInvoiceDetails
     [JsonPropertyName("paymentMeansCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PaymentMeansCode { get; set; }
 
+    /// <summary>True for a Colombian paper invoice made while the business couldn't invoice electronically, sent later as a factura de contingencia (type 03).</summary>
+    [JsonPropertyName("colombiaContingency")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ColombiaContingency { get; set; }
+
     /// <summary>BT-83, such as Croatia's HR model reference.</summary>
     [JsonPropertyName("paymentReference")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PaymentReference { get; set; }
