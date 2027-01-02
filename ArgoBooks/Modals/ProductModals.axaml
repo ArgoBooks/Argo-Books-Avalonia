@@ -151,6 +151,31 @@
                                 <controls:IndiaProductFields DataContext="{Binding India}" />
                             </Panel>
 
+                            <StackPanel Spacing="16" IsVisible="{Binding IsPakistan}">
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'HS code'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Text="{Binding ModalPakistanHsCode, Mode=TwoWay}" Classes="form-input" PlaceholderText="5208.5200" MaxLength="9" />
+                                        <TextBlock Text="{Binding ModalPakistanHsCodeError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap"
+                                                   IsVisible="{Binding ModalPakistanHsCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'FBR unit'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ComboBox ItemsSource="{Binding PakistanUnitChoices}" SelectedItem="{Binding ModalPakistanUnit, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding PakistanUnitHint}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'Retail price, for Third Schedule goods'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBox Text="{Binding ModalPakistanRetailPrice, Mode=TwoWay}" Classes="form-input" />
+                                    <TextBlock Text="{Binding ModalPakistanRetailPriceError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap"
+                                               IsVisible="{Binding ModalPakistanRetailPriceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Text="{loc:Loc 'Only for goods taxed on the retail price printed on them. Leave it empty for other goods.'}"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Tax type'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <ComboBox ItemsSource="{Binding ProductKindOptions}"

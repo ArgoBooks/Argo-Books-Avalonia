@@ -44,6 +44,8 @@ public enum EInvoiceFormat
     Verifactu,
     /// <summary>Brazil's DPS, which the Sefin Nacional turns into an NFS-e of the national standard.</summary>
     NfseNacional,
+    /// <summary>Pakistan's Digital Invoicing JSON, posted to FBR through PRAL.</summary>
+    FbrDigitalInvoice,
     /// <summary>Saudi Arabia's UBL 2.1 invoice, signed by the business and cleared or reported through ZATCA's Fatoora.</summary>
     ZatcaUbl,
     /// <summary>The UAE's PINT AE, sent over Peppol by an accredited service provider.</summary>
@@ -130,6 +132,11 @@ public class EInvoiceRecord
     /// <summary>Issued while the tax system could not be reached, as Poland's Offline24 and Croatia's ZKI-only receipts allow.</summary>
     [JsonPropertyName("offline")]
     public bool Offline { get; set; }
+
+    /// <summary>Sent without an answer to a system that may have taken it, so it is never sent again until the owner has checked there.</summary>
+    [JsonPropertyName("awaitsOwner")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AwaitsOwner { get; set; }
 
     [JsonPropertyName("receipts")]
     public List<EInvoiceReceipt> Receipts { get; set; } = [];
@@ -357,6 +364,18 @@ public class EInvoiceIdentifiers
     /// <summary>When the Sefin Nacional registered the cancellation event (e101101), or null while the NFS-e stands.</summary>
     [JsonPropertyName("nfseCancelledAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? NfseCancelledAt { get; set; }
+
+    /// <summary>The number FBR gave a Pakistani invoice or debit note, such as 4821736DI1738127405132, which its QR code carries.</summary>
+    [JsonPropertyName("fbrInvoiceNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrInvoiceNumber { get; set; }
+
+    /// <summary>The number FBR gave each line, in the invoice's line order.</summary>
+    [JsonPropertyName("fbrItemNumbers")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FbrItemNumbers { get; set; }
+
+    /// <summary>When the business says it cancelled the invoice in IRIS, the only place FBR lets an invoice be cancelled.</summary>
+    [JsonPropertyName("fbrCancelledInIrisAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? FbrCancelledInIrisAt { get; set; }
 }
 
 /// <summary>A file the tax system or provider sent back, such as KSeF's UPO, SdI's receipt or ANAF's signed ZIP.</summary>

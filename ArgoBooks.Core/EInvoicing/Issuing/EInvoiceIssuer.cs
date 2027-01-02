@@ -31,6 +31,13 @@ public interface IEInvoiceValidatesFiles
     bool ValidatesFiles(CompanyData data);
 }
 
+/// <summary>A country module that checks and writes from the invoice or note itself, as Pakistan's posts carry fields EN 16931 has no place for.</summary>
+public interface IEInvoiceReadsSource
+{
+    /// <summary>Told before the checks which invoice, and which note if any, the document was built from; the invoice may not be saved yet.</summary>
+    void BuiltFrom(EInvoiceDocument document, Invoice invoice, CorrectionNote? note);
+}
+
 /// <summary>
 /// Issues invoices and corrective documents in an e-invoicing country: at the moment a document stops
 /// being a draft it is built, checked, numbered, written to its country's file and queued to send.
@@ -149,6 +156,8 @@ public static partial class EInvoiceIssuer
             return issue.Stop(rejected, NotReady(country));
 
         var document = build();
+        if (module is IEInvoiceReadsSource reads)
+            reads.BuiltFrom(document, issue.Invoice, issue.Note);
         module.Prepare(data, document);
         var format = module.FormatFor(data, document);
         // A plain PDF, as a German consumer gets, is not an e-invoice, so nothing is checked, written or locked.

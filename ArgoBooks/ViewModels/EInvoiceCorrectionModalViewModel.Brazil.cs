@@ -42,6 +42,7 @@ public partial class EInvoiceCorrectionModalViewModel
 
     public string ReasonLabel => IsBrazil
         ? "Reason sent to the Sefin Nacional (15 to 255 characters)".Translate()
+        : IsPakistan ? "Remarks, sent to FBR and printed on the debit note".Translate()
         : ShowsReasonChoice ? "More detail, for your records (optional)".Translate()
         : "Reason, printed on the document".Translate();
 

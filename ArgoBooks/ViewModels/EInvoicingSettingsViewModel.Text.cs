@@ -32,6 +32,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Spain => "AEAT",
         EInvoiceCountry.Singapore => Draft<SingaporeEInvoiceSettings>()?.AccessPoint ?? "your access point",
         EInvoiceCountry.Brazil => "Sefin Nacional",
+        EInvoiceCountry.Pakistan => "FBR",
         EInvoiceCountry.SaudiArabia => "ZATCA",
         EInvoiceCountry.UnitedArabEmirates => UaeProviderName,
         _ => SystemName
@@ -61,6 +62,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Chile => "Every sale in Chile is a DTE: a factura, a boleta or a note, signed with your certificado digital and numbered with a folio the SII authorised. Argo sends them through SimpleAPI, on an account you open and pay for yourself.".Translate(),
         EInvoiceCountry.Spain => "Under VERI*FACTU, every invoice you issue leaves a record chained to the one before it, which Argo sends to the AEAT as you issue it. The printed invoice carries a QR code your customer can check on the AEAT's website.".Translate(),
         EInvoiceCountry.Brazil => "Each invoice you issue becomes an NFS-e of the national standard. Argo signs its DPS with your e-CNPJ certificate and sends it to the Sefin Nacional, which returns the NFS-e with its access key. The printed copy is the DANFSe.".Translate(),
+        EInvoiceCountry.Pakistan => "Every sales tax invoice must reach FBR before your customer gets it. Argo posts each one through PRAL, FBR's own integrator, with the token IRIS gives your business. FBR returns the invoice number and QR code that print on it, and the invoice loads into your Annex-C.".Translate(),
         EInvoiceCountry.SaudiArabia => "Argo signs every Saudi invoice and sends it to ZATCA's Fatoora platform. A tax invoice to a business is cleared by ZATCA before your customer gets it. A simplified invoice to a consumer is given straight away and reported within 24 hours.".Translate(),
         EInvoiceCountry.UnitedArabEmirates => "From {0}, invoices to UAE businesses and the government go through an accredited service provider, which checks each one, delivers it over Peppol and reports it to the FTA. Argo uses {1}, on an account you open yourself.".TranslateFormat(
             DateFormatService.Format(UaeFacts.Dates(Uae?.Size ?? UaeBusinessSize.Under50Million).StartsOn), UaeProviderName),
@@ -91,6 +93,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Chile => "Connected to the SII's certification environment".Translate(),
             EInvoiceCountry.Spain => "Connected to the AEAT's test environment".Translate(),
             EInvoiceCountry.Brazil => "Connected to the Sefin Nacional's test environment (produção restrita)".Translate(),
+            EInvoiceCountry.Pakistan => "Connected to FBR's sandbox".Translate(),
             EInvoiceCountry.SaudiArabia => "Connected to ZATCA's simulation".Translate(),
             EInvoiceCountry.UnitedArabEmirates => "Connected to {0}'s sandbox".TranslateFormat(UaeProviderName),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
@@ -106,6 +109,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Spain => "Sending VERI*FACTU records to the AEAT".Translate(),
             EInvoiceCountry.Singapore => "Connected to InvoiceNow through {0}".TranslateFormat(ServiceName),
             EInvoiceCountry.Brazil => "Issuing NFS-e through the Sefin Nacional".Translate(),
+            EInvoiceCountry.Pakistan => "Posting invoices to FBR through PRAL".Translate(),
             _ => "Connected to {0}".TranslateFormat(ServiceName)
         }
     };
@@ -149,6 +153,7 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Chile => "DTEs go to the SII's certification environment and don't count for tax. Switch to production once the SII registers you as an electronic issuer.".Translate(),
                         EInvoiceCountry.Spain => "Signed with your certificate for NIF {0}. Test records don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Brazil => "Signed with your e-CNPJ for CNPJ {0}. Test NFS-e print \"sem validade jurídica\" and don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
+                        EInvoiceCountry.Pakistan => "Sandbox token for NTN {0}. Sandbox invoices only prove your scenarios and don't count for sales tax.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.SaudiArabia => "Simulation invoices don't count for tax. Connect this unit to production when you are ready.".Translate(),
                         EInvoiceCountry.UnitedArabEmirates => "Sandbox invoices aren't delivered and never reach the FTA.".Translate(),
                         _ => "Test invoices don't count for tax.".Translate()
@@ -189,6 +194,8 @@ public partial class EInvoicingSettingsViewModel
                             accepted != null ? "Last record accepted {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Brazil => Join("Signed with your e-CNPJ for CNPJ {0}.".TranslateFormat(VatNumber ?? string.Empty),
                             accepted != null ? "Last NFS-e issued {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.Pakistan => Join("Production token for NTN {0}, from {1}.".TranslateFormat(VatNumber ?? string.Empty, PakistanWhitelistedIp ?? string.Empty),
+                            accepted != null ? "Last invoice posted {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.SaudiArabia => Join("Unit {0}, VAT number {1}.".TranslateFormat(UnitName ?? string.Empty, VatNumber ?? string.Empty),
                             accepted != null ? "Last answer from ZATCA {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.UnitedArabEmirates => Join("TIN {0}. Invoices are delivered over Peppol and reported to the FTA.".TranslateFormat(UaeTin),
@@ -301,6 +308,13 @@ public partial class EInvoicingSettingsViewModel
                     new(2, "Export it with its private key as a .pfx file, choose it above and press Test connection.".Translate()),
                     new(3, "Nothing to register with the AEAT: the first record Argo sends tells it you use VERI*FACTU.".Translate(), "sede.agenciatributaria.gob.es", "https://sede.agenciatributaria.gob.es")
                 ],
+                (EInvoiceCountry.Pakistan, _) =>
+                [
+                    new(1, "Log in to IRIS and open Digital Invoicing. Choose PRAL as your integrator; PRAL charges nothing.".Translate(), "iris.fbr.gov.pk", "https://iris.fbr.gov.pk"),
+                    new(2, "Add the fixed internet address of this office, which you get from your internet provider. The token works only from there.".Translate()),
+                    new(3, "Copy the sandbox token into the box above and press Test connection. Argo posts one sandbox invoice for each scenario.".Translate()),
+                    new(4, "When IRIS shows every scenario passed, copy the production token above. Invoices you issue from then on count for sales tax.".Translate())
+                ],
                 (EInvoiceCountry.Brazil, _) =>
                 [
                     new(1, "Buy an e-CNPJ A1 certificate for the company from an ICP-Brasil certificate authority, and keep its .pfx file and password.".Translate()),
@@ -358,6 +372,7 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Spain => "The certificate is kept in this company file, encrypted with its password, and is used only to sign in to the AEAT.".Translate(),
                 EInvoiceCountry.Singapore => "The API key is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(ServiceName),
                 EInvoiceCountry.Brazil => "The certificate is kept in this company file, encrypted with its password, and is used only to sign your DPS and connect to the Sefin Nacional.".Translate(),
+                EInvoiceCountry.Pakistan => "Both tokens are kept in this company file, encrypted with its password, and are sent only to FBR's gateway.".Translate(),
                 EInvoiceCountry.SaudiArabia => "The unit's private key is kept in this company file, encrypted with its password, and never leaves it. Only signatures and the certificate's secret go to ZATCA.".Translate(),
                 EInvoiceCountry.UnitedArabEmirates => "The password is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(UaeProviderName),
                 EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),

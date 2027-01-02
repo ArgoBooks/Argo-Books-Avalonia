@@ -87,6 +87,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
                 EInvoiceCountry.Peru => "FC01-{0}",
                 EInvoiceCountry.Chile => "NC {0}",
                 EInvoiceCountry.Spain => "R{YYYY}-{0000}",
+                EInvoiceCountry.Pakistan => "DN-{YYYY}-{0000}",
                 _ => "CN/{YYYY}/{0000}"
             };
         if (kind == DocumentKind.SelfInvoice)
@@ -107,6 +108,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
             EInvoiceCountry.Spain => "F{YYYY}-{0000}",
             // The DPS number is numeric only, so a Brazilian invoice's number is the plain running count.
             EInvoiceCountry.Brazil => "{0}",
+            EInvoiceCountry.Pakistan => "STI-{YYYY}-{0000}",
             _ => "INV/{YYYY}/{0000}"
         };
     }
@@ -271,6 +273,9 @@ public sealed partial class DocumentNumbering(CompanyData data)
             return SeriesOf(kind);
         if (_country == EInvoiceCountry.Colombia && kind is DocumentKind.CreditNote or DocumentKind.DebitNote)
             return kind;
+        // An FBR debit note takes value off an invoice and has a series of its own, while more value goes on a new sales tax invoice.
+        if (_country == EInvoiceCountry.Pakistan && kind is DocumentKind.CreditNote or DocumentKind.DebitNote or DocumentKind.CorrectiveInvoice)
+            return kind == DocumentKind.DebitNote ? DocumentKind.Invoice : DocumentKind.CorrectiveInvoice;
         // Spain asks for rectifying invoices in a series of their own (RD 1619/2012 article 6.1.a).
         if (kind is DocumentKind.CreditNote or DocumentKind.DebitNote or DocumentKind.CorrectiveInvoice)
             return _country == EInvoiceCountry.Spain || data.Settings.DocumentSeries?.Series.Any(s => s.Kind == DocumentKind.CorrectiveInvoice) == true

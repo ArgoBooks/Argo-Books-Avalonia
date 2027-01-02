@@ -200,6 +200,7 @@
                                             <controls:ChileInvoiceOptions IsVisible="{Binding IsChile}" />
                                             <controls:SpainInvoiceOptions IsVisible="{Binding ShowsSpainIrpf}" />
                                             <controls:BrazilInvoiceOptions IsVisible="{Binding IsBrazil}" />
+                                            <controls:PakistanInvoiceOptions IsVisible="{Binding IsPakistan}" />
                                             <TextBlock Text="{Binding CroatianNotice}" IsVisible="{Binding ShowsCroatianNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
 
                                             <!-- A Czech company's invoice goes out as a PDF, with ISDOC for the customer's accounting software when they want it. -->

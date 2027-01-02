@@ -25,8 +25,7 @@ public static class InvoiceHtmlTemplates
         <tr>
             <td align="center" style="padding: 40px 20px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}
-                    {{^IsIndia}}<!-- Header -->
+                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="background-color: {{PrimaryColor}}; padding: 30px 40px; border-radius: 8px 8px 0 0;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -217,8 +216,7 @@ public static class InvoiceHtmlTemplates
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{WithholdingLabel}}</td>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;">{{WithholdingAmount}}</td>
                                 </tr>
-                                {{/WithholdingRows}}
-                                {{#ShowAmountToPay}}
+                                {{/WithholdingRows}}{{#ShowAmountToPay}}
                                 <tr>
                                     <td style="padding: 8px 0; font-size: 18px; font-weight: 700; color: {{TextColor}};">{{WordAmountToPay}}</td>
                                     <td style="padding: 8px 0; font-size: 18px; font-weight: 700; color: {{HeaderColor}}; text-align: right;"><span data-out="amountToPay">{{AmountToPay}}</span></td>
@@ -283,8 +281,7 @@ public static class InvoiceHtmlTemplates
         <tr>
             <td align="center" style="padding: 40px 20px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
-                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}
-                    {{^IsIndia}}<!-- Header with accent bar -->
+                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header with accent bar -->
                     <tr>
                         <td>
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -486,8 +483,7 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}};">{{WithholdingLabel}}</td>
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}}; text-align: right;">{{WithholdingAmount}}</td>
                                             </tr>
-                                            {{/WithholdingRows}}
-                                            {{#ShowAmountToPay}}
+                                            {{/WithholdingRows}}{{#ShowAmountToPay}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 16px; font-weight: 700; color: {{TextColor}};">{{WordAmountToPay}}</td>
                                                 <td style="padding: 8px 0; font-size: 20px; font-weight: 700; color: {{HeaderColor}}; text-align: right;"><span data-out="amountToPay">{{AmountToPay}}</span></td>
@@ -562,8 +558,7 @@ public static class InvoiceHtmlTemplates
         <tr>
             <td align="center" style="padding: 30px 20px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border: 2px solid {{PrimaryColor}};">
-                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}
-                    {{^IsIndia}}<!-- Header -->
+                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="padding: 20px; border-bottom: 2px solid {{PrimaryColor}};">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -733,8 +728,7 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WithholdingLabel}}</td>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">{{WithholdingAmount}}</td>
                                             </tr>
-                                            {{/WithholdingRows}}
-                                            {{#ShowAmountToPay}}
+                                            {{/WithholdingRows}}{{#ShowAmountToPay}}
                                             <tr style="background-color: {{PrimaryColor}};">
                                                 <td style="padding: 12px 15px; font-size: 14px; font-weight: bold; color: #ffffff;">{{WordAmountToPayUpper}}</td>
                                                 <td style="padding: 12px 15px; font-size: 16px; font-weight: bold; color: #ffffff; text-align: right;"><span data-out="amountToPay">{{AmountToPay}}</span></td>
@@ -797,8 +791,7 @@ public static class InvoiceHtmlTemplates
                         <td style="height: 4px; background: linear-gradient(90deg, {{PrimaryColor}}, {{AccentColor}});"></td>
                     </tr>
 
-                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}
-                    {{^IsIndia}}<!-- Header -->
+                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="padding: 35px 40px 25px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -989,8 +982,7 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}};">{{WithholdingLabel}}</td>
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}}; text-align: right;">{{WithholdingAmount}}</td>
                                             </tr>
-                                            {{/WithholdingRows}}
-                                            {{#ShowAmountToPay}}
+                                            {{/WithholdingRows}}{{#ShowAmountToPay}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{TextColor}}; font-weight: 500;">{{WordAmountToPay}}</td>
                                                 <td style="padding: 8px 0; font-size: 22px; font-weight: 600; color: {{HeaderColor}}; text-align: right;"><span data-out="amountToPay">{{AmountToPay}}</span></td>
@@ -1110,8 +1102,7 @@ public static class InvoiceHtmlTemplates
 
         <!-- Main Content -->
         <div style="padding: {{^IsIndia}}50px 50px 50px 140px{{/IsIndia}}{{#IsIndia}}50px 40px 50px 140px{{/IsIndia}}; position: relative; z-index: 1;">
-            {{#ShowTopMarks}}<div style="margin-bottom: 20px;">{{TopMarksHtml}}</div>{{/ShowTopMarks}}
-            {{^IsIndia}}<!-- Header Title -->
+            {{#ShowTopMarks}}<div style="margin-bottom: 20px;">{{TopMarksHtml}}</div>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header Title -->
             <h1 style="font-family: 'Oswald', {{FontFamily}}; font-size: 52px; font-weight: bold; color: {{HeaderColor}}; letter-spacing: 2px; margin: 0 0 25px 0; text-transform: uppercase;">{{HeaderText}}</h1>
 
             <!-- Company Info -->
@@ -1277,8 +1268,7 @@ public static class InvoiceHtmlTemplates
                         <span>{{WithholdingLabel}}</span>
                         <span>{{WithholdingAmount}}</span>
                     </div>
-                    {{/WithholdingRows}}
-                    {{#ShowAmountToPay}}
+                    {{/WithholdingRows}}{{#ShowAmountToPay}}
                     <div style="display: flex; justify-content: space-between; padding: 15px 0 8px 0; font-size: 14px; border-top: 2px solid {{HeaderColor}}; margin-top: 10px;">
                         <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase;">{{WordAmountToPay}}</span>
                         <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 22px;"><span data-out="amountToPay">{{AmountToPay}}</span></span>

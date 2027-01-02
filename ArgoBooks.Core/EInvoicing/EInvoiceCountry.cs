@@ -21,6 +21,7 @@ public enum EInvoiceCountry
     Brazil,
     Peru,
     Chile,
+    Pakistan,
     SaudiArabia,
     UnitedArabEmirates
 }
@@ -60,6 +61,8 @@ public static class EInvoiceCountries
         "SG" when EInvoicingRelease.Singapore => EInvoiceCountry.Singapore,
         // Brazil counts only once released, so a Brazilian company sees no e-invoicing fields before then.
         "BR" when Services.Brazil.BrazilRelease.Ready => EInvoiceCountry.Brazil,
+        // Pakistan counts only once released, so a Pakistani company sees no e-invoicing fields before then.
+        "PK" when Services.Pakistan.PakistanRelease.Ready => EInvoiceCountry.Pakistan,
         // Saudi Arabia and the UAE count only once released, so their companies see no e-invoicing fields before then.
         "SA" when Services.Gulf.SaudiRelease.Ready => EInvoiceCountry.SaudiArabia,
         "AE" when Services.Gulf.UaeRelease.Ready => EInvoiceCountry.UnitedArabEmirates,
@@ -83,6 +86,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Spain => "ES",
         EInvoiceCountry.Singapore => "SG",
         EInvoiceCountry.Brazil => "BR",
+        EInvoiceCountry.Pakistan => "PK",
         EInvoiceCountry.SaudiArabia => "SA",
         EInvoiceCountry.UnitedArabEmirates => "AE",
         _ => "DE"
@@ -109,6 +113,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Spain => "VERI*FACTU",
         EInvoiceCountry.Singapore => "InvoiceNow",
         EInvoiceCountry.Brazil => "NFS-e",
+        EInvoiceCountry.Pakistan => "FBR",
         EInvoiceCountry.SaudiArabia => "Fatoora",
         EInvoiceCountry.UnitedArabEmirates => "UAE e-invoicing",
         _ => "E-Rechnung"

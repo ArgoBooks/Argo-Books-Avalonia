@@ -85,7 +85,7 @@ public sealed class EInvoiceIssue
         var record = Record!;
         var now = EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime;
 
-        if (record.Status is EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending)
+        if (record.Status is EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending && !record.AwaitsOwner)
         {
             EInvoiceIssuer.Queue(Data, Kind, DocumentId, record, now);
             if (record.Status == EInvoiceStatus.Sending)
@@ -170,10 +170,10 @@ public sealed class EInvoiceIssue
             KeepsNumber |= Country == EInvoiceCountry.SaudiArabia;
         }
 
-        if (result.TryAgain)
+        if (result.TryAgain && !Record.AwaitsOwner)
             return false;
         EInvoiceResults.Apply(Record, result, EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime, IssuedOn);
-        KeepsNumber |= Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered || EInvoiceIssuer.HoldsNumber(Record);
+        KeepsNumber |= Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered || EInvoiceIssuer.HoldsNumber(Record) || Record.AwaitsOwner;
         return true;
     }
 

@@ -99,7 +99,7 @@ public class LineItem
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TaxCodeId { get; set; }
 
-    /// <summary>The HSN or SAC code an Indian invoice prints on the line, copied from the product and changeable on the line.</summary>
+    /// <summary>The HSN or SAC code an Indian invoice prints on the line, or a Pakistani invoice's HS code, copied from the product and changeable on the line.</summary>
     [JsonPropertyName("hsnCode")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HsnCode { get; set; }
@@ -113,6 +113,11 @@ public class LineItem
     [JsonPropertyName("gstRate")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? GstRate { get; set; }
+
+    /// <summary>The retail price printed on one unit, copied from the product, on which Pakistan taxes Third Schedule goods.</summary>
+    [JsonPropertyName("retailPrice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? RetailPrice { get; set; }
 
     /// <summary>
     /// Discount amount applied to this line item.

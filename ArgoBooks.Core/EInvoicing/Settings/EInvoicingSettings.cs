@@ -46,6 +46,8 @@ public class EInvoicingSettings
 
     [JsonPropertyName("brazil")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BrazilEInvoiceSettings? Brazil { get; set; }
+    [JsonPropertyName("pakistan")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PakistanEInvoiceSettings? Pakistan { get; set; }
 
     [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PeruEInvoiceSettings? Peru { get; set; }
@@ -80,6 +82,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Singapore => Singapore,
         EInvoiceCountry.Brazil => Brazil,
+        EInvoiceCountry.Pakistan => Pakistan,
         EInvoiceCountry.SaudiArabia => SaudiArabia,
         EInvoiceCountry.UnitedArabEmirates => Uae,
         _ => Germany
@@ -103,6 +106,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Spain => Spain ??= new SpainEInvoiceSettings(),
         EInvoiceCountry.Singapore => Singapore ??= new SingaporeEInvoiceSettings(),
         EInvoiceCountry.Brazil => Brazil ??= new BrazilEInvoiceSettings(),
+        EInvoiceCountry.Pakistan => Pakistan ??= new PakistanEInvoiceSettings(),
         EInvoiceCountry.SaudiArabia => SaudiArabia ??= new SaudiEInvoiceSettings(),
         EInvoiceCountry.UnitedArabEmirates => Uae ??= new UaeEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
@@ -508,6 +512,56 @@ public class SpainEInvoiceSettings : EInvoiceCountrySettings
     public DateTime? NextSendAt { get; set; }
 }
 
+public class PakistanEInvoiceSettings : EInvoiceCountrySettings
+{
+    // FBR Digital Invoicing carries only the seller's own sales; purchases reach Annex-A from the suppliers' invoices.
+    public PakistanEInvoiceSettings() => FetchIncoming = false;
+
+    /// <summary>The business's name exactly as its FBR registration gives it, sent as sellerBusinessName.</summary>
+    [JsonPropertyName("registeredName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RegisteredName { get; set; }
+
+    /// <summary>The 7-digit NTN, or the 13-digit CNIC of an individual, sent as sellerNTNCNIC.</summary>
+    [JsonPropertyName("ntn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Ntn { get; set; }
+
+    /// <summary>The province the business is registered in, as FBR's province list names it (PUNJAB, SINDH and so on).</summary>
+    [JsonPropertyName("province")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Province { get; set; }
+
+    /// <summary>The business activity chosen in IRIS, such as Wholesaler, which decides the sandbox scenarios.</summary>
+    [JsonPropertyName("activity")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Activity { get; set; }
+
+    /// <summary>The sector chosen in IRIS, such as Wholesale / Retails.</summary>
+    [JsonPropertyName("sector")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Sector { get; set; }
+
+    /// <summary>The fixed internet address PRAL whitelisted for the business, the only one the token works from.</summary>
+    [JsonPropertyName("whitelistedIp")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WhitelistedIp { get; set; }
+
+    /// <summary>The last day the production token works, five years from when IRIS issued it.</summary>
+    [JsonPropertyName("tokenValidTo")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? TokenValidTo { get; set; }
+
+    /// <summary>The sandbox scenarios (SN001 and so on) the business has passed, with the day each passed.</summary>
+    [JsonPropertyName("scenariosPassed")]
+    public Dictionary<string, DateTime> ScenariosPassed { get; set; } = [];
+
+    /// <summary>FBR's list of units, from PRAL's uom reference API, as the product window offers them.</summary>
+    [JsonPropertyName("units")]
+    public List<string> Units { get; set; } = [];
+
+    /// <summary>The units FBR takes for each HS code the business sells, from PRAL's HS_UOM reference API.</summary>
+    [JsonPropertyName("hsUnits")]
+    public Dictionary<string, List<string>> HsUnits { get; set; } = [];
+
+    /// <summary>When the reference lists were last read from PRAL.</summary>
+    [JsonPropertyName("listsReadAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? ListsReadAt { get; set; }
+}
+
 /// <summary>How a Brazilian company stands with the Simples Nacional, sent in every DPS as opSimpNac.</summary>
 public enum BrazilSimplesOption
 {
@@ -680,6 +734,13 @@ public class EInvoiceCredentials
 
     [JsonPropertyName("icpCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? IcpCertificatePassword { get; set; }
+    /// <summary>The business's sandbox token from IRIS, used while it passes its scenarios.</summary>
+    [JsonPropertyName("fbrSandboxToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrSandboxToken { get; set; }
+
+    /// <summary>The business's production token from IRIS, which posts invoices that count for sales tax.</summary>
+    [JsonPropertyName("fbrProductionToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrProductionToken { get; set; }
 
     /// <summary>The private key this computer made for ZATCA, as PKCS#8, which never leaves the company file.</summary>
     [JsonPropertyName("zatcaPrivateKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -703,5 +764,6 @@ public class EInvoiceCredentials
         && AeatCertificate == null && AeatCertificatePassword == null && AccessPointApiKey == null && CorppassAdminName == null && CorppassAdminEmail == null
         && IcpCertificate == null && IcpCertificatePassword == null && NubefactToken == null && SimpleApiKey == null
         && ChileCertificate == null && ChileCertificatePassword == null && ChileCafs is not { Count: > 0 }
+        && FbrSandboxToken == null && FbrProductionToken == null
         && ZatcaPrivateKey == null && ZatcaSecret == null && UaeProviderPassword == null;
 }

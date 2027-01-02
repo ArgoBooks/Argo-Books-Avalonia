@@ -116,6 +116,7 @@
 
         <modals:BirVoidModal DataContext="{Binding BirVoid}" />
         <modals:SalesTaxFormModal DataContext="{Binding FormModal}" />
+        <modals:FbrAnnexCModal DataContext="{Binding AnnexCModal}" />
         <modals:BirCasModal DataContext="{Binding Bir}" />
     </Panel>
 </UserControl>

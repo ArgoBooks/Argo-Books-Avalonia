@@ -157,6 +157,9 @@ public partial class InvoiceHtmlRenderer(
         // A Brazilian invoice is its NFS-e, so it prints as the DANFSe, and the editor shows the DANFSe it will issue.
         labels?.IsQuote != true && Brazil.BrazilCompany.PrintsAsDanfse(companyData, invoice)
             ? Brazil.DanfseHtml.Render(companyData, invoice)
+            // A Pakistani sales tax invoice prints FBR's particulars, logo and QR code; the editor keeps the paper it can edit.
+            : labels?.IsQuote != true && !editable && Pakistan.FbrInvoiceHtml.PrintsAsFbr(companyData, invoice)
+            ? FreePlanLine(Pakistan.FbrInvoiceHtml.Render(companyData, invoice), freePlanLine)
             : Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, freePlanLine,
                 editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
 
@@ -219,6 +222,9 @@ public partial class InvoiceHtmlRenderer(
 
         string Finish(string page) => freePlanLine ? MadeWithArgoBooks.AddFreePlanLine(page, preparedInSource) : page;
     }
+
+    private static string FreePlanLine(string page, bool freePlanLine) =>
+        freePlanLine ? MadeWithArgoBooks.AddFreePlanLine(page, PreparedInArgoBooks.InvoiceSource) : page;
 
     private static string JoinCopies(IReadOnlyList<string> copies)
     {

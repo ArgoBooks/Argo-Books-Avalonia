@@ -66,6 +66,7 @@ public partial class EInvoiceCorrectionModalViewModel
         FollowColombiaKind();
         FollowBrazilKind();
         FollowPeruChileKind();
+        FollowPakistanKind();
         FollowGulfKind();
     }
 

@@ -41,7 +41,7 @@
         </StackPanel>
 
         <StackPanel Spacing="16" IsVisible="{Binding IsOpen}">
-            <StackPanel Spacing="6">
+            <StackPanel Spacing="6" IsVisible="{Binding ShowKind}">
                 <StackPanel Orientation="Horizontal" Spacing="16">
                     <RadioButton GroupName="EInvoicingCustomerKind" Content="{loc:Loc Business}" IsChecked="{Binding IsBusiness, Mode=TwoWay}" />
                     <RadioButton GroupName="EInvoicingCustomerKind" Content="{loc:Loc Consumer}" IsChecked="{Binding IsConsumer, Mode=TwoWay}" />
@@ -229,6 +229,38 @@
 
             <TextBlock IsVisible="{Binding ShowMexicoConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
                        Text="{loc:Loc 'Their invoices are made out to the general public (público en general), RFC XAXX010101000, unless they give you their own RFC.'}" />
+
+            <StackPanel Spacing="16" IsVisible="{Binding ShowPakistan}">
+                <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <RadioButton GroupName="FbrBuyerType" Content="{loc:Loc 'Registered for sales tax'}" IsChecked="{Binding PakistanRegistered, Mode=TwoWay}" />
+                        <RadioButton GroupName="FbrBuyerType" Content="{loc:Loc 'Not registered'}" IsChecked="{Binding PakistanUnregistered, Mode=TwoWay}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding PakistanBuyerHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,16,Auto">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Province the goods go to'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding PakistanProvinceChoices}" SelectedItem="{Binding SelectedPakistanProvince}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="secondary-button" VerticalAlignment="Bottom" Command="{Binding CheckWithFbrCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{x:Static icons:Icons.Search}" Width="14" Height="14" />
+                            <TextBlock Text="{loc:Loc 'Check with FBR'}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10,8" IsVisible="{Binding HasPakistanCheck}">
+                    <Grid ColumnDefinitions="Auto,8,*">
+                        <Panel VerticalAlignment="Top" Margin="0,1,0,0">
+                            <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding PakistanCheckOk}" />
+                            <PathIcon Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding !PakistanCheckOk}" />
+                        </Panel>
+                        <TextBlock Grid.Column="2" Text="{Binding PakistanCheckLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
 
             <StackPanel Spacing="16" IsVisible="{Binding ShowColombia}">
                 <Grid ColumnDefinitions="*,16,*">

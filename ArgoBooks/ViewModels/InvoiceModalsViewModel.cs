@@ -812,6 +812,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 FollowMexicoCustomer();
                 FollowPeruChileCustomer();
                 FollowSpainCustomer();
+                if (!IsLoadingDocument)
+                    FollowPakistanCustomer();
+                OnPropertyChanged(nameof(PakistanBuyerLine));
                 FollowBrazilCustomer();
             }
             if (e.PropertyName is nameof(Total) or nameof(ModalDueDate) or nameof(ModalIssueDate) && (IsPeru || IsChile))
@@ -1293,6 +1296,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadPeruChileFrom(invoice);
         LoadSpainFrom(invoice);
         LoadBrazilFrom(invoice);
+        LoadPakistanFrom(invoice);
         IsLoadingDocument = false;
         UpdateTotals();
         HasCustomerError = false;
@@ -1877,6 +1881,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         ApplyBrazilTo(invoice);
         if (App.CompanyManager?.CompanyData is { } data)
             Core.Services.Philippines.BirWithholding.StampSale(data, invoice);
+        ApplyPakistanTo(invoice);
     }
 
     private void GeneratePreviewHtml()
@@ -1975,6 +1980,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             Core.Services.Philippines.BirWithholding.StampSale(data, previewInvoice);
         previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m) - (previewInvoice.BirCwt?.Tax ?? 0m);
         ApplyBrazilTo(previewInvoice);
+        ApplyPakistanTo(previewInvoice);
         return previewInvoice;
     }
 
@@ -3130,6 +3136,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         ResetPeruChile();
         ResetSpain();
         ResetBrazil();
+        ResetPakistan();
         ResetCzech();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;

@@ -447,6 +447,35 @@
                 </StackPanel>
             </Grid>
 
+            <!-- Pakistan: NTN, registered name, province, activity and sector as IRIS holds them -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsPakistan}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="NTN" />
+                        <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="13" />
+                        <TextBlock Classes="hint" Text="{loc:Loc '7 digits, or the owner\'s 13-digit CNIC for a sole proprietor.'}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Province of registration'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding PakistanProvinceChoices}" SelectedItem="{Binding SelectedPakistanProvince, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Name as registered with FBR'}" />
+                    <TextBox Classes="form-input" Text="{Binding PakistanRegisteredName, Mode=TwoWay}" MaxLength="200" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Business activity in IRIS'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding PakistanActivityChoices}" SelectedItem="{Binding SelectedPakistanActivity, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Sector in IRIS'}" />
+                        <ComboBox Classes="form-combobox" ItemsSource="{Binding PakistanSectorChoices}" SelectedItem="{Binding SelectedPakistanSector, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
             <!-- Brazil: CNPJ, razão social, city registration, Simples Nacional and the main service -->
             <StackPanel Spacing="12" IsVisible="{Binding IsBrazil}">
                 <Grid ColumnDefinitions="*,16,*">
@@ -1279,6 +1308,64 @@
                     <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Declaración responsable'}" Command="{Binding OpenDeclarationCommand}" />
                 </Grid>
             </Border>
+        </StackPanel>
+
+        <!-- Pakistan: PRAL, the whitelisted address, both tokens and the sandbox scenarios -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsPakistan}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="{loc:Loc 'Connecting through PRAL'}" />
+                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Test connection'}" Command="{Binding TestConnectionCommand}" IsVisible="{Binding ShowSectionTestConnection}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc Integrator}" />
+                    <Border Classes="box" Padding="10,9">
+                        <TextBlock Text="{loc:Loc 'PRAL, free of charge'}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Office internet address whitelisted in IRIS'}" />
+                    <TextBox Classes="form-input" Text="{Binding PakistanWhitelistedIp, Mode=TwoWay}" PlaceholderText="203.0.113.10" MaxLength="45" />
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Sandbox token'}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding FbrSandboxToken, Mode=TwoWay}" />
+                    <TextBlock Classes="hint" Text="{loc:Loc 'For the scenario invoices only.'}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Production token'}" />
+                    <TextBox Classes="form-input" PasswordChar="•" Text="{Binding FbrProductionToken, Mode=TwoWay}" />
+                    <TextBlock Classes="hint" Text="{Binding FbrProductionTokenHint}" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Spacing="8">
+                <TextBlock Classes="label" Text="{loc:Loc 'Sandbox scenarios'}" />
+                <Border Classes="box" Padding="12,10">
+                    <ItemsControl ItemsSource="{Binding PakistanScenarios}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:FbrScenarioRow">
+                                <Grid ColumnDefinitions="Auto,56,*,Auto" ColumnSpacing="8">
+                                    <Panel VerticalAlignment="Center">
+                                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding Passed}" />
+                                        <PathIcon Data="{x:Static icons:Icons.InfoOutline}" Width="14" Height="14" Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding !Passed}" />
+                                    </Panel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Id}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Description}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Grid.Column="3" Text="{Binding State}" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <TextBlock Classes="hint" Text="{Binding PakistanScenariosHint}" />
+            </StackPanel>
         </StackPanel>
 
         <!-- Brazil: the e-CNPJ certificate -->

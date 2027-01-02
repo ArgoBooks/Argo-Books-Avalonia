@@ -182,6 +182,40 @@
                                     </StackPanel>
                                 </Border>
 
+                                <!-- Pakistan: the debit note FBR takes, its reason and the invoice it cites -->
+                                <Border IsVisible="{Binding ShowsFbrNote}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Debit note for FBR'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Against FBR invoice'}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="value" Text="{Binding FbrReferenceText}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,20,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Reason FBR records'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding FbrReasons}" SelectedItem="{Binding FbrReason}" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="10">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="14" Height="14"
+                                                              Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding FbrNoteDeadlineText}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasFbrIrisText}">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                              Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding FbrIrisText}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
                                 <!-- Colombia: the DIAN concept of the note -->
                                 <Border IsVisible="{Binding IsColombia}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                         CornerRadius="8" Padding="14,12">

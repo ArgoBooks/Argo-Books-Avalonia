@@ -272,6 +272,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         ShowPeruChile(customer);
         ShowSpain(customer);
         ShowBrazil(customer);
+        ShowPakistan(customer);
         ShowGulf();
         IsOpen = true;
     }
@@ -441,6 +442,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
             return SpainInfo(number, difference, currency);
         if (IsBrazil)
             return BrazilInfo(number, difference, currency);
+        if (IsPakistan)
+            return PakistanInfo(document, number, difference, currency);
         if (GulfInfo(document, number, difference, currency) is { } gulf)
             return gulf;
         var record = _invoice!.EInvoice!;
