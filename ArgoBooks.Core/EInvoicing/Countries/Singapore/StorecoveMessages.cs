@@ -22,7 +22,6 @@ public static class StorecoveMessages
 
     // History lines.
     public const string SentToStorecove = "Sent to Storecove, which delivers it over InvoiceNow";
-    public const string StillSending = "Storecove is still delivering it over InvoiceNow";
     public const string Delivered = "Delivered to the customer's access point";
     public const string IrasReceived = "IRAS received the invoice data";
     public const string IrasRejected = "IRAS refused the invoice data. Read why in the InvoiceNow details";
@@ -39,8 +38,6 @@ public static class StorecoveMessages
     public const string FileRefusedStep = "Read what Storecove says, fix it on the invoice, and save it to send it again.";
     public const string DeliveryFailed = "Storecove couldn't deliver the invoice over InvoiceNow.";
     public const string DeliveryFailedStep = "Check the customer's Peppol ID, then save the invoice to send it again, or send them the PDF.";
-    public const string CustomerRefused = "Your customer refused the invoice.";
-    public const string CustomerRefusedStep = "Read their reason, agree the change with them, and put it right with a credit note.";
 
     public static EInvoiceProblem Problem(string? code, string? systemText, string meaning, string step, EInvoiceProblemSource source = EInvoiceProblemSource.TaxSystem) => new()
     {
