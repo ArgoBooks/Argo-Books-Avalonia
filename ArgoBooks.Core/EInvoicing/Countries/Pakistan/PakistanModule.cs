@@ -118,6 +118,8 @@ public sealed class PakistanModule : IEInvoiceCountryModule, IEInvoiceCoreProfil
                 problems.Add(Problem("ARGO-PK-NOTE-DATE", FbrErrors.Meaning("0029")!, DateStep, EInvoiceFieldTarget.Invoice, "IssueDate"));
             if (lines.Count == 0)
                 problems.Add(Problem("ARGO-PK-NOTE-EMPTY", NoteEmpty, NoteEmptyStep, EInvoiceFieldTarget.Line, "Quantity"));
+            if ((note.FbrReason ?? FbrDigitalInvoicing.NoteReasons[^1]) == FbrDigitalInvoicing.NoteReasons[^1] && string.IsNullOrWhiteSpace(note.ReasonText))
+                problems.Add(Problem("ARGO-PK-REMARKS", FbrErrors.Meaning("0028")!, RemarksStep, EInvoiceFieldTarget.Invoice, "Reason"));
         }
         return problems;
     }
@@ -197,4 +199,5 @@ public sealed class PakistanModule : IEInvoiceCountryModule, IEInvoiceCoreProfil
     public const string ReferenceStep = "Post the original invoice to FBR first. The note then cites the number FBR gave it.";
     public const string NoteEmpty = "The note takes nothing off the invoice.";
     public const string NoteEmptyStep = "Lower a quantity or price on the note.";
+    public const string RemarksStep = "Pick the reason FBR records, or write the remarks that explain the note.";
 }

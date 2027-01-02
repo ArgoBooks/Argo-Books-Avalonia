@@ -60,11 +60,16 @@ public sealed class FbrPayloadTests
         var invoice = Draft(data, Seaview, new DateTime(2027, 1, 19), Line(data, Sheeting, 1000));
         invoice.EInvoice = new EInvoiceRecord { Ids = new EInvoiceIdentifiers { FbrInvoiceNumber = "4821736DI1800342732096" } };
         var after = Line(data, Sheeting, 850);
-        var note = new CorrectionNote { Kind = DocumentKind.CreditNote, Date = new DateTime(2027, 2, 3), Before = [invoice.LineItems[0].Clone()], After = [after] };
+        var note = new CorrectionNote
+        {
+            Kind = DocumentKind.CreditNote, Date = new DateTime(2027, 2, 3), Before = [invoice.LineItems[0].Clone()], After = [after],
+            FbrReason = "Goods returned", ReasonText = "150 m of PC sheeting returned."
+        };
 
         var body = FbrPayload.For(data, invoice, note, null);
 
         Assert.Equal(("Debit Note", "2027-02-03", "4821736DI1800342732096"), (Text(body, "invoiceType"), Text(body, "invoiceDate"), Text(body, "invoiceRefNo")));
+        Assert.Equal(("Goods returned", "150 m of PC sheeting returned."), (Text(body, "reason"), Text(body, "reasonRemarks")));
         var item = Assert.Single(body["items"]!.AsArray())!.AsObject();
         Assert.Equal((150m, 42_750m, 7_695m), (Number(item, "quantity"), Number(item, "valueSalesExcludingST"), Number(item, "salesTaxApplicable")));
     }

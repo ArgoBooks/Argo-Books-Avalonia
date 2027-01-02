@@ -147,6 +147,7 @@ public sealed class PakistanModuleTests : IDisposable
 
         Assert.Contains("ARGO-PK-REFERENCE", codes);
         Assert.Contains("ARGO-PK-180", codes);
+        Assert.Contains("ARGO-PK-REMARKS", codes);
     }
 
     [Fact]
@@ -216,6 +217,7 @@ public sealed class PakistanModuleTests : IDisposable
         await IssueAsync(data, invoice, _pral);
         var note = EInvoiceCorrections.Start(data, invoice, CorrectionKind.CreditPart, IssueDay);
         note.After!.Single().Quantity = 850;
+        note.FbrReason = "Goods returned";
         EInvoiceCorrections.Issue(data, invoice, note, SalesTaxRulesService.Shared);
         await new EInvoiceOutboxService(_scope.Clock, new HttpClient(_pral)).RunAsync(data);
 

@@ -40,6 +40,12 @@ public static class FbrPayload
             ["buyerRegistrationType"] = buyer == FbrBuyerType.Registered ? "Registered" : "Unregistered",
             ["invoiceRefNo"] = debitNote ? note!.OriginalSystemId ?? invoice.EInvoice?.Ids.FbrInvoiceNumber ?? string.Empty : string.Empty
         };
+        // FBR refuses a debit note without its reason and remarks (errors 0027 and 0028), though v1.12 names no field, so they go under the error table's names.
+        if (debitNote)
+        {
+            body["reason"] = note!.FbrReason ?? FbrDigitalInvoicing.NoteReasons[^1];
+            body["reasonRemarks"] = note.ReasonText ?? string.Empty;
+        }
         if (scenarioId != null)
             body["scenarioId"] = scenarioId;
 
