@@ -213,7 +213,8 @@ public class SallaImporter(SalesTaxRulesService? rules = null)
         creation.ClaimedRefundIds.Add(refund.Id);
         var note = RefundNotePrefix + refund.Id;
         // A refund whose sale was deleted is claimed all the same, so it doesn't come back on every sync.
-        if (data.Returns.Any(r => r.Notes == note) || RevenueFor(data, refund.OrderId) is not { } revenue)
+        if (data.Returns.Any(r => r.Notes == note || r.Notes?.StartsWith(note + " · ", StringComparison.Ordinal) == true)
+            || RevenueFor(data, refund.OrderId) is not { } revenue)
             return;
 
         var ret = new Return
