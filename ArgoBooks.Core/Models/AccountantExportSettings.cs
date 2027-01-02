@@ -47,9 +47,10 @@ public sealed class AccountantExportSettings
     [JsonPropertyName("pohodaBooks")]
     public PohodaBooks PohodaBooks { get; set; } = PohodaBooks.TaxRecords;
 
-    /// <summary>The Domínio codes the contador gives the owner, which only the contador's own Domínio knows.</summary>
+    /// <summary>The Domínio codes the contador gives the owner, which only the contador's own Domínio knows, or null until the Domínio window first opens.</summary>
     [JsonPropertyName("dominio")]
-    public DominioCodes Dominio { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DominioCodes? Dominio { get; set; }
 
     public Dictionary<string, string> AccountsFor(DatevChart chart) => chart == DatevChart.Skr04 ? Skr04Accounts : Skr03Accounts;
 }

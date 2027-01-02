@@ -1074,26 +1074,6 @@ public partial class EInvoicingSettingsViewModel
             : Core.EInvoicing.Brazilian.BrazilModule.SimplesOnly).Translate()
         : string.Empty;
 
-    public IReadOnlyList<EInvoicingChoice<BrazilIbsCbsRegime>> BrazilIbsCbsChoices { get; } =
-    [
-        new(BrazilIbsCbsRegime.InDas, "Inside the DAS with your other Simples taxes".Translate()),
-        new(BrazilIbsCbsRegime.Regular, "Regular regime, outside the DAS".Translate())
-    ];
-
-    public EInvoicingChoice<BrazilIbsCbsRegime>? SelectedBrazilIbsCbs
-    {
-        get => BrazilIbsCbsChoices.FirstOrDefault(c => c.Value == Draft<BrazilEInvoiceSettings>()?.IbsCbs);
-        set
-        {
-            if (value != null && Draft<BrazilEInvoiceSettings>() is { } brazil)
-                Edit(brazil.IbsCbs, value.Value, v => brazil.IbsCbs = v);
-        }
-    }
-
-    public string BrazilSimplesHint => Draft<BrazilEInvoiceSettings>()?.IbsCbs == BrazilIbsCbsRegime.Regular
-        ? "Each NFS-e shows IBS and CBS at the full rates, and your business customers take credit for them.".Translate()
-        : "Each NFS-e shows the IBS and CBS inside your DAS. You can opt for the regular regime each March and September.".Translate();
-
     public IReadOnlyList<EInvoicingChoice<string>> BrazilServiceChoices => IsBrazil
         ? _brazilServiceChoices ??= Core.Services.Brazil.BrazilServices.All.Select(s => new EInvoicingChoice<string>(s.Code, s.Label)).ToList()
         : [];

@@ -49,7 +49,7 @@ internal static class BrazilScreens
         list.Add("05b-nfse-cancelled", "NFS-e details of invoice 192, cancelled", context => OpenDetailsAsync(context, CancelledInvoice));
         list.Add("05c-dps-refused", "NFS-e details of invoice 203, refused by the Sefin Nacional", context => OpenDetailsAsync(context, RejectedInvoice));
         list.Add("06-cancel-nfse", "Cancelling NFS-e 26 because the photo shoot didn't happen", OpenCancelAsync);
-        list.Add("07-replace-nfse", "Replacing NFS-e 23 with a substitute for a lower amount", context => OpenReplaceAsync(context, toEnd: false));
+        list.Add("07-replace-nfse", "Replacing NFS-e 23 with a substitute that corrects its description", context => OpenReplaceAsync(context, toEnd: false));
         list.Add("07b-replace-nfse-totals", "Replacing NFS-e 23, scrolled to the amounts before and after", context => OpenReplaceAsync(context, toEnd: true));
 
         list.AddDocument("08-danfse-local", "Printed DANFSe of NFS-e 18, a São Paulo retainer", document => PrintAsync(document, LocalInvoice));
@@ -203,8 +203,8 @@ internal static class BrazilScreens
         var window = context.Shell.EInvoiceCorrectionModalViewModel;
         UseSampleToday(window);
         window.Open(Data, Invoice(ToReplace), CorrectionKind.FixDetails);
-        window.Rows[1].PriceText = "1300.00";
-        window.ReasonText = "Produção de vídeos reduzida à metade em abril, como combinado com a cliente em 09/04.";
+        window.Rows[1].Description = "Produção de 12 fotos e 4 vídeos curtos para o cardápio de outono";
+        window.ReasonText = "Descrição do serviço incompleta: faltaram a quantidade e o tema das fotos e vídeos entregues.";
         await context.WaitAsync(600);
         if (toEnd)
             context.ScrollToEnd(context.All<EInvoiceCorrectionModal>().First());

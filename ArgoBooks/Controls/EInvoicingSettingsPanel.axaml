@@ -346,8 +346,8 @@
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Classes="label" Text="{loc:Loc 'IBS and CBS from March 2027'}" />
-                    <ComboBox Classes="form-combobox" ItemsSource="{Binding BrazilIbsCbsChoices}" SelectedItem="{Binding SelectedBrazilIbsCbs, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                    <TextBlock Classes="hint" Text="{Binding BrazilSimplesHint}" />
+                    <TextBlock Text="{loc:Loc 'Each NFS-e shows the IBS and CBS inside your DAS, with your other Simples taxes.'}" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
                 </StackPanel>
                 <StackPanel Spacing="6">
                     <TextBlock Classes="label" Text="{loc:Loc 'Service a new invoice starts with'}" />
@@ -825,7 +825,7 @@
             <StackPanel Spacing="6">
                 <TextBlock Classes="label" Text="{loc:Loc 'e-CNPJ certificate (ICP-Brasil, type A1)'}" />
                 <ContentControl Content="{Binding IcpCertificate}" />
-                <TextBlock Classes="hint" Text="{loc:Loc 'The same certificate signs each DPS and each cancellation. A type A3 on a card or token works once it is in this computer\'s certificate store.'}" />
+                <TextBlock Classes="hint" Text="{loc:Loc 'Choose the A1 certificate file (.pfx or .p12) with its password. The same certificate signs each DPS and each cancellation.'}" />
             </StackPanel>
         </StackPanel>
 

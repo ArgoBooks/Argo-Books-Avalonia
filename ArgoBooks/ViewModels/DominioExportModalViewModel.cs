@@ -121,7 +121,7 @@ public partial class DominioExportModalViewModel : ViewModelBase
     private bool _isSaving;
 
     private static DominioCodes? Codes() =>
-        App.CompanyManager?.CompanyData is { } data ? (data.Settings.AccountantExports ??= new AccountantExportSettings()).Dominio : null;
+        App.CompanyManager?.CompanyData is { } data ? (data.Settings.AccountantExports ??= new AccountantExportSettings()).Dominio ??= new DominioCodes() : null;
 
     public void Open()
     {

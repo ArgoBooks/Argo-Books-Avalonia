@@ -466,7 +466,7 @@ internal static class SampleBrazil
             Credentials = new EInvoiceCredentials { IcpCertificate = certificate.Pfx, IcpCertificatePassword = CertificatePassword }
         };
 
-        var cnpj = BrazilCompany.Digits(Cnpj);
+        var cnpj = BrazilCompany.Document(Cnpj);
         foreach (var invoice in data.Invoices.Where(i => i.Status != InvoiceStatus.Draft && i.IssueDate >= NationalStart && i.Id != RejectedInvoice)
                      .OrderBy(i => int.Parse(i.InvoiceNumber, CultureInfo.InvariantCulture)))
         {
@@ -570,8 +570,8 @@ internal static class SampleBrazil
                     <serie>00001</serie>
                     <nDPS>{invoice.InvoiceNumber}</nDPS>
                     <dCompet>{facts.Competence:yyyy-MM-dd}</dCompet>
-                    <prest><CNPJ>{BrazilCompany.Digits(Cnpj)}</CNPJ><regTrib><opSimpNac>3</opSimpNac><regApTribSN>1</regApTribSN></regTrib></prest>
-                    <toma><CNPJ>{BrazilCompany.Digits(customer.TaxNumber)}</CNPJ><xNome>{customer.CompanyName}</xNome></toma>
+                    <prest><CNPJ>{BrazilCompany.Document(Cnpj)}</CNPJ><regTrib><opSimpNac>3</opSimpNac><regApTribSN>1</regApTribSN></regTrib></prest>
+                    <toma><CNPJ>{BrazilCompany.Document(customer.TaxNumber)}</CNPJ><xNome>{customer.CompanyName}</xNome></toma>
                     <serv><cServ><cTribNac>{facts.ServiceCode}</cTribNac><cNBS>{facts.Nbs}</cNBS></cServ></serv>
                     <valores><vServPrest><vServ>{value}</vServ></vServPrest><trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>{(facts.IssWithheld ? 2 : 1)}</tpRetISSQN></tribMun></trib></valores>
                   </infDPS>
@@ -615,7 +615,7 @@ internal static class SampleBrazil
     /// <summary>The contador's acumuladores and códigos reduzidos, as the agency typed them in after its first export.</summary>
     private static void Dominio(CompanyData data)
     {
-        var codes = (data.Settings.AccountantExports ??= new AccountantExportSettings()).Dominio;
+        var codes = (data.Settings.AccountantExports ??= new AccountantExportSettings()).Dominio ??= new DominioCodes();
         codes.Species = "39";
         codes.Accumulator = "10";
         codes.AccumulatorWithheld = "11";
