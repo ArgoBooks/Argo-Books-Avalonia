@@ -35,7 +35,7 @@ public static class FranchisePack
             return FranchiseRole.None;
         if (data.Settings.Company.Franchise != null)
             return FranchiseRole.Location;
-        return data.Franchise != null ? FranchiseRole.HeadOffice : FranchiseRole.None;
+        return data.Franchise is { Off: false } ? FranchiseRole.HeadOffice : FranchiseRole.None;
     }
 
     public static bool IsOn(CompanyData? data) => RoleOf(data) != FranchiseRole.None;

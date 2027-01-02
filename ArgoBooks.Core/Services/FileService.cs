@@ -35,6 +35,7 @@ public class FileService(
     private const string SgPayrollFilingsFile = "sgPayrollFilings.json";
     private const string IePayrollFilingsFile = "iePayrollFilings.json";
     private const string GstNotesFile = "gstNotes.json";
+    private const string FranchiseFile = "franchise.json";
     private const string EInvoiceOutboxFile = "eInvoiceOutbox.json";
     private const string IncomingEInvoicesFile = "incomingEInvoices.json";
     internal const string PhoneSyncFile = "phoneSync.json";
@@ -527,6 +528,7 @@ public class FileService(
         var sgPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Sg.SgPayrollFilingRecords>(tempDirectory, SgPayrollFilingsFile, cancellationToken);
         var iePayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Ie.IePayrollFilingRecords>(tempDirectory, IePayrollFilingsFile, cancellationToken);
         var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.CorrectionNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var franchiseTask         = ReadJsonAsync<Models.Franchise.FranchiseBooks>(tempDirectory, FranchiseFile, cancellationToken);
         var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
         var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
         var accountantBaselineTask = ReadJsonAsync<Accountant.CopyBaseline>(tempDirectory, AccountantBaselineFile, cancellationToken);
@@ -546,7 +548,7 @@ public class FileService(
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
-            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, iePayrollFilingsTask, accountantBaselineTask
+            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, iePayrollFilingsTask, accountantBaselineTask, franchiseTask
         ];
 
         var settings = await settingsTask;
@@ -621,6 +623,7 @@ public class FileService(
             SgPayrollFilings = sgPayrollFilingsTask.Result,
             IePayrollFilings = iePayrollFilingsTask.Result,
             CorrectionNotes = gstNotesTask.Result,
+            Franchise = franchiseTask.Result,
             EInvoiceOutbox = eInvoiceOutboxTask.Result,
             IncomingEInvoices = incomingEInvoicesTask.Result,
             AccountantBaseline = accountantBaselineTask.Result
@@ -723,6 +726,8 @@ public class FileService(
             Add(IePayrollFilingsFile, data.IePayrollFilings);
         if (data.CorrectionNotes != null)
             Add(GstNotesFile, data.CorrectionNotes);
+        if (data.Franchise != null)
+            Add(FranchiseFile, data.Franchise);
         if (data.EInvoiceOutbox != null)
             Add(EInvoiceOutboxFile, data.EInvoiceOutbox);
         if (data.IncomingEInvoices != null)
@@ -758,6 +763,8 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, IePayrollFilingsFile));
             if (data.CorrectionNotes == null)
                 File.Delete(Path.Combine(companyDirectory, GstNotesFile));
+            if (data.Franchise == null)
+                File.Delete(Path.Combine(companyDirectory, FranchiseFile));
             if (data.EInvoiceOutbox == null)
                 File.Delete(Path.Combine(companyDirectory, EInvoiceOutboxFile));
             if (data.IncomingEInvoices == null)

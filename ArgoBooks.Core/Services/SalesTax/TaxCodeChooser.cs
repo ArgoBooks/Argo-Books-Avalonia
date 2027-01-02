@@ -64,6 +64,13 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         SupplyPlace? destination = ctx.Place ?? PlaceOf(customer?.Address, home);
         Product? product = ctx.ProductId is { } productId ? data.GetProduct(productId) : null;
         string? kind = product?.TaxKind;
+        if (product?.CategoryId is { } categoryId && data.GetCategory(categoryId) is { FranchiseAccount: not null, TaxCodeId: { } franchiseCode }
+            && catalog.Resolve(franchiseCode, ctx.Date) is { Parts.Count: 0 })
+        {
+            // Head office's template puts some accounts outside the tax, such as gift cards sold, which are taxed only when spent.
+            return new TaxChoice(franchiseCode, destination ?? home, null, false);
+        }
+
         // A price of 0 is one never entered, so it says nothing about whether the item is under a code's limit.
         var item = new SoldItem(kind, ctx.UnitPrice is > 0 ? ctx.UnitPrice : product?.UnitPrice is > 0 ? product.UnitPrice : null,
             India.IndiaGstRates.SaleCodeIds(product?.India));

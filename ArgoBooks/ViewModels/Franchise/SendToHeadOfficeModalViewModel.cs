@@ -55,7 +55,7 @@ public partial class SendToHeadOfficeModalViewModel : ViewModelBase
         _report = report;
         var head = link.Template.HeadOffice;
         var month = FranchiseText.Month(report.Month);
-        Subtitle = "{0} report for {1}".TranslateFormat(month, head.LegalName);
+        Subtitle = (report.Correction > 0 ? "Corrected {0} report for {1}" : "{0} report for {1}").TranslateFormat(month, head.LegalName);
         HeadOfficeName = head.LegalName;
         HeadOfficeDetail = "{0} · {1} head office".TranslateFormat(head.ReportsEmail, link.Template.SystemName);
         HeadOfficeInitial = head.LegalName[..1];
@@ -73,6 +73,7 @@ public partial class SendToHeadOfficeModalViewModel : ViewModelBase
             report.Month.ToString("MMMM", System.Globalization.CultureInfo.CurrentCulture));
         ThroughArgo = true;
         SaveTheFile = false;
+        IsSending = false;
         Note = report.Note ?? string.Empty;
         IsOpen = true;
     }
@@ -80,21 +81,29 @@ public partial class SendToHeadOfficeModalViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    /// <summary>Raised to lock the report and send it, through Argo or as a saved file; the app calls <see cref="Finish"/> once it has gone.</summary>
+    public event EventHandler<ReportSendRequest>? SendRequested;
+
+    [ObservableProperty]
+    private bool _isSending;
+
     [RelayCommand]
     private void Send()
     {
-        if (_report != null && FranchiseHubViewModel.LinkOf(App.CompanyManager?.CompanyData) is { } link)
-        {
-            _report.Note = string.IsNullOrWhiteSpace(Note) ? null : Note.Trim();
-            _report.SentAt = DateTime.Now;
-            link.Sent.RemoveAll(s => s.Month == _report.Month);
-            link.Sent.Add(new SentReport
-            {
-                Month = _report.Month, SentAt = DateTime.Now, Delivery = ThroughArgo ? ReportDelivery.ThroughArgo : ReportDelivery.File,
-                Total = _report.Total, GrossSales = _report.GrossSales
-            });
-        }
+        if (_report == null || IsSending)
+            return;
+        _report.Note = string.IsNullOrWhiteSpace(Note) ? null : Note.Trim();
+        SendRequested?.Invoke(this, new ReportSendRequest(_report, ThroughArgo));
+    }
+
+    /// <summary>Closes the window once the report has gone.</summary>
+    public void Finish()
+    {
+        IsSending = false;
         IsOpen = false;
         Sent?.Invoke(this, EventArgs.Empty);
     }
 }
+
+/// <summary>A report to send, and whether it goes through Argo or is saved as a file.</summary>
+public sealed record ReportSendRequest(MonthlyReport Report, bool ThroughArgo);

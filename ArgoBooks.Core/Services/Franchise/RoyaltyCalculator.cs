@@ -5,12 +5,10 @@ namespace ArgoBooks.Core.Services.Franchise;
 /// <summary>Works out the monthly statement: gross sales, each fee at the location's rate, and the sales tax head office charges on them.</summary>
 public static class RoyaltyCalculator
 {
-    private static readonly HashSet<string> HstProvinces = ["ON", "NB", "NS", "NL", "PE"];
-
     /// <summary>The short name of the sales tax on a supply made in the province.</summary>
-    public static string TaxNameFor(string province) => HstProvinces.Contains(province) ? "HST" : "GST";
+    public static string TaxNameFor(string province) => FranchiseTax.NameFor(province);
 
-    /// <summary>The GST or HST rate for the province, from the template's tax code for franchise fees.</summary>
+    /// <summary>The GST, HST, or GST and QST rate for the province, from the template's tax code for franchise fees.</summary>
     public static decimal TaxRateFor(FranchiseTemplate template, string province) =>
         template.TaxCodes.FirstOrDefault(c => c.Key == FranchiseTaxCodes.Fees)?.Rates.GetValueOrDefault(province) ?? 0m;
 
@@ -26,20 +24,29 @@ public static class RoyaltyCalculator
             Rate = fee.Rate,
             Account = fee.AccountNumber,
             SalesTaxApplies = fee.SalesTaxApplies,
-            Amount = fee.Basis == FeeBasis.PercentOfGrossSales
-                ? Math.Round(report.GrossSales * fee.Rate / 100m, 2, MidpointRounding.AwayFromZero)
-                : fee.Rate
+            Amount = fee.Basis == FeeBasis.PercentOfGrossSales ? Cents(report.GrossSales * fee.Rate / 100m) : fee.Rate
         }).ToList();
 
         report.SalesTaxName = TaxNameFor(report.Province);
         report.SalesTaxRate = TaxRateFor(template, report.Province);
         var taxable = report.Fees.Where(f => f.SalesTaxApplies).Sum(f => f.Amount);
-        report.SalesTax = Math.Round(taxable * report.SalesTaxRate / 100m, 2, MidpointRounding.AwayFromZero);
-        report.PaymentDate = new DateTime(report.Month.Year, report.Month.Month, 1).AddMonths(1).AddDays(template.PaymentDay - 1);
+        // Quebec's GST and QST are each worked out on the fees and rounded on their own, since each is shown and remitted apart.
+        report.Taxes = FranchiseTax.PartsFor(report.Province, report.SalesTaxRate)
+            .Select(p => new FeeTax { Name = p.Name, Rate = p.Rate, Amount = Cents(taxable * p.Rate / 100m) }).ToList();
+        report.SalesTax = report.Taxes.Sum(t => t.Amount);
+        report.PaymentDate = DayOf(report.Month, template.PaymentDay);
     }
 
-    public static DateTime ReportDue(FranchiseTemplate template, DateTime month) =>
-        new DateTime(month.Year, month.Month, 1).AddMonths(1).AddDays(template.ReportDueDay - 1);
+    public static DateTime ReportDue(FranchiseTemplate template, DateTime month) => DayOf(month, template.ReportDueDay);
+
+    /// <summary>The given day of the month after <paramref name="month"/>, held to that month's last day.</summary>
+    private static DateTime DayOf(DateTime month, int day)
+    {
+        var next = new DateTime(month.Year, month.Month, 1).AddMonths(1);
+        return next.AddDays(Math.Clamp(day, 1, DateTime.DaysInMonth(next.Year, next.Month)) - 1);
+    }
+
+    private static decimal Cents(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
 }
 
 /// <summary>The keys of the fees and tax codes every template has, so a location's own rate and the statement can find them.</summary>

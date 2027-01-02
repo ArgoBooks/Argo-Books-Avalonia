@@ -14,6 +14,18 @@ public partial class LocationReportModalViewModel : ViewModelBase
     /// <summary>Raised to print the location's statement as it arrived.</summary>
     public event EventHandler<ReceivedReport>? PrintRequested;
 
+    /// <summary>Raised to record the fee debit as the invoice's payment.</summary>
+    public event EventHandler<ReceivedReport>? DebitRequested;
+
+    /// <summary>Raised to mark a debit the bank sent back.</summary>
+    public event EventHandler<ReceivedReport>? ReturnedRequested;
+
+    [ObservableProperty]
+    private bool _canRecordDebit;
+
+    [ObservableProperty]
+    private bool _canMarkReturned;
+
     [ObservableProperty]
     private bool _isOpen;
 
@@ -67,11 +79,7 @@ public partial class LocationReportModalViewModel : ViewModelBase
             Services.DateFormatService.Format(report.SentAt ?? received.ReceivedAt));
 
         // Head office works the fees out again from the reported sales, so a report made under old rates or changed by hand shows up here.
-        var check = new MonthlyReport
-        {
-            Location = report.Location, Province = location.Province, Month = report.Month, Sales = report.Sales, Refunds = report.Refunds
-        };
-        RoyaltyCalculator.Work(check, books.Template, location.Agreement);
+        var check = HeadOfficeBooks.Recomputed(books, report);
         Matches = check.Total == report.Total;
         var terms = string.Join(", ", check.Fees.Select(f => f.Basis == FeeBasis.PercentOfGrossSales
             ? "{0} {1}".TranslateFormat(f.Name.ToLowerInvariant(), FranchiseText.Percent(f.Rate))
@@ -89,6 +97,8 @@ public partial class LocationReportModalViewModel : ViewModelBase
         IsPaid = received.Payment == ReportPayment.Paid;
         IsReturned = received.Payment == ReportPayment.Returned;
         IsWaiting = !IsPaid && !IsReturned;
+        CanRecordDebit = received.InvoiceId != null && received.Payment is ReportPayment.Invoiced or ReportPayment.Returned;
+        CanMarkReturned = received.Payment == ReportPayment.Paid;
         var invoice = received.InvoiceId ?? "-";
         PaymentState = received.Payment switch
         {
@@ -103,6 +113,29 @@ public partial class LocationReportModalViewModel : ViewModelBase
 
     [RelayCommand]
     private void Close() => IsOpen = false;
+
+    [RelayCommand]
+    private void RecordDebit()
+    {
+        if (_received != null)
+            DebitRequested?.Invoke(this, _received);
+    }
+
+    [RelayCommand]
+    private void MarkReturned()
+    {
+        if (_received != null)
+            ReturnedRequested?.Invoke(this, _received);
+    }
+
+    /// <summary>Shows the report again after its payment changed, from the record now in the books.</summary>
+    public void Reload()
+    {
+        if (_received == null || FranchiseHubViewModel.BooksOf(App.CompanyManager?.CompanyData) is not { } books)
+            return;
+        if (books.ReportFor(_received.Report.Location, _received.Report.Month) is { } current)
+            Open(current);
+    }
 
     [RelayCommand]
     private void Print()

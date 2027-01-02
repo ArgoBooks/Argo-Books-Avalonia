@@ -113,6 +113,9 @@
                                         <TextBlock Grid.Column="1" Text="{Binding SentText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
                                     </Grid>
                                 </Border>
+                                <Border Classes="status-panel" BorderBrush="{DynamicResource WarningBrush}" IsVisible="{Binding IsReopened}">
+                                    <TextBlock Text="{Binding ReopenedText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </Border>
                                 <TextBlock Classes="note" IsVisible="{Binding !IsSent}"
                                            Text="{loc:Loc 'Worked out from your books by the template, at the rates in your franchise agreement. Check the sales, then send the report to head office.'}" />
                                 <controls:RoyaltyStatementView DataContext="{Binding Parts}" />
@@ -131,9 +134,10 @@
                                 <Button Classes="primary-button" Command="{Binding SendCommand}" IsVisible="{Binding !IsSent}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <PathIcon Data="{x:Static icons:Icons.Send}" Width="14" Height="14" Foreground="White" />
-                                        <TextBlock Text="{loc:Loc 'Send to head office'}" />
+                                        <TextBlock Text="{Binding SendText}" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Correct this month'}" Command="{Binding ReopenCommand}" IsVisible="{Binding IsSent}" />
                                 <Button Classes="primary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" IsVisible="{Binding IsSent}" />
                             </StackPanel>
                         </Border>

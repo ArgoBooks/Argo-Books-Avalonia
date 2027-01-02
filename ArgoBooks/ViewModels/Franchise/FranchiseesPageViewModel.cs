@@ -168,5 +168,8 @@ public partial class FranchiseesPageViewModel : SortablePageViewModelBase
     private void OpenTemplate() => _hub?.Template.Open(CompanyTemplateModalViewModel.AccountsTab);
 
     [RelayCommand]
+    private void OpenBrandFund() => _hub?.BrandFund.Open();
+
+    [RelayCommand]
     private void AddLocation() => _hub?.Location.Open(null);
 }

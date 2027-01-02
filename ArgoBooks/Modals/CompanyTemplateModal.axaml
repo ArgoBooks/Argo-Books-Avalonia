@@ -94,6 +94,25 @@
         <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
         <Style Selector="Border.chip.bad"><Setter Property="Background" Value="{DynamicResource ErrorLightBrush}" /></Style>
         <Style Selector="Border.chip.bad > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" /></Style>
+        <Style Selector="Button.template-row">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.template-row:pointerover /template/ ContentPresenter, Button.template-row:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        </Style>
+        <Style Selector="Border.editor">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
     </UserControl.Styles>
 
     <Panel>
@@ -116,6 +135,144 @@
 
                         <ScrollViewer Grid.Row="2" x:Name="Body" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24,20,24,24" Spacing="16">
+                                <Border Classes="editor" IsVisible="{Binding IsEditing}">
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Classes="section" Text="{Binding EditTitle}" />
+
+                                        <StackPanel Spacing="12" IsVisible="{Binding IsEditingAccount}">
+                                            <Grid ColumnDefinitions="120,12,*,12,180,12,200">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Number'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditNumber}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Account'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditName}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Kind'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding KindChoices}" SelectedItem="{Binding EditKindChoice}" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="6" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Tax code'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding TaxCodeChoices}" SelectedItem="{Binding EditTaxCode}" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            </Grid>
+                                            <StackPanel Spacing="8" IsVisible="{Binding EditIsSales}">
+                                                <CheckBox IsChecked="{Binding EditCounts}"><TextBlock Text="{loc:Loc 'Counts toward gross sales'}" TextWrapping="Wrap" /></CheckBox>
+                                                <StackPanel Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Left out because'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditReason}" PlaceholderText="{loc:Loc 'Shown on the statement when the account is left out'}" />
+                                            </StackPanel>
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <StackPanel Spacing="12" IsVisible="{Binding IsEditingMenu}">
+                                            <Grid ColumnDefinitions="*,12,120,12,220,12,120">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Item'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditName}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Size'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditSize}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Account'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding SalesAccountChoices}" SelectedItem="{Binding EditAccount}" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="6" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Suggested price'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditPrice}" PlaceholderText="{loc:Loc 'Any amount'}" />
+                                            </StackPanel>
+                                            </Grid>
+                                            <CheckBox IsChecked="{Binding EditFixedPrice}"><TextBlock Text="{loc:Loc 'Head office sets the price'}" TextWrapping="Wrap" /></CheckBox>
+                                        </StackPanel>
+
+                                        <StackPanel Spacing="12" IsVisible="{Binding IsEditingTaxCode}">
+                                            <Grid ColumnDefinitions="*,12,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Name'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditName}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Used for'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditUsedFor}" />
+                                            </StackPanel>
+                                            </Grid>
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Rate in each province, as a percent'}" />
+                                            <ItemsControl ItemsSource="{Binding EditRates}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:TemplateRateEdit">
+                                                        <StackPanel Width="190" Margin="0,0,12,8" Spacing="4">
+                                                            <TextBlock Classes="hint" Text="{Binding Name}" />
+                                                            <TextBox Classes="form-input" Text="{Binding Rate}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+
+                                        <StackPanel Spacing="12" IsVisible="{Binding IsEditingLayout}">
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Line'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditName}" />
+                                            </StackPanel>
+                                            <CheckBox IsChecked="{Binding EditIsTotal}"><TextBlock Text="{loc:Loc 'A total of lines above it'}" TextWrapping="Wrap" /></CheckBox>
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Accounts it adds up'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditAccounts}" PlaceholderText="{loc:Loc 'Account numbers, such as 6110, 6120, or refunds'}" />
+                                            </StackPanel>
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Lines it totals'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditTotalOf}" PlaceholderText="{loc:Loc 'Line titles, such as Net sales, -Cost of sales'}" />
+                                            </StackPanel>
+                                            <CheckBox IsChecked="{Binding EditShowShare}"><TextBlock Text="{loc:Loc 'Show its share of net sales'}" TextWrapping="Wrap" /></CheckBox>
+                                        </StackPanel>
+
+                                        <StackPanel Spacing="12" IsVisible="{Binding IsEditingFee}">
+                                            <Grid ColumnDefinitions="*,12,200,12,120,12,220">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Fee'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditName}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Worked out as'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding BasisChoices}" SelectedItem="{Binding EditBasis}" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Rate'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditRate}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="6" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Account'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding ExpenseAccountChoices}" SelectedItem="{Binding EditAccount}" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            </Grid>
+                                            <CheckBox IsChecked="{Binding EditTaxApplies}"><TextBlock Text="{loc:Loc 'GST or HST is charged on it'}" TextWrapping="Wrap" /></CheckBox>
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'What it pays for'}" />
+                                                <TextBox Classes="form-input" Text="{Binding EditPurpose}" />
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <TextBlock Grid.Column="0" Text="{Binding EditError}" IsVisible="{Binding HasEditError}" Foreground="{DynamicResource ErrorBrush}"
+                                                       FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                                <Button Classes="secondary-button" Content="{loc:Loc Remove}" Command="{Binding RemoveEditedCommand}" IsVisible="{Binding CanRemove}" />
+                                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CancelEditCommand}" />
+                                                <Button Classes="primary-button" Content="{loc:Loc Done}" Command="{Binding ApplyEditCommand}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
 
                                 <!-- Chart of accounts -->
                                 <StackPanel Spacing="12" IsVisible="{Binding IsAccountsTab}">
@@ -126,7 +283,7 @@
                                                        Text="{loc:Loc 'Each account becomes a category in every location. Locations can add their own categories beneath these, and their records count in the account above.'}" />
                                         </StackPanel>
                                         <Button Grid.Column="1" Classes="secondary-button" VerticalAlignment="Center" IsVisible="{Binding IsHeadOffice}"
-                                                Margin="16,0,0,0">
+                                                Margin="16,0,0,0" Command="{Binding AddAccountCommand}">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
                                                 <TextBlock Text="{loc:Loc 'Add account'}" />
@@ -146,6 +303,8 @@
                                         <ItemsControl ItemsSource="{Binding Accounts}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:TemplateAccountRow">
+                                                    <Button Classes="template-row" Command="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).EditAccountRowCommand}" CommandParameter="{Binding}"
+                                                            IsHitTestVisible="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).IsHeadOffice}">
                                                     <Border Classes="table-row">
                                                         <Grid ColumnDefinitions="70,*,130,120,130">
                                                             <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Number}" FontWeight="Medium" />
@@ -166,6 +325,7 @@
                                                             <TextBlock Grid.Column="4" Classes="cell" Text="{Binding TaxCodeText}" />
                                                         </Grid>
                                                     </Border>
+                                                    </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
@@ -188,6 +348,8 @@
                                         <ItemsControl ItemsSource="{Binding Menu}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:TemplateMenuRow">
+                                                    <Button Classes="template-row" Command="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).EditMenuItemCommand}" CommandParameter="{Binding}"
+                                                            IsHitTestVisible="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).IsHeadOffice}">
                                                     <Border Classes="table-row">
                                                         <Grid ColumnDefinitions="*,90,230,100,120">
                                                             <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" />
@@ -198,9 +360,12 @@
                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                                         </Grid>
                                                     </Border>
+                                                    </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <Button Classes="link-button" HorizontalAlignment="Left" Margin="0,8,0,0" IsVisible="{Binding IsHeadOffice}"
+                                                Command="{Binding AddMenuItemCommand}" Content="{loc:Loc 'Add menu item'}" />
                                     </StackPanel>
                                 </StackPanel>
 
@@ -231,6 +396,8 @@
                                         <ItemsControl ItemsSource="{Binding TaxCodes}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:TemplateTaxRow">
+                                                    <Button Classes="template-row" Command="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).EditTaxCodeRowCommand}" CommandParameter="{Binding}"
+                                                            IsHitTestVisible="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).IsHeadOffice}">
                                                     <Border Classes="table-row" Padding="12,10">
                                                         <Grid ColumnDefinitions="150,Auto,*,170">
                                                             <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Top" />
@@ -251,9 +418,12 @@
                                                             <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Accounts}" VerticalAlignment="Top" TextWrapping="Wrap" />
                                                         </Grid>
                                                     </Border>
+                                                    </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <Button Classes="link-button" HorizontalAlignment="Left" Margin="0,8,0,0" IsVisible="{Binding IsHeadOffice}"
+                                                Command="{Binding AddTaxCodeCommand}" Content="{loc:Loc 'Add tax code'}" />
                                     </StackPanel>
                                     <Border Classes="status-panel" BorderBrush="{DynamicResource InfoBrush}">
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
@@ -280,6 +450,8 @@
                                         <ItemsControl ItemsSource="{Binding Layout}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:TemplateLayoutRow">
+                                                    <Button Classes="template-row" Command="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).EditLayoutLineCommand}" CommandParameter="{Binding}"
+                                                            IsHitTestVisible="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).IsHeadOffice}">
                                                     <Border Classes="table-row">
                                                         <Grid ColumnDefinitions="40,220,*,140">
                                                             <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.DragHandle}" Width="14" Height="14" HorizontalAlignment="Left"
@@ -291,9 +463,12 @@
                                                                       IsVisible="{Binding ShowShare}" Foreground="{DynamicResource SuccessBrush}" />
                                                         </Grid>
                                                     </Border>
+                                                    </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <Button Classes="link-button" HorizontalAlignment="Left" Margin="0,8,0,0" IsVisible="{Binding IsHeadOffice}"
+                                                Command="{Binding AddLayoutLineCommand}" Content="{loc:Loc 'Add report line'}" />
                                     </StackPanel>
                                     <CheckBox IsChecked="{Binding SendProfitAndLoss}" IsEnabled="{Binding IsHeadOffice}">
                                         <StackPanel Spacing="2">
@@ -320,7 +495,9 @@
                                             <ItemsControl ItemsSource="{Binding Fees}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:TemplateFeeRow">
-                                                        <Border Classes="table-row" Padding="12,10">
+                                                        <Button Classes="template-row" Command="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).EditFeeRowCommand}" CommandParameter="{Binding}"
+                                                            IsHitTestVisible="{Binding $parent[ItemsControl].((vm:CompanyTemplateModalViewModel)DataContext).IsHeadOffice}">
+                                                    <Border Classes="table-row" Padding="12,10">
                                                             <Grid ColumnDefinitions="140,170,90,110,*">
                                                                 <StackPanel Grid.Column="0" Spacing="1" VerticalAlignment="Top">
                                                                     <TextBlock Classes="cell" Text="{Binding Name}" FontWeight="Medium" />
@@ -333,9 +510,12 @@
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                                             </Grid>
                                                         </Border>
+                                                    </Button>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                        <Button Classes="link-button" HorizontalAlignment="Left" Margin="0,8,0,0" IsVisible="{Binding IsHeadOffice}"
+                                                Command="{Binding AddFeeCommand}" Content="{loc:Loc 'Add fee'}" />
                                         </StackPanel>
                                         <TextBlock Classes="hint" Text="{loc:Loc 'These are the system rates. A location with an older agreement keeps its own rate, set on its page under Franchisees.'}" />
                                     </StackPanel>
@@ -406,7 +586,9 @@
                         <Border Classes="modal-footer" Grid.Row="3">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Grid.Column="0" Classes="hint" VerticalAlignment="Center" Text="{Binding HeadOfficeText}" TextTrimming="CharacterEllipsis"
-                                           TextWrapping="NoWrap" Margin="0,0,16,0" />
+                                           TextWrapping="NoWrap" Margin="0,0,16,0" IsVisible="{Binding !HasSaveError}" />
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding SaveError}" TextWrapping="Wrap" Margin="0,0,16,0"
+                                           Foreground="{DynamicResource ErrorBrush}" FontSize="13" IsVisible="{Binding HasSaveError}" />
                                 <StackPanel Grid.Column="1" Classes="modal-actions" IsVisible="{Binding IsHeadOffice}">
                                     <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
                                     <Button Classes="secondary-button" Content="{loc:Loc 'Hand out'}" Command="{Binding HandOutCommand}" />

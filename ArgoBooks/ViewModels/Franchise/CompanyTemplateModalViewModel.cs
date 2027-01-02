@@ -102,7 +102,8 @@ public partial class CompanyTemplateModalViewModel : ViewModelBase
         if (FranchiseHubViewModel.BooksOf(data) is { } books)
         {
             IsHeadOffice = true;
-            Load(books.Template, books.Locations.Select(l => l.Province).Distinct().Order().ToList());
+            StartDraft(books.Template);
+            Load(_draft!, ShownProvinces(books));
             var handedOut = books.Locations.Count(l => l.TemplateVersion == books.Template.Version);
             Subtitle = "{0} · version {1}, saved {2} · handed out to {3} of {4} locations".TranslateFormat(books.Template.SystemName,
                 books.Template.Version, FranchiseText.Day(books.Template.UpdatedAt), handedOut, books.Locations.Count);
@@ -110,6 +111,8 @@ public partial class CompanyTemplateModalViewModel : ViewModelBase
         else if (FranchiseHubViewModel.LinkOf(data) is { } link)
         {
             IsHeadOffice = false;
+            _draft = null;
+            StopEditing();
             Load(link.Template, [link.Province]);
             Subtitle = "{0} · version {1} · set by {2}".TranslateFormat(link.Template.SystemName, link.Template.Version,
                 link.Template.HeadOffice.LegalName);
@@ -233,8 +236,16 @@ public partial class CompanyTemplateModalViewModel : ViewModelBase
     private void Close() => IsOpen = false;
 
     [RelayCommand]
-    private void Save() => IsOpen = false;
+    private void Save()
+    {
+        if (SaveDraft())
+            IsOpen = false;
+    }
 
     [RelayCommand]
-    private void HandOut() => HandOutRequested?.Invoke(this, EventArgs.Empty);
+    private void HandOut()
+    {
+        if (SaveDraft())
+            HandOutRequested?.Invoke(this, EventArgs.Empty);
+    }
 }

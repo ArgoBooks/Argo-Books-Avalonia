@@ -5,24 +5,57 @@ using ArgoBooks.Core.Models.Franchise;
 
 namespace ArgoBooks.Core.Services.Franchise;
 
-/// <summary>Sets up a new company from a location's template file: a category for each of the template's accounts, the menu as products, and the link back to head office.</summary>
+/// <summary>What applying a template changed in a company's books, for the notice the location is shown.</summary>
+public sealed record TemplateApplied(int CategoriesAdded, int CategoriesMatched, int ProductsAdded, int ProductsRepriced);
+
+/// <summary>Sets up a company from a location's template file: a category for each of the template's accounts, the menu as products, and the link back to head office.</summary>
 public static class FranchiseCompanyBuilder
 {
-    public static void Apply(CompanyData data, TemplateHandOut handOut, DateTime started, string? operatingAs = null)
+    /// <summary>Fills a new company from the template.</summary>
+    public static void Apply(CompanyData data, TemplateHandOut handOut, DateTime started, string? operatingAs = null) =>
+        Merge(data, handOut, started, operatingAs, keepSent: null);
+
+    /// <summary>Brings an existing company onto the template, or onto a newer version of its own: accounts it already has, by number or by name, are kept and locked to their number; the rest are added; menu items are added and head office's fixed prices are updated.</summary>
+    public static TemplateApplied ApplyToExisting(CompanyData data, TemplateHandOut handOut, DateTime today)
+    {
+        var existing = data.Settings.Company.Franchise;
+        if (existing != null && existing.Template.Id.Length > 0 && existing.Template.Id != handOut.Template.Id)
+            throw new FranchiseFileException("This company already reports to another franchise system.");
+        if (existing != null && existing.Location != handOut.Location.Number)
+            throw new FranchiseFileException("This template is for another location.");
+        if (existing != null && handOut.Template.Version < existing.Template.Version)
+            throw new FranchiseFileException("This company already has a newer version of the template.");
+        return Merge(data, handOut, existing?.StartedFromTemplate ?? today, existing?.OperatingAs, existing?.Sent);
+    }
+
+    private static TemplateApplied Merge(CompanyData data, TemplateHandOut handOut, DateTime started, string? operatingAs, List<SentReport>? keepSent)
     {
         var template = handOut.Template;
         var location = handOut.Location;
         var ids = new IdGenerator(data);
         var categories = new Dictionary<string, Category>();
+        int added = 0, matched = 0, productsAdded = 0, repriced = 0;
         foreach (var account in template.Accounts)
         {
             var type = account.Kind == FranchiseAccountKind.Sales ? CategoryType.Revenue : CategoryType.Expense;
-            var category = new Category
+            var category = data.Categories.FirstOrDefault(c => c.FranchiseAccount == account.Number)
+                           ?? data.Categories.FirstOrDefault(c => c.Type == type && c.FranchiseAccount == null && c.ParentId == null
+                                                                  && string.Equals(c.Name.Trim(), account.Name, StringComparison.OrdinalIgnoreCase));
+            if (category == null)
             {
-                Id = ids.NextCategoryId(type), Type = type, Name = account.Name, Icon = account.Icon, FranchiseAccount = account.Number,
-                Description = account.LeftOutBecause
-            };
-            data.Categories.Add(category);
+                category = new Category { Id = ids.NextCategoryId(type), Type = type, Icon = account.Icon };
+                data.Categories.Add(category);
+                added++;
+            }
+            else
+            {
+                matched++;
+            }
+
+            category.Name = account.Name;
+            category.FranchiseAccount = account.Number;
+            category.Description = account.LeftOutBecause ?? category.Description;
+            category.TaxCodeId = FranchiseTax.CodeForAccount(template, account, location.Province, started) ?? category.TaxCodeId;
             categories[account.Number] = category;
         }
 
@@ -30,19 +63,29 @@ public static class FranchiseCompanyBuilder
         {
             if (!categories.TryGetValue(item.AccountNumber, out var category))
                 continue;
+            var name = item.Size == null ? item.Name : $"{item.Name} {item.Size}";
             var taxCode = template.Account(item.AccountNumber)?.TaxCode;
-            data.Products.Add(new Product
+            var rate = (template.TaxCodes.FirstOrDefault(c => c.Key == taxCode)?.Rates.GetValueOrDefault(location.Province) ?? 0m) / 100m;
+            var product = data.Products.FirstOrDefault(p => p.Type == CategoryType.Revenue && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (product == null)
             {
-                Id = ids.NextProductId(),
-                Name = item.Size == null ? item.Name : $"{item.Name} {item.Size}",
-                CategoryId = category.Id,
-                Type = CategoryType.Revenue,
-                ItemType = "Product",
-                UnitPrice = item.Price ?? 0m,
-                TaxRate = (template.TaxCodes.FirstOrDefault(c => c.Key == taxCode)?.Rates.GetValueOrDefault(location.Province) ?? 0m) / 100m,
-                CreatedAt = started,
-                UpdatedAt = started
-            });
+                data.Products.Add(new Product
+                {
+                    Id = ids.NextProductId(), Name = name, CategoryId = category.Id, Type = CategoryType.Revenue, ItemType = "Product",
+                    UnitPrice = item.Price ?? 0m, TaxRate = rate, CreatedAt = started, UpdatedAt = started
+                });
+                productsAdded++;
+                continue;
+            }
+
+            product.CategoryId = category.Id;
+            product.TaxRate = rate;
+            if (!item.PriceMayChange && item.Price is { } fixedPrice && product.UnitPrice != fixedPrice)
+            {
+                product.UnitPrice = fixedPrice;
+                product.UpdatedAt = DateTime.UtcNow;
+                repriced++;
+            }
         }
 
         data.Settings.Company.Franchise = new FranchiseLink
@@ -54,8 +97,10 @@ public static class FranchiseCompanyBuilder
             Province = location.Province,
             Agreement = location.Agreement,
             ReportKey = location.ReportKey,
-            StartedFromTemplate = started
+            StartedFromTemplate = started,
+            Sent = keepSent ?? []
         };
         data.InvalidateLookupCaches();
+        return new TemplateApplied(added, matched, productsAdded, repriced);
     }
 }

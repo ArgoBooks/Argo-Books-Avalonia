@@ -123,7 +123,10 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
         _hub = hub;
         PageSize = 25;
         if (_hub != null)
+        {
             _hub.Changed += OnChanged;
+            _hub.RequestFetch();
+        }
     }
 
     public override void Cleanup()
@@ -432,8 +435,7 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
         var books = FranchiseHubViewModel.BooksOf(App.CompanyManager?.CompanyData);
         if (row?.Location == null || books == null || SelectedMonth == null)
             return;
-        books.Reminders.Add(new ReportReminder { Location = row.Location.Number, Month = SelectedMonth.Month, SentAt = DateTime.Now });
-        _hub?.RaiseChanged();
+        _hub?.RequestReminder(row.Location, SelectedMonth.Month);
     }
 
     [RelayCommand]

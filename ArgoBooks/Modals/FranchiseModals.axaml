@@ -11,6 +11,7 @@
         <modals:FranchiseLocationModal DataContext="{Binding Location}" />
         <modals:LocationReportModal DataContext="{Binding Report}" />
         <modals:RoyaltyStatementModal DataContext="{Binding Statement}" />
+        <modals:BrandFundModal DataContext="{Binding BrandFund}" />
         <modals:HandOutTemplateModal DataContext="{Binding HandOut}" />
         <modals:SendToHeadOfficeModal DataContext="{Binding Send}" />
     </Panel>

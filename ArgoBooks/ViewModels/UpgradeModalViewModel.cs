@@ -933,6 +933,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
     /// <summary>Premium's benefit of sending documents without the "Made with Argo Books" line, which the website lists and the app shows only once the line is released.</summary>
     public const string MadeWithBenefit = "No “Made with Argo Books” line";
 
+    /// <summary>Premium's franchise benefit, which the website lists and the app shows only once the franchise pack is released.</summary>
+    public const string FranchiseBenefit = "Franchise royalty reports and roll-up";
+
     /// <summary>Reads a plans response into the cards, split from the download so a saved response can drive it.</summary>
     internal void ApplyPlansJson(string json)
     {
@@ -949,7 +952,8 @@ public partial class UpgradeModalViewModel : ViewModelBase
         if (apiResponse?.Plans != null)
         {
             _rawFreeFeatures = apiResponse.Plans.Free?.Features ?? [];
-            _rawPremiumFeatures = [.. (apiResponse.Plans.Premium?.Features ?? []).Where(f => MadeWithLineRelease.Ready || f.Label != MadeWithBenefit)];
+            _rawPremiumFeatures = [.. (apiResponse.Plans.Premium?.Features ?? []).Where(f => (MadeWithLineRelease.Ready || f.Label != MadeWithBenefit)
+                && (Core.Services.Franchise.FranchiseRelease.Ready || f.Label != FranchiseBenefit))];
             _rawPayrollFeatures = apiResponse.Plans.PremiumPayroll?.Features ?? [];
             RefreshFeatureDisplay();
         }

@@ -233,11 +233,15 @@
                         </ScrollViewer>
 
                         <Border Classes="modal-footer" Grid.Row="2">
-                            <StackPanel Classes="modal-actions">
-                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
-                                <Button Classes="secondary-button" Content="{loc:Loc 'Hand out template'}" Command="{Binding HandOutCommand}" />
-                                <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
-                            </StackPanel>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Grid.Column="0" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Foreground="{DynamicResource ErrorBrush}"
+                                           FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Hand out template'}" Command="{Binding HandOutCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                                </StackPanel>
+                            </Grid>
                         </Border>
                     </Grid>
                 </Border>

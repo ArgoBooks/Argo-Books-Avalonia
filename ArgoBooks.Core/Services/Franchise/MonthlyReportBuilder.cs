@@ -19,7 +19,8 @@ public static class MonthlyReportBuilder
             LegalName = data.Settings.Company.Name,
             Province = link.Province,
             Month = from,
-            TemplateVersion = template.Version
+            TemplateVersion = template.Version,
+            TemplateId = template.Id
         };
 
         var sales = Totals(data, data.Revenues.Where(r => Within(r.Date, from, to)));

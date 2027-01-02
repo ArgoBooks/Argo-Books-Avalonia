@@ -91,6 +91,10 @@ public sealed class MonthlyReport
     [JsonPropertyName("salesTax")]
     public decimal SalesTax { get; set; }
 
+    /// <summary>Each tax on the fees with its own amount: one for GST or HST, two in Quebec.</summary>
+    [JsonPropertyName("taxes")]
+    public List<FeeTax> Taxes { get; set; } = [];
+
     [JsonPropertyName("profitAndLoss")]
     public List<AccountAmount> ProfitAndLoss { get; set; } = [];
 
@@ -110,6 +114,15 @@ public sealed class MonthlyReport
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Note { get; set; }
 
+    /// <summary>How many times the location sent the month again after changing its books; 0 for the first report.</summary>
+    [JsonPropertyName("correction")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Correction { get; set; }
+
+    /// <summary>The template's id, so head office can tell a report from another system.</summary>
+    [JsonPropertyName("templateId")]
+    public string TemplateId { get; set; } = string.Empty;
+
     public decimal FeesBeforeTax => Fees.Sum(f => f.Amount);
 
     public decimal Total => FeesBeforeTax + SalesTax;
@@ -123,6 +136,19 @@ public sealed class MonthlyReport
         var wanted = accounts.ToHashSet();
         return ProfitAndLoss.Where(p => wanted.Contains(p.Account)).Sum(p => p.Amount);
     }
+}
+
+/// <summary>One sales tax on a month's fees.</summary>
+public sealed class FeeTax
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("rate")]
+    public decimal Rate { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
 }
 
 /// <summary>What a location keeps about the system it belongs to: its template and agreement, and the reports it sent.</summary>
@@ -181,6 +207,19 @@ public sealed class SentReport
     [JsonPropertyName("expenseId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ExpenseId { get; set; }
+
+    /// <summary>The month's figures as they were sent, so a later change to its records shows the report needs correcting.</summary>
+    [JsonPropertyName("fingerprint")]
+    public string Fingerprint { get; set; } = string.Empty;
+
+    /// <summary>Whether the location opened the month again to correct it, which lifts the lock until the corrected report goes.</summary>
+    [JsonPropertyName("reopened")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Reopened { get; set; }
+
+    [JsonPropertyName("correction")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Correction { get; set; }
 }
 
 /// <summary>What one location's template file holds: head office's template, the location as head office keeps it, and when it was handed out.</summary>

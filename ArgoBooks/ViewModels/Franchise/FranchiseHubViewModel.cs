@@ -12,6 +12,7 @@ public partial class FranchiseHubViewModel : ViewModelBase, ICompanyWindow
         Template.HandOutRequested += (_, _) => HandOut.Open(null);
         Location.HandOutRequested += (_, location) => HandOut.Open(location);
         Location.Saved += (_, _) => RaiseChanged();
+        Template.Saved += (_, _) => RaiseChanged();
         Statement.SendRequested += (_, report) => Send.Open(report);
         Send.Sent += (_, _) =>
         {
@@ -32,6 +33,18 @@ public partial class FranchiseHubViewModel : ViewModelBase, ICompanyWindow
 
     public SendToHeadOfficeModalViewModel Send { get; } = new();
 
+    public BrandFundModalViewModel BrandFund { get; } = new();
+
+    /// <summary>Raised to email a location that has not reported for the month.</summary>
+    public event EventHandler<(FranchiseLocation Location, DateTime Month)>? ReminderRequested;
+
+    public void RequestReminder(FranchiseLocation location, DateTime month) => ReminderRequested?.Invoke(this, (location, month));
+
+    /// <summary>Raised when the roll-up opens, to pick up the reports locations sent through Argo.</summary>
+    public event EventHandler? FetchRequested;
+
+    public void RequestFetch() => FetchRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>Raised when a franchise window changes a location, a report or the template, so the pages reload.</summary>
     public event EventHandler? Changed;
 
@@ -48,7 +61,7 @@ public partial class FranchiseHubViewModel : ViewModelBase, ICompanyWindow
     public void RequestReportFile() => ReportFileRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Head office's franchise records, or null for a company that is not a head office.</summary>
-    public static FranchiseBooks? BooksOf(CompanyData? data) => data?.Franchise;
+    public static FranchiseBooks? BooksOf(CompanyData? data) => data?.Franchise is { Off: false } books ? books : null;
 
     /// <summary>A location's link to its system, or null for a company that did not start from a template.</summary>
     public static FranchiseLink? LinkOf(CompanyData? data) => data?.Settings.Company.Franchise;

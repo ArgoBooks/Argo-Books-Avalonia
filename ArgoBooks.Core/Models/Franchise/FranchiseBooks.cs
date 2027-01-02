@@ -148,6 +148,20 @@ public sealed class ReceivedReport
     [JsonPropertyName("paymentDate")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? PaymentDate { get; set; }
+
+    /// <summary>The payment recorded on the invoice for the debit, taken away again if the debit comes back.</summary>
+    [JsonPropertyName("paymentId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PaymentId { get; set; }
+
+    /// <summary>The invoices for what a corrected report added to a month already paid.</summary>
+    [JsonPropertyName("adjustmentInvoiceIds")]
+    public List<string> AdjustmentInvoiceIds { get; set; } = [];
+
+    /// <summary>The id Argo's server gave a report sent through Argo, so it is added only once.</summary>
+    [JsonPropertyName("transferId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TransferId { get; set; }
 }
 
 /// <summary>A reminder head office sent a location whose report is late.</summary>
@@ -178,6 +192,43 @@ public sealed class FranchiseBooks
     [JsonPropertyName("reminders")]
     public List<ReportReminder> Reminders { get; set; } = [];
 
+    /// <summary>The brand fund's yearly reports of what it spent, which head office sends to every location.</summary>
+    [JsonPropertyName("brandFundReports")]
+    public List<BrandFundReport> BrandFundReports { get; set; } = [];
+
+    /// <summary>Whether head office turned the franchise pages off in settings; the books stay, hidden.</summary>
+    [JsonPropertyName("off")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Off { get; set; }
+
     public ReceivedReport? ReportFor(int location, DateTime month) =>
         Reports.FirstOrDefault(r => r.Report.Location == location && r.Report.Month.Year == month.Year && r.Report.Month.Month == month.Month);
+}
+
+/// <summary>One thing the brand fund paid for in a year.</summary>
+public sealed class BrandFundSpending
+{
+    [JsonPropertyName("purpose")]
+    public string Purpose { get; set; } = string.Empty;
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+}
+
+/// <summary>A year of the brand fund: what the locations paid in, what it spent and on what, as the disclosure document promises every location.</summary>
+public sealed class BrandFundReport
+{
+    [JsonPropertyName("year")]
+    public int Year { get; set; }
+
+    /// <summary>What the fund held at the start of the year.</summary>
+    [JsonPropertyName("openingBalance")]
+    public decimal OpeningBalance { get; set; }
+
+    [JsonPropertyName("spending")]
+    public List<BrandFundSpending> Spending { get; set; } = [];
+
+    [JsonPropertyName("sentAt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? SentAt { get; set; }
 }

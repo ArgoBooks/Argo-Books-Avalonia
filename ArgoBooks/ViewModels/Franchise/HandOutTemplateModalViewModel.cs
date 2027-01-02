@@ -105,6 +105,16 @@ public partial class HandOutTemplateModalViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    /// <summary>Raised to write the location's file and send or save it; the app closes the window once it has gone.</summary>
+    public event EventHandler<HandOutRequest>? SendRequested;
+
     [RelayCommand]
-    private void Send() => IsOpen = false;
+    private void Send()
+    {
+        if (_template != null && SelectedLocation?.Location is { } location)
+            SendRequested?.Invoke(this, new HandOutRequest(location, ThroughArgo));
+    }
 }
+
+/// <summary>A location to hand the template to, and whether Argo sends it or it is saved.</summary>
+public sealed record HandOutRequest(FranchiseLocation Location, bool ThroughArgo);

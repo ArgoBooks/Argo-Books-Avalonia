@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="680" d:DesignHeight="720"
+             x:Class="ArgoBooks.Modals.BrandFundModal"
+             x:DataType="vm:BrandFundModalViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.figure">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" Height="720"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Brand fund report'}" Subtitle="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,24" Spacing="16">
+                                <TextBlock Classes="note"
+                                           Text="{loc:Loc 'Every location paid into the fund with its monthly brand fund fee. Head office reports each year what the fund paid for, as the disclosure document promises.'}" />
+                                <Grid ColumnDefinitions="160,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Year}" />
+                                        <ComboBox Classes="form-combobox" ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Balance at the start of the year'}" />
+                                        <TextBox Classes="form-input" Text="{Binding Opening}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section" Text="{loc:Loc 'What the fund paid for'}" />
+                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:BrandFundLine">
+                                                <Grid ColumnDefinitions="*,12,140,8,Auto" Margin="0,0,0,8">
+                                                    <TextBox Grid.Column="0" Classes="form-input" Text="{Binding Purpose}" PlaceholderText="{loc:Loc 'Such as the spring radio campaign'}" />
+                                                    <TextBox Grid.Column="2" Classes="form-input" Text="{Binding Amount}" PlaceholderText="0.00" />
+                                                    <Button Grid.Column="4" Classes="icon-button" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[ItemsControl].((vm:BrandFundModalViewModel)DataContext).RemoveLineCommand}"
+                                                            CommandParameter="{Binding}" ToolTip.Tip="{loc:Loc Remove}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Delete}" Width="14" Height="14" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Classes="link-button" HorizontalAlignment="Left" Content="{loc:Loc 'Add a line'}" Command="{Binding AddLineCommand}" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="note" Text="{loc:Loc 'Paid in by the locations'}" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="figure" Text="{Binding CollectedText}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="note" Text="{loc:Loc Spent}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="figure" Text="{Binding SpentText}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="section" Text="{loc:Loc 'Balance at the end of the year'}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Classes="figure" FontWeight="SemiBold" Text="{Binding ClosingText}" />
+                                    </Grid>
+                                </Border>
+                                <TextBlock Classes="note" Text="{Binding SentText}" IsVisible="{Binding SentText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Grid.Column="0" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Foreground="{DynamicResource ErrorBrush}"
+                                           FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="secondary-button" Command="{Binding SavePdfCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{x:Static icons:Icons.FilePdf}" Width="14" Height="14" />
+                                            <TextBlock Text="{loc:Loc 'Save as PDF'}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="primary-button" Command="{Binding SendCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{x:Static icons:Icons.Send}" Width="14" Height="14" Foreground="White" />
+                                            <TextBlock Text="{loc:Loc 'Email every location'}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

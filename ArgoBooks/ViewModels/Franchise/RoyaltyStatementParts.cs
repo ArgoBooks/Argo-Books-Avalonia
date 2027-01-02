@@ -104,13 +104,6 @@ public static class FranchiseText
 
     public static string Month(DateTime date) => date.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
 
-    public static string ProvinceName(string code) => code switch
-    {
-        "AB" => "Alberta".Translate(),
-        "ON" => "Ontario".Translate(),
-        "BC" => "British Columbia".Translate(),
-        "SK" => "Saskatchewan".Translate(),
-        "MB" => "Manitoba".Translate(),
-        _ => code
-    };
+    public static string ProvinceName(string code) =>
+        FranchiseTax.Names.TryGetValue(code, out var name) ? name.Translate() : code;
 }

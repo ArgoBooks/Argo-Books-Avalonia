@@ -90,7 +90,13 @@ public partial class FranchiseLocationModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _customerText = string.Empty;
 
-    public List<string> Provinces { get; } = ["Alberta", "British Columbia", "Manitoba", "Ontario", "Saskatchewan"];
+    public List<string> Provinces { get; } = [.. FranchiseTax.Provinces.Select(FranchiseText.ProvinceName)];
+
+    [ObservableProperty]
+    private string _errorText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasError;
 
     public List<LocationFeeRow> Fees { get; private set; } = [];
 
@@ -120,6 +126,8 @@ public partial class FranchiseLocationModalViewModel : ViewModelBase
         Owner = location.Owner;
         Email = location.Email;
         Phone = location.Phone ?? string.Empty;
+        ErrorText = string.Empty;
+        HasError = false;
         Opened = location.Opened;
         Signed = location.Agreement.Signed;
         TermEnds = location.Agreement.TermEnds;
@@ -154,36 +162,72 @@ public partial class FranchiseLocationModalViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    /// <summary>Why the location can't be saved as it is, or null when it can.</summary>
+    private string? Problem(FranchiseBooks books, Dictionary<string, decimal> rates)
+    {
+        if (string.IsNullOrWhiteSpace(Name))
+            return "Give the location a name.".Translate();
+        if (string.IsNullOrWhiteSpace(LegalName))
+            return "Enter the franchisee's company.".Translate();
+        if (string.IsNullOrWhiteSpace(Email) || !System.Text.RegularExpressions.Regex.IsMatch(Email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            return "Enter the email the franchisee's reports and template go to.".Translate();
+        if (Provinces.IndexOf(Province) < 0)
+            return "Choose the province the location is in.".Translate();
+        if (Signed is { } signed && TermEnds is { } ends && ends.Date <= signed.Date)
+            return "The agreement has to end after it is signed.".Translate();
+        if (ByDebit && !string.IsNullOrWhiteSpace(AccountEnding) && !System.Text.RegularExpressions.Regex.IsMatch(AccountEnding.Trim(), "^[0-9]{3,4}$"))
+            return "The account ending is the last three or four digits of the bank account.".Translate();
+        foreach (var (fee, row) in books.Template.Fees.Zip(Fees))
+        {
+            if (!decimal.TryParse(row.Rate, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var rate) || rate < 0m
+                || fee.Basis == FeeBasis.PercentOfGrossSales && rate > 100m)
+                return "Enter {0} as a number.".TranslateFormat(fee.Name.ToLowerInvariant());
+            if (rate != fee.Rate)
+                rates[fee.Key] = rate;
+        }
+        return null;
+    }
+
     [RelayCommand]
     private void Save()
     {
-        var books = FranchiseHubViewModel.BooksOf(App.CompanyManager?.CompanyData);
-        if (_location != null && books != null)
+        var data = App.CompanyManager?.CompanyData;
+        var books = FranchiseHubViewModel.BooksOf(data);
+        if (_location == null || books == null || data == null)
+            return;
+        var rates = new Dictionary<string, decimal>();
+        if (Problem(books, rates) is { } problem)
         {
-            _location.Name = Name.Trim();
-            _location.Address = Address.Trim();
-            _location.City = City.Trim();
-            _location.LegalName = LegalName.Trim();
-            _location.Owner = Owner.Trim();
-            _location.Email = Email.Trim();
-            _location.Phone = string.IsNullOrWhiteSpace(Phone) ? null : Phone.Trim();
-            if (Opened is { } opened)
-                _location.Opened = opened.Date;
-            if (Signed is { } signed)
-                _location.Agreement.Signed = signed.Date;
-            if (TermEnds is { } ends)
-                _location.Agreement.TermEnds = ends.Date;
-            _location.Agreement.Collection = ByDebit ? FeeCollection.PreAuthorizedDebit : FeeCollection.Transfer;
-            _location.Agreement.AccountEnding = string.IsNullOrWhiteSpace(AccountEnding) ? null : AccountEnding.Trim();
-            _location.Agreement.Rates.Clear();
-            foreach (var (fee, row) in books.Template.Fees.Zip(Fees))
-            {
-                if (decimal.TryParse(row.Rate, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var rate) && rate != fee.Rate)
-                    _location.Agreement.Rates[fee.Key] = rate;
-            }
-            if (!books.Locations.Contains(_location))
-                books.Locations.Add(_location);
+            ErrorText = problem;
+            HasError = true;
+            return;
         }
+        var number = _location.Number;
+        var isNew = !books.Locations.Contains(_location);
+        var draft = _location;
+        Services.FranchiseSteps.Run(data, isNew ? "Add location {0}".TranslateFormat(number) : "Edit location {0}".TranslateFormat(number), d =>
+        {
+            var held = isNew ? draft : d.Franchise!.Locations.First(l => l.Number == number);
+            held.Name = Name.Trim();
+            held.Address = Address.Trim();
+            held.City = City.Trim();
+            held.Province = FranchiseTax.Provinces[Provinces.IndexOf(Province)];
+            held.LegalName = LegalName.Trim();
+            held.Owner = Owner.Trim();
+            held.Email = Email.Trim();
+            held.Phone = string.IsNullOrWhiteSpace(Phone) ? null : Phone.Trim();
+            if (Opened is { } opened)
+                held.Opened = opened.Date;
+            if (Signed is { } signed)
+                held.Agreement.Signed = signed.Date;
+            if (TermEnds is { } ends)
+                held.Agreement.TermEnds = ends.Date;
+            held.Agreement.Collection = ByDebit ? FeeCollection.PreAuthorizedDebit : FeeCollection.Transfer;
+            held.Agreement.AccountEnding = ByDebit && !string.IsNullOrWhiteSpace(AccountEnding) ? AccountEnding.Trim() : null;
+            held.Agreement.Rates = rates;
+            if (isNew)
+                d.Franchise!.Locations.Add(held);
+        });
         IsOpen = false;
         Saved?.Invoke(this, EventArgs.Empty);
     }

@@ -164,6 +164,10 @@
                                         <TextBlock Text="{loc:Loc 'Save as PDF'}" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Debit came back'}" Command="{Binding MarkReturnedCommand}"
+                                        IsVisible="{Binding CanMarkReturned}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Record the debit'}" Command="{Binding RecordDebitCommand}"
+                                        IsVisible="{Binding CanRecordDebit}" />
                                 <Button Classes="primary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
                             </StackPanel>
                         </Border>
