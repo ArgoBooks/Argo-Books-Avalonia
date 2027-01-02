@@ -25,8 +25,13 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Colombia => "Dataico",
         EInvoiceCountry.France => FrenchPlatformName,
         EInvoiceCountry.Spain => "AEAT",
+        EInvoiceCountry.Singapore => Draft<SingaporeEInvoiceSettings>()?.AccessPoint ?? "your access point",
+        EInvoiceCountry.Brazil => "Sefin Nacional",
         _ => SystemName
     };
+
+    /// <summary>The access point's name, shown on Singapore's tab.</summary>
+    public string ServiceNameText => ServiceName;
 
     /// <summary>One line on how the country's e-invoicing works.</summary>
     public string Intro => _country switch
@@ -41,10 +46,12 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Croatia => "Invoices to businesses go as eRačun through your FINA account, and Argo fiscalises every invoice with the Tax Administration. A consumer invoice gets its JIR before it prints.".Translate(),
         EInvoiceCountry.Slovakia => "From 1 January 2027, Slovak invoices to businesses go through a certified Peppol provider, which delivers them and reports them to the Financial Administration. Argo uses B2Brouter, on an account you open yourself.".Translate(),
         EInvoiceCountry.Germany => "Invoices to German businesses must be e-invoices: XRechnung, or ZUGFeRD, a PDF with the invoice data inside. Argo writes them in the format you choose and reads the ones you receive.".Translate(),
+        EInvoiceCountry.Singapore => "InvoiceNow is Singapore's Peppol network, run by IMDA. Invoices to businesses on it go straight into their books, and IRAS gets your sales and purchase data from it for GST. Argo sends through an IMDA-accredited access point, on an account you open yourself.".Translate(),
         EInvoiceCountry.France => "From 1 September 2027, invoices to French businesses go through a registered platform (plateforme agréée), which delivers them and tells the tax administration. Sales to households and abroad are reported instead. Argo uses {0}, on an account you open yourself.".TranslateFormat(FrenchPlatformName),
         EInvoiceCountry.Mexico => "Every invoice in Mexico is a CFDI, stamped by a provider the SAT authorises before your customer gets it. Argo stamps yours through Facturapi, on an account you open and pay for yourself.".Translate(),
         EInvoiceCountry.Colombia => "Every sale in Colombia is a factura electrónica that DIAN validates before your customer gets it. Argo sends yours through Dataico, a proveedor tecnológico, on an account you open and pay for yourself. Dataico also carries your support documents and the monthly nómina electrónica.".Translate(),
         EInvoiceCountry.Spain => "Under VERI*FACTU, every invoice you issue leaves a record chained to the one before it, which Argo sends to the AEAT as you issue it. The printed invoice carries a QR code your customer can check on the AEAT's website.".Translate(),
+        EInvoiceCountry.Brazil => "Each invoice you issue becomes an NFS-e of the national standard. Argo signs its DPS with your e-CNPJ certificate and sends it to the Sefin Nacional, which returns the NFS-e with its access key. The printed copy is the DANFSe.".Translate(),
         _ => string.Empty
     };
 
@@ -69,6 +76,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Colombia => "Connected to Dataico in DIAN's test environment".Translate(),
             EInvoiceCountry.France => "Connected to {0}'s sandbox".TranslateFormat(FrenchPlatformName),
             EInvoiceCountry.Spain => "Connected to the AEAT's test environment".Translate(),
+            EInvoiceCountry.Brazil => "Connected to the Sefin Nacional's test environment (produção restrita)".Translate(),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
         },
         _ => _country switch
@@ -80,6 +88,8 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Croatia => "Connected to FINA and the Tax Administration".Translate(),
             EInvoiceCountry.Colombia => "Sending to DIAN through Dataico".Translate(),
             EInvoiceCountry.Spain => "Sending VERI*FACTU records to the AEAT".Translate(),
+            EInvoiceCountry.Singapore => "Connected to InvoiceNow through {0}".TranslateFormat(ServiceName),
+            EInvoiceCountry.Brazil => "Issuing NFS-e through the Sefin Nacional".Translate(),
             _ => "Connected to {0}".TranslateFormat(ServiceName)
         }
     };
@@ -92,7 +102,7 @@ public partial class EInvoicingSettingsViewModel
             switch (Status)
             {
                 case EInvoicingStatus.NotConnected:
-                    return _draft?.Environment == EInvoiceEnvironment.Production && !IsItaly && !IsRomania
+                    return _draft?.Environment == EInvoiceEnvironment.Production && !IsItaly && !IsRomania && !IsSingapore
                         ? "Fill in the details you use for production, then press Test connection.".Translate()
                         : "Fill in the details below, then press Test connection.".Translate();
                 case EInvoicingStatus.FileRouteOff:
@@ -118,6 +128,7 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Colombia => "Documents go to DIAN's habilitación environment and don't count for tax.".Translate(),
                         EInvoiceCountry.France => "Sandbox invoices aren't delivered and never reach the tax administration.".Translate(),
                         EInvoiceCountry.Spain => "Signed with your certificate for NIF {0}. Test records don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
+                        EInvoiceCountry.Brazil => "Signed with your e-CNPJ for CNPJ {0}. Test NFS-e print \"sem validade jurídica\" and don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
                         _ => "Test invoices don't count for tax.".Translate()
                     };
                 default:
@@ -138,6 +149,8 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Croatia => "Signed with the certificate for OIB {0}.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get their MARK from myDATA.".Translate(), Plan),
                         EInvoiceCountry.Slovakia => Join("Invoices are delivered over Peppol and reported to the Financial Administration.".Translate(), Plan),
+                        EInvoiceCountry.Singapore => Join("Your Peppol ID is {0}. Invoices to customers on InvoiceNow are delivered to them, and their data goes to IRAS.".TranslateFormat(SingaporePeppolId ?? string.Empty),
+                            accepted != null ? "Last invoice delivered {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.France => Join("SIREN {0}. Invoices to French businesses go through {1}, and the rest go into your e-reporting.".TranslateFormat(FrenchIds.Spaced(Siren), FrenchPlatformName),
                             accepted != null ? "Last invoice déposée {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Mexico => Join(Join(Organization, "Each invoice is stamped and sent to the SAT as you issue it.".Translate()),
@@ -146,6 +159,8 @@ public partial class EInvoicingSettingsViewModel
                             accepted != null ? "Last one validated {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Spain => Join("Signed with your certificate for NIF {0}.".TranslateFormat(VatNumber ?? string.Empty),
                             accepted != null ? "Last record accepted {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.Brazil => Join("Signed with your e-CNPJ for CNPJ {0}.".TranslateFormat(VatNumber ?? string.Empty),
+                            accepted != null ? "Last NFS-e issued {0}.".TranslateFormat(accepted) : null),
                         _ => string.Empty
                     };
             }
@@ -211,6 +226,12 @@ public partial class EInvoicingSettingsViewModel
                     new(1, "Open a B2Brouter account and make an API key.".Translate(), "b2brouter.net", "https://www.b2brouter.net"),
                     new(2, "In the Financial Administration's portal, choose B2Brouter as your e-invoicing provider.".Translate())
                 ],
+                (EInvoiceCountry.Singapore, _) =>
+                [
+                    new(1, "Open an account with an IMDA-accredited access point that gives you an API key, and make the key.".Translate(), "imda.gov.sg", "https://www.imda.gov.sg/how-we-can-help/nationwide-e-invoicing-framework/invoicenow"),
+                    new(2, "Paste the API key above, enter your Corppass Admin's name and email, and press Test connection.".Translate()),
+                    new(3, "Your Corppass Admin gets an email from the access point and authorises your Peppol ID, and the sending of your invoice data to IRAS.".Translate())
+                ],
                 (EInvoiceCountry.Mexico, _) =>
                 [
                     new(1, "Open a Facturapi account and add your company to it as an organization.".Translate(), "facturapi.io", "https://www.facturapi.io"),
@@ -234,6 +255,12 @@ public partial class EInvoicingSettingsViewModel
                     new(1, "Get an electronic certificate for the business from the FNMT: a persona física one for an autónomo, a representante one for a company.".Translate(), "sede.fnmt.gob.es", "https://www.sede.fnmt.gob.es/certificados"),
                     new(2, "Export it with its private key as a .pfx file, choose it above and press Test connection.".Translate()),
                     new(3, "Nothing to register with the AEAT: the first record Argo sends tells it you use VERI*FACTU.".Translate(), "sede.agenciatributaria.gob.es", "https://sede.agenciatributaria.gob.es")
+                ],
+                (EInvoiceCountry.Brazil, _) =>
+                [
+                    new(1, "Buy an e-CNPJ A1 certificate for the company from an ICP-Brasil certificate authority, and keep its .pfx file and password.".Translate()),
+                    new(2, "Log in to the national NFS-e portal with the company's gov.br account and allow API access in the Painel do Contribuinte.".Translate(), "nfse.gov.br", "https://www.nfse.gov.br/EmissorNacional"),
+                    new(3, "Choose the certificate above and press Test connection. Argo tries the test environment first, then switches to production.".Translate())
                 ],
                 (EInvoiceCountry.Germany, _) =>
                 [
@@ -269,6 +296,8 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Colombia => "The token is kept in this company file, encrypted with its password, and is sent only to Dataico.".Translate(),
                 EInvoiceCountry.France => "The client secret is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(FrenchPlatformName),
                 EInvoiceCountry.Spain => "The certificate is kept in this company file, encrypted with its password, and is used only to sign in to the AEAT.".Translate(),
+                EInvoiceCountry.Singapore => "The API key is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(ServiceName),
+                EInvoiceCountry.Brazil => "The certificate is kept in this company file, encrypted with its password, and is used only to sign your DPS and connect to the Sefin Nacional.".Translate(),
                 EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),
                 _ => null
             };

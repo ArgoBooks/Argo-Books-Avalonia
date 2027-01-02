@@ -106,6 +106,11 @@ public class CompanyData
     [JsonPropertyName("coPayrollFilings")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Payroll.Co.CoPayrollFilingRecords? CoPayrollFilings { get; set; }
+
+    /// <summary>A franchisor's template, locations and the monthly reports they sent. Null for every company that is not a head office.</summary>
+    [JsonPropertyName("franchise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Franchise.FranchiseBooks? Franchise { get; set; }
     /// <summary>A nonprofit's funds, grants, donation receipts and Gift Aid declarations. Null until the first fund is set up.</summary>
     [JsonPropertyName("nonprofit")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -122,6 +127,10 @@ public class CompanyData
     [JsonPropertyName("incomingEInvoices")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<EInvoicing.Incoming.IncomingEInvoice>? IncomingEInvoices { get; set; }
+    /// <summary>A Singapore business's sales and purchase data passed to IRAS under the GST InvoiceNow Requirement, saved as irasInvoiceData.json. Null until the first is.</summary>
+    [JsonPropertyName("irasInvoiceData")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Singapore.IrasDataSubmission>? IrasData { get; set; }
     /// <summary>The Spanish business's VERI*FACTU records in the order they were made, each chained to the one before. Null until the first.</summary>
     [JsonPropertyName("verifactu")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

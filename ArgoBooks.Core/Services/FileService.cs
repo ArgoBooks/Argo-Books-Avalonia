@@ -36,8 +36,10 @@ public class FileService(
     private const string IePayrollFilingsFile = "iePayrollFilings.json";
     private const string CoPayrollFilingsFile = "coPayrollFilings.json";
     private const string GstNotesFile = "gstNotes.json";
+    private const string FranchiseFile = "franchise.json";
     private const string EInvoiceOutboxFile = "eInvoiceOutbox.json";
     private const string IncomingEInvoicesFile = "incomingEInvoices.json";
+    private const string IrasDataFile = "irasInvoiceData.json";
     private const string SpainFiledReturnsFile = "spainFiledReturns.json";
     private const string VerifactuFile = "verifactu.json";
     internal const string PhoneSyncFile = "phoneSync.json";
@@ -532,8 +534,10 @@ public class FileService(
         var iePayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Ie.IePayrollFilingRecords>(tempDirectory, IePayrollFilingsFile, cancellationToken);
         var coPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Co.CoPayrollFilingRecords>(tempDirectory, CoPayrollFilingsFile, cancellationToken);
         var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.CorrectionNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var franchiseTask         = ReadJsonAsync<Models.Franchise.FranchiseBooks>(tempDirectory, FranchiseFile, cancellationToken);
         var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
         var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
+        var irasDataTask          = ReadJsonAsync<List<EInvoicing.Singapore.IrasDataSubmission>>(tempDirectory, IrasDataFile, cancellationToken);
         var accountantBaselineTask = ReadJsonAsync<Accountant.CopyBaseline>(tempDirectory, AccountantBaselineFile, cancellationToken);
         var nonprofitTask         = ReadJsonAsync<Models.Nonprofit.NonprofitBooks>(tempDirectory, NonprofitFile, cancellationToken);
         var spainFiledReturnsTask = ReadJsonAsync<List<Models.Spain.SpainFiledReturn>>(tempDirectory, SpainFiledReturnsFile, cancellationToken);
@@ -554,8 +558,8 @@ public class FileService(
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
-            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, iePayrollFilingsTask, coPayrollFilingsTask, accountantBaselineTask,
-            nonprofitTask,
+            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, irasDataTask, iePayrollFilingsTask, coPayrollFilingsTask, accountantBaselineTask,
+            franchiseTask, nonprofitTask,
             spainFiledReturnsTask, verifactuTask
         ];
 
@@ -632,8 +636,10 @@ public class FileService(
             IePayrollFilings = iePayrollFilingsTask.Result,
             CoPayrollFilings = coPayrollFilingsTask.Result,
             CorrectionNotes = gstNotesTask.Result,
+            Franchise = franchiseTask.Result,
             EInvoiceOutbox = eInvoiceOutboxTask.Result,
             IncomingEInvoices = incomingEInvoicesTask.Result,
+            IrasData = irasDataTask.Result,
             AccountantBaseline = accountantBaselineTask.Result,
             Nonprofit = nonprofitTask.Result,
             SpainFiledReturns = spainFiledReturnsTask.Result,
@@ -739,10 +745,14 @@ public class FileService(
             Add(CoPayrollFilingsFile, data.CoPayrollFilings);
         if (data.CorrectionNotes != null)
             Add(GstNotesFile, data.CorrectionNotes);
+        if (data.Franchise != null)
+            Add(FranchiseFile, data.Franchise);
         if (data.EInvoiceOutbox != null)
             Add(EInvoiceOutboxFile, data.EInvoiceOutbox);
         if (data.IncomingEInvoices != null)
             Add(IncomingEInvoicesFile, data.IncomingEInvoices);
+        if (data.IrasData != null)
+            Add(IrasDataFile, data.IrasData);
         if (data.AccountantBaseline != null)
             Add(AccountantBaselineFile, data.AccountantBaseline);
         if (data.Nonprofit != null)
@@ -780,10 +790,14 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, IePayrollFilingsFile));
             if (data.CorrectionNotes == null)
                 File.Delete(Path.Combine(companyDirectory, GstNotesFile));
+            if (data.Franchise == null)
+                File.Delete(Path.Combine(companyDirectory, FranchiseFile));
             if (data.EInvoiceOutbox == null)
                 File.Delete(Path.Combine(companyDirectory, EInvoiceOutboxFile));
             if (data.IncomingEInvoices == null)
                 File.Delete(Path.Combine(companyDirectory, IncomingEInvoicesFile));
+            if (data.IrasData == null)
+                File.Delete(Path.Combine(companyDirectory, IrasDataFile));
             if (data.AccountantBaseline == null)
                 File.Delete(Path.Combine(companyDirectory, AccountantBaselineFile));
             if (data.Nonprofit == null)

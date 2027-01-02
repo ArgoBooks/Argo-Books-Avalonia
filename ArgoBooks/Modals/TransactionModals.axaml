@@ -486,6 +486,10 @@
                             <controls:TdsOnBillCard DataContext="{Binding TdsCard}"
                                                     IsVisible="{Binding IsShown, FallbackValue=False}" />
 
+                            <!-- Expanded withholding tax kept back from the supplier's bill (Philippines) -->
+                            <controls:BirWithholdingOnBillCard DataContext="{Binding BirEwtCard}"
+                                                               IsVisible="{Binding IsShown, FallbackValue=False}" />
+
                             <!-- Paid Checkbox (revenue) -->
                             <CheckBox IsChecked="{Binding ModalPaid}"
                                       IsVisible="{Binding IsRevenue}"

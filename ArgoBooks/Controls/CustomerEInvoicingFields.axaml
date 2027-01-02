@@ -49,6 +49,19 @@
                 <TextBlock Text="{Binding KindHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
             </StackPanel>
 
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowSingaporeBusiness}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Text="{loc:Loc UEN}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="10" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Peppol ID'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding SingaporePeppolId, Mode=TwoWay}" PlaceholderText="0195:SGUEN..." MaxLength="60" />
+                </StackPanel>
+            </Grid>
+            <TextBlock IsVisible="{Binding ShowSingaporeBusiness}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                       Text="{loc:Loc 'Search the SG Peppol Directory by their UEN. With a Peppol ID, their invoices go over InvoiceNow; without one, Argo prints the tax invoice and sends its data to IRAS as a sale outside the network.'}" />
+
             <StackPanel Spacing="6" IsVisible="{Binding ShowBusinessIds}">
                 <TextBlock Text="{loc:Loc 'Company registration number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="50" />
@@ -224,6 +237,28 @@
                     <TextBlock Text="{loc:Loc 'Municipality (DANE code)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <TextBox Classes="form-input" Text="{Binding ColombiaMunicipality, Mode=TwoWay}" MaxLength="5" Width="140" HorizontalAlignment="Left" />
                 </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="16" IsVisible="{Binding ShowBrazil}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'City (município)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding BrazilCityChoices}" SelectedItem="{Binding SelectedBrazilCity}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowBrazilBusiness}">
+                        <TextBlock Text="{loc:Loc 'City registration (IM)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding BrazilMunicipalRegistration, Mode=TwoWay}" MaxLength="15" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{loc:Loc 'The city goes on the NFS-e, and decides where ISS is due for services taxed where they happen.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                <StackPanel Spacing="6" IsVisible="{Binding ShowBrazilBusiness}">
+                    <CheckBox IsChecked="{Binding BrazilWithholdsIss, Mode=TwoWay}" Content="{loc:Loc 'Withholds ISS where the law makes them'}" />
+                    <TextBlock Text="{Binding BrazilWithholdingHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+                <TextBlock IsVisible="{Binding !ShowBrazilBusiness}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                           Text="{loc:Loc 'A person is identified on the NFS-e by their CPF, typed as the tax number above.'}" />
             </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding ShowRomania}">

@@ -252,6 +252,8 @@ public static partial class EInvoiceModules
         RegisterColombia(modules, readers);
         RegisterFrance(modules, readers);
         RegisterSpain(modules, readers);
+        RegisterSingapore(modules, readers);
+        RegisterBrazil(modules, readers);
         return (modules.ToDictionary(m => m.Country), readers);
     }
 
@@ -268,4 +270,6 @@ public static partial class EInvoiceModules
     static partial void RegisterColombia(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
     static partial void RegisterFrance(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
     static partial void RegisterSpain(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
+    static partial void RegisterSingapore(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
+    static partial void RegisterBrazil(List<IEInvoiceCountryModule> modules, List<IEInvoiceReader> readers);
 }

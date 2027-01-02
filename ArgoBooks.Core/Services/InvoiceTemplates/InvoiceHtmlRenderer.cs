@@ -154,8 +154,11 @@ public partial class InvoiceHtmlRenderer(
         IReadOnlyList<LineItem>? taxLines = null,
         IndiaInvoiceDetails? india = null,
         bool freePlanLine = false) =>
-        Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, freePlanLine,
-            editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
+        // A Brazilian invoice is its NFS-e, so it prints as the DANFSe, and the editor shows the DANFSe it will issue.
+        labels?.IsQuote != true && Brazil.BrazilCompany.PrintsAsDanfse(companyData, invoice)
+            ? Brazil.DanfseHtml.Render(companyData, invoice)
+            : Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, freePlanLine,
+                editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
 
     private string Render(Invoice invoice, InvoiceTemplate template, CompanyData companyData, string currencySymbol, bool editable,
         DocumentLabels? labels, IReadOnlyList<LineItem>? taxLines, IndiaInvoiceDetails? india, bool freePlanLine, EInvoicePrintout? marks,
@@ -191,7 +194,16 @@ public partial class InvoiceHtmlRenderer(
                 Colombia.ColombiaInvoiceHtml.AddTo(context, customer, companyData, labels!);
             else if (spain)
                 Spain.SpanishInvoiceHtml.AddTo(context, invoice, customer, companyData, labels!, editable);
+            var bir = !czech && !editable && labels?.HidePaymentDetails != true && Philippines.BirPack.IsOn(companyData);
+            if (bir)
+                Philippines.BirInvoiceHtml.AddTo(context, invoice, template, customer, companyData);
+            if (bir)
+                Philippines.BirInvoiceSeller.TakeFromFooter(context, template);
             var page = ProcessTemplate(html, context);
+            if (bir)
+                page = Philippines.BirInvoiceHtml.AddWithholdingLine(page, invoice, companyData, template);
+            if (bir)
+                page = Philippines.BirInvoiceSeller.AddTo(page, template, companyData);
             return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : colombia ? Colombia.ColombiaInvoiceHtml.Finish(page, marks, Colombia.ColombiaInvoiceHtml.HasNoDueDate(labels!)) : page);
         }
 

@@ -1,0 +1,365 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
+             x:Class="ArgoBooks.Views.RoyaltyRollUpPage"
+             x:DataType="vm:RoyaltyRollUpPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok"><Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" /></Style>
+        <Style Selector="Border.chip.ok > TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" /></Style>
+        <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{DynamicResource WarningLightBrush}" /></Style>
+        <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" /></Style>
+        <Style Selector="Border.chip.info"><Setter Property="Background" Value="{DynamicResource InfoLightBrush}" /></Style>
+        <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
+        <Style Selector="Border.chip.bad"><Setter Property="Background" Value="{DynamicResource ErrorLightBrush}" /></Style>
+        <Style Selector="Border.chip.bad > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" /></Style>
+        <Style Selector="TextBlock.sub">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.total">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.average">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        </Style>
+        <Style Selector="TextBlock.share">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.high">
+            <Setter Property="Foreground" Value="{DynamicResource WarningNoticeTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource WarningNoticeBgBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Margin" Value="-6,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+            <TabControl SelectedIndex="{Binding SelectedTab}" Margin="0" Classes="page-tabs">
+                <TabItem Header="{loc:Loc Royalties}" />
+                <TabItem Header="{loc:Loc 'Compare locations'}" />
+            </TabControl>
+        </Border>
+
+        <Panel Grid.Row="1">
+            <!-- Royalties -->
+            <Grid RowDefinitions="Auto,*" Margin="24" IsVisible="{Binding IsRoyaltiesTab}">
+                <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+                    <controls:StatCard Label="{loc:Loc 'Gross sales'}" Value="{Binding GrossSalesText}" SecondaryText="{Binding ReportedText}"
+                                       Icon="{x:Static icons:Icons.Locations}" IconColor="Primary" />
+                    <controls:StatCard Label="{loc:Loc Royalties}" Value="{Binding RoyaltyText}" SecondaryText="{Binding RoyaltyDetail}"
+                                       Icon="{x:Static icons:Icons.Percent}" IconColor="Success" />
+                    <controls:StatCard Label="{Binding AdFundHeader}" Value="{Binding AdFundText}" SecondaryText="{Binding AdFundDetail}"
+                                       Icon="{x:Static icons:Icons.Cash}" IconColor="Info" />
+                    <controls:StatCard Label="{loc:Loc 'Still to collect'}" Value="{Binding OwedText}" SecondaryText="{Binding OwedDetail}"
+                                       Icon="{x:Static icons:Icons.Warning}" IconColor="Warning" />
+                </controls:StatCardsRow>
+
+                <table:ArgoTable Grid.Row="1"
+                         ItemsSource="{Binding Rows}"
+                         Title="{Binding TableTitle}"
+                         IsLoading="{Binding IsTableLoading}"
+                         ColumnWidthsManager="{Binding ColumnWidths}"
+                         CurrentPage="{Binding CurrentPage, Mode=TwoWay}"
+                         TotalPages="{Binding TotalPages}"
+                         PageSize="{Binding PageSize, Mode=TwoWay}"
+                         PaginationText="{Binding PaginationText}"
+                         GoToPageCommand="{Binding GoToPageCommand}"
+                         GoToPreviousPageCommand="{Binding GoToPreviousPageCommand}"
+                         GoToNextPageCommand="{Binding GoToNextPageCommand}"
+                         ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}"
+                         ShowFilterButton="False"
+                         ShowSearch="False"
+                         ShowAddButton="False"
+                         EmptyIcon="{x:Static icons:Icons.Locations}"
+                         EmptyTitle="{loc:Loc 'No locations yet'}"
+                         EmptyMessage="{loc:Loc 'Add your locations under Franchisees, then hand each one the template.'}">
+
+                    <table:ArgoTable.ExtraButtonsContent>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth, Mode=TwoWay}" Classes="form-combobox" MinWidth="160" />
+                            <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding AddReportFileCommand}"
+                            ToolTip.Tip="{loc:Loc 'Add a report a location emailed'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.CloudUpload}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Add report file'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+                            <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding PrintCommand}"
+                            ToolTip.Tip="{loc:Loc 'The roll-up for the month, ready to print'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.FilePdf}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Save as PDF'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+                        </StackPanel>
+                    </table:ArgoTable.ExtraButtonsContent>
+
+                    <table:ArgoTable.HeaderContent>
+                        <StackPanel Orientation="Horizontal">
+                            <table:ArgoTableHeader Header="{loc:Loc 'Location'}" ColumnName="Location" ColumnWidth="{Binding ColumnWidths.LocationColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Report'}" ColumnName="Report" ColumnWidth="{Binding ColumnWidths.ReportColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Gross sales'}" ColumnName="Gross" ColumnWidth="{Binding ColumnWidths.GrossColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{Binding RoyaltyHeader}" ColumnName="Royalty" ColumnWidth="{Binding ColumnWidths.RoyaltyColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{Binding AdFundHeader}" ColumnName="AdFund" ColumnWidth="{Binding ColumnWidths.AdFundColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Technology'}" ColumnName="Technology" ColumnWidth="{Binding ColumnWidths.TechnologyColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'GST/HST'}" ColumnName="Tax" ColumnWidth="{Binding ColumnWidths.TaxColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Total'}" ColumnName="Total" ColumnWidth="{Binding ColumnWidths.TotalColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Payment'}" ColumnName="Payment" ColumnWidth="{Binding ColumnWidths.PaymentColumnWidth}" IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Actions'}" ColumnName="Actions" ColumnWidth="{Binding ColumnWidths.ActionsColumnWidth}" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                        </StackPanel>
+                    </table:ArgoTable.HeaderContent>
+
+                    <table:ArgoTable.RowsContent>
+                        <Grid RowDefinitions="*,Auto">
+                            <ItemsControl Grid.Row="0" x:Name="RollUpRows" Classes="table-rows" ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RollUpRow">
+                                        <Border Padding="24,0,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" MinHeight="56">
+                                            <StackPanel Orientation="Horizontal">
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.LocationColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" FontWeight="Normal"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Classes="sub" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.ReportColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <Panel>
+                                                <Border Classes="chip ok" IsVisible="{Binding ReportOk}"><TextBlock Text="{Binding ReportText}" /></Border>
+                                                <Border Classes="chip info" IsVisible="{Binding ReportLate}"><TextBlock Text="{Binding ReportText}" /></Border>
+                                                <Border Classes="chip bad" IsVisible="{Binding ReportMissing}"><TextBlock Text="{Binding ReportText}" /></Border>
+                                            </Panel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell Text="{Binding GrossSales}" ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.GrossColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Royalty}" ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.RoyaltyColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding AdFund}" ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.AdFundColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Technology}" ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.TechnologyColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Tax}" ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.TaxColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Total}" ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.TotalColumnWidth}" />
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.PaymentColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <Panel>
+                                                <Border Classes="chip ok" IsVisible="{Binding IsPaid}"><TextBlock Text="{Binding PaymentText}" /></Border>
+                                                <Border Classes="chip bad" IsVisible="{Binding IsReturned}"><TextBlock Text="{Binding PaymentText}" /></Border>
+                                                <Border Classes="chip info" IsVisible="{Binding IsDue}"><TextBlock Text="{Binding PaymentText}" /></Border>
+                                                <TextBlock Classes="sub" Text="-" VerticalAlignment="Center" IsVisible="{Binding !HasPaymentChip}" />
+                                            </Panel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).ColumnWidths.ActionsColumnWidth}" ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Open report'}" IsVisible="{Binding HasReport}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).OpenReportCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Send a reminder'}" IsVisible="{Binding CanRemind}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).RemindCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Send}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Location and agreement'}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).EditLocationCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
+                                                </Button>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- The month's totals stay in view below the rows -->
+                            <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="0,1,0,0" Padding="24,0,0,0" MinHeight="56">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="{Binding ColumnWidths.LocationColumnWidth}" Padding="12,0">
+                                        <TextBlock Classes="total" Text="{Binding Totals.Title}" />
+                                    </Border>
+                                    <Border Width="{Binding ColumnWidths.ReportColumnWidth}" Padding="12,0">
+                                        <TextBlock Classes="sub" Text="{Binding Totals.Detail}" VerticalAlignment="Center" />
+                                    </Border>
+                                    <Border Width="{Binding ColumnWidths.GrossColumnWidth}" Padding="12,0">
+                                    <TextBlock Classes="total" Text="{Binding Totals.GrossSales}" />
+                                </Border>
+                                    <Border Width="{Binding ColumnWidths.RoyaltyColumnWidth}" Padding="12,0">
+                                    <TextBlock Classes="total" Text="{Binding Totals.Royalty}" />
+                                </Border>
+                                    <Border Width="{Binding ColumnWidths.AdFundColumnWidth}" Padding="12,0">
+                                    <TextBlock Classes="total" Text="{Binding Totals.AdFund}" />
+                                </Border>
+                                    <Border Width="{Binding ColumnWidths.TechnologyColumnWidth}" Padding="12,0">
+                                    <TextBlock Classes="total" Text="{Binding Totals.Technology}" />
+                                </Border>
+                                    <Border Width="{Binding ColumnWidths.TaxColumnWidth}" Padding="12,0">
+                                    <TextBlock Classes="total" Text="{Binding Totals.Tax}" />
+                                </Border>
+                                    <Border Width="{Binding ColumnWidths.TotalColumnWidth}" Padding="12,0">
+                                    <TextBlock Classes="total" Text="{Binding Totals.Total}" />
+                                </Border>
+                                    <Border Width="{Binding ColumnWidths.PaymentColumnWidth}" Padding="12,0">
+                                        <TextBlock Classes="sub" Text="{Binding Totals.PaymentText}" VerticalAlignment="Center" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </table:ArgoTable.RowsContent>
+                </table:ArgoTable>
+            </Grid>
+
+            <!-- Compare locations -->
+            <Grid RowDefinitions="Auto,*" Margin="24" IsVisible="{Binding IsCompareTab}">
+                <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+                    <controls:StatCard Label="{loc:Loc 'Average net sales'}" Value="{Binding AverageSalesText}" SecondaryText="{Binding ReportedText}"
+                                       Icon="{x:Static icons:Icons.Compare}" IconColor="Primary" />
+                    <controls:StatCard Label="{loc:Loc 'Highest net sales'}" Value="{Binding BestText}" SecondaryText="{Binding BestDetail}"
+                                       Icon="{x:Static icons:Icons.Locations}" IconColor="Success" />
+                    <controls:StatCard Label="{loc:Loc 'System cost of sales'}" Value="{Binding CostOfSalesText}" SecondaryText="{Binding CostOfSalesDetail}"
+                                       Icon="{x:Static icons:Icons.Products}" IconColor="Warning" />
+                    <controls:StatCard Label="{loc:Loc 'System profit'}" Value="{Binding ProfitText}" SecondaryText="{Binding ProfitDetail}"
+                                       Icon="{x:Static icons:Icons.DollarCircle}" IconColor="Info" />
+                </controls:StatCardsRow>
+
+                <table:ArgoTable Grid.Row="1"
+                         ItemsSource="{Binding Compare}"
+                         Title="{Binding CompareTitle}"
+                         ColumnWidthsManager="{Binding CompareWidths}"
+                         ShowSearch="False"
+                         ShowAddButton="False"
+                         ShowFilterButton="False"
+                         ShowPagination="False"
+                         EmptyIcon="{x:Static icons:Icons.Compare}"
+                         EmptyTitle="{loc:Loc 'No reports this month'}"
+                         EmptyMessage="{loc:Loc 'Locations show here once their reports for the month arrive.'}">
+
+                    <table:ArgoTable.ExtraButtonsContent>
+                        <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth, Mode=TwoWay}" Classes="form-combobox" MinWidth="160"
+                                  VerticalAlignment="Center" />
+                    </table:ArgoTable.ExtraButtonsContent>
+
+                    <table:ArgoTable.InfoBannerContent>
+                        <Border Background="{DynamicResource SurfaceAltBrush}" Padding="24,10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <TextBlock Text="{Binding CompareNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Border>
+                    </table:ArgoTable.InfoBannerContent>
+
+                    <table:ArgoTable.HeaderContent>
+                        <StackPanel Orientation="Horizontal">
+                            <table:ArgoTableHeader Header="{loc:Loc 'Location'}" ColumnName="Location" ColumnWidth="{Binding CompareWidths.LocationColumnWidth}" IsSortable="False" ColumnWidths="{Binding CompareWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Net sales'}" ColumnName="NetSales" ColumnWidth="{Binding CompareWidths.NetSalesColumnWidth}" IsSortable="False" ColumnWidths="{Binding CompareWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'vs average'}" ColumnName="VsAverage" ColumnWidth="{Binding CompareWidths.VsAverageColumnWidth}" IsSortable="False" ColumnWidths="{Binding CompareWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Cost of sales'}" ColumnName="CostOfSales" ColumnWidth="{Binding CompareWidths.CostOfSalesColumnWidth}" IsSortable="False" ColumnWidths="{Binding CompareWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Labour'}" ColumnName="Labour" ColumnWidth="{Binding CompareWidths.LabourColumnWidth}" IsSortable="False" ColumnWidths="{Binding CompareWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Occupancy'}" ColumnName="Occupancy" ColumnWidth="{Binding CompareWidths.OccupancyColumnWidth}" IsSortable="False" ColumnWidths="{Binding CompareWidths}" />
+                            <table:ArgoTableHeader Header="{loc:Loc 'Profit'}" ColumnName="Profit" ColumnWidth="{Binding CompareWidths.ProfitColumnWidth}" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                        </StackPanel>
+                    </table:ArgoTable.HeaderContent>
+
+                    <table:ArgoTable.RowsContent>
+                        <ItemsControl x:Name="CompareRows" Classes="table-rows" ItemsSource="{Binding Compare}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CompareRow">
+                                    <Border Padding="24,0,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" MinHeight="52"
+                                            Classes.average="{Binding IsAverage}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.LocationColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis" FontWeight="Normal"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Classes="sub" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                            <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.NetSalesColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                                <Border Grid.Column="0" Width="{Binding Bar}" Height="8" CornerRadius="4" Background="{DynamicResource PrimaryBrush}" Margin="0,0,10,0" IsVisible="{Binding !IsAverage}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding NetSales}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </Grid>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                            <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.VsAverageColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <Panel>
+                                                <TextBlock Text="{Binding VsAverage}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsAbove}" />
+                                                <TextBlock Text="{Binding VsAverage}" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding IsBelow}" />
+                                            </Panel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                            <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.CostOfSalesColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <TextBlock Text="{Binding CostOfSales}" Classes="share" Classes.high="{Binding CostOfSalesHigh}" />
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                            <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.LabourColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <TextBlock Text="{Binding Labour}" Classes="share" Classes.high="{Binding LabourHigh}" />
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                            <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.OccupancyColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <TextBlock Text="{Binding Occupancy}" Classes="share" Classes.high="{Binding OccupancyHigh}" />
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                            <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:RoyaltyRollUpPageViewModel)DataContext).CompareWidths.ProfitColumnWidth}" ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <TextBlock Text="{Binding Profit}" Classes="share" Classes.high="{Binding ProfitLow}" />
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </table:ArgoTable.RowsContent>
+                </table:ArgoTable>
+            </Grid>
+        </Panel>
+    </Grid>
+</UserControl>

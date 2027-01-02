@@ -16,7 +16,9 @@ public enum EInvoiceCountry
     Mexico,
     Colombia,
     France,
-    Spain
+    Spain,
+    Singapore,
+    Brazil
 }
 
 /// <summary>Finds a company's e-invoicing country and the names its tax system goes by.</summary>
@@ -49,6 +51,9 @@ public static class EInvoiceCountries
         "FR" when EInvoicingRelease.France => EInvoiceCountry.France,
         // Spain counts only once released, so a Spanish company sees no e-invoicing fields before then.
         "ES" when Services.Spain.SpainRelease.Ready => EInvoiceCountry.Spain,
+        "SG" when EInvoicingRelease.Singapore => EInvoiceCountry.Singapore,
+        // Brazil counts only once released, so a Brazilian company sees no e-invoicing fields before then.
+        "BR" when Services.Brazil.BrazilRelease.Ready => EInvoiceCountry.Brazil,
         _ => null
     };
 
@@ -65,8 +70,13 @@ public static class EInvoiceCountries
         EInvoiceCountry.Colombia => "CO",
         EInvoiceCountry.France => "FR",
         EInvoiceCountry.Spain => "ES",
+        EInvoiceCountry.Singapore => "SG",
+        EInvoiceCountry.Brazil => "BR",
         _ => "DE"
     };
+
+    /// <summary>Who accepts or refuses the country's invoices, as a sentence names it: the tax system, or for Brazil the national NFS-e system.</summary>
+    public static string Authority(EInvoiceCountry country) => country == EInvoiceCountry.Brazil ? "the Sefin Nacional" : SystemName(country);
 
     /// <summary>The tax system's own name, which titles the invoices list's status column.</summary>
     public static string SystemName(EInvoiceCountry country) => country switch
@@ -82,6 +92,8 @@ public static class EInvoiceCountries
         EInvoiceCountry.Colombia => "DIAN",
         EInvoiceCountry.France => "Plateforme agréée",
         EInvoiceCountry.Spain => "VERI*FACTU",
+        EInvoiceCountry.Singapore => "InvoiceNow",
+        EInvoiceCountry.Brazil => "NFS-e",
         _ => "E-Rechnung"
     };
 }

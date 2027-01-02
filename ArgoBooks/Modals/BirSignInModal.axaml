@@ -1,0 +1,281 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="550" d:DesignHeight="500"
+             x:Class="ArgoBooks.Modals.BirSignInModal"
+             x:DataType="vm:BirSignInModalViewModel">
+
+    <Design.DataContext>
+        <vm:BirSignInModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <!-- The company is open behind the sign-in, so its books stay hidden until someone signs in -->
+        <Border Background="{DynamicResource BackgroundBrush}" IsVisible="{Binding IsOpen}" />
+
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}"
+                               IsVisible="{Binding IsOpen}"
+                               ClosingCommand="{Binding CancelCommand}"
+                               CloseOnBackdropClick="False"
+                               CloseOnEscape="False">
+            <controls:ModalOverlay.ModalContent>
+                <Border Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Width="440"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Padding="32"
+                        BoxShadow="0 8 32 0 #40000000">
+                    <StackPanel Spacing="24">
+                        <StackPanel Spacing="8" HorizontalAlignment="Center">
+                            <Border Width="56" Height="56"
+                                    CornerRadius="28"
+                                    Background="{DynamicResource PrimaryLightBrush}"
+                                    HorizontalAlignment="Center">
+                                <PathIcon Data="{Binding StepIcon}"
+                                          Width="28" Height="28"
+                                          Foreground="{DynamicResource PrimaryBrush}" />
+                            </Border>
+                            <TextBlock Text="{Binding Title}"
+                                       FontSize="20"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding Message}"
+                                       FontSize="14"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       HorizontalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <!-- Sign in: the person's name and password -->
+                            <StackPanel Spacing="12" IsVisible="{Binding ShowsSignIn}">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc Name}" Classes="field-label" />
+                                    <ComboBox ItemsSource="{Binding UserNames}"
+                                              SelectedItem="{Binding SelectedUser, Mode=TwoWay}"
+                                              PlaceholderText="{loc:Loc 'Choose your name'}"
+                                              Classes="form-combobox"
+                                              IsEnabled="{Binding !IsBusy}"
+                                              HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc Password}" Classes="field-label" />
+                                    <Border Classes="password-field">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBox Grid.Column="0"
+                                                     x:Name="PasswordTextBox"
+                                                     Text="{Binding Password, Mode=TwoWay}"
+                                                     PlaceholderText="{loc:Loc 'Enter password'}"
+                                                     PasswordChar="*"
+                                                     RevealPassword="{Binding IsPasswordVisible}"
+                                                     Classes="password-input"
+                                                     IsEnabled="{Binding !IsBusy}"
+                                                     KeyDown="PasswordTextBox_KeyDown"
+                                                     MaxLength="128" />
+                                            <Button Grid.Column="1"
+                                                    Classes="eye-button"
+                                                    Command="{Binding TogglePasswordVisibilityCommand}"
+                                                    ToolTip.Tip="{loc:Loc 'Toggle password visibility'}">
+                                                <PathIcon Data="{Binding PasswordVisibilityIcon}" Width="18" Height="18" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Signed in on another computer: how to get past it -->
+                            <TextBlock Text="{Binding Detail}"
+                                       IsVisible="{Binding ShowsOtherSession}"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                            <!-- A new password, when an admin set the last one or it is 30 days old -->
+                            <StackPanel Spacing="12" IsVisible="{Binding ShowsNewPassword}">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'New password'}" Classes="field-label" />
+                                    <Border Classes="password-field">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBox Grid.Column="0"
+                                                     x:Name="NewPasswordTextBox"
+                                                     Text="{Binding NewPassword, Mode=TwoWay}"
+                                                     PasswordChar="*"
+                                                     RevealPassword="{Binding IsPasswordVisible}"
+                                                     Classes="password-input"
+                                                     IsEnabled="{Binding !IsBusy}"
+                                                     MaxLength="128" />
+                                            <Button Grid.Column="1"
+                                                    Classes="eye-button"
+                                                    Command="{Binding TogglePasswordVisibilityCommand}"
+                                                    ToolTip.Tip="{loc:Loc 'Toggle password visibility'}">
+                                                <PathIcon Data="{Binding PasswordVisibilityIcon}" Width="18" Height="18" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'Type it again'}" Classes="field-label" />
+                                    <Border Classes="password-field">
+                                        <TextBox Text="{Binding ConfirmPassword, Mode=TwoWay}"
+                                                 PasswordChar="*"
+                                                 RevealPassword="{Binding IsPasswordVisible}"
+                                                 Classes="password-input"
+                                                 IsEnabled="{Binding !IsBusy}"
+                                                 KeyDown="ConfirmTextBox_KeyDown"
+                                                 MaxLength="128" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Rules}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding ErrorMessage}"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding HasError}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <!-- Buttons for each step -->
+                        <Grid ColumnDefinitions="*,*" Margin="0,8,0,0" IsVisible="{Binding ShowsSignIn}">
+                            <Button Grid.Column="0" Content="{loc:Loc Cancel}" Classes="secondary"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,8,0"
+                                    Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
+                            <Button Grid.Column="1" Classes="primary"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="8,0,0,0"
+                                    Command="{Binding SignInCommand}" IsEnabled="{Binding !IsBusy}">
+                                <Panel>
+                                    <TextBlock Text="{loc:Loc 'Sign in'}" IsVisible="{Binding !IsBusy}" />
+                                    <TextBlock Text="{loc:Loc 'Signing in...'}" IsVisible="{Binding IsBusy}" />
+                                </Panel>
+                            </Button>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" Margin="0,8,0,0" IsVisible="{Binding ShowsOtherSession}">
+                            <Button Grid.Column="0" Content="{loc:Loc Back}" Classes="secondary"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,8,0"
+                                    Command="{Binding BackCommand}" IsEnabled="{Binding !IsBusy}" />
+                            <Button Grid.Column="1" Classes="primary"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="8,0,0,0"
+                                    Command="{Binding EndOtherSessionCommand}" IsEnabled="{Binding !IsBusy}">
+                                <Panel>
+                                    <TextBlock Text="{loc:Loc 'End it and sign in here'}" IsVisible="{Binding !IsBusy}" />
+                                    <TextBlock Text="{loc:Loc 'Signing in...'}" IsVisible="{Binding IsBusy}" />
+                                </Panel>
+                            </Button>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" Margin="0,8,0,0" IsVisible="{Binding ShowsNewPassword}">
+                            <Button Grid.Column="0" Content="{loc:Loc Cancel}" Classes="secondary"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,8,0"
+                                    Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
+                            <Button Grid.Column="1" Classes="primary"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="8,0,0,0"
+                                    Command="{Binding SaveNewPasswordCommand}" IsEnabled="{Binding !IsBusy}">
+                                <Panel>
+                                    <TextBlock Text="{loc:Loc 'Save and sign in'}" IsVisible="{Binding !IsBusy}" />
+                                    <TextBlock Text="{loc:Loc 'Saving...'}" IsVisible="{Binding IsBusy}" />
+                                </Panel>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Text="{Binding FilePath}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                   HorizontalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="376"
+                                   ToolTip.Tip="{Binding FilePath}" />
+                    </StackPanel>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.password-field">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="TextBox.password-input">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TextBox.password-input /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style Selector="Button.eye-button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="0,8,8,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Button.eye-button /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.eye-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        </Style>
+        <Style Selector="Button.eye-button PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
+        </Style>
+
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.secondary /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        </Style>
+        <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
+        </Style>
+        <Style Selector="Button.secondary:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

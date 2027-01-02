@@ -1,0 +1,183 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:local="using:ArgoBooks.Converters"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="800"
+             x:Class="ArgoBooks.Views.SimplesNacionalPage"
+             x:DataType="vm:SimplesNacionalPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.before-argo">
+            <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+        </Style>
+        <Style Selector="Border.before-argo.missing">
+            <Setter Property="Background" Value="{DynamicResource WarningNoticeBgBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="24">
+        <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+            <controls:StatCard Label="{Binding DasCardLabel}"
+                               Value="{Binding DasCardValue}"
+                               SecondaryText="{Binding DasCardDetail}"
+                               Icon="{x:Static icons:Icons.SalesTax}"
+                               IconColor="Danger" />
+            <controls:StatCard Label="{loc:Loc '12-month revenue (RBT12)'}"
+                               Value="{Binding Rbt12CardValue}"
+                               SecondaryText="{Binding Rbt12CardDetail}"
+                               Icon="{x:Static icons:Icons.TrendUp}"
+                               IconColor="Primary" />
+            <controls:StatCard Label="{loc:Loc 'Fator R (payroll ÷ revenue)'}"
+                               Value="{Binding FatorRCardValue}"
+                               SecondaryText="{Binding FatorRCardDetail}"
+                               Icon="{x:Static icons:Icons.Person}"
+                               IconColor="Success" />
+            <controls:StatCard Label="{loc:Loc 'Effective ISS rate'}"
+                               Value="{Binding IssCardValue}"
+                               SecondaryText="{Binding IssCardDetail}"
+                               Icon="{x:Static icons:Icons.Percent}"
+                               IconColor="Warning" />
+        </controls:StatCardsRow>
+
+        <Border Grid.Row="1" Margin="0,0,0,16" Padding="12,10" CornerRadius="8" Background="{DynamicResource PrimaryIconBgBrush}"
+                IsVisible="{Binding ReformNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Grid ColumnDefinitions="Auto,10,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"
+                          Foreground="{DynamicResource PrimaryBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding ReformNote}" FontSize="13" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Grid>
+        </Border>
+
+        <!-- The revenue and payroll before the books in Argo, while the twelve months reach before them -->
+        <Border Grid.Row="2" Classes="before-argo" Classes.missing="{Binding MissingBeforeArgo}" Margin="0,0,0,16" Padding="14,12" CornerRadius="8"
+                IsVisible="{Binding ShowBeforeArgo}">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,10,*">
+                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"
+                              Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding BeforeArgoText}" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                </Grid>
+                <Grid ColumnDefinitions="280,16,280,16,Auto" Margin="24,0,0,0">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="label" Text="{Binding BeforeArgoRevenueLabel}" />
+                        <TextBox Classes="form-input" Text="{Binding RevenueBeforeArgo, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="label" Text="{loc:Loc 'Payroll of the same twelve months'}" />
+                        <TextBox Classes="form-input" Text="{Binding PayrollBeforeArgo, Mode=TwoWay}" />
+                    </StackPanel>
+                    <Button Grid.Column="4" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Save}" Command="{Binding SaveBeforeArgoCommand}" />
+                </Grid>
+                <TextBlock Margin="24,0,0,0" Text="{Binding BeforeArgoError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
+                           IsVisible="{Binding BeforeArgoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
+
+        <table:ArgoTable Grid.Row="3"
+                         Title="{loc:Loc 'DAS by month'}"
+                         ItemsSource="{Binding Rows}"
+                         ShowSearch="False"
+                         ShowFilterButton="False"
+                         ShowAddButton="False"
+                         ShowPagination="False"
+                         EmptyIcon="{x:Static icons:Icons.SalesTax}"
+                         EmptyTitle="{loc:Loc 'Nothing to estimate yet'}"
+                         EmptyMessage="{loc:Loc 'The DAS shows here once the books cover twelve months, or once you enter your revenue before Argo above.'}">
+            <table:ArgoTable.ExtraButtonsContent>
+                <Button Classes="secondary-button" Command="{Binding OpenPortalCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{x:Static icons:Icons.OpenExternal}" Width="14" Height="14" />
+                        <TextBlock Text="{loc:Loc 'Open the PGDAS-D'}" />
+                    </StackPanel>
+                </Button>
+            </table:ArgoTable.ExtraButtonsContent>
+
+            <table:ArgoTable.HeaderContent>
+                <StackPanel Orientation="Horizontal">
+                    <table:ArgoTableHeader Header="{loc:Loc 'Month (competência)'}" ColumnName="Month" ColumnWidth="170" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Revenue}" ColumnName="Revenue" ColumnWidth="130" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'RBT12'}" ColumnName="Rbt12" ColumnWidth="140" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Annex and band'}" ColumnName="Band" ColumnWidth="140" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Effective rate'}" ColumnName="Rate" ColumnWidth="110" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc DAS}" ColumnName="Das" ColumnWidth="120" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Due}" ColumnName="Due" ColumnWidth="110" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="170" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions" ColumnWidth="110" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                </StackPanel>
+            </table:ArgoTable.HeaderContent>
+
+            <table:ArgoTable.RowsContent>
+                <ItemsControl Classes="table-rows" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:SimplesMonthRowItem">
+                            <Border Padding="24,0,0,0" MinHeight="56"
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                <StackPanel Orientation="Horizontal" MinHeight="56">
+                                    <table:ArgoTableCell ColumnWidth="170">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Period}" FontSize="14" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell Text="{Binding Revenue}" ColumnWidth="130" />
+                                    <table:ArgoTableCell Text="{Binding Rbt12}" ColumnWidth="140" />
+                                    <table:ArgoTableCell Text="{Binding Band}" ColumnWidth="140" />
+                                    <table:ArgoTableCell Text="{Binding Rate}" ColumnWidth="110" />
+                                    <table:ArgoTableCell Text="{Binding Das}" ColumnWidth="120" />
+                                    <table:ArgoTableCell Text="{Binding Due}" ColumnWidth="110" />
+                                    <table:ArgoTableCell ColumnWidth="170">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Spacing="4" VerticalAlignment="Center">
+                                                <Border HorizontalAlignment="Left" Padding="8,4" CornerRadius="4"
+                                                        Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
+                                                    <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
+                                                               Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Note}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="150"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell ColumnWidth="110" ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'See the DAS'}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SimplesNacionalPageViewModel)DataContext).SeeDasCommand}" CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Mark as paid'}" IsVisible="{Binding CanMarkPaid}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SimplesNacionalPageViewModel)DataContext).MarkPaidCommand}" CommandParameter="{Binding}">
+                                                    <PathIcon Classes="success" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Undo payment'}" IsVisible="{Binding CanUndoPaid}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SimplesNacionalPageViewModel)DataContext).UndoPaidCommand}" CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Undo}" Width="16" Height="16" />
+                                                </Button>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </table:ArgoTable.RowsContent>
+        </table:ArgoTable>
+    </Grid>
+</UserControl>

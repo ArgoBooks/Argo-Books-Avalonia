@@ -64,6 +64,7 @@ public partial class EInvoiceCorrectionModalViewModel
     {
         FollowMexicoKind();
         FollowColombiaKind();
+        FollowBrazilKind();
     }
 
     private void FollowMexicoKind()

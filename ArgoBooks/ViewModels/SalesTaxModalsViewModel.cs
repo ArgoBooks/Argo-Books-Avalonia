@@ -28,11 +28,14 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
     public SalesTaxModalsViewModel(SalesTaxRulesService? rules)
     {
         _rules = rules ?? SalesTaxRulesService.Shared;
-        FormModal = new SalesTaxFormModalViewModel(_rules);
+        FormModal = new SalesTaxFormModalViewModel(_rules) { CorrectionRecorder = RecordCorrection };
     }
 
     /// <summary>The window that shows a period on the government's own return.</summary>
     public SalesTaxFormModalViewModel FormModal { get; }
+
+    /// <summary>The BIR CAS window of a Philippine company.</summary>
+    public BirCasModalViewModel Bir { get; } = new();
 
     /// <summary>Raised when a return is filed or taken back, or that is undone or redone.</summary>
     public event EventHandler? FilingChanged;
@@ -111,6 +114,8 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
             Lines.Add(new SalesTaxFileLine("Less the advance already paid for the year".Translate(), currency.Format(-amounts.Advance)));
         if (amounts.Interest != 0)
             Lines.Add(new SalesTaxFileLine("Plus interest the agency adds for this frequency".Translate(), currency.Format(amounts.Interest)));
+        foreach (var correction in amounts.Corrections)
+            Lines.Add(new SalesTaxFileLine(correction.Name, correction.OwedFormatted));
 
         if (row.IsRefundDue)
         {
@@ -233,6 +238,33 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Undo sales tax filing for {SalesTaxPeriods.NameOf(new SalesTaxPeriods.Period(filing.PeriodStart, filing.PeriodEnd, filing.DueDate), filing.Frequency)}",
             Add, Take));
+        App.CompanyManager?.MarkAsChanged();
+    }
+
+    /// <summary>Records that a GST F7 now stands in place of a filed GST F5, with the corrected totals the window showed, with undo.</summary>
+    public void RecordCorrection(SalesTaxFiling filing, SingaporeFiledCheck check)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null) return;
+
+        var before = (filing.CorrectedBoxes, filing.CorrectedOwed, filing.CorrectedOn);
+        var after = (Boxes: SalesTaxForms.Boxes(check.Now), Owed: (decimal?)check.Now.Result, On: (DateTime?)DateTime.Today);
+        void Apply()
+        {
+            (filing.CorrectedBoxes, filing.CorrectedOwed, filing.CorrectedOn) = after;
+            Changed(data);
+        }
+        void Revert()
+        {
+            (filing.CorrectedBoxes, filing.CorrectedOwed, filing.CorrectedOn) = before;
+            Changed(data);
+        }
+
+        var history = HistoryFields.SalesTaxReturn.Capture(filing);
+        Apply();
+        HistoryFields.SalesTaxReturn.Note(history, filing);
+        var name = SalesTaxPeriods.NameOf(check.Period, filing.Frequency);
+        App.UndoRedoManager.RecordAction(new DelegateAction("Record the GST F7 for {0}".TranslateFormat(name), Revert, Apply));
         App.CompanyManager?.MarkAsChanged();
     }
 

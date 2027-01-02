@@ -306,6 +306,7 @@
         <modals:SendToAccountantModal DataContext="{Binding SendToAccountantModalViewModel}" />
         <modals:GifiExportModal DataContext="{Binding GifiExportModalViewModel}" />
         <modals:DatevExportModal DataContext="{Binding DatevExportModalViewModel}" />
+        <modals:DominioExportModal DataContext="{Binding DominioExportModalViewModel}" />
         <modals:PohodaExportModal DataContext="{Binding PohodaExportModalViewModel}" />
         <modals:CzechFlatTaxModal DataContext="{Binding CzechFlatTaxModalViewModel}" />
 
@@ -367,6 +368,7 @@
         <modals:IePayrollModals DataContext="{Binding IePayrollHub}" />
         <modals:CoPayrollModals DataContext="{Binding CoPayrollHub}" />
         <modals:DianResolutionModal DataContext="{Binding DianResolutionModalViewModel}" />
+        <modals:FranchiseModals DataContext="{Binding FranchiseHub}" />
         <modals:NonprofitModals DataContext="{Binding NonprofitHub}" />
         <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
         <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />
@@ -387,6 +389,7 @@
         <modals:VerifactuRecordsModal DataContext="{Binding VerifactuRecordsModalViewModel}" />
         <modals:VerifactuDeclarationModal DataContext="{Binding VerifactuDeclarationModalViewModel}" />
         <modals:Gstr9Modal DataContext="{Binding Gstr9ModalViewModel}" />
+        <modals:SimplesDasModal DataContext="{Binding SimplesDasModalViewModel}" />
         <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
         <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
         <modals:ImportGstr2bModal DataContext="{Binding ImportGstr2bModalViewModel}" />

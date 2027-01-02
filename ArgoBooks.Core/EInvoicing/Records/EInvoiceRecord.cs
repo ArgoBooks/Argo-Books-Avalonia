@@ -37,7 +37,9 @@ public enum EInvoiceFormat
     /// <summary>France's Factur-X: a PDF/A-3 with the EN 16931 CII inside, sent through a registered platform.</summary>
     FacturX,
     /// <summary>Spain's VERI*FACTU invoice record (RegistroAlta or RegistroAnulacion), sent to the AEAT.</summary>
-    Verifactu
+    Verifactu,
+    /// <summary>Brazil's DPS, which the Sefin Nacional turns into an NFS-e of the national standard.</summary>
+    NfseNacional
 }
 
 /// <summary>How a document reaches the tax system.</summary>
@@ -294,6 +296,37 @@ public class EInvoiceIdentifiers
     /// <summary>The document's UUID, which Slovakia and Croatia carry in the file and which is a Mexican CFDI's folio fiscal.</summary>
     [JsonPropertyName("uuid")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Uuid { get; set; }
+
+    /// <summary>The access point's id for a Singapore invoice it sent over InvoiceNow.</summary>
+    [JsonPropertyName("accessPointId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessPointId { get; set; }
+
+    /// <summary>IRAS's answer to the invoice's data under the GST InvoiceNow Requirement: Received, Processing, Successful or Rejected.</summary>
+    [JsonPropertyName("irasStatus")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? IrasStatus { get; set; }
+
+    /// <summary>A Brazilian NFS-e's 50-digit access key (chave de acesso), which the QR code and the public lookup use.</summary>
+    [JsonPropertyName("nfseKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseKey { get; set; }
+
+    /// <summary>The number the Sefin Nacional gave the NFS-e (nNFSe), counted per município of the provider.</summary>
+    [JsonPropertyName("nfseNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseNumber { get; set; }
+
+    /// <summary>The 45-character id of the DPS the app signed and sent: DPS, the município, the CNPJ, the série and the DPS number.</summary>
+    [JsonPropertyName("dpsId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DpsId { get; set; }
+
+    /// <summary>The access key of the NFS-e this one replaced (substituição), or of the one that replaced it.</summary>
+    [JsonPropertyName("nfseReplaces")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseReplaces { get; set; }
+
+    [JsonPropertyName("nfseReplacedBy")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseReplacedBy { get; set; }
+
+    /// <summary>When the Sefin Nacional registered the cancellation event (e101101), or null while the NFS-e stands.</summary>
+    [JsonPropertyName("nfseCancelledAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? NfseCancelledAt { get; set; }
 }
 
 /// <summary>A file the tax system or provider sent back, such as KSeF's UPO, SdI's receipt or ANAF's signed ZIP.</summary>

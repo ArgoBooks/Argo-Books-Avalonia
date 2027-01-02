@@ -67,6 +67,13 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _needsState;
 
+    /// <summary>A Philippine company's line about Argo Books as its BIR-registered CAS, with what to do next.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBirBanner))]
+    private string _birBanner = string.Empty;
+
+    public bool HasBirBanner => BirBanner.Length > 0;
+
     /// <summary>Places the business sells to without a registration, for this year so far.</summary>
     public ObservableCollection<SalesTaxUnregisteredRow> UnregisteredPlaces { get; } = [];
 
@@ -146,6 +153,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         HasUnregistered = false;
         HomeNote = string.Empty;
         NeedsState = false;
+        BirBanner = string.Empty;
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
         {
@@ -161,6 +169,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         else if (RegistrationSuggestions.UncheckedRegion(data.Settings.Company, _rules) is { } region)
             HomeNote = UncheckedNote(RegionCodes.NameOf(homeCountry, region));
         NeedsState = RegistrationSuggestions.MissingRegion(data.Settings.Company, _rules);
+        BirBanner = BirBannerFor(data, today);
 
         var registrations = SalesTaxRegistrations.Of(data);
         if (registrations.Count == 0)
@@ -229,14 +238,26 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
             ? UncheckedNote(TaxRegistrationText.CountryName(reg.Country, _rules))
             : string.Empty;
         var group = new SalesTaxGroup(reg, TaxRegistrationText.AgencyName(reg, _rules), details, note, showHeader: true);
+        var singapore = SingaporeReturns.Applies(reg) ? SingaporeReturns.Plan(data, reg, _rules) : null;
 
         foreach (var row in SalesTaxPeriods.Rows(data, reg, today, _rules))
         {
-            var (now, nowParts, missing) = Books(data, reg, row.Period, currency, taker);
+            var carried = singapore != null && row.Filing == null ? singapore.CarriedInto(row.Period) : [];
+            var (now, nowParts, missing) = Books(data, reg, row.Period, currency, taker, carried);
+            // Box 8 of the GST F5 is what a Singapore period owes, so the row, the card and the form can never disagree.
+            if (singapore != null && row.Filing == null)
+            {
+                now = now with
+                {
+                    Owed = SingaporeReturns.Form(data, reg, row.Period, _rules, singapore).Result,
+                    Corrections = carried.Select(c => CorrectionLine(currency, c, c.Net)).ToList()
+                };
+            }
             SalesTaxRowAmounts? filed = null;
             List<SalesTaxPartLine> filedParts = [];
             var nowForFiling = now.Owed;
             var sharedWith = string.Empty;
+            SingaporeFiledCheck? check = null;
 
             if (row.Filing is { } filing)
             {
@@ -253,10 +274,15 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
                     sharedWith = "Filed as one return with {0}".TranslateFormat(string.Join(", ",
                         filedFor.Where(r => !ReferenceEquals(r, reg)).Select(r => TaxRegistrationText.AgencyName(r, _rules))));
                 }
+                else if (singapore?.For(filing) is { } filedCheck)
+                {
+                    check = filedCheck;
+                    nowForFiling = filed.Owed + filedCheck.Correction.NetError;
+                }
             }
 
             group.Rows.Add(new SalesTaxPeriodRow(group, row, currency, now, nowParts, filed, filedParts, nowForFiling, today,
-                missing || row.Pending, sharedWith));
+                missing || row.Pending, sharedWith, check));
         }
         return group;
     }
@@ -272,7 +298,8 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     /// <summary>What the registration's period owes in its books now, part by part, with tax on records that have no parts added to it.</summary>
     private (SalesTaxRowAmounts Amounts, List<SalesTaxPartLine> Parts, bool Missing) Books(CompanyData data, TaxRegistration reg,
-        SalesTaxPeriods.Period period, string currency, Func<string?, SupplyPlace?, TaxRegistration?> taker)
+        SalesTaxPeriods.Period period, string currency, Func<string?, SupplyPlace?, TaxRegistration?> taker,
+        IReadOnlyList<FiledCorrection>? carried = null)
     {
         var books = SalesTaxPeriodBooks.For(data, reg, period, currency, taker, _rules);
         var returns = books.Returns!;
@@ -295,14 +322,19 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         parts.AddRange(returns.Surcharges.Select(s => SurchargeLine(s.Name, currency, s.Amount)));
         if (!loose.IsEmpty)
             parts.Add(WithoutPartsLine(currency, loose.Collected, loose.Refunded, loose.ClaimedBack));
+        parts.AddRange((carried ?? []).Select(c => CorrectionLine(currency, c, c.Net)));
 
         return (amounts, parts.Count > 1 ? parts : [], books.RateMissing);
     }
 
+    private static SalesTaxPartLine CorrectionLine(string currency, FiledCorrection correction, decimal owed) =>
+        new("Correction to the GST F5 for {0}".TranslateFormat(SalesTaxFormModalViewModel.PeriodText(new SalesTaxPeriods.Period(correction.PeriodStart, correction.PeriodEnd, null))),
+            currency, null, null, null, null, owed);
+
     /// <summary>A filed return's lines, which add up to what it owed: its parts, what the scheme set the sales to owe, and tax on records without parts.</summary>
     private List<SalesTaxPartLine> FiledLines(TaxRegistration reg, SalesTaxFiling filing, string currency, Func<decimal, decimal> native)
     {
-        if (filing.Parts.Count == 0) return [];
+        if (filing.Parts.Count == 0 && filing.Corrections is not { Count: > 0 }) return [];
 
         var scheme = reg.IsOss ? null : _rules.For(reg.Country)?.FilingMethods.FirstOrDefault(m => m.Id == filing.FilingMethodId) is
             { Kind: not FilingMethodKind.Regular } method ? method : null;
@@ -327,6 +359,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         lines.AddRange(surcharges.Select(s => SurchargeLine(s.Name, currency, native(s.Amount))));
         if (looseCollected != 0 || looseRefunded != 0 || looseClaimedBack != 0)
             lines.Add(WithoutPartsLine(currency, native(looseCollected), native(looseRefunded), native(looseClaimedBack)));
+        lines.AddRange((filing.Corrections ?? []).Select(c => CorrectionLine(currency, c, native(c.Net))));
 
         return lines.Count > 1 ? lines : [];
     }
@@ -370,11 +403,12 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
         var rows = _groups.SelectMany(g => g.Rows).ToList();
         var waiting = rows.Where(p => p.Status is "Due" or "Overdue").ToList();
-        // A return filed for several registrations shows in each of their groups, but its change is owed once.
-        var changed = rows.Where(p => p.HasChanged).DistinctBy(p => p.Filing!.Id).ToList();
+        // A change is owed once however many groups show its return, and a GST F5 error carried into a later return or settled on a GST F7 adds nothing here.
+        var changed = rows.Where(p => p.HasChanged && !p.NeedsF7 && !p.IsCarried).DistinctBy(p => p.Filing!.Id).ToList();
+        var f7s = rows.Count(p => p.NeedsF7);
         var owed = Total(waiting.Select(p => (p, p.Amounts.Owed)).Concat(changed.Select(p => (p, p.ChangedBy))));
         OwedNow = Shown(owed);
-        OwedNowDetail = owed < 0
+        var detail = owed < 0
             ? waiting.Count switch
             {
                 0 => "Refund due from changes to filed periods".Translate(),
@@ -384,10 +418,19 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
             : waiting.Count switch
             {
                 0 when changed.Count > 0 => "From changes to filed periods".Translate(),
+                0 when f7s > 0 => string.Empty,
                 0 => "Nothing to file".Translate(),
                 1 => "1 period to file".Translate(),
                 _ => "{0} periods to file".TranslateFormat(waiting.Count)
             };
+        OwedNowDetail = (detail.Length > 0, f7s) switch
+        {
+            (_, 0) => detail,
+            (true, 1) => "{0}, and a GST F7".TranslateFormat(detail),
+            (true, _) => "{0}, and {1} GST F7s".TranslateFormat(detail, f7s),
+            (false, 1) => "A GST F7 to file".Translate(),
+            (false, _) => "{0} GST F7s to file".TranslateFormat(f7s)
+        };
 
         var next = waiting.Where(p => p.Period.DueDate != null).OrderBy(p => p.Period.DueDate).FirstOrDefault()
                    ?? rows.Where(p => p.Status == "Open" && p.Period.DueDate != null).OrderBy(p => p.Period.DueDate).FirstOrDefault();
@@ -472,10 +515,29 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     private void AddState() => App.OpenEditCompanyModal();
 
     [RelayCommand]
+    private void OpenBir() => App.SalesTaxModalsViewModel?.Bir.Open();
+
+    private static string BirBannerFor(CompanyData data, DateTime today)
+    {
+        if (!Core.Services.Philippines.BirPack.IsOn(data))
+            return string.Empty;
+        var ph = data.Settings.Company.Philippines;
+        if (ph?.Cas?.AcNumber is not { Length: > 0 } ac)
+            return "Register Argo Books with the BIR as your computerized accounting system before you issue invoices or keep books in it.".Translate();
+
+        int year = today.Year - 1;
+        var booksDue = Core.Services.DueDates.PhBirDueDates.BooksDue(year);
+        var next = ph.RegisteredBooks.All(b => b.Year != year) && today <= booksDue
+            ? "register your {0} books through ORUS by {1}.".TranslateFormat(year, DateFormatService.Format(booksDue))
+            : "your books and reports are ready to print.".Translate();
+        return "Argo Books is your BIR-registered CAS, certificate {0}. Next: {1}".TranslateFormat(ac, next);
+    }
+
+    [RelayCommand]
     private void SeeForm(SalesTaxPeriodRow? row)
     {
         if (row != null && App.CompanyManager?.CompanyData is { } data)
-            App.SalesTaxModalsViewModel?.FormModal.Open(data, row.Registration, row.Period, row.CanFile ? row.FileTip : null);
+            App.SalesTaxModalsViewModel?.FormModal.Open(data, row.Registration, row.Period, row.CanFile ? row.FileTip : null, row.Filing);
     }
 
     [RelayCommand]
@@ -524,6 +586,9 @@ public sealed record SalesTaxRowAmounts(decimal Collected, decimal Refunded, dec
 
     /// <summary>Tax claimed on bought goods later lost that the agency takes back, included in what is owed.</summary>
     public decimal Reversed { get; init; }
+
+    /// <summary>The errors of earlier GST F5s this period's return puts right, included in what is owed.</summary>
+    public IReadOnlyList<SalesTaxPartLine> Corrections { get; init; } = [];
 }
 
 /// <summary>One registration's heading on the Sales Tax page: the agency, its filing method and currency, and a note when Argo Books hasn't checked its country.</summary>
@@ -596,7 +661,8 @@ public sealed class SalesTaxUnregisteredRow(UnregisteredPlace place)
 public class SalesTaxPeriodRow
 {
     public SalesTaxPeriodRow(SalesTaxGroup group, SalesTaxPeriods.Row row, string currency, SalesTaxRowAmounts now, IReadOnlyList<SalesTaxPartLine> nowParts,
-        SalesTaxRowAmounts? filed, IReadOnlyList<SalesTaxPartLine> filedParts, decimal nowForFiling, DateTime today, bool waitingForRate, string sharedWith)
+        SalesTaxRowAmounts? filed, IReadOnlyList<SalesTaxPartLine> filedParts, decimal nowForFiling, DateTime today, bool waitingForRate, string sharedWith,
+        SingaporeFiledCheck? singapore = null)
     {
         Group = group;
         Period = row.Period;
@@ -606,6 +672,7 @@ public class SalesTaxPeriodRow
         Now = now;
         IsWaitingForRate = waitingForRate;
         SharedWith = sharedWith;
+        Singapore = singapore;
         _nowForFiling = nowForFiling;
 
         if (filed != null)
@@ -670,11 +737,46 @@ public class SalesTaxPeriodRow
     /// <summary>How much more the filed period owes than its return paid, from sales or purchases changed since.</summary>
     public decimal ChangedBy => Filing == null || IsWaitingForRate ? 0m : Math.Round(_nowForFiling - Amounts.Owed, 2);
 
-    public bool HasChanged => ChangedBy != 0;
+    /// <summary>For a filed GST F5, how it stands against the books and where its error is put right.</summary>
+    public SingaporeFiledCheck? Singapore { get; }
 
-    public string ChangedHint => ChangedBy > 0
+    /// <summary>True for a filed GST F5 whose error needs a GST F7, which is paid or refunded apart from the next return.</summary>
+    public bool NeedsF7 => Singapore?.Correction.NeedsF7 == true && !IsWaitingForRate;
+
+    /// <summary>True for a filed GST F5 whose error is already in a later return's amount.</summary>
+    public bool IsCarried => Singapore?.IsCarried == true && !IsWaitingForRate;
+
+    public bool HasChanged => ChangedBy != 0 || NeedsF7 || IsCarried;
+
+    /// <summary>A Singapore row's longer wording wraps under the amount; every other country keeps its one-line badge.</summary>
+    public bool ShowsChangedWrapped => HasChanged && Singapore != null;
+
+    public bool ShowsChangedInline => HasChanged && Singapore == null;
+
+    public string ChangedHint => Singapore is { } check ? SingaporeHint(check) : ChangedBy > 0
         ? "The books for this period now owe {0} more than this return paid. Add it to your next return.".TranslateFormat(Format(ChangedBy))
         : "The books for this period now owe {0} less than this return paid. Take it off your next return.".TranslateFormat(Format(-ChangedBy));
+
+    private string SingaporeHint(SingaporeFiledCheck check)
+    {
+        string difference = Format(Math.Abs(ChangedBy));
+        string into = check.Into is { } period ? SalesTaxFormModalViewModel.PeriodText(period) : string.Empty;
+        return check.Correction.Reason switch
+        {
+            SingaporeF7Reason.NetOverLimit =>
+                "The books for this period now differ from this return by {0}. That is more than S$3,000, so IRAS asks for a GST F7. Click See the form to prepare it.".TranslateFormat(difference),
+            SingaporeF7Reason.PeriodsTogetherOverLimit =>
+                "The books for this period now differ from this return by {0}. With the other returns your next GST F5 would correct, that is more than S$3,000, so IRAS asks for a GST F7. Click See the form to prepare it.".TranslateFormat(difference),
+            SingaporeF7Reason.OtherBoxesOverShare =>
+                "The books for this period now move this return's other boxes by more than 5% of Box 4, so IRAS asks for a GST F7. Click See the form to prepare it.".Translate(),
+            SingaporeF7Reason.PreRegistrationClaim =>
+                "The books for this period now change the GST claimed from before you registered, so IRAS asks for a GST F7. Click See the form to prepare it.".Translate(),
+            _ when check.Into == null => "The books for this period now differ from this return by {0}.".TranslateFormat(difference),
+            _ when ChangedBy > 0 => "The books for this period now owe {0} more than this return paid. It goes in your GST F5 for {1}.".TranslateFormat(difference, into),
+            _ when ChangedBy < 0 => "The books for this period now owe {0} less than this return paid. It comes off your GST F5 for {1}.".TranslateFormat(difference, into),
+            _ => "The books for this period now differ from this return's boxes. The change goes in your GST F5 for {0}.".TranslateFormat(into)
+        };
+    }
 
     public string PeriodName => SalesTaxPeriods.NameOf(Period, Frequency);
 

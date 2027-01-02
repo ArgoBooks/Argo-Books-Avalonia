@@ -64,6 +64,14 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         SupplyPlace? destination = ctx.Place ?? PlaceOf(customer?.Address, home);
         Product? product = ctx.ProductId is { } productId ? data.GetProduct(productId) : null;
         string? kind = product?.TaxKind;
+        if (Franchise.FranchiseRelease.Ready && product?.CategoryId is { } categoryId
+            && FranchiseAccountCategory(data, categoryId) is { TaxCodeId: { } franchiseCode }
+            && catalog.Resolve(franchiseCode, ctx.Date) is { Parts.Count: 0 })
+        {
+            // Head office's template puts some accounts outside the tax, such as gift cards sold, which are taxed only when spent.
+            return new TaxChoice(franchiseCode, destination ?? home, null, false);
+        }
+
         // A price of 0 is one never entered, so it says nothing about whether the item is under a code's limit.
         var item = new SoldItem(kind, ctx.UnitPrice is > 0 ? ctx.UnitPrice : product?.UnitPrice is > 0 ? product.UnitPrice : null,
             India.IndiaGstRates.SaleCodeIds(product?.India));
@@ -539,4 +547,13 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     private static bool SameRegion(string? a, string? b) =>
         a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The template account a category files under: itself, or the nearest parent head office's template gave an account number.</summary>
+    private static Category? FranchiseAccountCategory(CompanyData company, string categoryId)
+    {
+        var category = company.GetCategory(categoryId);
+        while (category is { FranchiseAccount: null, ParentId: { } parent })
+            category = company.GetCategory(parent);
+        return category?.FranchiseAccount == null ? null : category;
+    }
 }

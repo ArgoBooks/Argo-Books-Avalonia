@@ -1,0 +1,169 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.DominioExportModal"
+             x:DataType="vm:DominioExportModalViewModel">
+
+    <Design.DataContext>
+        <vm:DominioExportModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="860" MaxHeight="840"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Domínio Export'}" CloseCommand="{Binding CloseCommand}">
+                            <TextBlock Text="{loc:Loc 'A month of your NFS-e, receipts, expenses and DAS, as one file your contador imports into Domínio'}"
+                                       FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </controls:ModalHeader>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <Grid ColumnDefinitions="260,24,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="label" Text="{loc:Loc Month}" />
+                                        <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Bottom">
+                                        <CheckBox IsChecked="{Binding IncludeNotes, Mode=TwoWay}"
+                                                  Content="{loc:Loc 'Service notes (NFS-e), with their customers and ISS'}" />
+                                        <CheckBox IsChecked="{Binding IncludeEntries, Mode=TwoWay}"
+                                                  Content="{loc:Loc 'Receipts, expenses and DAS as accounting entries (lançamentos)'}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="10" IsVisible="{Binding IncludeNotes}">
+                                    <TextBlock Classes="heading" Text="{loc:Loc 'Codes for the notes'}" />
+                                    <Grid ColumnDefinitions="*,16,*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="label" Text="{loc:Loc 'Espécie'}" />
+                                            <TextBox Text="{Binding Species, Mode=TwoWay}" Classes="form-input" MaxLength="4" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="label" Text="{loc:Loc 'Acumulador'}" />
+                                            <TextBox Text="{Binding Accumulator, Mode=TwoWay}" Classes="form-input" MaxLength="4" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="label" Text="{loc:Loc 'Acumulador, ISS withheld'}" />
+                                            <TextBox Text="{Binding AccumulatorWithheld, Mode=TwoWay}" Classes="form-input" MaxLength="4" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,16,*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="label" Text="{loc:Loc 'CFPS, customer in your city'}" />
+                                            <TextBox Text="{Binding CfpsSameCity, Mode=TwoWay}" Classes="form-input" MaxLength="4" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="label" Text="{loc:Loc 'CFPS, another city in your state'}" />
+                                            <TextBox Text="{Binding CfpsOtherCity, Mode=TwoWay}" Classes="form-input" MaxLength="4" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="label" Text="{loc:Loc 'CFPS, another state'}" />
+                                            <TextBox Text="{Binding CfpsOtherState, Mode=TwoWay}" Classes="form-input" MaxLength="4" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{loc:Loc 'Your contador set these up in Domínio. Ask them once, and Argo keeps them for every month.'}"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8" IsVisible="{Binding !!Rows.Count}">
+                                    <TextBlock Classes="heading" Text="{loc:Loc 'Accounts (código reduzido)'}" />
+                                    <TextBlock Text="{loc:Loc 'Each account the file books to needs the short code it has in your contador\'s chart of accounts.'}"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="2" ColumnSpacing="24" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:DominioAccountRow">
+                                                <Border Padding="0,6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                                                    <Grid ColumnDefinitions="*,12,110">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" TextWrapping="Wrap"
+                                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBox Grid.Column="2" Text="{Binding Code, Mode=TwoWay}" Classes="form-input" MaxLength="7"
+                                                                 HorizontalContentAlignment="Right" PlaceholderText="{loc:Loc Code}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                        IsVisible="{Binding NoticeMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <Grid ColumnDefinitions="Auto,8,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningNoticeTextBrush}"
+                                                   Text="{Binding NoticeMessage}" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16,14"
+                                        IsVisible="{Binding SummaryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{Binding SummaryText}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                CornerRadius="6" Padding="12,10" ClipToBounds="True">
+                                            <TextBlock Text="{Binding PreviewText}" FontFamily="Consolas,Menlo,monospace" FontSize="11.5"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" LineHeight="17"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding PreviewCaption}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'In Domínio: Utilitários, Importação, Importação Padrão, layout Domínio Sistemas com separador.'}"
+                                                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{Binding ErrorMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Close'}"
+                                        Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Save Domínio File'}"
+                                        Command="{Binding SaveCommand}"
+                                        IsEnabled="{Binding SummaryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

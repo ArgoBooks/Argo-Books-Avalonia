@@ -84,6 +84,34 @@
                         </Grid>
                     </Border>
 
+                    <Border IsVisible="{Binding HasBirBanner}"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <PathIcon Grid.Column="0"
+                                      Data="{x:Static icons:Icons.DocumentList}"
+                                      Width="16" Height="16"
+                                      Foreground="{DynamicResource TextSecondaryBrush}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding BirBanner}"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Button Grid.Column="2"
+                                    Classes="secondary-button"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Content="{loc:Loc 'BIR books and CAS'}"
+                                    Command="{Binding OpenBirCommand}" />
+                        </Grid>
+                    </Border>
+
                     <Border IsVisible="{Binding NeedsState}"
                             Background="{DynamicResource WarningLightBrush}"
                             BorderBrush="{DynamicResource WarningBrush}"
@@ -305,7 +333,7 @@
                                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                                IsVisible="{Binding IsRefundDue}" />
                                                     <StackPanel Orientation="Horizontal" Spacing="4"
-                                                                IsVisible="{Binding HasChanged}"
+                                                                IsVisible="{Binding ShowsChangedInline}"
                                                                 ToolTip.Tip="{Binding ChangedHint}">
                                                         <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="12" Height="12"
                                                                   Foreground="{DynamicResource WarningBrush}" />
@@ -313,6 +341,15 @@
                                                                    FontSize="12"
                                                                    Foreground="{DynamicResource WarningBrush}" />
                                                     </StackPanel>
+                                                    <Grid ColumnDefinitions="Auto,*"
+                                                          IsVisible="{Binding ShowsChangedWrapped}"
+                                                          ToolTip.Tip="{Binding ChangedHint}">
+                                                        <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="12" Height="12" Margin="0,2,4,0"
+                                                                  VerticalAlignment="Top" Foreground="{DynamicResource WarningBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{loc:Loc 'Changed since filed'}"
+                                                                   FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource WarningBrush}" />
+                                                    </Grid>
                                                 </StackPanel>
                                             </table:ArgoTableCell.CellContent>
                                         </table:ArgoTableCell>
