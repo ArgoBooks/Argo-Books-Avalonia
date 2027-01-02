@@ -183,6 +183,26 @@ public sealed class FranchiseLink
 
     [JsonPropertyName("sent")]
     public List<SentReport> Sent { get; set; } = [];
+
+    /// <summary>Earlier template versions with the agreement that came with each, so a month sent under one is still read the way it was sent.</summary>
+    [JsonPropertyName("earlier")]
+    public List<FranchiseTerms> Earlier { get; set; } = [];
+
+    /// <summary>The template and agreement of the version, or the current ones when that version isn't held.</summary>
+    public FranchiseTerms TermsFor(int version) =>
+        version == Template.Version || Earlier.FirstOrDefault(t => t.Template.Version == version) is not { } earlier
+            ? new FranchiseTerms { Template = Template, Agreement = Agreement }
+            : earlier;
+}
+
+/// <summary>One version of the template with the agreement that came with it.</summary>
+public sealed class FranchiseTerms
+{
+    [JsonPropertyName("template")]
+    public FranchiseTemplate Template { get; set; } = new();
+
+    [JsonPropertyName("agreement")]
+    public FranchiseAgreement Agreement { get; set; } = new();
 }
 
 /// <summary>A monthly report the location sent, and whether its fees are paid.</summary>
@@ -220,6 +240,10 @@ public sealed class SentReport
     [JsonPropertyName("correction")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Correction { get; set; }
+
+    /// <summary>The template version the report was built under, which its fingerprint is checked against.</summary>
+    [JsonPropertyName("templateVersion")]
+    public int TemplateVersion { get; set; }
 }
 
 /// <summary>What one location's template file holds: head office's template, the location as head office keeps it, and when it was handed out.</summary>

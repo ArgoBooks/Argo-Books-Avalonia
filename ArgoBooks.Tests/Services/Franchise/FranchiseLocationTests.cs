@@ -2,7 +2,9 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Franchise;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Franchise;
 using Xunit;
 using static ArgoBooks.Tests.Services.Franchise.FranchiseTestKit;
@@ -18,12 +20,13 @@ public class FranchiseLocationTests
     private static CompanyData KensingtonJanuary()
     {
         var data = LocationBooks(Kensington());
-        Sale(data, "4010", new DateTime(2027, 1, 14), 48172.70m, 2408.64m);
+        var smoothies = Sale(data, "4010", new DateTime(2027, 1, 14), 48172.70m, 2408.64m);
         Sale(data, "4080", new DateTime(2027, 1, 17), 1482.15m, 0m);
         Sale(data, "4010", new DateTime(2027, 2, 1), 931.40m, 46.57m);
         data.Payments.Add(new Payment
         {
-            Id = "PAY-REFUND-1", Date = new DateTime(2027, 1, 20), IsRefund = true, Amount = -195.72m, RefundTaxAmount = 9.32m, OriginalCurrency = "CAD"
+            Id = "PAY-REFUND-1", Date = new DateTime(2027, 1, 20), IsRefund = true, Amount = -195.72m, RefundTaxAmount = 9.32m, OriginalCurrency = "CAD",
+            RevenueId = smoothies.Id
         });
         return data;
     }
@@ -76,6 +79,31 @@ public class FranchiseLocationTests
     }
 
     [Fact]
+    public void AnExistingCompanysOwnCategories_AreListedUntilTheyAreMoved()
+    {
+        var data = new CompanyData();
+        data.Categories.Add(new Category { Id = "REV-CAT-001", Type = CategoryType.Revenue, Name = "Smoothies" });
+        data.Categories.Add(new Category { Id = "REV-CAT-002", Type = CategoryType.Revenue, Name = "T-shirts" });
+
+        FranchiseCompanyBuilder.ApplyToExisting(data, HandOut(Kensington()), January);
+
+        Assert.Equal(["T-shirts"], FranchiseCompanyBuilder.UnmappedCategories(data));
+    }
+
+    [Fact]
+    public void ANewCompany_KeepsOnlyTheTemplatesCategories()
+    {
+        var data = new CompanyData();
+        StarterCategories.AddTo(data, null);
+        Assert.Contains(data.Categories, c => c.Name == "Office Supplies");
+
+        FranchiseCompanyBuilder.Apply(data, HandOut(Kensington()), Started);
+
+        Assert.All(data.Categories, c => Assert.NotNull(c.FranchiseAccount));
+        Assert.Empty(FranchiseCompanyBuilder.UnmappedCategories(data));
+    }
+
+    [Fact]
     public void ANewerTemplateVersion_KeepsTheMonthsAlreadySent()
     {
         var data = KensingtonJanuary();
@@ -92,6 +120,25 @@ public class FranchiseLocationTests
         Assert.Equal(2, link.Template.Version);
         Assert.Single(link.Sent);
         Assert.Equal(Started, link.StartedFromTemplate);
+    }
+
+    [Fact]
+    public void ANewRateInANewerVersion_LeavesTheMonthsAlreadySentAsTheyWere()
+    {
+        var data = KensingtonJanuary();
+        var sent = Send(data, January);
+        var before = FranchiseLocationBooks.LockedFingerprints(data);
+        var version2 = Template();
+        version2.Version = 2;
+        version2.Fees.Single(f => f.Key == FranchiseFeeKeys.Royalty).Rate = 7m;
+
+        FranchiseCompanyBuilder.ApplyToExisting(data, HandOut(Kensington(), version2), new DateTime(2027, 3, 1));
+
+        var link = data.Settings.Company.Franchise!;
+        Assert.Equal(1, sent.TemplateVersion);
+        Assert.Equal(before, FranchiseLocationBooks.LockedFingerprints(data));
+        Assert.False(FranchiseLocationBooks.NeedsCorrection(data, link, Assert.Single(link.Sent)));
+        Assert.Equal(7m, FranchiseLocationBooks.ReportToSend(data, link, new DateTime(2027, 2, 1)).Fees.Single(f => f.Key == FranchiseFeeKeys.Royalty).Rate);
     }
 
     [Fact]
@@ -126,6 +173,72 @@ public class FranchiseLocationTests
         Assert.Equal(1482.15m, report.Sales.Single(s => s.Account == "4080").Amount);
         Assert.Equal(0, report.Correction);
         Assert.Equal(TemplateId, report.TemplateId);
+    }
+
+    [Fact]
+    public void AGiftCardOnTheSecondLine_IsLeftOutOfGrossSales()
+    {
+        var data = LocationBooks(Kensington());
+        var mango = data.Products.Single(p => p.Name == "Sunrise Mango 20 oz");
+        var giftCard = data.Products.Single(p => p.Name == "Gift card");
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-MIXED-1", Date = new DateTime(2027, 1, 14), OriginalCurrency = "CAD", Amount = 925m, TaxAmount = 43.75m, Total = 968.75m,
+            LineItems =
+            [
+                new LineItem { ProductId = mango.Id, Description = mango.Name, Quantity = 100, UnitPrice = 8.75m },
+                new LineItem { ProductId = giftCard.Id, Description = giftCard.Name, Quantity = 1, UnitPrice = 50m }
+            ]
+        });
+        data.InvalidateLookupCaches();
+
+        var report = FranchiseLocationBooks.ReportToSend(data, data.Settings.Company.Franchise!, January);
+
+        Assert.Equal(875m, report.Sales.Single(s => s.Account == "4010").Amount);
+        Assert.Equal(50m, report.Sales.Single(s => s.Account == "4090").Amount);
+        Assert.Equal(875m, report.GrossSales);
+        Assert.Equal(52.50m, report.Fee(FranchiseFeeKeys.Royalty));
+    }
+
+    [Fact]
+    public void OnlyRefundsOfCountedSales_ComeOffGrossSales()
+    {
+        var data = LocationBooks(Kensington());
+        Sale(data, "4010", new DateTime(2027, 1, 14), 1000m, 50m);
+        var tip = Sale(data, "4080", new DateTime(2027, 1, 14), 100m, 0m);
+        data.Payments.Add(new Payment { Id = "PAY-REFUND-1", Date = new DateTime(2027, 1, 20), IsRefund = true, Amount = -100m, RefundTaxAmount = 0m, OriginalCurrency = "CAD", RevenueId = tip.Id });
+        data.Payments.Add(new Payment { Id = "PAY-REFUND-2", Date = new DateTime(2027, 1, 21), IsRefund = true, Amount = -50m, RefundTaxAmount = 0m, OriginalCurrency = "CAD" });
+
+        var report = FranchiseLocationBooks.ReportToSend(data, data.Settings.Company.Franchise!, January);
+
+        Assert.Equal(0m, report.Refunds);
+        Assert.Equal(1000m, report.GrossSales);
+    }
+
+    [Fact]
+    public void SalesOutsideTheTemplatesAccounts_AreNamed()
+    {
+        var data = LocationBooks(Kensington());
+        var link = data.Settings.Company.Franchise!;
+        Sale(data, "4010", new DateTime(2027, 1, 14), 1000m, 50m);
+        Assert.Empty(MonthlyReportBuilder.UnmappedSales(data, link, January));
+
+        data.Categories.Add(new Category { Id = "REV-CAT-900", Type = CategoryType.Revenue, Name = "T-shirts" });
+        data.Products.Add(new Product { Id = "PRD-900", Name = "Kestrel T-shirt", CategoryId = "REV-CAT-900", Type = CategoryType.Revenue });
+        data.InvalidateLookupCaches();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-SHIRT-1", Date = new DateTime(2027, 1, 18), OriginalCurrency = "CAD", Amount = 25m, Total = 25m,
+            LineItems = [new LineItem { ProductId = "PRD-900", Description = "Kestrel T-shirt", Quantity = 1, UnitPrice = 25m }]
+        });
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-SHIRT-2", Date = new DateTime(2027, 2, 18), OriginalCurrency = "CAD", Amount = 25m, Total = 25m,
+            LineItems = [new LineItem { Description = "Sticker", Quantity = 1, UnitPrice = 25m }]
+        });
+
+        Assert.Equal(["T-shirts"], MonthlyReportBuilder.UnmappedSales(data, link, January));
+        Assert.Equal(["No category"], MonthlyReportBuilder.UnmappedSales(data, link, new DateTime(2027, 2, 1)));
     }
 
     [Fact]

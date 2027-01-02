@@ -125,7 +125,7 @@ public partial class StartFromTemplateModalViewModel : ViewModelBase
             return new FranchiseFeeFact(own.Name, own.Basis == FeeBasis.PercentOfGrossSales
                 ? "{0} of gross sales".TranslateFormat(FranchiseText.Percent(own.Rate))
                 : "{0} a month".TranslateFormat(FranchiseText.Money(own.Rate)));
-        }).Append(new FranchiseFeeFact(taxName, "{0} on the fees".TranslateFormat(FranchiseText.Percent(RoyaltyCalculator.TaxRateFor(template, location.Province)))))
+        }).Append(new FranchiseFeeFact(taxName, "{0} on the fees".TranslateFormat(FranchiseText.Percent(RoyaltyCalculator.FeeTaxRate(location.Province, FranchisePack.Today)))))
             .ToList();
 
         LockedText = template.LocationsMayAddBelow

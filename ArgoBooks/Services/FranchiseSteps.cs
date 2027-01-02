@@ -19,15 +19,17 @@ public static class FranchiseSteps
         }
         catch
         {
-            before.Restore(data);
+            before.ChangesTo(data).Undo(data);
             throw;
         }
 
-        var after = FranchiseSnapshot.Take(data);
+        var made = before.ChangesTo(data);
+        if (made.IsEmpty)
+            return result;
         data.MarkAsModified();
         App.UndoRedoManager.RecordAction(new DelegateAction(description,
-            () => { before.Restore(data); Refresh?.Invoke(); },
-            () => { after.Restore(data); Refresh?.Invoke(); }));
+            () => { made.Undo(data); Refresh?.Invoke(); },
+            () => { made.Redo(data); Refresh?.Invoke(); }));
         Refresh?.Invoke();
         return result;
     }

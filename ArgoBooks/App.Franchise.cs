@@ -161,10 +161,14 @@ public partial class App
                 d => FranchiseCompanyBuilder.ApplyToExisting(d, handOut, FranchisePack.Today));
             _appShellViewModel?.ApplyFeatureVisibility(data.Settings);
             _franchiseMonthGuard?.Rebaseline();
-            await ShowInfoDialogAsync("Template applied".Translate(),
-                "{0}, version {1}: {2} categories added, {3} kept and given their account numbers, {4} menu items added and {5} prices head office sets updated."
-                    .TranslateFormat(handOut.Template.SystemName, handOut.Template.Version, applied.CategoriesAdded, applied.CategoriesMatched,
-                        applied.ProductsAdded, applied.ProductsRepriced));
+            var message = "{0}, version {1}: {2} categories added, {3} kept and given their account numbers, {4} menu items added and {5} prices head office sets updated."
+                .TranslateFormat(handOut.Template.SystemName, handOut.Template.Version, applied.CategoriesAdded, applied.CategoriesMatched,
+                    applied.ProductsAdded, applied.ProductsRepriced);
+            var unmapped = FranchiseCompanyBuilder.UnmappedCategories(data);
+            if (unmapped.Count > 0)
+                message += "\n\n" + "These categories have no account in the template, so their sales can't be reported: {0}. Move their menu items into one of the template's categories before sending a report."
+                    .TranslateFormat(string.Join(", ", unmapped));
+            await ShowInfoDialogAsync("Template applied".Translate(), message);
         }
         catch (FranchiseFileException ex)
         {
@@ -205,6 +209,14 @@ public partial class App
             return;
         var report = request.Report;
         var head = link.Template.HeadOffice;
+        var unmapped = MonthlyReportBuilder.UnmappedSales(data, link, report.Month);
+        if (unmapped.Count > 0)
+        {
+            await ShowErrorDialogAsync("Report not sent".Translate(),
+                "{0} has sales in {1}, which have no account in the {2} template, so they would be left out of gross sales. Move those menu items into one of the template's categories, then send the report."
+                    .TranslateFormat(FranchiseText.Month(report.Month), string.Join(", ", unmapped.Select(n => n == "No category" ? n.Translate() : n)), link.Template.SystemName));
+            return;
+        }
         report.SentBy = data.Settings.Company.PayrollContactName is { Length: > 0 } contact ? contact : data.Settings.Company.Name;
         report.SentAt = DateTime.Now;
         var sealedReport = FranchiseFiles.SealReport(report, link.ReportKey);
@@ -399,12 +411,12 @@ public partial class App
         if (files.Count == 0)
             return;
         var bytes = await File.ReadAllBytesAsync(files[0].Path.LocalPath);
-        var outcome = ReceiveReport(data, books, bytes, ReportDelivery.File, null);
-        await ShowInfoDialogAsync("Monthly report".Translate(), outcome);
+        var (_, text) = ReceiveReport(data, books, bytes, ReportDelivery.File, null);
+        await ShowInfoDialogAsync("Monthly report".Translate(), text);
     }
 
     /// <summary>Opens a report with its location's key and adds it, as one step; returns what happened, in words.</summary>
-    private static string ReceiveReport(Core.Data.CompanyData data, FranchiseBooks books, byte[] bytes, ReportDelivery delivery, string? transferId)
+    private static (ReceiveOutcome Outcome, string Text) ReceiveReport(Core.Data.CompanyData data, FranchiseBooks books, byte[] bytes, ReportDelivery delivery, string? transferId)
     {
         var header = FranchiseFiles.PeekReport(bytes);
         if (header.TemplateId != books.Template.Id)
@@ -415,13 +427,13 @@ public partial class App
         var outcome = FranchiseSteps.Run(data, "Add location {0}'s report".TranslateFormat(location.Number),
             d => HeadOfficeBooks.Receive(d, d.Franchise!, report, delivery, DateTime.Now, transferId));
         var month = FranchiseText.Month(report.Month);
-        return outcome switch
+        return (outcome, outcome switch
         {
             ReceiveOutcome.Replaced => "{0}'s corrected {1} report replaced the earlier one.".TranslateFormat(location.Title, month),
             ReceiveOutcome.AlreadyHeld => "{0}'s {1} report is already here.".TranslateFormat(location.Title, month),
             ReceiveOutcome.Older => "A newer {1} report from {0} is already here, so this one was left out.".TranslateFormat(location.Title, month),
             _ => "{0}'s {1} report is in, and its invoice is made.".TranslateFormat(location.Title, month)
-        };
+        });
     }
 
     /// <summary>Picks up the reports locations sent through Argo since head office last looked.</summary>
@@ -436,6 +448,7 @@ public partial class App
             var deviceId = LicenseService!.GetDeviceId();
             var transfers = await AccountantTransfers.ListForCompanyAsync(key, deviceId, books.Template.HeadOffice.CompanyId);
             var waiting = (transfers ?? []).Where(t => t is { Kind: TransferKind.Report, State: "ready", DownloadUrl: not null }
+                                                       && !books.HandledTransfers.Contains(t.TransferId)
                                                        && books.Reports.All(r => r.TransferId != t.TransferId)).ToList();
             var arrived = new List<string>();
             foreach (var transfer in waiting)
@@ -445,12 +458,25 @@ public partial class App
                 try
                 {
                     await AccountantTransfers.DownloadAsync(transfer.DownloadUrl!, path);
-                    arrived.Add(ReceiveReport(data, books, await File.ReadAllBytesAsync(path), ReportDelivery.ThroughArgo, transfer.TransferId));
+                    var added = false;
+                    try
+                    {
+                        var (outcome, text) = ReceiveReport(data, books, await File.ReadAllBytesAsync(path), ReportDelivery.ThroughArgo, transfer.TransferId);
+                        added = outcome is ReceiveOutcome.Added or ReceiveOutcome.Replaced;
+                        if (added)
+                            arrived.Add(text);
+                    }
+                    catch (FranchiseFileException ex)
+                    {
+                        ErrorLogger?.LogWarning($"A franchise report sent through Argo could not be opened: {ex.Message}", category: ErrorCategory.FileSystem);
+                    }
+                    if (!added)
+                        MarkTransferHandled(data, transfer.TransferId);
                     await AccountantTransfers.MarkAcceptedAsync(key, deviceId, books.Template.HeadOffice.CompanyId, transfer.TransferId, books.Template.HeadOffice.LegalName);
                 }
-                catch (Exception ex) when (ex is AccountantTransferException or FranchiseFileException)
+                catch (AccountantTransferException ex)
                 {
-                    ErrorLogger?.LogWarning($"A franchise report sent through Argo could not be added: {ex.Message}", category: ErrorCategory.Network);
+                    ErrorLogger?.LogWarning($"A franchise report sent through Argo could not be picked up: {ex.Message}", category: ErrorCategory.Network);
                 }
                 finally
                 {
@@ -464,6 +490,15 @@ public partial class App
         {
             _fetchingReports = false;
         }
+    }
+
+    /// <summary>Remembers a transfer that added nothing, outside the undo steps, so it isn't downloaded again on every fetch.</summary>
+    private static void MarkTransferHandled(Core.Data.CompanyData data, string transferId)
+    {
+        if (data.Franchise is not { } books || books.HandledTransfers.Contains(transferId))
+            return;
+        books.HandledTransfers.Add(transferId);
+        data.MarkAsModified();
     }
 
     private static async Task RemindAsync(FranchiseLocation location, DateTime month)

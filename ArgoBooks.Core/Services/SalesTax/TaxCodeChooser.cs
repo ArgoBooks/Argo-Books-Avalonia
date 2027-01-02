@@ -65,7 +65,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         Product? product = ctx.ProductId is { } productId ? data.GetProduct(productId) : null;
         string? kind = product?.TaxKind;
         if (Franchise.FranchiseRelease.Ready && product?.CategoryId is { } categoryId
-            && data.GetCategory(categoryId) is { FranchiseAccount: not null, TaxCodeId: { } franchiseCode }
+            && FranchiseAccountCategory(data, categoryId) is { TaxCodeId: { } franchiseCode }
             && catalog.Resolve(franchiseCode, ctx.Date) is { Parts.Count: 0 })
         {
             // Head office's template puts some accounts outside the tax, such as gift cards sold, which are taxed only when spent.
@@ -547,4 +547,13 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     private static bool SameRegion(string? a, string? b) =>
         a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The template account a category files under: itself, or the nearest parent head office's template gave an account number.</summary>
+    private static Category? FranchiseAccountCategory(CompanyData company, string categoryId)
+    {
+        var category = company.GetCategory(categoryId);
+        while (category is { FranchiseAccount: null, ParentId: { } parent })
+            category = company.GetCategory(parent);
+        return category?.FranchiseAccount == null ? null : category;
+    }
 }

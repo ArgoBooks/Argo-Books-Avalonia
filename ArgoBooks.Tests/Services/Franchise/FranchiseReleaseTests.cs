@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Franchise;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
@@ -135,6 +137,79 @@ public class FranchiseReleaseTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AGiftCardInASubcategory_CarriesNoTax()
+    {
+        try
+        {
+            Switch(true);
+            var data = LocationBooks(Kensington());
+            data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true });
+            var giftCards = data.Categories.Single(c => c.FranchiseAccount == "4090");
+            data.Categories.Add(new Category { Id = "REV-CAT-900", Type = CategoryType.Revenue, Name = "Holiday gift cards", ParentId = giftCards.Id });
+            data.Products.Add(new Product { Id = "PRD-900", Name = "Holiday gift card", CategoryId = "REV-CAT-900", Type = CategoryType.Revenue });
+            data.InvalidateLookupCaches();
+            var rules = SalesTaxTestRules.Service("CA");
+
+            var choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(January, null, "PRD-900", false));
+
+            Assert.Equal("CA:none", choice.CodeId);
+        }
+        finally
+        {
+            Switch(_prior);
+        }
+    }
+
+    [Fact]
+    public void TheRollUp_OpensWithNoLocations_OrNoRoyaltyFee()
+    {
+        Company.Franchise!.Locations.Clear();
+        var rollUp = new RoyaltyRollUpPageViewModel();
+
+        rollUp.Load();
+        Assert.Empty(rollUp.Rows);
+        Assert.Equal(FranchiseText.Money(0m), rollUp.OwedText);
+
+        Company.Franchise.Locations.Add(Kensington());
+        Company.Franchise.Template.Fees.RemoveAll(f => f.Key == FranchiseFeeKeys.Royalty);
+        rollUp.Load();
+        Assert.Equal(string.Empty, rollUp.RoyaltyDetail);
+        Assert.Single(rollUp.Rows);
+    }
+
+    [Fact]
+    public void UndoingAStep_LeavesRecordsAddedSinceAlone()
+    {
+        var report = Report(Kensington(), January, 48172.70m, 186.40m);
+        FranchiseSteps.Run(Company, "Add Kensington's January report", d => HeadOfficeBooks.Receive(d, d.Franchise!, report, ReportDelivery.File, January.AddMonths(1)));
+        var synced = new Revenue { Id = "REV-SYNC-1", Date = new DateTime(2027, 2, 4), OriginalCurrency = "CAD", Amount = 12m, Total = 12m };
+        Company.Revenues.Add(synced);
+
+        Undo();
+        Assert.Empty(Company.Invoices);
+        Assert.Same(synced, Assert.Single(Company.Revenues));
+
+        Redo();
+        Assert.Single(Company.Invoices);
+        Assert.Equal(2, Company.Revenues.Count);
+        Assert.Contains(synced, Company.Revenues);
+    }
+
+    [Fact]
+    public void AStepThatChangesNothing_IsNotRecorded()
+    {
+        var report = Report(Kensington(), January, 48172.70m, 186.40m);
+        FranchiseSteps.Run(Company, "Add the report", d => HeadOfficeBooks.Receive(d, d.Franchise!, report, ReportDelivery.File, January.AddMonths(1)));
+
+        var again = FranchiseSteps.Run(Company, "Add the report again", d => HeadOfficeBooks.Receive(d, d.Franchise!, report, ReportDelivery.File, January.AddMonths(1)));
+
+        Assert.Equal(ReceiveOutcome.AlreadyHeld, again);
+        Undo();
+        Assert.Empty(Company.Franchise!.Reports);
+        Assert.False(App.UndoRedoManager.CanUndo);
+    }
+
+    [Fact]
     public void ReceivingAReport_IsOneStepToUndoAndRedo()
     {
         var report = Report(Kensington(), January, 48172.70m, 186.40m);
@@ -196,6 +271,37 @@ public class FranchiseReleaseTests : ModalViewModelTestBase
             guard.Rebaseline();
             Record(undo, data, Sale(data, "4010", new DateTime(2027, 1, 30), 500m, 25m));
             Assert.Contains(data.Revenues, r => r.Date == new DateTime(2027, 1, 30));
+        }
+        finally
+        {
+            Switch(_prior);
+        }
+    }
+
+    [Fact]
+    public void TheMonthGuard_KeepsANewerTemplate_AppliedAfterAMonthWasSent()
+    {
+        try
+        {
+            Switch(true);
+            var data = LocationBooks(Kensington());
+            Sale(data, "4010", new DateTime(2027, 1, 14), 48172.70m, 2408.64m);
+            var link = data.Settings.Company.Franchise!;
+            FranchiseLocationBooks.RecordSent(data, link, FranchiseLocationBooks.ReportToSend(data, link, January), ReportDelivery.ThroughArgo, January.AddMonths(1));
+            var notified = new List<DateTime>();
+            using var guard = new FranchiseMonthGuard(App.UndoRedoManager, () => data, notified.Add);
+            var version2 = Template();
+            version2.Version = 2;
+            version2.Fees.Single(f => f.Key == FranchiseFeeKeys.Royalty).Rate = 7m;
+            version2.Accounts.Add(new FranchiseAccount { Number = "4070", Name = "Online orders", Kind = FranchiseAccountKind.Sales, CountsTowardGrossSales = true });
+
+            FranchiseSteps.Run(data, "Apply the franchise template", d => FranchiseCompanyBuilder.ApplyToExisting(d, HandOut(Kensington(), version2), new DateTime(2027, 3, 1)));
+
+            Assert.Empty(notified);
+            var now = data.Settings.Company.Franchise!;
+            Assert.Equal(2, now.Template.Version);
+            Assert.True(App.UndoRedoManager.CanUndo);
+            Assert.False(FranchiseLocationBooks.NeedsCorrection(data, now, Assert.Single(now.Sent)));
         }
         finally
         {

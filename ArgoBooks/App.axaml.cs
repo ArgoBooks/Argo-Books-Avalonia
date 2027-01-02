@@ -5994,7 +5994,7 @@ public partial class App : Application
         navigationService.RegisterPage(PageNames.RoyaltyRollUp, _ =>
         {
             _royaltyRollUpPageViewModel ??= new RoyaltyRollUpPageViewModel(_appShellViewModel?.FranchiseHub);
-            _royaltyRollUpPageViewModel.Load();
+            _royaltyRollUpPageViewModel.Open();
             return new RoyaltyRollUpPage { DataContext = _royaltyRollUpPageViewModel };
         });
         navigationService.RegisterPage(PageNames.Franchisees, _ =>

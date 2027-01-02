@@ -78,6 +78,15 @@ public class FranchiseFilesTests
     }
 
     [Fact]
+    public void AHeaderLengthPastTheEnd_IsRefused()
+    {
+        var file = FranchiseFiles.SealTemplate(HandOut(Kensington()));
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(9, 4), int.MaxValue);
+
+        Assert.Throws<FranchiseFileException>(() => FranchiseFiles.OpenTemplate(file));
+    }
+
+    [Fact]
     public void FileNames_SayTheLocationAndMonth()
     {
         Assert.Equal("report-112-2027-01.argoreport", FranchiseFiles.ReportFileName(Report(Kensington(), January, 1000m, 0m)));

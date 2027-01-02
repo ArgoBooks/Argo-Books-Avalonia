@@ -85,7 +85,7 @@ public partial class HandOutTemplateModalViewModel : ViewModelBase
             "{0} tax codes at {1}'s rates".TranslateFormat(template.TaxCodes.Count, provinceName),
             "The monthly report's {0} lines".TranslateFormat(template.ReportLayout.Count),
             "This location's fees: {0}, with {1} {2}".TranslateFormat(string.Join(", ", fees), RoyaltyCalculator.TaxNameFor(location.Province),
-                FranchiseText.Percent(RoyaltyCalculator.TaxRateFor(template, location.Province))),
+                FranchiseText.Percent(RoyaltyCalculator.FeeTaxRate(location.Province, FranchiseHubViewModel.Today))),
             "Reports due by the {0} of each month, to {1}".TranslateFormat(Ordinal(template.ReportDueDay), template.HeadOffice.ReportsEmail),
             "The key only this location's reports are locked with".Translate()
         ];

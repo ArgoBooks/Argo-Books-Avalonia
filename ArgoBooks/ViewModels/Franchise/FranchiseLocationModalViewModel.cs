@@ -145,7 +145,7 @@ public partial class FranchiseLocationModalViewModel : ViewModelBase
         }).ToList();
         OnPropertyChanged(nameof(Fees));
 
-        var rate = RoyaltyCalculator.TaxRateFor(template, location.Province);
+        var rate = RoyaltyCalculator.FeeTaxRate(location.Province, FranchiseHubViewModel.Today);
         TaxText = "{0} {1}, since the location is in {2}".TranslateFormat(RoyaltyCalculator.TaxNameFor(location.Province),
             FranchiseText.Percent(rate), FranchiseText.ProvinceName(location.Province));
         TemplateText = location.TemplateHandedOut is { } handed

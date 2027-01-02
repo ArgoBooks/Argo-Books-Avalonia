@@ -47,13 +47,17 @@ public static class FranchiseLocationBooks
         if (data.Settings.Company.Franchise is not { } link)
             return result;
         foreach (var sent in link.Sent.Where(s => !s.Reopened))
-            result[sent.Month] = Fingerprint(MonthlyReportBuilder.Build(data, link, sent.Month));
+            result[sent.Month] = Fingerprint(AsSent(data, link, sent));
         return result;
     }
 
     /// <summary>Whether a sent month's records no longer give the figures that went to head office.</summary>
     public static bool NeedsCorrection(CompanyData data, FranchiseLink link, SentReport sent) =>
-        sent.Fingerprint.Length > 0 && Fingerprint(MonthlyReportBuilder.Build(data, link, sent.Month)) != sent.Fingerprint;
+        sent.Fingerprint.Length > 0 && Fingerprint(AsSent(data, link, sent)) != sent.Fingerprint;
+
+    // A newer template can add accounts or change rates, so a sent month is rebuilt under the version it went with.
+    private static MonthlyReport AsSent(CompanyData data, FranchiseLink link, SentReport sent) =>
+        MonthlyReportBuilder.Build(data, link, link.TermsFor(sent.TemplateVersion), sent.Month);
 
     /// <summary>Opens a sent month so its records can be changed, ahead of a corrected report.</summary>
     public static void Reopen(FranchiseLink link, DateTime month)
@@ -74,7 +78,7 @@ public static class FranchiseLocationBooks
         var sent = new SentReport
         {
             Month = report.Month, SentAt = now, Delivery = delivery, Total = report.Total, GrossSales = report.GrossSales,
-            ExpenseId = expense?.Id, Fingerprint = Fingerprint(report), Correction = report.Correction
+            ExpenseId = expense?.Id, Fingerprint = Fingerprint(report), Correction = report.Correction, TemplateVersion = report.TemplateVersion
         };
         link.Sent.Add(sent);
         data.InvalidateLookupCaches();

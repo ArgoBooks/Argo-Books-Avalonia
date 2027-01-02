@@ -140,7 +140,7 @@ public partial class BrandFundModalViewModel : ViewModelBase
         if (data?.Franchise == null)
             return null;
         var draft = Draft(out var problem);
-        problem ??= BrandFund.Problem(draft);
+        problem ??= BrandFund.Problem(draft)?.Translate();
         if (problem != null)
         {
             ErrorText = problem;

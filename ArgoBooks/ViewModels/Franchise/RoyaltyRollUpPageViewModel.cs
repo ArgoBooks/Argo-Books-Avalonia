@@ -123,10 +123,14 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
         _hub = hub;
         PageSize = 25;
         if (_hub != null)
-        {
             _hub.Changed += OnChanged;
-            _hub.RequestFetch();
-        }
+    }
+
+    /// <summary>Shows the page and asks for any reports that arrived since it was last open.</summary>
+    public void Open()
+    {
+        Load();
+        _hub?.RequestFetch();
     }
 
     public override void Cleanup()
@@ -198,9 +202,10 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
 
     public void Load()
     {
-        var books = FranchiseHubViewModel.BooksOf(App.CompanyManager?.CompanyData);
+        var data = App.CompanyManager?.CompanyData;
+        var books = FranchiseHubViewModel.BooksOf(data);
         _rows.Clear();
-        if (books == null)
+        if (data == null || books == null)
         {
             Rows.Clear();
             return;
@@ -238,22 +243,25 @@ public partial class RoyaltyRollUpPageViewModel : SortablePageViewModelBase
             Technology = FranchiseText.Money(reports.Sum(r => r.Fee(FranchiseFeeKeys.Technology))),
             Tax = FranchiseText.Money(reports.Sum(r => r.SalesTax)),
             Total = FranchiseText.Money(reports.Sum(r => r.Total)),
-            PaymentText = "{0} paid".TranslateFormat(FranchiseText.Money(received.Where(r => r.Payment == ReportPayment.Paid).Sum(r => r.Report.Total)))
+            PaymentText = "{0} paid".TranslateFormat(FranchiseText.Money(received.Sum(r => HeadOfficeBooks.Paid(data, r))))
         };
 
         GrossSalesText = FranchiseText.Money(reports.Sum(r => r.GrossSales));
         ReportedText = "{0} of {1} locations reported".TranslateFormat(received.Count, books.Locations.Count);
         RoyaltyText = Totals.Royalty;
-        var rates = books.Locations.Select(l => l.Agreement.FeeFor(template.Fees.First(f => f.Key == FranchiseFeeKeys.Royalty)).Rate).Distinct().Order().ToList();
-        RoyaltyDetail = rates.Count == 1
-            ? "{0} of gross sales".TranslateFormat(FranchiseText.Percent(rates[0]))
-            : "{0} to {1} of gross sales, by agreement".TranslateFormat(FranchiseText.Percent(rates[0]), FranchiseText.Percent(rates[^1]));
+        var royalty = template.Fees.FirstOrDefault(f => f.Key == FranchiseFeeKeys.Royalty);
+        List<decimal> rates = royalty == null ? [] : books.Locations.Select(l => l.Agreement.FeeFor(royalty).Rate).Distinct().Order().ToList();
+        RoyaltyDetail = rates.Count switch
+        {
+            0 => royalty == null ? string.Empty : "{0} of gross sales".TranslateFormat(FranchiseText.Percent(royalty.Rate)),
+            1 => "{0} of gross sales".TranslateFormat(FranchiseText.Percent(rates[0])),
+            _ => "{0} to {1} of gross sales, by agreement".TranslateFormat(FranchiseText.Percent(rates[0]), FranchiseText.Percent(rates[^1]))
+        };
         AdFundText = Totals.AdFund;
         var adFund = template.Fees.FirstOrDefault(f => f.Key == FranchiseFeeKeys.AdFund);
         AdFundDetail = adFund == null ? string.Empty : "{0} of gross sales, for advertising".TranslateFormat(FranchiseText.Percent(adFund.Rate));
         var returned = received.Where(r => r.Payment == ReportPayment.Returned).ToList();
-        var unpaid = received.Where(r => r.Payment is ReportPayment.Returned or ReportPayment.Invoiced or ReportPayment.NotInvoiced).ToList();
-        OwedText = FranchiseText.Money(unpaid.Sum(r => r.Report.Total));
+        OwedText = FranchiseText.Money(received.Sum(r => HeadOfficeBooks.Owed(data, r)));
         var missing = books.Locations.Count - received.Count;
         OwedDetail = (returned.Count, missing) switch
         {

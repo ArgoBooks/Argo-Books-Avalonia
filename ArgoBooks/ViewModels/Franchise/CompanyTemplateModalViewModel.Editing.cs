@@ -523,13 +523,8 @@ public partial class CompanyTemplateModalViewModel
         var draft = _draft;
         Services.FranchiseSteps.Run(data, "Edit the company template".Translate(), d =>
         {
-            var held = d.Franchise!;
-            // A template already in locations' hands changes only as a new version, so each location can tell it has an older one.
-            if (held.Locations.Any(l => l.TemplateVersion == held.Template.Version))
-                draft.Version = held.Template.Version + 1;
-            draft.UpdatedAt = FranchiseHubViewModel.Today;
             HeadOfficeBooks.FillHeadOffice(draft, d);
-            held.Template = draft;
+            HeadOfficeBooks.SaveTemplate(d.Franchise!, draft, FranchiseHubViewModel.Today);
         });
         StartDraft(data.Franchise!.Template);
         Saved?.Invoke(this, EventArgs.Empty);

@@ -94,18 +94,18 @@ public class FranchiseHeadOfficeTests
         var (data, _, held) = Receive();
         var invoice = data.GetInvoice(held.InvoiceId!)!;
 
-        var payment = HeadOfficeBooks.RecordDebit(data, held, new DateTime(2027, 2, 10));
+        var payment = Assert.Single(HeadOfficeBooks.RecordDebit(data, held, new DateTime(2027, 2, 10)));
 
         Assert.Equal(4188.36m, payment.Amount);
         Assert.Equal(ReportPayment.Paid, held.Payment);
-        Assert.Equal(payment.Id, held.PaymentId);
+        Assert.Equal([payment.Id], held.PaymentIds);
         Assert.Equal(0m, invoice.Balance);
 
         HeadOfficeBooks.MarkReturned(data, held, new DateTime(2027, 2, 11));
 
         Assert.Equal(ReportPayment.Returned, held.Payment);
         Assert.Equal(new DateTime(2027, 2, 11), held.PaymentDate);
-        Assert.Null(held.PaymentId);
+        Assert.Empty(held.PaymentIds);
         Assert.Empty(data.Payments);
         Assert.Equal(4188.36m, invoice.Balance);
     }
@@ -133,12 +133,98 @@ public class FranchiseHeadOfficeTests
         HeadOfficeBooks.Receive(data, books, Corrected(49172.70m), ReportDelivery.ThroughArgo, Received, "transfer-2");
 
         var now = books.ReportFor(112, January)!;
-        Assert.Equal(ReportPayment.Paid, now.Payment);
+        Assert.Equal(ReportPayment.Invoiced, now.Payment);
         var adjustment = data.GetInvoice(Assert.Single(now.AdjustmentInvoiceIds))!;
         Assert.Equal([60.00m, 20.00m], adjustment.LineItems.Select(l => l.UnitPrice));
         Assert.Equal(80.00m, adjustment.Subtotal);
         Assert.Equal(84.00m, adjustment.Total);
         Assert.Equal(2, data.Invoices.Count);
+        Assert.Equal(84.00m, HeadOfficeBooks.Owed(data, now));
+        Assert.Equal(4188.36m, HeadOfficeBooks.Paid(data, now));
+    }
+
+    [Fact]
+    public void TheNextDebit_PaysOnlyWhatTheCorrectionAdded()
+    {
+        var (data, books, held) = Receive();
+        HeadOfficeBooks.RecordDebit(data, held, new DateTime(2027, 2, 10));
+        HeadOfficeBooks.Receive(data, books, Corrected(49172.70m), ReportDelivery.ThroughArgo, Received, "transfer-2");
+        var now = books.ReportFor(112, January)!;
+
+        var payment = Assert.Single(HeadOfficeBooks.RecordDebit(data, now, new DateTime(2027, 3, 10)));
+
+        Assert.Equal(84.00m, payment.Amount);
+        Assert.Equal(now.AdjustmentInvoiceIds.Single(), payment.InvoiceId);
+        Assert.Equal(ReportPayment.Paid, now.Payment);
+        Assert.Equal(0m, HeadOfficeBooks.Owed(data, now));
+        Assert.Equal(4272.36m, HeadOfficeBooks.Paid(data, now));
+    }
+
+    [Fact]
+    public void ACorrectionAfterAReturnedDebit_IsBilledOnce()
+    {
+        var (data, books, held) = Receive();
+        HeadOfficeBooks.RecordDebit(data, held, new DateTime(2027, 2, 10));
+        HeadOfficeBooks.MarkReturned(data, held, new DateTime(2027, 2, 11));
+
+        HeadOfficeBooks.Receive(data, books, Corrected(49172.70m), ReportDelivery.ThroughArgo, Received, "transfer-2");
+
+        var now = books.ReportFor(112, January)!;
+        Assert.Equal(4272.36m, Assert.Single(data.Invoices).Total);
+        Assert.Empty(now.AdjustmentInvoiceIds);
+        Assert.Equal(4272.36m, HeadOfficeBooks.Owed(data, now));
+        Assert.Equal(4272.36m, Assert.Single(HeadOfficeBooks.RecordDebit(data, now, new DateTime(2027, 3, 10))).Amount);
+    }
+
+    [Fact]
+    public void ARenamedFee_IsStillMatchedByItsKey()
+    {
+        var (data, books, held) = Receive();
+        HeadOfficeBooks.RecordDebit(data, held, new DateTime(2027, 2, 10));
+        books.Template.Fees.Single(f => f.Key == FranchiseFeeKeys.Royalty).Name = "Royalty fee";
+
+        HeadOfficeBooks.Receive(data, books, Corrected(49172.70m), ReportDelivery.ThroughArgo, Received, "transfer-2");
+
+        var adjustment = data.GetInvoice(Assert.Single(books.ReportFor(112, January)!.AdjustmentInvoiceIds))!;
+        Assert.Equal([60.00m, 20.00m], adjustment.LineItems.Select(l => l.UnitPrice));
+        Assert.StartsWith("Royalty fee", adjustment.LineItems[0].Description);
+    }
+
+    [Fact]
+    public void ANewStandardRate_KeepsTheOldOneForLocationsStillOnTheOldVersion()
+    {
+        var data = HeadOffice(Kensington());
+        var books = data.Franchise!;
+        var kensington = books.Locations.Single();
+        kensington.TemplateVersion = 1;
+        var draft = Template();
+        draft.Fees.Single(f => f.Key == FranchiseFeeKeys.Royalty).Rate = 7m;
+
+        HeadOfficeBooks.SaveTemplate(books, draft, January);
+
+        Assert.Equal(2, books.Template.Version);
+        Assert.Equal(1, Assert.Single(books.EarlierTemplates).Version);
+        Assert.Equal(6m, kensington.Agreement.Rates[FranchiseFeeKeys.Royalty]);
+        HeadOfficeBooks.Receive(data, books, Report(Kensington(), January, 48172.70m, 186.40m), ReportDelivery.File, Received);
+        Assert.Equal(4188.36m, Assert.Single(data.Invoices).Total);
+    }
+
+    [Fact]
+    public void AReport_IsRecomputedAtTheVersionItWasBuiltUnder()
+    {
+        var data = HeadOffice(Kensington());
+        var books = data.Franchise!;
+        var version1 = books.Template;
+        var version2 = Template();
+        version2.Version = 2;
+        version2.Fees.Single(f => f.Key == FranchiseFeeKeys.Technology).Rate = 250m;
+        books.EarlierTemplates.Add(version1);
+        books.Template = version2;
+
+        var figures = HeadOfficeBooks.Recomputed(books, Report(Kensington(), January, 48172.70m, 186.40m));
+
+        Assert.Equal(150m, figures.Fee(FranchiseFeeKeys.Technology));
+        Assert.Equal(4188.36m, figures.Total);
     }
 
     [Fact]
@@ -147,9 +233,9 @@ public class FranchiseHeadOfficeTests
         var (data, _, held) = Receive();
         var before = FranchiseSnapshot.Take(data);
         HeadOfficeBooks.RecordDebit(data, held, new DateTime(2027, 2, 10));
-        var after = FranchiseSnapshot.Take(data);
+        var change = before.ChangesTo(data);
 
-        before.Restore(data);
+        change.Undo(data);
 
         var invoice = Assert.Single(data.Invoices);
         Assert.Empty(data.Payments);
@@ -157,7 +243,7 @@ public class FranchiseHeadOfficeTests
         Assert.Equal(RevenuePaymentStatus.Unpaid, Assert.Single(data.Revenues).PaymentStatus);
         Assert.Equal(ReportPayment.Invoiced, data.Franchise!.ReportFor(112, January)!.Payment);
 
-        after.Restore(data);
+        change.Redo(data);
 
         Assert.Single(data.Payments);
         Assert.Equal(0m, Assert.Single(data.Invoices).Balance);
@@ -172,7 +258,7 @@ public class FranchiseHeadOfficeTests
         var before = FranchiseSnapshot.Take(data);
         HeadOfficeBooks.Receive(data, data.Franchise!, Report(Kensington(), January, 48172.70m, 186.40m), ReportDelivery.File, Received);
 
-        before.Restore(data);
+        before.ChangesTo(data).Undo(data);
 
         Assert.Empty(data.Invoices);
         Assert.Empty(data.Revenues);

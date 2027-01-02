@@ -149,14 +149,20 @@ public sealed class ReceivedReport
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? PaymentDate { get; set; }
 
-    /// <summary>The payment recorded on the invoice for the debit, taken away again if the debit comes back.</summary>
-    [JsonPropertyName("paymentId")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? PaymentId { get; set; }
+    /// <summary>The payments recorded on the month's invoices for the debit, taken away again if the debit comes back.</summary>
+    [JsonPropertyName("paymentIds")]
+    public List<string> PaymentIds { get; set; } = [];
 
     /// <summary>The invoices for what a corrected report added to a month already paid.</summary>
     [JsonPropertyName("adjustmentInvoiceIds")]
     public List<string> AdjustmentInvoiceIds { get; set; } = [];
+
+    /// <summary>What the month's invoices billed for each fee, by the fee's key, so a correction bills only what it adds.</summary>
+    [JsonPropertyName("billedFees")]
+    public Dictionary<string, decimal> BilledFees { get; set; } = [];
+
+    /// <summary>The month's invoice and any adjustment invoices, by id.</summary>
+    public IEnumerable<string> InvoiceIds => InvoiceId == null ? AdjustmentInvoiceIds : AdjustmentInvoiceIds.Prepend(InvoiceId);
 
     /// <summary>The id Argo's server gave a report sent through Argo, so it is added only once.</summary>
     [JsonPropertyName("transferId")]
@@ -196,10 +202,22 @@ public sealed class FranchiseBooks
     [JsonPropertyName("brandFundReports")]
     public List<BrandFundReport> BrandFundReports { get; set; } = [];
 
+    /// <summary>Earlier versions of the template that were handed out, so a report built under one is checked at its rates.</summary>
+    [JsonPropertyName("earlierTemplates")]
+    public List<FranchiseTemplate> EarlierTemplates { get; set; } = [];
+
+    /// <summary>Reports sent through Argo that were looked at and added nothing, so they are not downloaded again.</summary>
+    [JsonPropertyName("handledTransfers")]
+    public List<string> HandledTransfers { get; set; } = [];
+
     /// <summary>Whether head office turned the franchise pages off in settings; the books stay, hidden.</summary>
     [JsonPropertyName("off")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Off { get; set; }
+
+    /// <summary>The template as it was at the version, or the current one when that version isn't held.</summary>
+    public FranchiseTemplate TemplateFor(int version) =>
+        version == Template.Version ? Template : EarlierTemplates.FirstOrDefault(t => t.Version == version) ?? Template;
 
     public ReceivedReport? ReportFor(int location, DateTime month) =>
         Reports.FirstOrDefault(r => r.Report.Location == location && r.Report.Month.Year == month.Year && r.Report.Month.Month == month.Month);

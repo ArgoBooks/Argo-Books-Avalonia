@@ -151,49 +151,95 @@ public static class HeadOfficeBooks
             books.Reports.Remove(held);
             received.InvoiceId = held.InvoiceId;
             received.AdjustmentInvoiceIds = held.AdjustmentInvoiceIds;
+            received.BilledFees = held.BilledFees;
             received.Payment = held.Payment;
             received.PaymentDate = held.PaymentDate;
-            received.PaymentId = held.PaymentId;
+            received.PaymentIds = held.PaymentIds;
         }
         books.Reports.Add(received);
         Invoice(data, books, received, now);
         return held == null ? ReceiveOutcome.Added : ReceiveOutcome.Replaced;
     }
 
-    /// <summary>The fees head office works out itself for the report, at the rates in that location's agreement.</summary>
+    /// <summary>The fees head office works out itself for the report, at the rates of the template version it was built under and that location's agreement.</summary>
     public static MonthlyReport Recomputed(FranchiseBooks books, MonthlyReport report)
     {
         var location = books.Locations.First(l => l.Number == report.Location);
         var copy = new MonthlyReport
         {
-            Location = report.Location, Province = location.Province, Month = report.Month, Sales = report.Sales, Refunds = report.Refunds
+            Location = report.Location, Province = location.Province, Month = report.Month, Sales = report.Sales, Refunds = report.Refunds,
+            TemplateVersion = report.TemplateVersion, TemplateId = report.TemplateId
         };
-        RoyaltyCalculator.Work(copy, books.Template, location.Agreement);
+        RoyaltyCalculator.Work(copy, books.TemplateFor(report.TemplateVersion), location.Agreement);
         return copy;
     }
 
-    /// <summary>Issues the invoice for a received report to the franchisee at head office's own figures, or brings an unpaid one up to a corrected report; a paid month gets a second invoice for whatever the correction adds.</summary>
+    /// <summary>Saves an edited template: a new version once the current one is in locations' hands, kept for the reports built under it, and each location still on an older version keeps the rates it agreed to.</summary>
+    public static void SaveTemplate(FranchiseBooks books, FranchiseTemplate draft, DateTime today)
+    {
+        var current = books.Template;
+        draft.Version = books.Locations.Any(l => l.TemplateVersion == current.Version) ? current.Version + 1 : current.Version;
+        if (draft.Version != current.Version && books.EarlierTemplates.All(t => t.Version != current.Version))
+            books.EarlierTemplates.Add(current);
+        foreach (var location in books.Locations.Where(l => l.TemplateVersion is { } held && held < draft.Version))
+        {
+            var theirs = books.TemplateFor(location.TemplateVersion!.Value);
+            foreach (var fee in draft.Fees)
+            {
+                if (location.Agreement.Rates.ContainsKey(fee.Key) || theirs.Fees.FirstOrDefault(f => f.Key == fee.Key) is not { } old || old.Rate == fee.Rate)
+                    continue;
+                location.Agreement.Rates[fee.Key] = old.Rate;
+            }
+        }
+        draft.UpdatedAt = today;
+        books.Template = draft;
+    }
+
+    /// <summary>What the month's invoices still have owing; without invoices, the report's total unless the month is marked paid.</summary>
+    public static decimal Owed(CompanyData data, ReceivedReport received)
+    {
+        var invoices = received.InvoiceIds.Select(data.GetInvoice).OfType<Invoice>().ToList();
+        return invoices.Count > 0 ? invoices.Sum(i => i.Balance) : received.Payment == ReportPayment.Paid ? 0m : received.Report.Total;
+    }
+
+    /// <summary>What has been paid on the month's invoices; without invoices, the report's total once the month is marked paid.</summary>
+    public static decimal Paid(CompanyData data, ReceivedReport received)
+    {
+        var invoices = received.InvoiceIds.Select(data.GetInvoice).OfType<Invoice>().ToList();
+        return invoices.Count > 0 ? invoices.Sum(i => InvoicePaid(data, i)) : received.Payment == ReportPayment.Paid ? received.Report.Total : 0m;
+    }
+
+    /// <summary>Issues the invoice for a received report to the franchisee at head office's own figures, or brings unpaid ones up to a corrected report; a month with anything paid gets another invoice for whatever the correction adds.</summary>
     public static Invoice? Invoice(CompanyData data, FranchiseBooks books, ReceivedReport received, DateTime now)
     {
         var location = books.Locations.First(l => l.Number == received.Report.Location);
         var figures = Recomputed(books, received.Report);
-        var existing = received.InvoiceId == null ? null : data.GetInvoice(received.InvoiceId);
-        var paid = existing == null ? 0m : InvoicePaid(data, existing);
+        var existing = received.InvoiceIds.Select(data.GetInvoice).OfType<Invoice>().ToList();
 
-        if (existing != null && paid == 0m)
+        // Nothing is paid, so the month's invoices are issued again as one at the corrected figures rather than added to.
+        if (existing.Count > 0 && existing.All(i => InvoicePaid(data, i) == 0m))
         {
-            RemoveInvoice(data, existing);
-            existing = null;
+            foreach (var invoice in existing)
+                RemoveInvoice(data, invoice);
+            existing.Clear();
+            received.InvoiceId = null;
+            received.AdjustmentInvoiceIds = [];
+            received.BilledFees = [];
+            received.PaymentIds = [];
         }
 
-        var owed = figures.Total - paid;
-        if (existing != null && owed <= 0m)
-            return existing;
+        var adding = existing.Count > 0;
+        var lines = adding
+            ? figures.Fees.Select(f => new FeeLine { Key = f.Key, Name = f.Name, Amount = f.Amount - received.BilledFees.GetValueOrDefault(f.Key), SalesTaxApplies = f.SalesTaxApplies })
+                .Where(f => f.Amount > 0m).ToList()
+            : figures.Fees.Where(f => f.Amount != 0m).ToList();
+        if (lines.Count == 0)
+            return existing.FirstOrDefault();
 
         var customer = CustomerFor(data, location);
         var issued = now.Date;
         var ids = new IdGenerator(data);
-        var invoice = new Invoice
+        var created = new Invoice
         {
             Id = ids.NextInvoiceId(issueDate: issued),
             InvoiceNumber = ids.NextInvoiceNumber(),
@@ -204,9 +250,9 @@ public static class HeadOfficeBooks
             SupplyPlace = new SupplyPlace { Country = "CA", Region = location.Province },
             OriginalCurrency = string.IsNullOrEmpty(data.Settings.Localization.Currency) ? "CAD" : data.Settings.Localization.Currency,
             TemplateId = InvoiceTemplateFactory.DefaultFor(data)?.Id ?? string.Empty,
-            Notes = existing == null
-                ? $"Fees for {received.Report.Month:MMMM yyyy}, from location {location.Number}'s monthly report."
-                : $"Added fees for {received.Report.Month:MMMM yyyy}, from location {location.Number}'s corrected report.",
+            Notes = adding
+                ? $"Added fees for {received.Report.Month:MMMM yyyy}, from location {location.Number}'s corrected report."
+                : $"Fees for {received.Report.Month:MMMM yyyy}, from location {location.Number}'s monthly report.",
             Status = InvoiceStatus.Sent,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -214,20 +260,9 @@ public static class HeadOfficeBooks
 
         var code = FeeCodeFor(location.Province, received.Report.Month);
         var category = FeesCategory(data);
-        var lines = figures.Fees.Where(f => f.Amount != 0m).ToList();
-        if (existing != null)
-        {
-            // A correction to a paid month bills only what it adds, as one line for each fee that went up.
-            var billed = new[] { existing.Id }.Concat(received.AdjustmentInvoiceIds).Select(data.GetInvoice).OfType<Invoice>()
-                .SelectMany(i => i.LineItems)
-                .GroupBy(l => l.ProductId == null ? string.Empty : data.GetProduct(l.ProductId)?.Name ?? string.Empty)
-                .ToDictionary(g => g.Key, g => g.Sum(l => l.UnitPrice * l.Quantity));
-            lines = figures.Fees.Select(f => new FeeLine { Key = f.Key, Name = f.Name, Amount = f.Amount - billed.GetValueOrDefault(f.Name), SalesTaxApplies = f.SalesTaxApplies })
-                .Where(f => f.Amount > 0m).ToList();
-        }
         foreach (var fee in lines)
         {
-            invoice.LineItems.Add(new LineItem
+            created.LineItems.Add(new LineItem
             {
                 ProductId = FeeProduct(data, category, fee.Name).Id,
                 Description = $"{fee.Name}, {received.Report.Month:MMMM yyyy}",
@@ -235,31 +270,32 @@ public static class HeadOfficeBooks
                 UnitPrice = fee.Amount,
                 TaxCodeId = fee.SalesTaxApplies ? code : "CA:none"
             });
+            received.BilledFees[fee.Key] = received.BilledFees.GetValueOrDefault(fee.Key) + fee.Amount;
         }
-        if (invoice.LineItems.Count == 0)
-            return existing;
 
-        invoice.Subtotal = invoice.LineItems.Sum(l => l.Quantity * l.UnitPrice);
-        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(data));
-        invoice.Balance = invoice.Total;
-        invoice.History.Add(new InvoiceHistoryEntry { Action = "Created", Details = $"From location {location.Number}'s report", Timestamp = DateTime.UtcNow });
-        UsdConversion.Apply(data, invoice, UsdConversion.CachedRate(invoice.OriginalCurrency, invoice.IssueDate));
-        data.Invoices.Add(invoice);
-        InvoiceSendService.BookRevenue(invoice, data);
+        created.Subtotal = created.LineItems.Sum(l => l.Quantity * l.UnitPrice);
+        InvoiceMath.RecomputeCodedTax(created, new TaxCodeCatalog(data));
+        created.Balance = created.Total;
+        created.History.Add(new InvoiceHistoryEntry { Action = "Created", Details = $"From location {location.Number}'s report", Timestamp = DateTime.UtcNow });
+        UsdConversion.Apply(data, created, UsdConversion.CachedRate(created.OriginalCurrency, created.IssueDate));
+        data.Invoices.Add(created);
+        InvoiceSendService.BookRevenue(created, data);
         data.InvalidateLookupCaches();
 
-        if (existing != null)
+        if (adding)
         {
-            received.AdjustmentInvoiceIds.Add(invoice.Id);
+            received.AdjustmentInvoiceIds.Add(created.Id);
+            // A month whose debit came back owes again, and the added fees are owed with it.
+            if (received.Payment == ReportPayment.Paid)
+                received.Payment = ReportPayment.Invoiced;
         }
         else
         {
-            received.InvoiceId = invoice.Id;
+            received.InvoiceId = created.Id;
             received.Payment = ReportPayment.Invoiced;
             received.PaymentDate = null;
-            received.PaymentId = null;
         }
-        return invoice;
+        return created;
     }
 
     private static decimal InvoicePaid(CompanyData data, Invoice invoice) =>
@@ -320,47 +356,51 @@ public static class HeadOfficeBooks
         return product;
     }
 
-    /// <summary>Records the fee debit as the payment of the report's invoice.</summary>
-    public static Payment RecordDebit(CompanyData data, ReceivedReport received, DateTime date)
+    /// <summary>Records the fee debit as the payment of whatever the month's invoices still owe.</summary>
+    public static List<Payment> RecordDebit(CompanyData data, ReceivedReport received, DateTime date)
     {
-        var invoice = received.InvoiceId == null ? null : data.GetInvoice(received.InvoiceId);
-        if (invoice == null)
+        var owing = received.InvoiceIds.Select(data.GetInvoice).OfType<Invoice>().Where(i => i.Balance > 0m).ToList();
+        if (owing.Count == 0)
             throw new InvalidOperationException("The report has no invoice to pay.");
-        var payment = new Payment
+        var payments = new List<Payment>();
+        foreach (var invoice in owing)
         {
-            Id = new IdGenerator(data).NextPaymentId(),
-            InvoiceId = invoice.Id,
-            RevenueId = data.Revenues.FirstOrDefault(r => r.InvoiceId == invoice.Id)?.Id ?? string.Empty,
-            CustomerId = invoice.CustomerId,
-            Date = date.Date,
-            Amount = invoice.Balance,
-            PaymentMethod = PaymentMethod.BankTransfer,
-            ReferenceNumber = $"Pre-authorized debit {received.Report.Month:yyyy-MM}",
-            Notes = "Fee debit",
-            OriginalCurrency = invoice.OriginalCurrency,
-            CreatedAt = DateTime.UtcNow
-        };
-        UsdConversion.Apply(data, payment, UsdConversion.CachedRate(payment.OriginalCurrency, payment.Date));
-        data.Payments.Add(payment);
-        Settle(data, invoice);
+            var payment = new Payment
+            {
+                Id = new IdGenerator(data).NextPaymentId(),
+                InvoiceId = invoice.Id,
+                RevenueId = data.Revenues.FirstOrDefault(r => r.InvoiceId == invoice.Id)?.Id ?? string.Empty,
+                CustomerId = invoice.CustomerId,
+                Date = date.Date,
+                Amount = invoice.Balance,
+                PaymentMethod = PaymentMethod.BankTransfer,
+                ReferenceNumber = $"Pre-authorized debit {received.Report.Month:yyyy-MM}",
+                Notes = "Fee debit",
+                OriginalCurrency = invoice.OriginalCurrency,
+                CreatedAt = DateTime.UtcNow
+            };
+            UsdConversion.Apply(data, payment, UsdConversion.CachedRate(payment.OriginalCurrency, payment.Date));
+            data.Payments.Add(payment);
+            data.InvalidateLookupCaches();
+            Settle(data, invoice);
+            payments.Add(payment);
+            received.PaymentIds.Add(payment.Id);
+        }
         received.Payment = ReportPayment.Paid;
         received.PaymentDate = date.Date;
-        received.PaymentId = payment.Id;
-        return payment;
+        return payments;
     }
 
-    /// <summary>Marks a debit the bank sent back: its payment comes off, the invoice is owed again and the month shows the debit as returned.</summary>
+    /// <summary>Marks a debit the bank sent back: its payments come off, the month's invoices are owed again and the month shows the debit as returned.</summary>
     public static void MarkReturned(CompanyData data, ReceivedReport received, DateTime date)
     {
-        if (received.PaymentId != null)
-            data.Payments.RemoveAll(p => p.Id == received.PaymentId);
-        if (received.InvoiceId != null && data.GetInvoice(received.InvoiceId) is { } invoice)
-        {
+        var returned = received.PaymentIds.ToHashSet();
+        data.Payments.RemoveAll(p => returned.Contains(p.Id));
+        foreach (var invoice in received.InvoiceIds.Select(data.GetInvoice).OfType<Invoice>())
             Settle(data, invoice);
-        }
         received.Payment = ReportPayment.Returned;
         received.PaymentDate = date.Date;
-        received.PaymentId = null;
+        received.PaymentIds = [];
     }
 
     private static void Settle(CompanyData data, Invoice invoice)

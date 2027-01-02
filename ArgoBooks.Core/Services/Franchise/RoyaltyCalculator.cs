@@ -8,9 +8,9 @@ public static class RoyaltyCalculator
     /// <summary>The short name of the sales tax on a supply made in the province.</summary>
     public static string TaxNameFor(string province) => FranchiseTax.NameFor(province);
 
-    /// <summary>The GST, HST, or GST and QST rate for the province, from the template's tax code for franchise fees.</summary>
-    public static decimal TaxRateFor(FranchiseTemplate template, string province) =>
-        template.TaxCodes.FirstOrDefault(c => c.Key == FranchiseTaxCodes.Fees)?.Rates.GetValueOrDefault(province) ?? 0m;
+    /// <summary>The GST, HST, or GST and QST rate on the fees in the province for the month, from the same built-in code head office's invoice charges, so the statement and the invoice agree.</summary>
+    public static decimal FeeTaxRate(string province, DateTime month) =>
+        new SalesTax.TaxCodeCatalog(new Data.CompanyData()).Resolve(HeadOfficeBooks.FeeCodeFor(province, month), month)?.Percent ?? 0m;
 
     /// <summary>Fills the report's gross sales, fees, sales tax and payment date from its sales and refunds.</summary>
     public static void Work(MonthlyReport report, FranchiseTemplate template, FranchiseAgreement agreement)
@@ -28,7 +28,7 @@ public static class RoyaltyCalculator
         }).ToList();
 
         report.SalesTaxName = TaxNameFor(report.Province);
-        report.SalesTaxRate = TaxRateFor(template, report.Province);
+        report.SalesTaxRate = FeeTaxRate(report.Province, report.Month);
         var taxable = report.Fees.Where(f => f.SalesTaxApplies).Sum(f => f.Amount);
         // Quebec's GST and QST are each worked out on the fees and rounded on their own, since each is shown and remitted apart.
         report.Taxes = FranchiseTax.PartsFor(report.Province, report.SalesTaxRate)

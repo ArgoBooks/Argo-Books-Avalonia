@@ -1,4 +1,5 @@
 using System.Globalization;
+using ArgoBooks.Core.Models.Franchise;
 using ArgoBooks.Core.Services.Franchise;
 using Xunit;
 using static ArgoBooks.Tests.Services.Franchise.FranchiseTestKit;
@@ -35,6 +36,22 @@ public class FranchiseTaxTests
     public void Fees_PayGstOrHstOnly_NeverProvincialSalesTax(string province, string rate)
     {
         Assert.Equal(Rate(rate), FranchiseTax.FeeRate(province, January));
+    }
+
+    [Fact]
+    public void TheStatementsTaxOnFees_IsTheInvoicesCode_WhateverTheTemplateSays()
+    {
+        var template = Template();
+        template.TaxCodes.Single(c => c.Key == FranchiseTaxCodes.Fees).Rates["ON"] = 15m;
+        var data = HeadOffice(QueenWest());
+        data.Franchise!.Template = template;
+        var report = Report(QueenWest(), January, 52418.60m, 0m, template);
+
+        HeadOfficeBooks.Receive(data, data.Franchise, report, ReportDelivery.File, new DateTime(2027, 2, 3));
+
+        Assert.Equal(13m, report.SalesTaxRate);
+        Assert.Equal(report.SalesTax, Assert.Single(data.Invoices).TaxAmount);
+        Assert.Equal(14.975m, RoyaltyCalculator.FeeTaxRate("QC", January));
     }
 
     [Fact]

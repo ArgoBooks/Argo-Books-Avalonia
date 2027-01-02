@@ -121,7 +121,7 @@ public static class FranchiseFiles
         var kind = file[Magic.Length];
         var length = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(Magic.Length + 1, 4));
         var start = Magic.Length + 5;
-        if (length <= 0 || start + length + NonceSize + TagSize > file.Length)
+        if (length <= 0 || (long)start + length + NonceSize + TagSize > file.Length)
             throw new FranchiseFileException(notFranchise);
         var headerBytes = file.AsSpan(start, length).ToArray();
         FranchiseFileHeader? header;
