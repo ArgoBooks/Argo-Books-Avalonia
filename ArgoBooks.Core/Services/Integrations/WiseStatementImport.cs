@@ -34,7 +34,7 @@ public sealed class WiseStatementImportResult
 
     private readonly List<BankImportSession> _createdSessions = [];
     private readonly List<(BankImportSession Session, List<BankStatementLine> Lines)> _addedLines = [];
-    private readonly List<(BankStatementLine Line, BankLineMatchStatus Status, string? Reason, string NewReason)> _setAside = [];
+    private readonly List<(BankStatementLine Line, BankLineMatchStatus Status, string? Reason, string? Transfer, string NewReason, string NewTransfer)> _setAside = [];
     private readonly string _accountsBefore;
     private readonly string? _holderBefore;
     private string _accountsAfter;
@@ -50,7 +50,8 @@ public sealed class WiseStatementImportResult
 
     internal void Added(BankImportSession session, List<BankStatementLine> lines) => _addedLines.Add((session, lines));
 
-    internal void SetAside(BankStatementLine line, string reason) => _setAside.Add((line, line.MatchStatus, line.IgnoreReason, reason));
+    internal void SetAside(BankStatementLine line, string reason, string transfer) =>
+        _setAside.Add((line, line.MatchStatus, line.IgnoreReason, line.TransferAccountId, reason, transfer));
 
     internal void Finish(BankFeedSettings wise)
     {
@@ -71,10 +72,11 @@ public sealed class WiseStatementImportResult
             session.Lines.RemoveAll(lines.Contains);
         foreach (var session in _createdSessions)
             data.BankImportSessions.Remove(session);
-        foreach (var (line, status, reason, _) in _setAside)
+        foreach (var (line, status, reason, transfer, _, _) in _setAside)
         {
             line.MatchStatus = status;
             line.IgnoreReason = reason;
+            line.TransferAccountId = transfer;
         }
 
         var wise = data.Settings.Integrations.Wise;
@@ -89,10 +91,11 @@ public sealed class WiseStatementImportResult
             data.BankImportSessions.Add(session);
         foreach (var (session, lines) in _addedLines)
             session.Lines.AddRange(lines.Where(l => !session.Lines.Contains(l)));
-        foreach (var (line, _, _, reason) in _setAside)
+        foreach (var (line, _, _, _, reason, transfer) in _setAside)
         {
             line.MatchStatus = BankLineMatchStatus.Ignored;
             line.IgnoreReason = reason;
+            line.TransferAccountId = transfer;
         }
 
         var wise = data.Settings.Integrations.Wise;
@@ -217,20 +220,21 @@ public static class WiseStatementImport
         return isIban ? $"{compact[..4]} •••• {compact[^4..]}" : $"•••• {compact[^4..]}";
     }
 
-    /// <summary>The line's id and whether money came in or went out, since Wise gives a refund the id of the payment it refunds.</summary>
-    private static (string?, int) Key(BankStatementLine line) => (line.FeedLineId, Math.Sign(line.Amount));
+    /// <summary>The line's id, whether money came in or went out and its day, since Wise gives each refund the id of the payment it refunds.</summary>
+    private static (string?, bool, DateTime) Key(BankStatementLine line) => (line.FeedLineId, line.Amount > 0, line.Date.Date);
 
     /// <summary>The statement's lines as Bank Matching lines, with each fee split onto its own line when the statement has no fee lines of its own.</summary>
     private static List<(BankStatementLine Line, WiseStatementLine? Source)> BankLines(WiseStatement statement, string currency)
     {
         var hasFeeLines = statement.Lines.Any(l => l.IsFee);
         var mainIds = statement.Lines.Where(l => !l.IsFee).Select(l => l.Id).ToHashSet(StringComparer.Ordinal);
-        var used = new Dictionary<(string, int), int>();
+        var used = new Dictionary<(string, bool, DateTime), int>();
         var lines = new List<(BankStatementLine, WiseStatementLine?)>();
 
-        string UniqueId(string id, decimal amount)
+        // Repeats are counted within their day, so a file that starts after an earlier repeat still numbers the later ones as every other file does.
+        string UniqueId(string id, bool incoming, DateTime date)
         {
-            var key = (id, Math.Sign(amount));
+            var key = (id, incoming, date.Date);
             var count = used.GetValueOrDefault(key) + 1;
             used[key] = count;
             return count == 1 ? id : $"{id}:{count}";
@@ -244,6 +248,7 @@ public static class WiseStatementImport
             if (fee > 0 && main == 0)
             {
                 // A line that is nothing but Wise's fee is a fee line itself.
+                main = source.Amount;
                 fee = 0;
                 isFee = true;
             }
@@ -252,14 +257,14 @@ public static class WiseStatementImport
             line.IsFeeLine = isFee;
             if (isFee)
                 line.CounterpartyName ??= "Wise";
-            line.FeedLineId = UniqueId(isFee && mainIds.Contains(source.Id) ? source.Id + ":fee" : source.Id, main);
+            line.FeedLineId = UniqueId(isFee && mainIds.Contains(source.Id) ? source.Id + ":fee" : source.Id, main > 0, source.Date);
             lines.Add((line, isFee ? null : source));
 
             if (fee > 0)
             {
                 var feeLine = NewLine(source, currency, -fee, source.RunningBalance, FeeDescription(source));
                 feeLine.IsFeeLine = true;
-                feeLine.FeedLineId = UniqueId(source.Id + ":fee", -fee);
+                feeLine.FeedLineId = UniqueId(source.Id + ":fee", false, source.Date);
                 feeLine.CounterpartyName = "Wise";
                 feeLine.CounterpartyAccount = null;
                 lines.Add((feeLine, null));
@@ -340,8 +345,8 @@ public static class WiseStatementImport
         {
             foreach (var (from, to) in pairs)
             {
-                SetAside(from, "Moved to " + NameOf(wise, to.Currency), result);
-                SetAside(to, "Moved from " + NameOf(wise, from.Currency), result);
+                SetAside(from, "Moved to " + NameOf(wise, to.Currency), "wise:" + to.Currency, result);
+                SetAside(to, "Moved from " + NameOf(wise, from.Currency), "wise:" + from.Currency, result);
             }
         }
         return pairs.Count;
@@ -364,12 +369,13 @@ public static class WiseStatementImport
         return new ConversionSide(line, currency, id, false, Math.Abs(line.Amount), text.SourceCurrency, text.SourceAmount, text.TargetCurrency, text.TargetAmount);
     }
 
-    private static void SetAside(ConversionSide side, string reason, WiseStatementImportResult result)
+    private static void SetAside(ConversionSide side, string reason, string transfer, WiseStatementImportResult result)
     {
         if (!side.IsNew)
-            result.SetAside(side.Line, reason);
+            result.SetAside(side.Line, reason, transfer);
         side.Line.MatchStatus = BankLineMatchStatus.Ignored;
         side.Line.IgnoreReason = reason;
+        side.Line.TransferAccountId = transfer;
     }
 
     private static string NameOf(BankFeedSettings wise, string currency) =>

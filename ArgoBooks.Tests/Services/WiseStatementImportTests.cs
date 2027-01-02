@@ -250,6 +250,59 @@ public class WiseStatementImportTests
     }
 
     [Fact]
+    public void LineThatIsOnlyWisesFee_IsAFeeLineForTheWholeAmount()
+    {
+        var data = Studio();
+        var rows = EurCompact();
+        rows.Insert(4, new Row("CARD_ORDER-55", new DateTime(2026, 12, 12), "Card order", -7.00m, "EUR", "CARD_ORDER", Fees: 7.00m));
+
+        WiseStatementImport.Import(data, Read(File("eur.csv", Csv(rows, EurOpening))));
+
+        var line = Line(data, "EUR", "Card order");
+        Assert.Equal((-7.00m, true), (line.Amount, line.IsFeeLine));
+    }
+
+    /// <summary>The euro rows with the hotel giving back part of its bill twice, each refund carrying the payment's id.</summary>
+    private static List<Row> EurWithTwoRefunds()
+    {
+        var rows = Eur();
+        rows.Add(new Row("CARD-7102", new DateTime(2026, 12, 11), "Card transaction of 236.00 EUR issued by Hotel Kanaal Amsterdam refunded", 36.00m, "EUR", "CARD"));
+        rows.Add(new Row("CARD-7102", new DateTime(2026, 12, 16), "Card transaction of 236.00 EUR issued by Hotel Kanaal Amsterdam refunded", 20.00m, "EUR", "CARD"));
+        return rows.OrderBy(r => r.Date).ToList();
+    }
+
+    [Fact]
+    public void CsvAndCamtOfTheSamePeriod_BringEachLineInOnce()
+    {
+        var data = Studio();
+        var rows = EurWithTwoRefunds();
+
+        var fromCsv = WiseStatementImport.Import(data, Read(File("eur.csv", Csv(rows, EurOpening))));
+        var fromCamt = WiseStatementImport.Import(data, Read(File("eur.xml", Camt(rows, "EUR", EurOpening, "BE71967012344402"))));
+
+        Assert.Equal(12, fromCsv.LinesAdded);
+        Assert.Equal((0, 12), (fromCamt.LinesAdded, fromCamt.LinesSkipped));
+    }
+
+    [Fact]
+    public void OverlappingFileWithOnlyTheSecondRefund_AddsThatRefund()
+    {
+        var data = Studio();
+        var rows = EurWithTwoRefunds();
+        var twelfth = new DateTime(2026, 12, 12);
+        var early = rows.Where(r => r.Date <= new DateTime(2026, 12, 14)).ToList();
+        var late = rows.Where(r => r.Date >= twelfth).ToList();
+        WiseStatementImport.Import(data, Read(File("eur-early.csv", Csv(early, EurOpening))));
+
+        var overlapping = WiseStatementImport.Import(data, Read(File("eur-late.csv", Csv(late, EurOpening + rows.Where(r => r.Date < twelfth).Sum(r => r.Amount)))));
+        var again = WiseStatementImport.Import(data, Read(File("eur.csv", Csv(rows, EurOpening))));
+
+        Assert.Equal((5, 2), (overlapping.LinesAdded, overlapping.LinesSkipped));
+        Assert.Equal([36.00m, 20.00m], Session(data, "EUR").Lines.Where(l => l.FeedLineId == "CARD-7102" && l.Amount > 0).Select(l => l.Amount));
+        Assert.Equal((0, 12), (again.LinesAdded, again.LinesSkipped));
+    }
+
+    [Fact]
     public void NewLines_AreMatchedToTheBooks()
     {
         var data = Studio();

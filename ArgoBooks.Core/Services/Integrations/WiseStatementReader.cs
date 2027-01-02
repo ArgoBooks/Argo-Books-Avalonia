@@ -280,13 +280,13 @@ public static partial class WiseStatementReader
 
         var ordered = parts.OrderBy(p => p.StartDate ?? DateTime.MaxValue).ThenBy(p => p.EndDate ?? DateTime.MaxValue).ToList();
         var merged = new WiseStatement { Currency = parts[0].Currency.ToUpperInvariant() };
-        var held = new Dictionary<(string, DateTime, decimal, bool), int>();
+        var held = new Dictionary<(string, DateTime, bool, bool), int>();
         foreach (var part in ordered)
         {
-            var inThisPart = new Dictionary<(string, DateTime, decimal, bool), int>();
+            var inThisPart = new Dictionary<(string, DateTime, bool, bool), int>();
             foreach (var line in part.Lines)
             {
-                var key = (line.Id, line.Date, line.Amount, line.IsFee);
+                var key = (line.Id, line.Date.Date, line.Amount > 0, line.IsFee);
                 var seen = inThisPart.GetValueOrDefault(key) + 1;
                 inThisPart[key] = seen;
                 if (seen <= held.GetValueOrDefault(key))
