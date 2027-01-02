@@ -43,6 +43,7 @@ public sealed record CoPayrollRates
 
     public decimal ArlRate(int riskClass) => ArlRates[Math.Clamp(riskClass, 1, 5) - 1];
 
+    /// <summary>2027: Decretos 1985 and 1986 de 2026 for the wage and transport, and the UVT DIAN certified on 29 October 2026 in its draft of 25 November.</summary>
     public static readonly CoPayrollRates Y2027 = new()
     {
         EditionId = "CO-2027",
