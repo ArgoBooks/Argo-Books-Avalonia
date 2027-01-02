@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Integrations;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Core.Services.SalesTax;
@@ -237,6 +239,49 @@ public class SquareFeedImportTests
 
         Assert.Same(after, Assert.Single(_data.Revenues));
         Assert.Equal(42.01m, Assert.Single(_data.Expenses).Total);
+    }
+
+    private InventoryItem StockedLattes()
+    {
+        _data.Locations.Add(new Location { Id = "LOC-1", Name = "Counter" });
+        _data.Products.Add(new Product { Id = "PRD-1", Name = "Latte", Type = CategoryType.Revenue, TrackInventory = true, CostPrice = 1m });
+        _data.Inventory.Add(new InventoryItem { Id = "INV-1", ProductId = "PRD-1", LocationId = "LOC-1", InStock = 200, UnitCost = 1m });
+        return _data.Inventory.Single();
+    }
+
+    [Fact]
+    public void ChangedDay_MovesTheSaleStockOnce()
+    {
+        var lattes = StockedLattes();
+        Import([Dec28Day()]);
+        var lateOrder = Order("ord-1228-late", "2026-12-28T23:00:00Z", 0, [new("Latte", 4, 525, 0, 105)]);
+        var latePayment = Payment("pay-ord-1228-late", "2026-12-28T23:00:00Z", 2205, 58, "ord-1228-late");
+        var late = Assert.Single(Build(Reads([.. Dec28Orders(), lateOrder], [.. Dec28Payments(), latePayment]), Dec28, Dec28));
+
+        var creation = Import([late]);
+        var afterChange = lattes.InStock;
+        creation.Undo(_data);
+        var afterUndo = lattes.InStock;
+        creation.Redo(_data);
+
+        Assert.Equal((76m, 80m, 76m), (afterChange, afterUndo, lattes.InStock));
+    }
+
+    [Fact]
+    public void ChangedDayWithOnlyRefundsLeft_GivesTheSaleStockBack()
+    {
+        var lattes = StockedLattes();
+        Import([Dec29Day()]);
+        var refundsOnly = Assert.Single(Build(Reads(Dec29Orders().Skip(1), [], Dec29Refunds()), Dec29, Dec29));
+
+        var creation = Import([refundsOnly]);
+        var afterChange = lattes.InStock;
+        creation.Undo(_data);
+        var afterUndo = lattes.InStock;
+        creation.Redo(_data);
+
+        Assert.Empty(_data.Revenues);
+        Assert.Equal((200m, 180m, 200m), (afterChange, afterUndo, lattes.InStock));
     }
 
     [Fact]

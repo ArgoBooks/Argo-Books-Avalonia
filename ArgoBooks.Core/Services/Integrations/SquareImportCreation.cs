@@ -51,6 +51,9 @@ public class SquareImportCreation : IntegrationImportCreation
 
     private readonly Dictionary<Return, ReturnRefunds.Refund> _replacedRefunds = [];
 
+    /// <summary>The stock the replaced sales gave back, so undo takes it out again.</summary>
+    private readonly List<StockChange> _replacedStock = [];
+
     public override bool AnyCreated =>
         base.AnyCreated || TaxCodes.Count > 0 || Payouts.Count > 0
         || ReplacedRevenues.Count > 0 || ReplacedExpenses.Count > 0 || ReplacedReturns.Count > 0;
@@ -68,6 +71,8 @@ public class SquareImportCreation : IntegrationImportCreation
     {
         foreach (var code in TaxCodes) data.TaxCodes.Remove(code);
 
+        InventoryStockService.Revert(data, _replacedStock);
+        _replacedStock.Clear();
         foreach (var revenue in ReplacedRevenues)
         {
             data.Revenues.RestoreRecord(revenue);
@@ -88,8 +93,11 @@ public class SquareImportCreation : IntegrationImportCreation
         Before?.ApplyTo(data.Settings.Integrations.Square);
     }
 
-    protected override void BeforeRedo(CompanyData data) =>
+    protected override void BeforeRedo(CompanyData data)
+    {
+        _replacedStock.Clear();
         Remove(data, ReplacedRevenues, ReplacedExpenses, ReplacedReturns);
+    }
 
     protected override void RedoIntegrationState(CompanyData data)
     {
@@ -113,6 +121,8 @@ public class SquareImportCreation : IntegrationImportCreation
         // A record taken out has nothing left for its queued conversion to convert.
         foreach (var revenue in revenues)
         {
+            // A new sale that reuses the id would give this stock back too, but a day left with no sale has nothing else to do it.
+            _replacedStock.AddRange(InventoryStockService.ApplyEdit(data, revenue.LineItems, [], revenue, isPurchase: false, "Revenue deleted"));
             data.Revenues.RemoveRecord(revenue);
             UsdConversion.Set(data, UsdConversion.KeyOf(revenue), null);
         }
