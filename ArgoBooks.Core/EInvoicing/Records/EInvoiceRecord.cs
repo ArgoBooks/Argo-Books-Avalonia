@@ -283,6 +283,14 @@ public class EInvoiceIdentifiers
     [JsonPropertyName("uuid")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Uuid { get; set; }
 
+    /// <summary>The access point's id for a Singapore invoice it sent over InvoiceNow.</summary>
+    [JsonPropertyName("accessPointId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessPointId { get; set; }
+
+    /// <summary>IRAS's answer to the invoice's data under the GST InvoiceNow Requirement: Received, Processing, Successful or Rejected.</summary>
+    [JsonPropertyName("irasStatus")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? IrasStatus { get; set; }
+
     /// <summary>A Brazilian NFS-e's 50-digit access key (chave de acesso), which the QR code and the public lookup use.</summary>
     [JsonPropertyName("nfseKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? NfseKey { get; set; }

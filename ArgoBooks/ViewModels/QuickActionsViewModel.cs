@@ -213,6 +213,11 @@ public partial class QuickActionsViewModel : ViewModelBase
             // Rentals
             new QuickActionItem("Rental Inventory", "Manage rental items", Icons.RentalInventory, QuickActionType.Navigation, "RentalInventory"),
             new QuickActionItem("Rental Records", "View rental transactions", Icons.RentalRecords, QuickActionType.Navigation, "RentalRecords"),
+
+            // Franchise
+            new QuickActionItem("Royalty roll-up", "Every location's sales, royalties and payments", Icons.Percent, QuickActionType.Navigation, PageNames.RoyaltyRollUp),
+            new QuickActionItem("Franchisees", "Locations and their franchise agreements", Icons.Locations, QuickActionType.Navigation, PageNames.Franchisees),
+            new QuickActionItem("Royalties", "Monthly royalty statements for head office", Icons.Percent, QuickActionType.Navigation, PageNames.Royalties),
         ]);
 
         // Tools & Settings
@@ -236,6 +241,18 @@ public partial class QuickActionsViewModel : ViewModelBase
     }
 
 
+    /// <summary>Whether the company has the page an action goes to: the franchise pages only for head office or a location, and each only for its side.</summary>
+    private static bool Offered(QuickActionItem action)
+    {
+        var role = Core.Services.Franchise.FranchisePack.RoleOf(App.CompanyManager?.CompanyData);
+        return action.PageName switch
+        {
+            PageNames.RoyaltyRollUp or PageNames.Franchisees => role == Core.Services.Franchise.FranchiseRole.HeadOffice,
+            PageNames.Royalties => role == Core.Services.Franchise.FranchiseRole.Location,
+            _ => true
+        };
+    }
+
     /// <summary>
     /// Filters all action lists based on query using fuzzy matching.
     /// </summary>
@@ -251,12 +268,13 @@ public partial class QuickActionsViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(query))
         {
             // No query - show all items with score 1, no title score tracking needed
-            scoredItems = _allActions.Select(a => (a, 1.0, 0.0, 1.0));
+            scoredItems = _allActions.Where(Offered).Select(a => (a, 1.0, 0.0, 1.0));
         }
         else
         {
             // Use Levenshtein-based fuzzy search with title prioritization
             scoredItems = _allActions
+                .Where(Offered)
                 .Select(a =>
                 {
                     var titleScore = LevenshteinDistance.ComputeSearchScore(query, a.Title);

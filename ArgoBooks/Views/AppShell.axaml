@@ -366,6 +366,7 @@
         <modals:ZaPayrollModals DataContext="{Binding ZaPayrollHub}" />
         <modals:SgPayrollModals DataContext="{Binding SgPayrollHub}" />
         <modals:IePayrollModals DataContext="{Binding IePayrollHub}" />
+        <modals:FranchiseModals DataContext="{Binding FranchiseHub}" />
         <modals:NonprofitModals DataContext="{Binding NonprofitHub}" />
         <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
         <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />

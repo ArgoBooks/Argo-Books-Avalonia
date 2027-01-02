@@ -844,8 +844,9 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanRefund = companyData != null
                     && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment),
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
-                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
+                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice) ?? BirVoidedTooltip(companyData, invoice),
                 CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
+                VoidsInsteadOfDeleting = Core.Services.Philippines.BirVoids.Locks(companyData, invoice),
                 CanHaveNotes = companyData != null && CorrectionNotes.CanCorrect(companyData, invoice),
                 EInvoice = EInvoiceCellFor(invoice, row.Customer)
             };
@@ -1559,7 +1560,7 @@ public partial class InvoiceDisplayItem : ObservableObject
     /// <summary>A sent tax invoice, which a credit or debit note can correct.</summary>
     public bool CanHaveNotes { get; init; }
 
-    public string DeleteTip => LockedTooltip ?? (CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
+    public string DeleteTip => LockedTooltip ?? (VoidsInsteadOfDeleting ? "Void invoice".Translate() : CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
 
     /// <summary>Where the invoice stands with the tax system, or null outside e-invoicing.</summary>
     public EInvoiceCell? EInvoice { get; init; }

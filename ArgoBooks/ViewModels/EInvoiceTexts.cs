@@ -37,6 +37,7 @@ public static class EInvoiceTexts
         EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) != null => "Cancelled".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico => "Stamped".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Spain && record.Problems.Count > 0 => "Accepted with errors".Translate(),
+        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Singapore => "Delivered".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil && record.Ids.NfseCancelledAt != null => "Cancelled".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil && record.Ids.NfseReplacedBy != null => "Replaced".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil => "Issued".Translate(),
@@ -156,6 +157,14 @@ public static class EInvoiceTexts
         Add("B2Brouter ID".Translate(), ids.B2BrouterId);
         if (record.Country is EInvoiceCountry.Slovakia or EInvoiceCountry.Croatia && ids.Jir == null)
             Add("UUID", ids.Uuid);
+        if (record.Country == EInvoiceCountry.Singapore)
+        {
+            Add("Access point reference".Translate(), ids.AccessPointId);
+            Add("Invoice UUID".Translate(), ids.Uuid);
+            if (record.DecidedAt is { } delivered)
+                Add("Delivered on".Translate(), Stamp(delivered, seconds: true));
+            Add("Data to IRAS".Translate(), ids.IrasStatus is { } iras ? iras.Translate() : null);
+        }
         if (record.Country == EInvoiceCountry.Mexico)
         {
             Add("Folio fiscal (UUID)".Translate(), ids.Uuid);
@@ -232,6 +241,12 @@ public static class EInvoiceTexts
                 "The AEAT took the record on {0} at {1} and gave the receipt below. Your customer can check the invoice with the QR code.".TranslateFormat(day, time),
             EInvoiceStatus.Rejected when record.Country == EInvoiceCountry.Spain =>
                 "The AEAT refused the record on {0} at {1}. The invoice still stands, so fix what is listed below and Argo sends the record again.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Singapore && record.Environment == EInvoiceEnvironment.Test =>
+                "Your access point's sandbox delivered this test invoice on {0} at {1}. Sandbox invoices never reach IRAS.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Singapore && record.Ids.IrasStatus == "Successful" =>
+                "Delivered over InvoiceNow to your customer's access point on {0} at {1}. IRAS has the invoice's data for your GST return.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Singapore =>
+                "Delivered over InvoiceNow to your customer's access point on {0} at {1}. Its data is on its way to IRAS.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil && record.Ids.NfseCancelledAt is { } gone =>
                 "The Sefin Nacional registered the cancellation on {0} at {1}. The NFS-e no longer counts, and its DANFSe prints CANCELADA.".TranslateFormat(
                     DateFormatService.Format(Local(gone)), Local(gone).ToString("HH:mm", CultureInfo.InvariantCulture)),
@@ -302,6 +317,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
         EInvoiceCountry.Mexico => "Printed on the invoice, so anyone can check it on the SAT's Verifica CFDI page.".Translate(),
         EInvoiceCountry.Spain => "Printed at the top of the invoice under «QR tributario:», so your customer can check it on the AEAT's website.".Translate(),
+        EInvoiceCountry.Singapore => "Printed on the invoice.".Translate(),
         EInvoiceCountry.Brazil => "Printed at the top of the DANFSe, so anyone can check the NFS-e on the national portal.".Translate(),
         _ => "Printed on the invoice, so anyone can check it with {0}.".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
     };
@@ -317,6 +333,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "Račun",
         EInvoiceCountry.Slovakia => "Faktúra",
         EInvoiceCountry.Mexico or EInvoiceCountry.Spain => "Factura",
+        EInvoiceCountry.Singapore => "Tax Invoice",
         EInvoiceCountry.France => "Facture",
         EInvoiceCountry.Brazil => "NFS-e",
         _ => "Rechnung"
@@ -335,6 +352,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Mexico => "RFC",
         EInvoiceCountry.France => "N° TVA",
         EInvoiceCountry.Spain => "NIF",
+        EInvoiceCountry.Singapore => "GST Reg No.",
         EInvoiceCountry.Brazil => "CNPJ",
         _ => "USt-IdNr."
     };
@@ -352,6 +370,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
         EInvoiceCountry.France => ("Total HT", "TVA", "Total TTC"),
         EInvoiceCountry.Spain => ("Base imponible", "IVA", "Total factura"),
+        EInvoiceCountry.Singapore => ("Subtotal", "GST", "Total"),
         EInvoiceCountry.Brazil => ("Valor do serviço", "ISS retido", "Valor líquido"),
         _ => ("Netto", "USt.", "Brutto")
     };

@@ -37,6 +37,11 @@ internal sealed record FormAmount(FormRecordKind Kind, string Code, string? Code
 
     /// <summary>True for a purchase the books turned into a fixed asset.</summary>
     public bool Capital { get; init; }
+
+    /// <summary>The revenue, payment or expense the amount comes from, and for a sale the invoice it was made on.</summary>
+    public string? RecordId { get; init; }
+
+    public string? InvoiceId { get; init; }
 }
 
 /// <summary>A registration's period record by record, as a government form needs it: the tax counted the way the Sales Tax page counts it, and the sales and purchases before tax.</summary>
@@ -198,7 +203,8 @@ internal sealed class SalesTaxFormBooks
             {
                 Own = Own(purchase.TaxCodeId, purchase.Date, hasParts, purchase.TaxParts.Any(Owes), purchase.SupplyPlace),
                 Taxed = taxed,
-                Capital = capital.Contains(purchase.Id)
+                Capital = capital.Contains(purchase.Id),
+                RecordId = purchase.Id
             });
         }
 
@@ -219,7 +225,10 @@ internal sealed class SalesTaxFormBooks
                 decimal ownTax = hasParts ? own.Sum(p => p.Amount * piece.ShareOf(p)) : sale.TaxAmount * piece.Share;
                 decimal tax = Converted(ownTax * share, sale.OriginalCurrency, sale.IsPendingConversion, SalesTaxReturns.TaxUsdPerUnit(sale), date);
                 form.Amounts.Add(new FormAmount(FormRecordKind.Sale, CodeName(piece.CodeId, date), piece.CodeId, Treatment(piece.CodeId, date), beforeTax,
-                    tax, hasParts) { Own = Own(piece.CodeId, date, hasParts, own.Any(p => piece.ShareOf(p) != 0), sale.SupplyPlace) });
+                    tax, hasParts)
+                {
+                    Own = Own(piece.CodeId, date, hasParts, own.Any(p => piece.ShareOf(p) != 0), sale.SupplyPlace), RecordId = sale.Id, InvoiceId = sale.InvoiceId
+                });
             }
         }
 
@@ -254,7 +263,9 @@ internal sealed class SalesTaxFormBooks
                     Converted(tax, refund.OriginalCurrency, refund.IsPendingConversion, usdPerUnit, refund.Date), hasParts)
                 {
                     Own = Own(piece.CodeId, refund.Date, hasParts, saleParts.Any(p => Owes(p) && !p.ReverseCharge && piece.ShareOf(p) != 0), place),
-                    Earlier = kind == FormRecordKind.Refund && BeforePeriod(sale)
+                    Earlier = kind == FormRecordKind.Refund && BeforePeriod(sale),
+                    RecordId = refund.Id,
+                    InvoiceId = sale?.InvoiceId
                 });
             }
         }

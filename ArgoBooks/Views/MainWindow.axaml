@@ -241,6 +241,10 @@
                                                      HorizontalAlignment="Stretch"
                                                      VerticalAlignment="Stretch"
                                                      ZIndex="173" />
+                <modals:StartFromTemplateModal DataContext="{Binding StartFromTemplate}"
+                                               HorizontalAlignment="Stretch"
+                                               VerticalAlignment="Stretch"
+                                               ZIndex="172" />
 
                 <!-- Password Prompt Modal (above WelcomeScreen so it can be shown when opening encrypted files) -->
                 <modals:PasswordPromptModal DataContext="{Binding PasswordPromptModalViewModel}"
@@ -301,6 +305,12 @@
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
                                             ZIndex="220" />
+
+                <!-- Sign-in for a Philippine company with BIR users, over anything the company opened with -->
+                <modals:BirSignInModal DataContext="{Binding BirSignInModal}"
+                                       HorizontalAlignment="Stretch"
+                                       VerticalAlignment="Stretch"
+                                       ZIndex="222" />
 
                 <!-- Holds focus while it shows, so Tab reaches its Cancel button rather than the modal or page behind it. -->
                 <Border x:Name="LoadingOverlay"

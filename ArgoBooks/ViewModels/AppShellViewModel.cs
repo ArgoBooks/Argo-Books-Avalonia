@@ -61,6 +61,7 @@ public partial class AppShellViewModel : ViewModelBase
     private ZaPayrollHubViewModel? _zaPayrollHub;
     private SgPayrollHubViewModel? _sgPayrollHub;
     private IePayrollHubViewModel? _iePayrollHub;
+    private FranchiseHubViewModel? _franchiseHub;
     private NonprofitHubViewModel? _nonprofitHub;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
@@ -590,6 +591,7 @@ public partial class AppShellViewModel : ViewModelBase
             if (_salesTaxModalsViewModel == null)
             {
                 _salesTaxModalsViewModel = new SalesTaxModalsViewModel();
+                DueDatesModalViewModel.RegisterOpener(PhBirDueDates.Opens, _salesTaxModalsViewModel.Bir.OpenFor);
                 OnPropertyChanged();
             }
             return _salesTaxModalsViewModel;
@@ -793,6 +795,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _sgPayrollHub;
+        }
+    }
+
+    public FranchiseHubViewModel FranchiseHub
+    {
+        get
+        {
+            if (_franchiseHub == null)
+            {
+                _franchiseHub = new FranchiseHubViewModel();
+                _franchiseHub.Changed += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _franchiseHub;
         }
     }
 
@@ -1849,6 +1865,7 @@ public partial class AppShellViewModel : ViewModelBase
             showInventory: visible.Inventory,
             showRentals: visible.Rentals,
             showPayroll: visible.Payroll,
+            franchise: Core.Services.Franchise.FranchisePack.RoleOf(App.CompanyManager?.CompanyData),
             showNonprofit: NonprofitPack.IsOn(settings));
 
         // The page is named for the country's donor document, such as a US nonprofit's acknowledgments.

@@ -16,6 +16,7 @@ public enum EInvoiceCountry
     Mexico,
     France,
     Spain,
+    Singapore,
     Brazil
 }
 
@@ -47,6 +48,7 @@ public static class EInvoiceCountries
         "FR" when EInvoicingRelease.France => EInvoiceCountry.France,
         // Spain counts only once released, so a Spanish company sees no e-invoicing fields before then.
         "ES" when Services.Spain.SpainRelease.Ready => EInvoiceCountry.Spain,
+        "SG" when EInvoicingRelease.Singapore => EInvoiceCountry.Singapore,
         // Brazil counts only once released, so a Brazilian company sees no e-invoicing fields before then.
         "BR" when Services.Brazil.BrazilRelease.Ready => EInvoiceCountry.Brazil,
         _ => null
@@ -64,6 +66,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Mexico => "MX",
         EInvoiceCountry.France => "FR",
         EInvoiceCountry.Spain => "ES",
+        EInvoiceCountry.Singapore => "SG",
         EInvoiceCountry.Brazil => "BR",
         _ => "DE"
     };
@@ -84,6 +87,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Mexico => "CFDI",
         EInvoiceCountry.France => "Plateforme agréée",
         EInvoiceCountry.Spain => "VERI*FACTU",
+        EInvoiceCountry.Singapore => "InvoiceNow",
         EInvoiceCountry.Brazil => "NFS-e",
         _ => "E-Rechnung"
     };

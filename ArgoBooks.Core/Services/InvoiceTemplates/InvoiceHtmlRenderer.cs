@@ -189,7 +189,16 @@ public partial class InvoiceHtmlRenderer(
                 Czech.CzechInvoiceHtml.AddTo(context, invoice, template, customer, companyData, labels!, editable, _rules, labels!.Wording.TaxWords ?? _t);
             else if (spain)
                 Spain.SpanishInvoiceHtml.AddTo(context, invoice, customer, companyData, labels!, editable);
+            var bir = !czech && !editable && labels?.HidePaymentDetails != true && Philippines.BirPack.IsOn(companyData);
+            if (bir)
+                Philippines.BirInvoiceHtml.AddTo(context, invoice, template, customer, companyData);
+            if (bir)
+                Philippines.BirInvoiceSeller.TakeFromFooter(context, template);
             var page = ProcessTemplate(html, context);
+            if (bir)
+                page = Philippines.BirInvoiceHtml.AddWithholdingLine(page, invoice, companyData, template);
+            if (bir)
+                page = Philippines.BirInvoiceSeller.AddTo(page, template, companyData);
             return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : page);
         }
 

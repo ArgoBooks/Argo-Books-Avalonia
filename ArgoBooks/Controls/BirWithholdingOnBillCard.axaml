@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="220"
+             x:Class="ArgoBooks.Controls.BirWithholdingOnBillCard"
+             x:DataType="vm:BirWithholdingCardViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.figure">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.result">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+        <StackPanel Spacing="10">
+            <StackPanel Spacing="2">
+                <TextBlock Text="{loc:Loc 'Expanded withholding tax'}" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding AtcLine}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="230,110" RowDefinitions="Auto">
+                <TextBlock Grid.Column="0" Text="{loc:Loc 'This bill before VAT'}" Classes="label" />
+                <TextBlock Grid.Column="1" Text="{Binding BaseText}" Classes="figure" />
+            </Grid>
+
+            <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+            <Grid ColumnDefinitions="230,110" RowDefinitions="Auto,6,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc 'Tax to withhold'}" Classes="result" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TaxText}" Classes="result" HorizontalAlignment="Right" />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc 'Pay the supplier'}" Classes="result" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding PayText}" Classes="result" HorizontalAlignment="Right" />
+            </Grid>
+
+            <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="{DynamicResource TextTertiaryBrush}" />
+        </StackPanel>
+    </Border>
+</UserControl>

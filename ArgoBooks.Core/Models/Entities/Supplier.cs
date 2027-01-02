@@ -80,4 +80,14 @@ public class Supplier : BaseEntity, IAvatarOwner
     /// </summary>
     [JsonPropertyName("avatarFileName")]
     public string? AvatarFileName { get; set; }
+
+    /// <summary>A Philippine company's withholding on this supplier: whether it keeps back tax from each payment, the ATC, and a person's registered name.</summary>
+    [JsonPropertyName("philippines")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.SupplierPhilippines? Philippines { get; set; }
+
+    /// <summary>True for Singapore Customs, whose import permits carry the import GST to IRAS, so its bills stay out of the InvoiceNow data the business sends.</summary>
+    [JsonPropertyName("singaporeCustoms")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsSingaporeCustoms { get; set; }
 }

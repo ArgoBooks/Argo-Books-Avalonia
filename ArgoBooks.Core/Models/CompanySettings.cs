@@ -314,6 +314,10 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Czech.CompanyCzech? Czech { get; set; }
 
+    /// <summary>A Philippine business's TIN, RDO and its registration of Argo Books as a CAS with the BIR. Null outside the Philippines until set.</summary>
+    [JsonPropertyName("philippines")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.CompanyPhilippines? Philippines { get; set; }
     /// <summary>A Spanish business's income tax method, activity and IRPF facts. Null outside Spain until set.</summary>
     [JsonPropertyName("spain")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -354,6 +358,10 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Payroll.Ie.IePayrollSetup? IePayroll { get; set; }
 
+    /// <summary>For a franchised location, the template it started from, its agreement and the reports it sent. Null otherwise.</summary>
+    [JsonPropertyName("franchise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Franchise.FranchiseLink? Franchise { get; set; }
     /// <summary>A nonprofit's registration and receipt settings. Null until they are set up.</summary>
     [JsonPropertyName("nonprofit")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

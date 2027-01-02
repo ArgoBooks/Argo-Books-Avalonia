@@ -37,6 +37,8 @@ public class EInvoicingSettings
     public FranceEInvoiceSettings? France { get; set; }
     [JsonPropertyName("spain")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SpainEInvoiceSettings? Spain { get; set; }
+    [JsonPropertyName("singapore")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SingaporeEInvoiceSettings? Singapore { get; set; }
 
     [JsonPropertyName("brazil")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BrazilEInvoiceSettings? Brazil { get; set; }
@@ -57,6 +59,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Mexico => Mexico,
         EInvoiceCountry.France => France,
         EInvoiceCountry.Spain => Spain,
+        EInvoiceCountry.Singapore => Singapore,
         EInvoiceCountry.Brazil => Brazil,
         _ => Germany
     };
@@ -74,6 +77,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
         EInvoiceCountry.France => France ??= new FranceEInvoiceSettings(),
         EInvoiceCountry.Spain => Spain ??= new SpainEInvoiceSettings(),
+        EInvoiceCountry.Singapore => Singapore ??= new SingaporeEInvoiceSettings(),
         EInvoiceCountry.Brazil => Brazil ??= new BrazilEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
@@ -385,6 +389,66 @@ public class MexicoEInvoiceSettings : EInvoiceCountrySettings
     public List<string> PendingSteps { get; set; } = [];
 }
 
+/// <summary>Singapore's InvoiceNow through the business's own account at an IMDA-accredited access point, which also passes the business's invoice data to IRAS.</summary>
+public class SingaporeEInvoiceSettings : EInvoiceCountrySettings
+{
+    // The access point account decides where documents go, so Singapore has no test setting of its own.
+    public SingaporeEInvoiceSettings() => Environment = EInvoiceEnvironment.Production;
+
+    /// <summary>The access point the business has its account with, as IMDA's list names it.</summary>
+    [JsonPropertyName("accessPoint")]
+    public string AccessPoint { get; set; } = "Storecove";
+
+    /// <summary>The access point's id for the business, found by Test connection.</summary>
+    [JsonPropertyName("legalEntityId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegalEntityId { get; set; }
+
+    /// <summary>True once the access point reports the business's Peppol ID registered and able to receive.</summary>
+    [JsonPropertyName("peppolIdActive")]
+    public bool PeppolIdActive { get; set; }
+
+    /// <summary>Whether invoice data goes to IRAS under the GST InvoiceNow Requirement, which a Corppass Admin authorises once at the access point.</summary>
+    [JsonPropertyName("sendToIras")]
+    public bool SendToIras { get; set; }
+
+    [JsonPropertyName("corppassAuthorisedOn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CorppassAuthorisedOn { get; set; }
+
+    /// <summary>The first day the GST InvoiceNow Requirement applies to the business, from the date IRAS gave it.</summary>
+    [JsonPropertyName("requirementFrom")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? RequirementFrom { get; set; }
+
+    /// <summary>Whether a day's sales without an invoice, such as till takings, go to IRAS as one summary for the day.</summary>
+    [JsonPropertyName("summariseDailySales")]
+    public bool SummariseDailySales { get; set; } = true;
+
+    /// <summary>When the access point emailed the Corppass Admin to authorise sending invoice data to IRAS.</summary>
+    [JsonPropertyName("irasRequestedOn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? IrasRequestedOn { get; set; }
+
+    /// <summary>What the access point reported about sent documents, kept until each document's next check reads it.</summary>
+    [JsonPropertyName("accessPointEvents")]
+    public List<AccessPointEvent> AccessPointEvents { get; set; } = [];
+}
+
+/// <summary>One report from an access point about a document it was given, such as a failed delivery.</summary>
+public class AccessPointEvent
+{
+    /// <summary>The access point's id for the document.</summary>
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("failed")]
+    public bool Failed { get; set; }
+
+    /// <summary>The access point's own words.</summary>
+    [JsonPropertyName("text")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; set; }
+
+    [JsonPropertyName("at")]
+    public DateTime At { get; set; }
+}
+
 public class SpainEInvoiceSettings : EInvoiceCountrySettings
 {
     // The AEAT receives records only; supplier invoices don't come through VERI*FACTU.
@@ -539,6 +603,17 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The API key of the business's own account at its InvoiceNow access point.</summary>
+    [JsonPropertyName("accessPointApiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessPointApiKey { get; set; }
+
+    /// <summary>The Corppass Admin the access point emails to authorise the Peppol ID and the IRAS data, kept with the secrets as a person's contact details.</summary>
+    [JsonPropertyName("corppassAdminName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CorppassAdminName { get; set; }
+
+    [JsonPropertyName("corppassAdminEmail")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CorppassAdminEmail { get; set; }
+
     /// <summary>The client secret of the API application the business made in its own account on its French registered platform.</summary>
     [JsonPropertyName("frenchPlatformSecret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FrenchPlatformSecret { get; set; }
@@ -563,5 +638,6 @@ public class EInvoiceCredentials
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
         && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && FrenchPlatformSecret == null
-        && AeatCertificate == null && AeatCertificatePassword == null && IcpCertificate == null && IcpCertificatePassword == null;
+        && AeatCertificate == null && AeatCertificatePassword == null && AccessPointApiKey == null && CorppassAdminName == null && CorppassAdminEmail == null
+        && IcpCertificate == null && IcpCertificatePassword == null;
 }

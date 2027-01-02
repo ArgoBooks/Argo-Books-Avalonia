@@ -37,6 +37,13 @@ public static class EInvoicingRelease
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
 
+    /// <summary>Singapore's InvoiceNow through the business's own account at an IMDA-accredited Peppol access point, released with the rest of Singapore's GST.</summary>
+    public static bool Singapore
+    {
+        get => Services.SgPhRelease.Ready;
+        internal set => Services.SgPhRelease.Ready = value;
+    }
+
     /// <summary>French e-invoices, statuses and e-reporting through a registered platform, on the business's own account.</summary>
     public static bool France { get; internal set; }
 
@@ -52,6 +59,7 @@ public static class EInvoicingRelease
         EInvoiceCountry.Mexico => Mexico,
         EInvoiceCountry.France => France,
         EInvoiceCountry.Spain => Spain,
+        EInvoiceCountry.Singapore => Singapore,
         EInvoiceCountry.Brazil => Brazil,
         _ => Germany
     };
@@ -70,6 +78,7 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Mexico: Mexico = on; break;
             case EInvoiceCountry.France: France = on; break;
             case EInvoiceCountry.Spain: Spain = on; break;
+            case EInvoiceCountry.Singapore: Singapore = on; break;
             case EInvoiceCountry.Brazil: Brazil = on; break;
             default: Germany = on; break;
         }

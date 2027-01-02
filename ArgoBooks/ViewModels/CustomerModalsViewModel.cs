@@ -123,6 +123,17 @@ public partial class CustomerModalsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isIndia;
 
+    /// <summary>Whether the company keeps its BIR books in Argo Books, so the form asks whether the customer withholds tax from its payments.</summary>
+    [ObservableProperty]
+    private bool _isBirCompany;
+
+    /// <summary>Whether the customer withholds creditable tax from each payment, as top withholding agents and the government do.</summary>
+    [ObservableProperty]
+    private bool _modalWithholds;
+
+    [ObservableProperty]
+    private string _modalWithholdingPercent = "2";
+
     [ObservableProperty]
     private string _modalEmail = string.Empty;
 
@@ -257,6 +268,27 @@ public partial class CustomerModalsViewModel : ViewModelBase
     {
         IsIndia = IndiaCompany.Is(App.CompanyManager?.CompanyData);
         India.CollectsTcs = IsIndia && SalesTcs.Collects(App.CompanyManager?.CompanyData);
+        IsBirCompany = Core.Services.Philippines.BirPack.IsOn(App.CompanyManager?.CompanyData);
+    }
+
+    private void LoadWithholding(CompanyData? data, string customerId)
+    {
+        var withholding = data?.Settings.Company.Philippines?.WithholdingCustomers.FirstOrDefault(w => w.CustomerId == customerId);
+        ModalWithholds = withholding != null;
+        ModalWithholdingPercent = (withholding?.Percent ?? 2m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        LoadAtc(withholding);
+    }
+
+    private void SaveWithholding(CompanyData data, string oldId, string newId)
+    {
+        if (!IsBirCompany)
+            return;
+        var ph = data.Settings.Company.Philippines ??= new Core.Models.Philippines.CompanyPhilippines();
+        var before = WithholdingOf(ph, oldId, newId);
+        ph.WithholdingCustomers.RemoveAll(w => w.CustomerId == oldId || w.CustomerId == newId);
+        if (ModalWithholds && decimal.TryParse(ModalWithholdingPercent, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var percent) && percent > 0)
+            ph.WithholdingCustomers.Add(new Core.Models.Philippines.BirWithholdingCustomer { CustomerId = newId, Percent = percent });
+        RecordWithholdingChange(data, ph, before, newId);
     }
 
     private static CustomerIndia? Copy(CustomerIndia? india) => india == null ? null : india with { };
@@ -274,7 +306,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string FirstName, string LastName, string CompanyName, string Email, string Phone,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
-        string Tags, bool AvatarChanged, string TaxNumber, bool WithholdsIrpf);
+        string Tags, bool AvatarChanged, string TaxNumber, bool Withholds, string WithholdingPercent, string? WithholdingAtc, bool WithholdsIrpf);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -282,7 +314,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalFirstName, ModalLastName, ModalCompanyName, ModalEmail, ModalPhone,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
-        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber, ModalWithholdsIrpf);
+        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber, ModalWithholds, ModalWithholdingPercent, ModalWithholdingAtc?.Code, ModalWithholdsIrpf);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -303,6 +335,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalTags.Count > 0 ||
         HasModalAvatar ||
         (IsIndia && India.HasChanges) ||
+        ModalWithholds ||
         EInvoicingFields.HasChanges ||
         DonorTaxId.HasEnteredData;
 
@@ -750,6 +783,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 CustomerSaved?.Invoke(this, EventArgs.Empty);
             }));
 
+        SaveWithholding(companyData, newCustomer.Id, newCustomer.Id);
         LastSavedCustomerId = newCustomer.Id;
         CustomerSaved?.Invoke(this, EventArgs.Empty);
         CloseAddModal();
@@ -818,6 +852,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalNotes = customer.Notes;
         LoadModalTags(customer.Tags);
         India.Load(customer);
+        LoadWithholding(companyData, customer.Id);
         EInvoicingFields.Load(customer.EInvoicing, customer.TaxNumber, EInvoiceCountries.Of(companyData));
         DonorTaxId.Load(customer.DonorTaxId);
         EInvoicingFields.LoadBrazil(customer.Brazil);
@@ -950,6 +985,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                          HasTagColorChanges(companyData.Settings);
 
         var hasAvatarChanges = _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave;
+        SaveWithholding(companyData, oldId, newId);
 
         // If nothing changed, just close the modal without recording an action
         if (!hasFieldChanges && !hasAvatarChanges)
@@ -1500,6 +1536,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalLastName = string.Empty;
         ModalCompanyName = string.Empty;
         ModalTaxNumber = string.Empty;
+        ModalWithholds = false;
+        ModalWithholdingPercent = "2";
+        ModalWithholdingAtc = null;
         ModalWithholdsIrpf = false;
         ModalEmail = string.Empty;
         ModalPhone = string.Empty;

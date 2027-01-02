@@ -3,6 +3,7 @@ using Avalonia.Media.Imaging;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Franchise;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -72,6 +73,9 @@ public partial class SidebarViewModel : ViewModelBase
     private bool _showPayroll = true;
 
     [ObservableProperty]
+    private bool _showFranchise;
+
+    [ObservableProperty]
     private bool _showNonprofit;
 
     /// <summary>
@@ -112,6 +116,7 @@ public partial class SidebarViewModel : ViewModelBase
     public ObservableCollection<SidebarItemModel> RentalItems { get; } = [];
     public ObservableCollection<SidebarItemModel> InventoryItems { get; } = [];
     public ObservableCollection<SidebarItemModel> PayrollItems { get; } = [];
+    public ObservableCollection<SidebarItemModel> FranchiseItems { get; } = [];
     public ObservableCollection<SidebarItemModel> NonprofitItems { get; } = [];
     public ObservableCollection<SidebarItemModel> TrackingItems { get; } = [];
 
@@ -203,6 +208,9 @@ public partial class SidebarViewModel : ViewModelBase
         InventoryItems.Add(CreateItem("Locations", "Locations", Icons.Locations));
         InventoryItems.Add(CreateItem("Purchase Orders", "PurchaseOrders", Icons.PurchaseOrders));
 
+        FranchiseItems.Add(CreateItem("Royalty roll-up", PageNames.RoyaltyRollUp, Icons.Percent));
+        FranchiseItems.Add(CreateItem("Franchisees", PageNames.Franchisees, Icons.Locations));
+        FranchiseItems.Add(CreateItem("Royalties", PageNames.Royalties, Icons.Percent));
         NonprofitItems.Add(CreateItem("Funds", PageNames.Funds, Icons.Cash));
         NonprofitItems.Add(CreateItem("Grants", PageNames.Grants, Icons.DocumentText));
         NonprofitItems.Add(CreateItem("Donation receipts", PageNames.DonationReceipts, Icons.Heart));
@@ -280,6 +288,7 @@ public partial class SidebarViewModel : ViewModelBase
         foreach (var item in RentalItems) item.IsCollapsed = isCollapsed;
         foreach (var item in InventoryItems) item.IsCollapsed = isCollapsed;
         foreach (var item in PayrollItems) item.IsCollapsed = isCollapsed;
+        foreach (var item in FranchiseItems) item.IsCollapsed = isCollapsed;
         foreach (var item in NonprofitItems) item.IsCollapsed = isCollapsed;
         foreach (var item in TrackingItems) item.IsCollapsed = isCollapsed;
     }
@@ -362,6 +371,7 @@ public partial class SidebarViewModel : ViewModelBase
         foreach (var item in RentalItems) item.IsActive = item.PageName == pageName;
         foreach (var item in InventoryItems) item.IsActive = item.PageName == pageName;
         foreach (var item in PayrollItems) item.IsActive = item.PageName == pageName;
+        foreach (var item in FranchiseItems) item.IsActive = item.PageName == pageName;
         foreach (var item in NonprofitItems) item.IsActive = item.PageName == pageName;
         foreach (var item in TrackingItems) item.IsActive = item.PageName == pageName;
     }
@@ -370,8 +380,11 @@ public partial class SidebarViewModel : ViewModelBase
     /// Updates feature visibility based on settings.
     /// </summary>
     public void UpdateFeatureVisibility(bool showTransactions, bool showInventory, bool showRentals,
-                                        bool showPayroll, bool showNonprofit = false)
+                                        bool showPayroll, FranchiseRole franchise = FranchiseRole.None, bool showNonprofit = false)
     {
+        ShowFranchise = franchise != FranchiseRole.None;
+        foreach (var item in FranchiseItems)
+            item.IsVisible = franchise == FranchiseRole.Location ? item.PageName == PageNames.Royalties : item.PageName != PageNames.Royalties;
         ShowNonprofit = showNonprofit;
         ShowTransactions = showTransactions;
         ShowInventory = showInventory;

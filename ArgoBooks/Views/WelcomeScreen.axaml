@@ -286,6 +286,15 @@
                             HorizontalAlignment="Center"
                             Spacing="24">
                     <Button Classes="footer-link"
+                            IsVisible="{Binding ShowFranchiseTemplate}"
+                            Command="{Binding StartFromTemplateCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{x:Static icons:Icons.DocumentText}"
+                                      Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Start from a franchise template'}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="footer-link"
                             Command="{Binding OpenHelpCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Data="{x:Static local:Icons.Help}"

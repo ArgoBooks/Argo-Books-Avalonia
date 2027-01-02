@@ -9,7 +9,8 @@ public enum SalesTaxFormKind
     CanadaGstHst,
     QuebecGstHstQst,
     AustraliaBas,
-    NewZealandGst
+    NewZealandGst,
+    SingaporeGstF5
 }
 
 /// <summary>What one amount behind a form line is, so the app can name it in the user's language.</summary>
@@ -27,7 +28,9 @@ public enum SalesTaxFormSourceKind
     QuickMethodCredit,
     QuickMethodRateCredit,
     Rounding,
-    EarlierRefunds
+    EarlierRefunds,
+    Correction,
+    CorrectedLater
 }
 
 /// <summary>One amount behind a form line; Name is the tax code it was recorded with, empty when it has none or the kind needs no name.</summary>
@@ -66,7 +69,7 @@ public sealed record SalesTaxForm(SalesTaxFormKind Kind, string Currency, IReadO
 }
 
 /// <summary>Lays a registration's period out on the government's sales tax return, for the countries whose return the app knows.</summary>
-public static class SalesTaxForms
+public static partial class SalesTaxForms
 {
     /// <summary>The return a registration files, or null when the app has no layout for it; the BAS and GST101A show only for a business based in that country.</summary>
     public static SalesTaxFormKind? KindFor(TaxRegistration reg) => reg.IsOss
@@ -77,6 +80,7 @@ public static class SalesTaxForms
             "ca-rq" => SalesTaxFormKind.QuebecGstHstQst,
             "au-ato" when reg.IsHome => SalesTaxFormKind.AustraliaBas,
             "nz-ird" when reg.IsHome => SalesTaxFormKind.NewZealandGst,
+            "sg-iras" when reg.IsHome && SgPhRelease.Ready => SalesTaxFormKind.SingaporeGstF5,
             _ => null
         };
 
@@ -94,6 +98,7 @@ public static class SalesTaxForms
             SalesTaxFormKind.CanadaGstHst => Canada(data, reg, period, rules, books, quebec: false),
             SalesTaxFormKind.QuebecGstHstQst => Canada(data, reg, period, rules, books, quebec: true),
             SalesTaxFormKind.AustraliaBas => reg.FullReporting ? AustraliaFull(books) : Australia(books),
+            SalesTaxFormKind.SingaporeGstF5 => SingaporeReturns.Form(books, SingaporeReturns.Plan(data, reg, rules), period),
             _ => NewZealand(books)
         };
     }

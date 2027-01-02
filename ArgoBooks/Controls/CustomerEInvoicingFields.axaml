@@ -49,6 +49,19 @@
                 <TextBlock Text="{Binding KindHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
             </StackPanel>
 
+            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowSingaporeBusiness}">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Text="{loc:Loc UEN}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="10" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Peppol ID'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBox Classes="form-input" Text="{Binding SingaporePeppolId, Mode=TwoWay}" PlaceholderText="0195:SGUEN..." MaxLength="60" />
+                </StackPanel>
+            </Grid>
+            <TextBlock IsVisible="{Binding ShowSingaporeBusiness}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                       Text="{loc:Loc 'Search the SG Peppol Directory by their UEN. With a Peppol ID, their invoices go over InvoiceNow; without one, Argo prints the tax invoice and sends its data to IRAS as a sale outside the network.'}" />
+
             <StackPanel Spacing="6" IsVisible="{Binding ShowBusinessIds}">
                 <TextBlock Text="{loc:Loc 'Company registration number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="50" />

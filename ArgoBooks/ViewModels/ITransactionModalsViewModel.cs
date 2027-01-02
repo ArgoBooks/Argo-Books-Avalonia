@@ -75,6 +75,9 @@ public interface ITransactionModalsViewModel
     /// <summary>The TDS card of an Indian company's expense, or null on a sale.</summary>
     SupplierTdsCardViewModel? TdsCard { get; }
 
+    /// <summary>The expanded withholding card of a Philippine company's expense, or null on a sale.</summary>
+    BirWithholdingCardViewModel? BirEwtCard { get; }
+
     bool ModalPaid { get; set; }
     bool ModalIsAsset { get; set; }
     bool ModalBillPaid { get; set; }
