@@ -35,6 +35,8 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     /// <summary>The bank and file format the statement was read as, when Argo knows the bank's own layout.</summary>
     [ObservableProperty] private string? _recognizedFormat;
 
+    [ObservableProperty] private string? _recognizedDetail;
+
     /// <summary>True while parsing and AI categorization run, before the row table is revealed.</summary>
     [ObservableProperty] private bool _isLoading;
 
@@ -135,17 +137,19 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             App.MainWindowViewModel?.ShowLoading("Scanning bank statement...".Translate());
             try
             {
-                var recognized = CzechPack.IsOn(App.CompanyManager?.CompanyData) ? (Action<CzechStatement>)(s => RecognizedFormat = Banner(s)) : null;
-                if (await App.ReadStatementFileAsync(filePath, recognized) is not { } read) return;
+                var recognized = CzechPack.IsOn(App.CompanyManager?.CompanyData)
+                    ? (Action<CzechStatement>)(s => (RecognizedFormat, RecognizedDetail) = (Banner(s), CzechDetail))
+                    : null;
+                if (await App.ReadStatementFileAsync(filePath, recognized, s => (RecognizedFormat, RecognizedDetail) = (Banner(s), Norma43Detail)) is not { } read) return;
                 lines = read;
             }
-            catch (UnreadableStatementFileException)
+            catch (UnreadableStatementFileException ex)
             {
                 App.MainWindowViewModel?.HideLoading();
                 _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, $"bank:unreadable:{ext.TrimStart('.')}");
                 await App.ShowInfoDialogAsync(
                     "Import Bank Statement".Translate(),
-                    ImportRescueMessages.UnreadableFile);
+                    ImportRescueMessages.UnreadableStatement(ex));
                 _ = ImportDiagnosticOffer.SendAsync(filePath, $"bank:unreadable:{ext.TrimStart('.')}");
                 return;
             }
@@ -170,6 +174,10 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         await ShowRowsAsync(lines);
     }
 
+    private static string CzechDetail => "Dates, amounts and the other account are read straight from the bank's layout. In Bank Matching, a payment whose variable symbol is the number of an invoice is matched to that invoice.".Translate();
+
+    private static string Norma43Detail => "Dates, amounts and concepts are read straight from the Norma 43 file. In Bank Matching, a transfer whose reference is the number of an invoice is matched to that invoice.".Translate();
+
     /// <summary>The banner line naming the bank, the format and the account a Czech statement was read as.</summary>
     internal static string Banner(CzechStatement statement) => (statement.BankName, statement.Account) switch
     {
@@ -178,6 +186,13 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         ({ } bank, null) => "{0} statement ({1})".TranslateFormat(bank, statement.FormatName),
         _ => "Bank statement ({0})".TranslateFormat(statement.FormatName)
     };
+
+    /// <summary>The banner line for a Norma 43 statement: the account, the dates it covers and whether its balances agree.</summary>
+    internal static string Banner(Core.Services.Spain.Norma43Statement statement) =>
+        (statement.Balances
+            ? "Norma 43 statement, account {0}, {1} to {2}. The balances at both ends match the movements."
+            : "Norma 43 statement, account {0}, {1} to {2}. The closing balance doesn't match the movements, so a line may be missing.")
+        .TranslateFormat(statement.AccountText, DateFormatService.Format(statement.From), DateFormatService.Format(statement.To));
 
     /// <summary>Opens the review with the sample's statement of purchases and sales it doesn't have yet, whose lines name its own products, suppliers and customers so the AI is never asked.</summary>
     public async Task OpenSampleAsync(List<BankStatementLine> lines)

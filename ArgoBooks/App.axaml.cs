@@ -279,6 +279,9 @@ public partial class App : Application
     public static Gstr1ChangesModalViewModel? Gstr1ChangesModalViewModel => _appShellViewModel?.Gstr1ChangesModalViewModel;
 
     public static Gstr3bModalViewModel? Gstr3bModalViewModel => _appShellViewModel?.Gstr3bModalViewModel;
+    public static SpainReturnModalViewModel? SpainReturnModalViewModel => _appShellViewModel?.SpainReturnModalViewModel;
+    public static VerifactuRecordsModalViewModel? VerifactuRecordsModalViewModel => _appShellViewModel?.VerifactuRecordsModalViewModel;
+    public static VerifactuDeclarationModalViewModel? VerifactuDeclarationModalViewModel => _appShellViewModel?.VerifactuDeclarationModalViewModel;
     public static Gstr9ModalViewModel? Gstr9ModalViewModel => _appShellViewModel?.Gstr9ModalViewModel;
     public static ShareOnWhatsAppViewModel? ShareOnWhatsAppViewModel => _appShellViewModel?.ShareOnWhatsAppViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
@@ -1308,6 +1311,7 @@ public partial class App : Application
     private static MileagePageViewModel? _mileagePageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static GstReturnsPageViewModel? _gstReturnsPageViewModel;
+    private static SpainReturnsPageViewModel? _spainReturnsPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
     private static RentalRecordsPageViewModel? _rentalRecordsPageViewModel;
     private static ReturnsPageViewModel? _returnsPageViewModel;
@@ -1326,7 +1330,7 @@ public partial class App : Application
             _revenuePageViewModel, _expensesPageViewModel, _invoicesPageViewModel, _quotesPageViewModel,
             _bankMatchingPageViewModel, _productsPageViewModel, _stockLevelsPageViewModel, _locationsPageViewModel,
             _stockAdjustmentsPageViewModel, _purchaseOrdersPageViewModel, _categoriesPageViewModel,
-            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _rentalInventoryPageViewModel,
+            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _spainReturnsPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
             _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
             _mileagePageViewModel
@@ -1355,6 +1359,7 @@ public partial class App : Application
         _assetsPageViewModel = null;
         _salesTaxPageViewModel = null;
         _gstReturnsPageViewModel = null;
+        _spainReturnsPageViewModel = null;
         _rentalInventoryPageViewModel = null;
         _rentalRecordsPageViewModel = null;
         _returnsPageViewModel = null;
@@ -1472,6 +1477,9 @@ public partial class App : Application
 
     /// <summary>The Shopify preview, shown over any page or modal before a sync imports anything.</summary>
     public static ShopifyImportPreviewViewModel? ShopifyImportPreview { get; private set; }
+
+    /// <summary>The Square preview, shown over any page or modal before a sync imports anything.</summary>
+    public static SquareImportPreviewViewModel? SquareImportPreview { get; private set; }
 
     /// <summary>Sends the books summary to the connected store's Overview after the books change.</summary>
     public static ShopifySummarySync? ShopifySummary { get; private set; }
@@ -1731,6 +1739,7 @@ public partial class App : Application
             _mainWindowViewModel = new MainWindowViewModel(SettingsService);
             ConfirmationDialog = new ConfirmationDialogViewModel();
             ShopifyImportPreview = new ShopifyImportPreviewViewModel();
+            SquareImportPreview = new SquareImportPreviewViewModel();
             ShopifySummary = new ShopifySummarySync(new ShopifyApiClient(httpClient), () => CompanyManager?.CompanyData, errorLogger);
             UnsavedChangesDialog = new UnsavedChangesDialogViewModel();
             ReceiptViewerModal = new ReceiptViewerModalViewModel();
@@ -1863,6 +1872,7 @@ public partial class App : Application
             WireAccountantBooks(filedPeriodGuard.Rebaseline);
 
             WireEInvoiceOutbox();
+            WireFeedSchedule();
 
             WireFileMenuEvents(desktop);
 
@@ -1922,6 +1932,7 @@ public partial class App : Application
             // Share ConfirmationDialogViewModel with MainWindow for confirmation dialogs
             _mainWindowViewModel.ConfirmationDialogViewModel = ConfirmationDialog;
             _mainWindowViewModel.ShopifyImportPreviewViewModel = ShopifyImportPreview;
+            _mainWindowViewModel.SquareImportPreviewViewModel = SquareImportPreview;
 
             // Share UnsavedChangesDialogViewModel with MainWindow for unsaved changes dialogs
             _mainWindowViewModel.UnsavedChangesDialogViewModel = UnsavedChangesDialog;
@@ -3392,7 +3403,8 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.India,
             Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
                 Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1),
-            CompanyManager.CompanyData.Settings.Company.Czech);
+            CompanyManager.CompanyData.Settings.Company.Czech,
+            CompanyManager.CompanyData.Settings.Company.Spain);
     }
 
     /// <summary>
@@ -4399,12 +4411,12 @@ public partial class App : Application
             _mainWindowViewModel?.HideLoading();
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "bank-matching:cancelled");
         }
-        catch (UnreadableStatementFileException)
+        catch (UnreadableStatementFileException ex)
         {
             _mainWindowViewModel?.HideLoading();
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, $"bank-matching:unreadable:{ext.TrimStart('.')}");
             _ = ImportDiagnosticOffer.SendAsync(filePath, $"bank-matching:unreadable:{ext.TrimStart('.')}");
-            await ShowInfoDialogAsync("Import Bank Statement".Translate(), ImportRescueMessages.UnreadableFile);
+            await ShowInfoDialogAsync("Import Bank Statement".Translate(), ImportRescueMessages.UnreadableStatement(ex));
         }
         catch (Exception ex)
         {
@@ -4516,8 +4528,14 @@ public partial class App : Application
     /// </summary>
     /// <param name="recognized">Given the Czech bank statement the file turned out to be, which names its bank and account.</param>
     internal static async Task<List<Core.Models.BankMatching.BankStatementLine>?> ReadStatementFileAsync(string filePath,
-        Action<Core.Services.Czech.CzechStatement>? recognized = null)
+        Action<Core.Services.Czech.CzechStatement>? recognized = null, Action<Core.Services.Spain.Norma43Statement>? norma43 = null)
     {
+        if (Core.Services.Spain.Norma43Reader.IsNorma43File(filePath))
+        {
+            var statements = await Task.Run(() => Core.Services.Spain.Norma43Reader.Read(filePath));
+            if (statements.Count > 0) norma43?.Invoke(statements[0]);
+            return statements.SelectMany(s => s.Lines).ToList();
+        }
         if (OfxStatementReader.IsOfxFile(filePath))
             return await Task.Run(() => OfxStatementReader.Read(filePath));
         if (QifStatementReader.IsQifFile(filePath))
@@ -6152,7 +6170,9 @@ public partial class App : Application
         navigationService.RegisterPage("Assets", _ => new AssetsPage { DataContext = _assetsPageViewModel ??= new AssetsPageViewModel() });
         navigationService.RegisterPage("SalesTax", _ => GstReturnsPageViewModel.AppliesTo(CompanyManager?.CompanyData)
             ? new GstReturnsPage { DataContext = _gstReturnsPageViewModel ??= new GstReturnsPageViewModel() }
-            : new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
+            : SpainReturnsPageViewModel.AppliesTo(CompanyManager?.CompanyData)
+                ? new SpainReturnsPage { DataContext = _spainReturnsPageViewModel ??= new SpainReturnsPageViewModel() }
+                : new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
 
         // Rentals Section
         navigationService.RegisterPage("RentalInventory", _ => new RentalInventoryPage { DataContext = _rentalInventoryPageViewModel ??= new RentalInventoryPageViewModel() });

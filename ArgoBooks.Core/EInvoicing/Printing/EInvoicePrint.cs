@@ -49,6 +49,8 @@ public static partial class EInvoicePrint
         t ??= DefaultTranslationProvider.Instance;
         if (record.Country == EInvoiceCountry.Mexico)
             return MexicanNote(data, note, original, record, t);
+        if (record.Country == EInvoiceCountry.Spain)
+            return SpanishNote(note, original);
         var printout = new EInvoicePrintout();
         if (original != null)
             printout.Field(t.Translate("Corrects invoice"), $"{original.InvoiceNumber}, {Date(original.IssueDate)}");

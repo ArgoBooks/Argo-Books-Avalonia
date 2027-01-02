@@ -73,6 +73,11 @@ public class CompanyData
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Models.SalesTax.GstFiledReturn>? GstFiledReturns { get; set; }
 
+    /// <summary>The Spanish returns the business has marked as filed with the AEAT. Null until the first one is.</summary>
+    [JsonPropertyName("spainFiledReturns")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.Spain.SpainFiledReturn>? SpainFiledReturns { get; set; }
+
     /// <summary>The GSTR-2B statements the business has imported, with the choices made matching them. Null until the first import.</summary>
     [JsonPropertyName("gstr2bStatements")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -109,6 +114,10 @@ public class CompanyData
     [JsonPropertyName("incomingEInvoices")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<EInvoicing.Incoming.IncomingEInvoice>? IncomingEInvoices { get; set; }
+    /// <summary>The Spanish business's VERI*FACTU records in the order they were made, each chained to the one before. Null until the first.</summary>
+    [JsonPropertyName("verifactu")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Spanish.VerifactuLink>? Verifactu { get; set; }
 
     /// <summary>
     /// All categories (revenue, expense, rental).

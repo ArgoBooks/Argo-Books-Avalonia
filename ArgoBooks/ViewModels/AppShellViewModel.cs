@@ -79,6 +79,9 @@ public partial class AppShellViewModel : ViewModelBase
     private Gstr1ModalViewModel? _gstr1ModalViewModel;
     private Gstr1ChangesModalViewModel? _gstr1ChangesModalViewModel;
     private Gstr3bModalViewModel? _gstr3bModalViewModel;
+    private SpainReturnModalViewModel? _spainReturnModalViewModel;
+    private VerifactuRecordsModalViewModel? _verifactuRecordsModalViewModel;
+    private VerifactuDeclarationModalViewModel? _verifactuDeclarationModalViewModel;
     private Gstr9ModalViewModel? _gstr9ModalViewModel;
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
     private ReferFriendModalViewModel? _referFriendModalViewModel;
@@ -1015,6 +1018,45 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public SpainReturnModalViewModel SpainReturnModalViewModel
+    {
+        get
+        {
+            if (_spainReturnModalViewModel == null)
+            {
+                _spainReturnModalViewModel = new SpainReturnModalViewModel();
+                OnPropertyChanged();
+            }
+            return _spainReturnModalViewModel;
+        }
+    }
+
+    public VerifactuRecordsModalViewModel VerifactuRecordsModalViewModel
+    {
+        get
+        {
+            if (_verifactuRecordsModalViewModel == null)
+            {
+                _verifactuRecordsModalViewModel = new VerifactuRecordsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _verifactuRecordsModalViewModel;
+        }
+    }
+
+    public VerifactuDeclarationModalViewModel VerifactuDeclarationModalViewModel
+    {
+        get
+        {
+            if (_verifactuDeclarationModalViewModel == null)
+            {
+                _verifactuDeclarationModalViewModel = new VerifactuDeclarationModalViewModel();
+                OnPropertyChanged();
+            }
+            return _verifactuDeclarationModalViewModel;
+        }
+    }
+
     public Gstr9ModalViewModel Gstr9ModalViewModel
     {
         get
@@ -1764,9 +1806,11 @@ public partial class AppShellViewModel : ViewModelBase
             showRentals: visible.Rentals,
             showPayroll: visible.Payroll);
 
-        // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
+        // An Indian company with a GST registration files GST returns and a Spanish company files AEAT models, so each has its own returns page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)
-            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel : "Sales Tax";
+            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel
+                : SpainReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? SpainReturnsPageViewModel.SidebarLabel
+                : "Sales Tax";
 
         RefreshPayrollAccess(settings);
     }

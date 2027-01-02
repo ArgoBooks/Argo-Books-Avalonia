@@ -42,6 +42,11 @@ public class Customer : BaseEntity, IAvatarOwner
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public India.CustomerIndia? India { get; set; }
 
+    /// <summary>Whether a Spanish company's customer withholds IRPF from its invoices. Null outside Spain until set.</summary>
+    [JsonPropertyName("spain")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spain.CustomerSpain? Spain { get; set; }
+
     /// <summary>The customer's e-invoicing details, in a country with e-invoicing.</summary>
     [JsonPropertyName("eInvoicing")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

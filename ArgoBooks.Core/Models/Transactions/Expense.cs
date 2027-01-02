@@ -45,6 +45,11 @@ public class Expense : Transaction
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public India.SupplierTdsDeduction? Tds { get; set; }
 
+    /// <summary>The IRPF a Spanish company withheld from this bill, or null when it withheld none.</summary>
+    [JsonPropertyName("spain")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spain.ExpenseSpain? Spain { get; set; }
+
     /// <summary>Whether this purchase's stock is costed after its discount, left off on older purchases so their past sales keep their cost.</summary>
     [JsonPropertyName("stockCostAfterDiscount")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

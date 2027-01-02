@@ -271,7 +271,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string FirstName, string LastName, string CompanyName, string Email, string Phone,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
-        string Tags, bool AvatarChanged, string TaxNumber);
+        string Tags, bool AvatarChanged, string TaxNumber, bool WithholdsIrpf);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -279,7 +279,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalFirstName, ModalLastName, ModalCompanyName, ModalEmail, ModalPhone,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
-        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber);
+        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber, ModalWithholdsIrpf);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -626,6 +626,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     {
         _editingCustomer = null;
         RefreshIsIndia();
+        RefreshSpain();
         ClearModalFields();
         EInvoicingFields.Load(null, null, EInvoiceCountries.Of(App.CompanyManager?.CompanyData));
         SetUpLookUp(App.CompanyManager?.CompanyData);
@@ -686,6 +687,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             CompanyName = string.IsNullOrWhiteSpace(ModalCompanyName) ? null : ModalCompanyName.Trim(),
             TaxNumber = newTaxNumber,
             India = newIndia,
+            Spain = SpainToSave(null),
             EInvoicing = EInvoicingFields.IsShown ? EInvoicingFields.ToSave() : null,
             Email = ModalEmail.Trim(),
             Phone = ModalPhone.Trim(),
@@ -789,6 +791,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
         _editingCustomer = customer;
         RefreshIsIndia();
+        RefreshSpain();
+        ModalWithholdsIrpf = customer.Spain?.WithholdsIrpf == true;
 
         ModalId = customer.Id;
         var nameParts = customer.Name.Split(' ', 2);
@@ -873,6 +877,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var oldTaxNumber = _editingCustomer.TaxNumber;
         var oldIndia = Copy(_editingCustomer.India);
         var oldEInvoicing = _editingCustomer.EInvoicing;
+        var oldSpain = _editingCustomer.Spain;
+        var newSpain = SpainToSave(oldSpain);
         var oldEmail = _editingCustomer.Email;
         var oldPhone = _editingCustomer.Phone;
         var oldAddress = new Address
@@ -1014,6 +1020,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         customerToEdit.TaxNumber = newTaxNumber;
         customerToEdit.India = Copy(newIndia);
         customerToEdit.EInvoicing = newEInvoicing;
+        customerToEdit.Spain = newSpain;
         customerToEdit.Email = newEmail;
         customerToEdit.Phone = newPhone;
         customerToEdit.Address = newAddress;
@@ -1037,6 +1044,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.TaxNumber = oldTaxNumber;
                 customerToEdit.India = Copy(oldIndia);
                 customerToEdit.EInvoicing = oldEInvoicing;
+                customerToEdit.Spain = oldSpain;
                 customerToEdit.Email = oldEmail;
                 customerToEdit.Phone = oldPhone;
                 customerToEdit.Address = oldAddress;
@@ -1057,6 +1065,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.TaxNumber = newTaxNumber;
                 customerToEdit.India = Copy(newIndia);
                 customerToEdit.EInvoicing = newEInvoicing;
+                customerToEdit.Spain = newSpain;
                 customerToEdit.Email = newEmail;
                 customerToEdit.Phone = newPhone;
                 customerToEdit.Address = newAddress;
@@ -1470,6 +1479,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalLastName = string.Empty;
         ModalCompanyName = string.Empty;
         ModalTaxNumber = string.Empty;
+        ModalWithholdsIrpf = false;
         ModalEmail = string.Empty;
         ModalPhone = string.Empty;
         ModalStreetAddress = string.Empty;
