@@ -246,6 +246,9 @@ public sealed partial class DocumentNumbering(CompanyData data)
     {
         if (_country == null)
             return SeriesOf(kind);
+        // An FBR debit note takes value off an invoice and has a series of its own, while more value goes on a new sales tax invoice.
+        if (_country == EInvoiceCountry.Pakistan && kind is DocumentKind.CreditNote or DocumentKind.DebitNote or DocumentKind.CorrectiveInvoice)
+            return kind == DocumentKind.DebitNote ? DocumentKind.Invoice : DocumentKind.CorrectiveInvoice;
         // Spain asks for rectifying invoices in a series of their own (RD 1619/2012 article 6.1.a).
         if (kind is DocumentKind.CreditNote or DocumentKind.DebitNote or DocumentKind.CorrectiveInvoice)
             return _country == EInvoiceCountry.Spain || data.Settings.DocumentSeries?.Series.Any(s => s.Kind == DocumentKind.CorrectiveInvoice) == true

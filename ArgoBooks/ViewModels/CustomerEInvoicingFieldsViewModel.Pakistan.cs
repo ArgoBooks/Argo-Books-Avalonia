@@ -46,9 +46,37 @@ public partial class CustomerEInvoicingFieldsViewModel
 
     public bool HasPakistanCheck => !string.IsNullOrEmpty(PakistanCheckLine);
 
+    /// <summary>Set by the customer window, which holds the number to check.</summary>
+    public Func<Task>? FbrCheckRequested { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CheckWithFbrCommand))]
+    private bool _isCheckingWithFbr;
+
     /// <summary>Asks FBR whether the number above is registered for sales tax and on today's Active Taxpayers List.</summary>
-    [RelayCommand]
-    private void CheckWithFbr() => ShowPakistanCheck(_pakistanCheck);
+    [RelayCommand(CanExecute = nameof(CanCheckWithFbr))]
+    private async Task CheckWithFbr()
+    {
+        if (FbrCheckRequested != null)
+            await FbrCheckRequested();
+    }
+
+    private bool CanCheckWithFbr() => !IsCheckingWithFbr;
+
+    /// <summary>Keeps what FBR answered, and sets the buyer type it means: registered and active, or else unregistered for further tax.</summary>
+    public void TakeFbrCheck(bool registered, bool? active, DateTime day)
+    {
+        _pakistanCheck = new CustomerPakistan { FbrRegistration = registered ? "Registered" : "unregistered", FbrActive = active, CheckedOn = day };
+        PakistanRegistered = registered && active != false;
+        ShowPakistanCheck(_pakistanCheck);
+    }
+
+    /// <summary>Shows why FBR couldn't be asked, in place of its answer.</summary>
+    public void ShowFbrCheckProblem(string problem)
+    {
+        PakistanCheckOk = false;
+        PakistanCheckLine = problem;
+    }
 
     public void LoadPakistan(CustomerPakistan? pakistan)
     {
@@ -72,6 +100,7 @@ public partial class CustomerEInvoicingFieldsViewModel
         PakistanCheckLine = (registered, pakistan.FbrActive) switch
         {
             (true, true) => "FBR: registered for sales tax and on the Active Taxpayers List. Checked {0}.".TranslateFormat(day),
+            (true, null) => "FBR: registered for sales tax. Its Active Taxpayers List status couldn't be read. Checked {0}.".TranslateFormat(day),
             (true, _) => "FBR: registered, but not on the Active Taxpayers List, so sales to them carry further tax. Checked {0}.".TranslateFormat(day),
             _ => "FBR: this number is not registered for sales tax. Checked {0}.".TranslateFormat(day)
         };

@@ -66,3 +66,43 @@ public sealed record FbrAnnexC(DateTime Start, DateTime End, IReadOnlyList<FbrAn
         return new FbrAnnexC(start, end, rows, notPosted);
     }
 }
+
+/// <summary>One debit note of Annex-I as IRIS loads it: the note and the posted invoice it takes value off.</summary>
+public sealed record FbrAnnexIRow(
+    string NoteNumber,
+    string FbrNumber,
+    string OriginalFbrNumber,
+    DateTime Date,
+    string BuyerName,
+    string Reason,
+    decimal Value,
+    decimal SalesTax,
+    decimal FurtherTax);
+
+/// <summary>The month's Annex-I, debit and credit notes, from the debit notes FBR accepted.</summary>
+public sealed record FbrAnnexI(IReadOnlyList<FbrAnnexIRow> Rows)
+{
+    public decimal Value => Rows.Sum(r => r.Value);
+    public decimal SalesTax => Rows.Sum(r => r.SalesTax);
+    public decimal FurtherTax => Rows.Sum(r => r.FurtherTax);
+
+    public static FbrAnnexI For(CompanyData data, DateTime start, DateTime end)
+    {
+        List<FbrAnnexIRow> rows = [];
+        foreach (var note in CorrectionNotes.All(data)
+                     .Where(n => n.Date.Date >= start && n.Date.Date <= end && n.Kind != Models.Invoices.DocumentKind.DebitNote
+                                 && n.EInvoice is { Country: EInvoicing.EInvoiceCountry.Pakistan, Status: EInvoiceStatus.Accepted })
+                     .OrderBy(n => n.Date).ThenBy(n => n.Number))
+        {
+            if (data.GetInvoice(note.InvoiceId) is not { } invoice)
+                continue;
+            var customer = data.GetCustomer(invoice.CustomerId);
+            var lines = FbrDigitalInvoicing.Lines(invoice, FbrDigitalInvoicing.BuyerTypeOf(invoice, customer), FbrDigitalInvoicing.NoteLines(note, invoice));
+            var name = customer == null ? string.Empty : string.IsNullOrWhiteSpace(customer.CompanyName) ? customer.Name : customer.CompanyName!;
+            rows.Add(new FbrAnnexIRow(note.Number, note.EInvoice!.Ids.FbrInvoiceNumber ?? string.Empty,
+                note.OriginalSystemId ?? invoice.EInvoice?.Ids.FbrInvoiceNumber ?? string.Empty, note.Date, name, note.FbrReason ?? "Others",
+                lines.Sum(l => l.Value), lines.Sum(l => l.SalesTax), lines.Sum(l => l.FurtherTax)));
+        }
+        return new FbrAnnexI(rows);
+    }
+}

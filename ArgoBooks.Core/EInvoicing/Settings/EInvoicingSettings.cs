@@ -453,6 +453,18 @@ public class PakistanEInvoiceSettings : EInvoiceCountrySettings
     /// <summary>The sandbox scenarios (SN001 and so on) the business has passed, with the day each passed.</summary>
     [JsonPropertyName("scenariosPassed")]
     public Dictionary<string, DateTime> ScenariosPassed { get; set; } = [];
+
+    /// <summary>FBR's list of units, from PRAL's uom reference API, as the product window offers them.</summary>
+    [JsonPropertyName("units")]
+    public List<string> Units { get; set; } = [];
+
+    /// <summary>The units FBR takes for each HS code the business sells, from PRAL's HS_UOM reference API.</summary>
+    [JsonPropertyName("hsUnits")]
+    public Dictionary<string, List<string>> HsUnits { get; set; } = [];
+
+    /// <summary>When the reference lists were last read from PRAL.</summary>
+    [JsonPropertyName("listsReadAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? ListsReadAt { get; set; }
 }
 
 /// <summary>

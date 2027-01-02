@@ -1392,9 +1392,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     /// <summary>
     /// Cancels an invoice that keeps its number: it stays in the list as cancelled, while the revenue
-    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back.
+    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back,
+    /// with <paramref name="alongside"/> done and undone in the same step.
     /// </summary>
-    internal void CancelInvoice(Invoice invoice)
+    internal void CancelInvoice(Invoice invoice, (Action Do, Action Undo)? alongside = null)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
@@ -1417,6 +1418,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             UsdConversion.Restore(companyData, queueKeys, []);
             restoreStatus = DocumentNumbering.Cancel(invoice);
             restoreEInvoice = EInvoiceLock.Withdraw(companyData, invoice, DateTime.UtcNow);
+            alongside?.Do();
             companyData.MarkAsModified();
             InvoiceSaved?.Invoke(this, EventArgs.Empty);
             if (published)
@@ -1432,6 +1434,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             {
                 restoreStatus();
                 restoreEInvoice();
+                alongside?.Undo();
                 foreach (var revenue in linkedRevenues)
                 {
                     companyData.Revenues.RestoreRecord(revenue);

@@ -14,21 +14,30 @@ namespace ArgoBooks.Core.Services.Pakistan;
 /// <summary>A sandbox scenario FBR asks a business to pass before it gets its production token (DI API v1.12, section 9).</summary>
 public sealed record FbrScenario(string Id, string Description, string SaleType);
 
-/// <summary>One of FBR's sales error codes (DI API v1.12, section 7), with what it means for the business and what to change.</summary>
-public sealed record FbrError(string Code, string FbrText, string Meaning, IReadOnlyList<string> WhatToDo, EInvoiceFieldTarget Target, string Field);
-
 /// <summary>One invoice line as FBR takes it: the value before tax and each tax on it.</summary>
 public sealed record FbrLine(LineItem Item, decimal Value, decimal Rate, decimal SalesTax, decimal FurtherTax, decimal Withheld)
 {
     public decimal Total => Value + SalesTax + FurtherTax;
+
+    /// <summary>The rate as FBR writes it in rate: 18%, 0% or Exempt.</summary>
+    public string RateText { get; init; } = Rate.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+
+    /// <summary>The retail price of the quantity sold, on which Third Schedule goods are taxed; nil for other goods.</summary>
+    public decimal RetailValue { get; init; }
 }
 
 /// <summary>FBR Digital Invoicing through PRAL: its lists, limits and figures, as the DI API v1.12 and the Sales Tax Rules set them.</summary>
 public static class FbrDigitalInvoicing
 {
     public const string StandardSaleType = "Goods at standard rate (default)";
+    public const string ReducedSaleType = "Goods at Reduced Rate";
+    public const string ThirdScheduleSaleType = "3rd Schedule Goods";
+    public const string ExemptSaleType = "Exempt Goods";
+    public const string ZeroRatedSaleType = "Goods at zero-rate";
     public const string SandboxPostUrl = "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb";
     public const string ProductionPostUrl = "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata";
+    public const string SandboxValidateUrl = "https://gw.fbr.gov.pk/di_data/v1/di/validateinvoicedata_sb";
+    public const string ProductionValidateUrl = "https://gw.fbr.gov.pk/di_data/v1/di/validateinvoicedata";
     public const string SaleInvoiceType = "Sale Invoice";
     public const string DebitNoteType = "Debit Note";
 
@@ -44,12 +53,18 @@ public static class FbrDigitalInvoicing
     /// <summary>Rule 22(4) and FBR error 0034: a note must follow the supply within 180 days.</summary>
     public const int NoteDays = 180;
 
+    /// <summary>The number the Board gives Argo Books' software under rule 150R(13)(c), printed on each invoice once it is issued.</summary>
+    public static string? SoftwareRegistrationNumber { get; internal set; }
+
     /// <summary>The provinces as FBR's provinces list names them.</summary>
     public static IReadOnlyList<string> Provinces { get; } =
         ["PUNJAB", "SINDH", "KHYBER PAKHTUNKHWA", "BALOCHISTAN", "CAPITAL TERRITORY", "GILGIT BALTISTAN", "AZAD JAMMU AND KASHMIR"];
 
     public static IReadOnlyList<string> SaleTypes { get; } =
-        [StandardSaleType, "Goods at Reduced Rate", "3rd Schedule Goods", "Exempt goods", "Goods at zero-rate"];
+        [StandardSaleType, ReducedSaleType, ThirdScheduleSaleType, ExemptSaleType, ZeroRatedSaleType];
+
+    /// <summary>The units the DI API's own samples name, offered until Test connection reads FBR's full list from PRAL's uom API.</summary>
+    public static IReadOnlyList<string> Units { get; } = ["Meter", "KG", "Numbers, pieces, units", "Square Metre"];
 
     public static IReadOnlyList<string> Activities { get; } =
         ["Manufacturer", "Importer", "Distributor", "Wholesaler", "Exporter", "Retailer", "Service Provider", "Other"];
@@ -101,15 +116,82 @@ public static class FbrDigitalInvoicing
     public static FbrBuyerType BuyerTypeOf(Invoice invoice, Customer? customer) =>
         invoice.Pakistan?.BuyerType ?? customer?.Pakistan?.BuyerType ?? FbrBuyerType.Registered;
 
-    /// <summary>Each line's value and taxes, with further tax only for an unregistered buyer.</summary>
-    public static IReadOnlyList<FbrLine> Lines(Invoice invoice, FbrBuyerType buyer, IEnumerable<LineItem>? lines = null) =>
-        (lines ?? invoice.LineItems).Select(l =>
+    /// <summary>
+    /// Each line's value and taxes for the invoice's sale type: Third Schedule goods are taxed on their retail price, exempt and
+    /// zero-rated goods carry none, further tax goes on only for an unregistered buyer, and withholding takes all the sales tax or none.
+    /// </summary>
+    public static IReadOnlyList<FbrLine> Lines(Invoice invoice, FbrBuyerType buyer, IEnumerable<LineItem>? lines = null)
+    {
+        var pakistan = invoice.Pakistan;
+        var saleType = pakistan?.SaleType ?? StandardSaleType;
+        var rate = RateOf(pakistan);
+        var withholds = pakistan is { Withheld: > 0 };
+        var furtherTaxed = buyer == FbrBuyerType.Unregistered && saleType is StandardSaleType or ReducedSaleType;
+        return (lines ?? invoice.LineItems).Select(l =>
         {
-            var value = Math.Round(l.Quantity * l.UnitPrice - l.Discount, 2, MidpointRounding.AwayFromZero);
-            var tax = Math.Round(value * StandardRate / 100m, 2, MidpointRounding.AwayFromZero);
-            var further = buyer == FbrBuyerType.Unregistered ? Math.Round(value * FurtherTaxRate / 100m, 2, MidpointRounding.AwayFromZero) : 0m;
-            return new FbrLine(l, value, StandardRate, tax, further, 0m);
+            var value = Cents(l.Quantity * l.UnitPrice - l.Discount);
+            var retail = saleType == ThirdScheduleSaleType ? Cents(l.Quantity * (l.RetailPrice ?? 0m)) : 0m;
+            var tax = Cents((saleType == ThirdScheduleSaleType ? retail : value) * rate / 100m);
+            var further = furtherTaxed ? Cents(value * FurtherTaxRate / 100m) : 0m;
+            return new FbrLine(l, value, rate, tax, further, withholds ? tax : 0m)
+            {
+                RateText = saleType == ExemptSaleType ? "Exempt" : rate.ToString("0.##", CultureInfo.InvariantCulture) + "%",
+                RetailValue = retail
+            };
         }).ToList();
+    }
+
+    /// <summary>
+    /// What a note changes on each line of the invoice it corrects, as positive quantities or prices: what comes off for an FBR debit
+    /// note, or what goes on for the new sales tax invoice that charges more.
+    /// </summary>
+    public static List<LineItem> NoteLines(CorrectionNote note, Invoice original)
+    {
+        var before = note.Before ?? original.LineItems;
+        var after = note.After ?? [];
+        var (more, less) = note.Kind == DocumentKind.DebitNote ? (after, before) : (before, after);
+        return more.Select((line, i) =>
+        {
+            var other = i < less.Count ? less[i] : null;
+            var sameQuantity = other != null && other.Quantity == line.Quantity;
+            var changed = line.Clone();
+            changed.Quantity = other == null || sameQuantity ? line.Quantity : line.Quantity - other.Quantity;
+            changed.UnitPrice = sameQuantity ? line.UnitPrice - other!.UnitPrice : line.UnitPrice;
+            changed.Discount = other == null ? line.Discount : 0m;
+            return changed;
+        }).Where(l => l.Quantity * l.UnitPrice != 0).ToList();
+    }
+
+    /// <summary>The sales tax rate in percent the invoice's sale type charges.</summary>
+    public static decimal RateOf(InvoicePakistan? pakistan) => (pakistan?.SaleType ?? StandardSaleType) switch
+    {
+        ReducedSaleType => pakistan?.ReducedRate ?? 0m,
+        ExemptSaleType or ZeroRatedSaleType => 0m,
+        _ => StandardRate
+    };
+
+    /// <summary>Whether the sale type needs the schedule or S.R.O. and the item's serial number in it (FBR errors 0077 and 0078).</summary>
+    public static bool NeedsSro(string? saleType) => saleType is ReducedSaleType or ExemptSaleType or ZeroRatedSaleType;
+
+    /// <summary>The seller's NTN or CNIC as FBR takes it, digits only: the home sales tax registration's number, else the one in settings.</summary>
+    public static string? SellerNtn(CompanyData data) =>
+        Digits(EInvoiceSettingsDraft.HomeRegistration(data)?.Number) ?? Digits(SettingsOf(data)?.Ntn);
+
+    /// <summary>Whether a number is an NTN (7 digits, or 9 with the check digits FBR sometimes prints) or a CNIC (13 digits).</summary>
+    public static bool IsNtnOrCnic(string? digits) => digits is { Length: 7 or 9 or 13 } && digits.All(char.IsAsciiDigit);
+
+    /// <summary>Only the digits of a number typed with dashes or spaces, or null when it has none.</summary>
+    public static string? Digits(string? number)
+    {
+        var digits = number == null ? string.Empty : new string(number.Where(char.IsAsciiDigit).ToArray());
+        return digits.Length == 0 ? null : digits;
+    }
+
+    /// <summary>Whether an HS code is in FBR's form, four digits, a point and four digits, such as 5208.5200.</summary>
+    public static bool IsHsCode(string? code) =>
+        code is { Length: 9 } && code[4] == '.' && code.Remove(4, 1).All(char.IsAsciiDigit);
+
+    private static decimal Cents(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>The number FBR gives an invoice, as in the DI API's samples: the seller's NTN, DI, and the Unix time in milliseconds FBR got it.</summary>
     public static string InvoiceNumber(string ntn, DateTime receivedInPakistan) =>
@@ -128,49 +210,4 @@ public static class FbrDigitalInvoicing
         var next = new DateTime(periodStart.Year, periodStart.Month, 1).AddMonths(1);
         return (next.AddDays(9), next.AddDays(14), next.AddDays(17));
     }
-
-    private static readonly Dictionary<string, FbrError> Errors = new FbrError[]
-    {
-        new("0002", "Invalid Buyer Registration No or NTN",
-            "The buyer's NTN or CNIC isn't in the shape FBR takes.",
-            ["Type the NTN as 7 digits, or the CNIC as 13 digits with no dashes, on the customer.", "Post the invoice again. It keeps its number."],
-            EInvoiceFieldTarget.Customer, "TaxNumber"),
-        new("0008", "ST withheld at source should either be zero or same as sales tax/fed in st mode.",
-            "The sales tax the buyer withholds must be nil or the whole sales tax on the invoice.",
-            ["Set what the buyer withholds to nil or to the full sales tax, then post again."],
-            EInvoiceFieldTarget.Invoice, "Withheld"),
-        new("0034", "Debit Note only allowed within 180 days of invoice date of the original invoice",
-            "FBR takes a debit note only within 180 days of the invoice it corrects.",
-            ["Ask your Commissioner Inland Revenue to extend the time, as rule 22(4) allows, before posting the note."],
-            EInvoiceFieldTarget.Invoice, "IssueDate"),
-        new("0052", "Please provide valid HS Code against invoice no:",
-            "FBR doesn't take this HS code with the sale type chosen.",
-            ["Check the product's HS code against the customs tariff, or pick the sale type the goods fall under."],
-            EInvoiceFieldTarget.Product, "HsCode"),
-        new("0057", "Reference Invoice does not exist.",
-            "FBR can't find the invoice this note points to.",
-            ["Post the original invoice first, then the note."],
-            EInvoiceFieldTarget.Invoice, "Reference"),
-        new("0067", "Sales Tax of Debit Note invoice is greater than Sales Tax of original invoice.",
-            "A debit note can't take off more sales tax than the invoice charged.",
-            ["Lower the quantities or prices on the note so it stays within the invoice."],
-            EInvoiceFieldTarget.Line, "Quantity"),
-        new("0099", "Provide uom.",
-            "The unit doesn't match the one FBR expects for this HS code.",
-            ["Choose the unit FBR lists for the HS code on the product, then post again."],
-            EInvoiceFieldTarget.Product, "Unit"),
-        new("0106", "The Buyer is not registered for sales tax. Please provide a valid registration/NTN.",
-            "The invoice says the buyer is registered, but FBR has no sales tax registration for their NTN.",
-            [
-                "If the NTN was typed wrong, correct it on the customer and post again.",
-                "If they aren't registered, mark them Unregistered. The invoice then adds 4% further tax, so check the total with them before you post it again."
-            ],
-            EInvoiceFieldTarget.Customer, "BuyerType"),
-        new("0401", "The provided seller NTN/CNIC does not have a valid or authorized access token",
-            "FBR didn't accept the token for your NTN.",
-            ["Check the NTN in Settings, and that the token pasted there is the production token IRIS shows for it."],
-            EInvoiceFieldTarget.Settings, "Token"),
-    }.ToDictionary(e => e.Code);
-
-    public static FbrError? Error(string? code) => code != null && Errors.TryGetValue(code, out var error) ? error : null;
 }

@@ -5,7 +5,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
-using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.Services.Pakistan;
 using ArgoBooks.Modals;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
@@ -72,7 +72,7 @@ internal sealed class AppSession
         MainWindow.SampleBannerDismissed = true;
         session.Shell.UpgradeModalViewModel.IsOpen = false;
         // FBR Digital Invoicing is drawn before its release, so the tool turns the switch on for its own run only.
-        typeof(EInvoicingRelease).GetProperty(nameof(EInvoicingRelease.Pakistan))!.SetValue(null, true);
+        typeof(PakistanRelease).GetProperty(nameof(PakistanRelease.Ready))!.SetValue(null, true);
         session.UseTrader();
 
         session._modalLayer = window.GetVisualDescendants().OfType<SalesTaxModals>().First().Parent as Panel

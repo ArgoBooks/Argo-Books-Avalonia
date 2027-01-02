@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Pakistani;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Enums;
@@ -16,6 +17,7 @@ using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Core.Services.Pakistan;
 using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.ViewModels;
 
 namespace ArgoBooks.PkScreens;
 
@@ -243,12 +245,13 @@ internal static class SamplePakistan
                 CreatedAt = new DateTime(2026, 9, 20), UpdatedAt = new DateTime(2026, 9, 20)
             });
         }
-        foreach (var (id, (name, _, price)) in Cloth)
+        foreach (var (id, (name, hs, price)) in Cloth)
         {
             data.Products.Add(new Product
             {
                 Id = id, Name = name, Sku = "ZT-" + id[^2..], CategoryId = FabricSales, ItemType = "Product", Type = CategoryType.Revenue,
-                UnitPrice = price, UnitOfMeasure = "Meter", CreatedAt = new DateTime(2026, 9, 20), UpdatedAt = new DateTime(2026, 9, 20)
+                UnitPrice = price, UnitOfMeasure = "Meter", Pakistan = new ProductPakistan { HsCode = hs, FbrUnit = "Meter" },
+                CreatedAt = new DateTime(2026, 9, 20), UpdatedAt = new DateTime(2026, 9, 20)
             });
         }
     }
@@ -481,12 +484,12 @@ internal static class SamplePakistan
             var sentAt = invoice.Id == PostedInvoice
                 ? new DateTime(2027, 2, 6, 16, 20, 7, 413)
                 : invoice.IssueDate.AddHours(10).AddMinutes(14 + count * 17 % 290).AddSeconds(count * 23 % 60).AddMilliseconds(count * 379 % 1000);
-            var record = Posted(data, invoice, invoice.LineItems, sentAt, FbrDigitalInvoicing.SaleInvoiceType, null);
+            var record = Posted(data, invoice, null, invoice.LineItems.Count, sentAt);
             if (invoice.Id == CancelledInIris)
             {
                 var cancelledAt = new DateTime(2026, 12, 8, 10, 12, 0);
                 record.Ids.FbrCancelledInIrisAt = cancelledAt;
-                record.Log(cancelledAt, "Cancelled in IRIS: 700 m was typed for 650 m. Replaced by STI-2026-0157.");
+                record.Log(cancelledAt, EInvoiceDetailsModalViewModel.CancelledInIrisHistory);
             }
             invoice.EInvoice = record;
         }
@@ -504,18 +507,11 @@ internal static class SamplePakistan
             SentAt = at,
             DecidedAt = at.AddSeconds(2)
         };
-        rejected.Log(at, "Posted to FBR through PRAL with the production token");
-        rejected.Log(at.AddSeconds(2), "Refused by FBR, error 0106", EInvoiceHistoryState.Failed);
-        var error = FbrDigitalInvoicing.Error("0106")!;
-        rejected.Problems.Add(new EInvoiceProblem
-        {
-            Source = EInvoiceProblemSource.TaxSystem,
-            Code = error.Code,
-            SystemText = error.FbrText,
-            Meaning = error.Meaning,
-            WhatToDo = [.. error.WhatToDo],
-            Field = new EInvoiceFieldRef { Target = error.Target, Name = error.Field }
-        });
+        rejected.Log(at, FbrRoute.PostedProduction);
+        rejected.Log(at.AddSeconds(2), FbrRoute.RefusedByFbr, EInvoiceHistoryState.Failed);
+        rejected.Problems.Add(FbrErrors.Problem("0106", "The Buyer is not registered for sales tax. Please provide a valid registration/NTN."));
+        rejected.FileName = refused.InvoiceNumber + ".json";
+        rejected.File = Encoding.UTF8.GetBytes(FbrPayload.For(data, refused, null, null).ToJsonString(Indented));
         refused.EInvoice = rejected;
 
         var posted = data.Invoices.Where(i => i.EInvoice is { Status: EInvoiceStatus.Accepted }).ToList();
@@ -523,8 +519,10 @@ internal static class SamplePakistan
         settings.LastConnectedAt = settings.LastAcceptedAt;
     }
 
+    private static readonly System.Text.Json.JsonSerializerOptions Indented = new() { WriteIndented = true };
+
     /// <summary>The record of an invoice or debit note FBR accepted, with the number it gave and the JSON Argo posted.</summary>
-    private static EInvoiceRecord Posted(CompanyData data, Invoice invoice, IReadOnlyList<LineItem> lines, DateTime sentAt, string type, string? reference)
+    private static EInvoiceRecord Posted(CompanyData data, Invoice invoice, CorrectionNote? note, int lines, DateTime sentAt)
     {
         var number = FbrDigitalInvoicing.InvoiceNumber(Ntn, sentAt);
         var record = new EInvoiceRecord
@@ -540,62 +538,14 @@ internal static class SamplePakistan
             Ids = new EInvoiceIdentifiers
             {
                 FbrInvoiceNumber = number,
-                FbrItemNumbers = lines.Select((_, i) => $"{number}-{i + 1}").ToList()
+                FbrItemNumbers = Enumerable.Range(1, lines).Select(i => $"{number}-{i}").ToList()
             }
         };
-        record.FileName = $"{(reference == null ? invoice.InvoiceNumber : "DN")} {number}.json";
-        record.File = Encoding.UTF8.GetBytes(Json(data, invoice, lines, sentAt, type, reference));
-        record.Log(sentAt, "Posted to FBR through PRAL with the production token");
-        record.Log(sentAt.AddSeconds(2), $"FBR accepted it as {number}");
+        record.FileName = (note?.Number ?? invoice.InvoiceNumber) + ".json";
+        record.File = Encoding.UTF8.GetBytes(FbrPayload.For(data, invoice, note, null).ToJsonString(Indented));
+        record.Log(sentAt, FbrRoute.PostedProduction);
+        record.Log(sentAt.AddSeconds(2), FbrRoute.Accepted);
         return record;
-    }
-
-    /// <summary>The invoice as the DI API's postinvoicedata takes it.</summary>
-    private static string Json(CompanyData data, Invoice invoice, IReadOnlyList<LineItem> lines, DateTime sentAt, string type, string? reference)
-    {
-        var customer = data.GetCustomer(invoice.CustomerId)!;
-        var buyer = FbrDigitalInvoicing.BuyerTypeOf(invoice, customer);
-        string N(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-        var items = FbrDigitalInvoicing.Lines(invoice, buyer, lines).Select(l => $$"""
-                {
-                  "hsCode": "{{l.Item.HsnCode}}",
-                  "productDescription": "{{l.Item.Description}}",
-                  "rate": "18%",
-                  "uoM": "{{l.Item.Unit}}",
-                  "quantity": {{N(l.Item.Quantity)}},
-                  "totalValues": {{N(l.Total)}},
-                  "valueSalesExcludingST": {{N(l.Value)}},
-                  "fixedNotifiedValueOrRetailPrice": 0,
-                  "salesTaxApplicable": {{N(l.SalesTax)}},
-                  "salesTaxWithheldAtSource": 0,
-                  "extraTax": "",
-                  "furtherTax": {{N(l.FurtherTax)}},
-                  "sroScheduleNo": "",
-                  "fedPayable": 0,
-                  "discount": 0,
-                  "saleType": "{{FbrDigitalInvoicing.StandardSaleType}}",
-                  "sroItemSerialNo": ""
-                }
-            """);
-        return $$"""
-            {
-              "invoiceType": "{{type}}",
-              "invoiceDate": "{{sentAt:yyyy-MM-dd}}",
-              "sellerNTNCNIC": "{{Ntn}}",
-              "sellerBusinessName": "ZARNIGAR TEXTILES",
-              "sellerProvince": "PUNJAB",
-              "sellerAddress": "{{data.Settings.Company.Address}}, Lahore",
-              "buyerNTNCNIC": "{{new string((customer.TaxNumber ?? string.Empty).Where(char.IsDigit).ToArray())}}",
-              "buyerBusinessName": "{{customer.CompanyName}}",
-              "buyerProvince": "{{customer.Pakistan!.Province}}",
-              "buyerAddress": "{{customer.Address.Street}}, {{customer.Address.City}}",
-              "buyerRegistrationType": "{{(buyer == FbrBuyerType.Registered ? "Registered" : "Unregistered")}}",
-              "invoiceRefNo": "{{reference}}",
-              "items": [
-            {{string.Join(",\n", items)}}
-              ]
-            }
-            """;
     }
 
     /// <summary>Tariq Garments sent back 150 m of the sheeting on invoice 5, because the shade lot didn't match the sample.</summary>
@@ -618,11 +568,9 @@ internal static class SamplePakistan
         note.Series = claimed.Series;
         CorrectionNotes.Issue(data, invoice, note);
 
-        var taken = note.Before!.Where(l => l.ProductId == Sheeting).Select(l => l.Clone()).ToList();
-        taken[0].Quantity = 150;
-        note.EInvoice = Posted(data, invoice, taken, on.AddHours(11).AddMinutes(42).AddSeconds(18).AddMilliseconds(806), FbrDigitalInvoicing.DebitNoteType,
-            invoice.EInvoice!.Ids.FbrInvoiceNumber);
-        note.OriginalSystemId = invoice.EInvoice.Ids.FbrInvoiceNumber;
+        note.OriginalSystemId = invoice.EInvoice!.Ids.FbrInvoiceNumber;
+        note.EInvoice = Posted(data, invoice, note, FbrDigitalInvoicing.NoteLines(note, invoice).Count,
+            on.AddHours(11).AddMinutes(42).AddSeconds(18).AddMilliseconds(806));
         note.SentAt = note.EInvoice.SentAt;
     }
 

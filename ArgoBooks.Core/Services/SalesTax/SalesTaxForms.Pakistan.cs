@@ -72,7 +72,7 @@ public static partial class SalesTaxForms
             new("Payable/Refundable",
             [
                 new SalesTaxFormLine("24", "Whether exclude from Section 8B(1), under SRO 1190(I)/2019", 0m) { Answer = "No" },
-                Row("25", "Admissible Credit", f.Row25) with { Formula = "least of (8 - 4), 90% of 15 and 17, plus 4 when (8 - 4) is under 90% of 15" },
+                Row("25", "Admissible Credit", f.Row25) with { Formula = "least of (8 - 4), 90% of 15 and 17; plus 4 when (8 - 4) is under 90% of 15" },
                 Row("26", "Excess Unadjusted Credit", f.Row26) with { Formula = "8 - 25" },
                 Row("30", "Credit to be carried forward", f.Row30) with { Formula = "(28 - 29) + 27" },
                 Row("32", "Sales Tax Payable", f.Row32) with { Formula = "(17 - 25) + 23a" },

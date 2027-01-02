@@ -20,7 +20,23 @@ public partial class InvoiceModalsViewModel
     public IReadOnlyList<string> PakistanSaleTypes { get; } = FbrDigitalInvoicing.SaleTypes;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPakistanRate), nameof(ShowPakistanSro), nameof(ShowPakistanRetail))]
     private string _pakistanSaleType = FbrDigitalInvoicing.StandardSaleType;
+
+    [ObservableProperty]
+    private string _pakistanReducedRate = string.Empty;
+
+    [ObservableProperty]
+    private string _pakistanSroSchedule = string.Empty;
+
+    [ObservableProperty]
+    private string _pakistanSroItem = string.Empty;
+
+    public bool ShowPakistanRate => PakistanSaleType == FbrDigitalInvoicing.ReducedSaleType;
+
+    public bool ShowPakistanSro => FbrDigitalInvoicing.NeedsSro(PakistanSaleType);
+
+    public bool ShowPakistanRetail => PakistanSaleType == FbrDigitalInvoicing.ThirdScheduleSaleType;
 
     public IReadOnlyList<EInvoicingChoice<string>> PakistanProvinceChoices { get; } =
         FbrDigitalInvoicing.Provinces.Select(p => new EInvoicingChoice<string>(p, FbrDigitalInvoicing.ProvinceName(p))).ToList();
@@ -64,6 +80,8 @@ public partial class InvoiceModalsViewModel
 
     partial void OnPakistanWithheldChanged(bool value) => RefreshPakistan();
 
+    partial void OnPakistanReducedRateChanged(string value) => RefreshPakistan();
+
     private void RefreshPakistan()
     {
         if (IsPakistan)
@@ -79,6 +97,9 @@ public partial class InvoiceModalsViewModel
             return;
         PakistanBuyer = FbrBuyerType.Registered;
         PakistanSaleType = FbrDigitalInvoicing.StandardSaleType;
+        PakistanReducedRate = string.Empty;
+        PakistanSroSchedule = string.Empty;
+        PakistanSroItem = string.Empty;
         PakistanWithheld = false;
         PakistanBuyerProvince = PakistanProvinceChoices.FirstOrDefault(p => p.Value == FbrDigitalInvoicing.SettingsOf(data)?.Province);
     }
@@ -103,6 +124,9 @@ public partial class InvoiceModalsViewModel
         }
         PakistanBuyer = pakistan.BuyerType;
         PakistanSaleType = pakistan.SaleType;
+        PakistanReducedRate = pakistan.ReducedRate?.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
+        PakistanSroSchedule = pakistan.SroSchedule ?? string.Empty;
+        PakistanSroItem = pakistan.SroItem ?? string.Empty;
         PakistanWithheld = pakistan.Withheld != 0;
         PakistanBuyerProvince = PakistanProvinceChoices.FirstOrDefault(p => p.Value == pakistan.BuyerProvince) ?? PakistanBuyerProvince;
     }
@@ -116,11 +140,24 @@ public partial class InvoiceModalsViewModel
             BuyerType = PakistanBuyer,
             SaleType = PakistanSaleType,
             SellerProvince = FbrDigitalInvoicing.SettingsOf(data)?.Province,
-            BuyerProvince = PakistanBuyerProvince?.Value
+            BuyerProvince = PakistanBuyerProvince?.Value,
+            ReducedRate = ShowPakistanRate && decimal.TryParse(PakistanReducedRate, System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.CurrentCulture, out var rate) ? rate : null,
+            SroSchedule = ShowPakistanSro && PakistanSroSchedule.Trim() is { Length: > 0 } schedule ? schedule : null,
+            SroItem = ShowPakistanSro && PakistanSroItem.Trim() is { Length: > 0 } item ? item : null
         };
+        // Each line carries the product's HS code, FBR unit and retail price, as FBR takes them per item.
+        foreach (var line in invoice.LineItems)
+        {
+            if (line.ProductId is not { Length: > 0 } productId || data.GetProduct(productId)?.Pakistan is not { } product)
+                continue;
+            line.HsnCode = product.HsCode ?? line.HsnCode;
+            line.Unit = product.FbrUnit ?? line.Unit;
+            line.RetailPrice = product.RetailPrice ?? line.RetailPrice;
+        }
+        invoice.Pakistan = pakistan;
         // FBR takes withholding only as nil or the whole sales tax (error 0008).
         if (PakistanWithheld)
             pakistan.Withheld = FbrDigitalInvoicing.Lines(invoice, PakistanBuyer).Sum(l => l.SalesTax);
-        invoice.Pakistan = pakistan;
     }
 }

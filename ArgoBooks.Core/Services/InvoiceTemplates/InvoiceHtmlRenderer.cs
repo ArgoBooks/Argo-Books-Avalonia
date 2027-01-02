@@ -156,7 +156,7 @@ public partial class InvoiceHtmlRenderer(
         bool freePlanLine = false) =>
         // A Pakistani sales tax invoice prints FBR's particulars, logo and QR code, and the editor shows the invoice it will post.
         labels?.IsQuote != true && Pakistan.FbrDigitalInvoicing.Is(companyData) && EInvoicing.EInvoicingRelease.Pakistan
-            ? Pakistan.FbrInvoiceHtml.Render(companyData, invoice)
+            ? FreePlanLine(Pakistan.FbrInvoiceHtml.Render(companyData, invoice), freePlanLine)
             : Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, freePlanLine,
                 editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));
 
@@ -205,6 +205,9 @@ public partial class InvoiceHtmlRenderer(
 
         string Finish(string page) => freePlanLine ? MadeWithArgoBooks.AddFreePlanLine(page, preparedInSource) : page;
     }
+
+    private static string FreePlanLine(string page, bool freePlanLine) =>
+        freePlanLine ? MadeWithArgoBooks.AddFreePlanLine(page, PreparedInArgoBooks.InvoiceSource) : page;
 
     private static string JoinCopies(IReadOnlyList<string> copies)
     {

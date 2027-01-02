@@ -55,6 +55,21 @@
                       Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
         </StackPanel>
 
+        <StackPanel Spacing="4" IsVisible="{Binding ShowPakistanRate}">
+            <TextBlock Text="{loc:Loc 'Reduced rate (%)'}" Classes="field-label" />
+            <TextBox Text="{Binding PakistanReducedRate, Mode=TwoWay}" Classes="form-input" PlaceholderText="10" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding ShowPakistanSro}">
+            <TextBlock Text="{loc:Loc 'Schedule or S.R.O.'}" Classes="field-label" />
+            <TextBox Text="{Binding PakistanSroSchedule, Mode=TwoWay}" Classes="form-input" PlaceholderText="6th Schd Table I" />
+            <TextBlock Text="{loc:Loc 'Item serial number in it'}" Classes="field-label" />
+            <TextBox Text="{Binding PakistanSroItem, Mode=TwoWay}" Classes="form-input" />
+        </StackPanel>
+
+        <TextBlock Text="{loc:Loc 'Third Schedule goods are taxed on the retail price set on each product.'}" IsVisible="{Binding ShowPakistanRetail}"
+                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+
         <StackPanel Spacing="4">
             <TextBlock Text="{loc:Loc 'Province the goods go to'}" Classes="field-label" />
             <ComboBox ItemsSource="{Binding PakistanProvinceChoices}" SelectedItem="{Binding PakistanBuyerProvince}"

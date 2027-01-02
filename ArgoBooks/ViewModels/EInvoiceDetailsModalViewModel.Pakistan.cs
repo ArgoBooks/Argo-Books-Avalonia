@@ -42,8 +42,9 @@ public partial class EInvoiceDetailsModalViewModel
     /// <summary>Words the sentence and the lock line for a debit note, which the invoice's own wording doesn't fit.</summary>
     private void FillPakistanNoteTexts(EInvoiceRecord record)
     {
-        if (record.Status != EInvoiceStatus.Accepted || (record.DecidedAt ?? record.SentAt) is not { } at)
+        if (record.Status != EInvoiceStatus.Accepted || (record.DecidedAt ?? record.SentAt) is not { } decided)
             return;
+        var at = decided.Kind == DateTimeKind.Utc ? decided.ToLocalTime() : decided;
         Sentence = "FBR took the debit note through PRAL on {0} at {1} and gave it the number below, which prints with its QR code. It takes the value off the invoice it cites in your return for {2}.".TranslateFormat(
             DateFormatService.Format(at), at.ToString("HH:mm", CultureInfo.InvariantCulture), at.ToString("MMMM yyyy", CultureInfo.CurrentCulture));
         LockLine = "Locked because FBR has it. If more comes off the invoice, post another debit note.".Translate();
@@ -55,7 +56,7 @@ public partial class EInvoiceDetailsModalViewModel
         var lines = FbrDigitalInvoicing.Lines(invoice, PakistanBuyer(invoice));
         string Rate(decimal rate) => rate.ToString("0.##", CultureInfo.CurrentCulture);
         Totals.Add(new EInvoiceField(netWord, CurrencyInfo.FormatAmount(lines.Sum(l => l.Value), currency)));
-        Totals.Add(new EInvoiceField($"{vatWord} {Rate(FbrDigitalInvoicing.StandardRate)}%", CurrencyInfo.FormatAmount(lines.Sum(l => l.SalesTax), currency)));
+        Totals.Add(new EInvoiceField($"{vatWord} {lines.FirstOrDefault()?.RateText ?? Rate(FbrDigitalInvoicing.StandardRate) + "%"}", CurrencyInfo.FormatAmount(lines.Sum(l => l.SalesTax), currency)));
         if (lines.Sum(l => l.FurtherTax) is var further and not 0)
             Totals.Add(new EInvoiceField("Further tax {0}%".TranslateFormat(Rate(FbrDigitalInvoicing.FurtherTaxRate)), CurrencyInfo.FormatAmount(further, currency)));
         Totals.Add(new EInvoiceField(totalWord, CurrencyInfo.FormatAmount(lines.Sum(l => l.Total), currency)));
@@ -75,12 +76,37 @@ public partial class EInvoiceDetailsModalViewModel
         add(Correct, "Post a debit note".Translate(), true);
     }
 
-    /// <summary>Records that the owner cancelled the invoice in IRIS, which FBR offers no API for.</summary>
+    /// <summary>Records that the owner cancelled the invoice in IRIS, which FBR offers no API for, and cancels it in the books as one step to undo.</summary>
     private void MarkCancelledInIris(EInvoiceRecord record)
     {
+        if (_data == null || _invoice is not { } invoice)
+            return;
         var now = _now();
-        record.Ids.FbrCancelledInIrisAt = now;
-        record.Log(now, "Cancelled in IRIS");
-        Changed("Marked as cancelled in IRIS. It no longer counts for sales tax.".Translate());
+        EInvoiceHistoryEntry? entry = null;
+        void Mark()
+        {
+            record.Ids.FbrCancelledInIrisAt = now;
+            record.Log(now, CancelledInIrisHistory);
+            entry = record.History[^1];
+        }
+        void Unmark()
+        {
+            record.Ids.FbrCancelledInIrisAt = null;
+            if (entry != null)
+                record.History.Remove(entry);
+        }
+
+        // An invoice with payments can't be cancelled in the books until they are deleted, so only FBR's side is recorded.
+        if (_data.Payments.Any(p => p.InvoiceId == invoice.Id) || App.InvoiceModalsViewModel is not { } invoices)
+        {
+            Mark();
+            App.UndoRedoManager.RecordAction(new DelegateAction($"Cancelled in IRIS '{invoice.Id}'", Unmark, Mark));
+            Changed("Marked as cancelled in IRIS, so it no longer counts for sales tax. It has payments, so it stays in your books until they are deleted.".Translate());
+            return;
+        }
+        invoices.CancelInvoice(invoice, (Mark, Unmark));
+        Changed("Marked as cancelled in IRIS and cancelled in your books. It no longer counts for sales tax.".Translate());
     }
+
+    public const string CancelledInIrisHistory = "Cancelled in IRIS";
 }

@@ -73,6 +73,7 @@ public static class CorrectionDocuments
         (EInvoiceCountry.Spain, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "R1", SpanishDifferenceName),
         (EInvoiceCountry.Spain, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.Corrected, "R1", SpanishSubstitutionName),
         (EInvoiceCountry.Spain, _) => new(EInvoiceTypeCodes.CreditNote, "R1", SpanishDifferenceName),
+
         // FBR's only note type is the debit note, which takes value off the invoice it cites; more value goes on a new invoice.
         (EInvoiceCountry.Pakistan, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.Invoice, "4", FbrNewInvoiceName, CitesOriginal: false),
         (EInvoiceCountry.Pakistan, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.CreditNote, "9", FbrDebitNoteName, FollowedByNewInvoice: true),

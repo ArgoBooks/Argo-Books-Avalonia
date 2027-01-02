@@ -56,4 +56,41 @@ public sealed record InvoicePakistan
     /// <summary>Sales tax the buyer withholds as a withholding agent, sent as salesTaxWithheldAtSource; FBR takes only nil or the whole tax.</summary>
     [JsonPropertyName("withheld")]
     public decimal Withheld { get; set; }
+
+    /// <summary>The rate in percent of goods sold at a reduced rate, such as 10 under the Eighth Schedule.</summary>
+    [JsonPropertyName("reducedRate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? ReducedRate { get; set; }
+
+    /// <summary>The schedule or S.R.O. that sets the reduced rate, exemption or zero rate, such as "6th Schd Table I", sent as sroScheduleNo.</summary>
+    [JsonPropertyName("sroSchedule")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SroSchedule { get; set; }
+
+    /// <summary>The goods' serial number in that schedule or S.R.O., sent as sroItemSerialNo.</summary>
+    [JsonPropertyName("sroItem")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SroItem { get; set; }
+}
+
+/// <summary>What FBR needs to know about a product a Pakistani company sells.</summary>
+public sealed record ProductPakistan
+{
+    /// <summary>The Pakistan Customs Tariff code in FBR's form NNNN.NNNN, such as 5208.5200, sent as hsCode.</summary>
+    [JsonPropertyName("hsCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HsCode { get; set; }
+
+    /// <summary>The unit as FBR's unit list names it, such as Meter or KG, sent as uoM.</summary>
+    [JsonPropertyName("fbrUnit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrUnit { get; set; }
+
+    /// <summary>The retail price printed on one unit, on which Third Schedule goods are taxed.</summary>
+    [JsonPropertyName("retailPrice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? RetailPrice { get; set; }
+
+    [JsonIgnore]
+    public bool IsEmpty => string.IsNullOrWhiteSpace(HsCode) && string.IsNullOrWhiteSpace(FbrUnit) && RetailPrice == null;
 }

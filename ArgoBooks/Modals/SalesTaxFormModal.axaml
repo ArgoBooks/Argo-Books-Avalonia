@@ -125,7 +125,7 @@
                                                                                 <TextBlock Text="{Binding Label}" FontSize="14" TextWrapping="Wrap"
                                                                                            Classes.total="{Binding IsTotal}"
                                                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                                <TextBlock Text="{Binding Formula}" FontSize="12"
+                                                                                <TextBlock Text="{Binding Formula}" FontSize="12" TextWrapping="Wrap"
                                                                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                                                                            IsVisible="{Binding HasFormula}" />
                                                                             </StackPanel>
