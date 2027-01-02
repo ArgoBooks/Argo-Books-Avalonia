@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
@@ -17,20 +18,100 @@ public static partial class SalesTaxForms
     public static Dictionary<string, decimal> Boxes(SalesTaxForm form) =>
         form.Sections.SelectMany(s => s.Lines).ToDictionary(l => l.Number, l => l.Number == "8" ? form.Result : l.Amount, StringComparer.Ordinal);
 
-    /// <summary>Whether a filed GST F5 the books now disagree with needs a GST F7: it does when the net GST moves by more than S$3,000, or the other boxes together by more than 5% of the filed Box 4.</summary>
+    /// <summary>
+    /// How far the books are from what a filed GST F5 reported, and whether that needs a GST F7: it does when the net GST moves by more than S$3,000,
+    /// the other boxes together by more than 5% of the filed Box 4 (Box 5 with no supplies), or a pre-registration claim changes.
+    /// </summary>
     public static SingaporeCorrection SingaporeCorrectionFor(SalesTaxForm now, decimal filedOwed, IReadOnlyDictionary<string, decimal>? filedBoxes)
     {
         decimal netError = now.Result - filedOwed;
         Dictionary<string, decimal> changed = filedBoxes == null
             ? []
-            : Boxes(now).Where(b => b.Key is not ("6" or "7" or "8" or "10c") && filedBoxes.TryGetValue(b.Key, out decimal filed) && b.Value != filed)
+            : Boxes(now).Where(b => b.Key != "8" && filedBoxes.TryGetValue(b.Key, out decimal filed) && b.Value != filed)
                 .ToDictionary(b => b.Key, b => b.Value - filedBoxes[b.Key], StringComparer.Ordinal);
-        decimal limit = (filedBoxes?.GetValueOrDefault("4") ?? 0m) * SingaporeOtherBoxShare;
-        bool overShare = changed.Values.Sum(Math.Abs) > limit;
-        return new SingaporeCorrection(netError, Math.Abs(netError) > SingaporeNextReturnLimit || (changed.Count > 0 && overShare), changed);
+        if (netError != 0)
+        {
+            changed["8"] = netError;
+            // A return filed before boxes were kept is corrected through the tax box its net error falls on.
+            if (filedBoxes == null)
+                changed[netError > 0 ? "6" : "7"] = Math.Abs(netError);
+        }
+
+        // https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/filing-gst/correcting-errors-made-in-gst-return-(filing-gst-f7)
+        decimal others = changed.Where(b => b.Key is not ("6" or "7" or "8" or "10c")).Sum(b => Math.Abs(b.Value));
+        decimal basis = filedBoxes?.GetValueOrDefault("4") is > 0 and var supplies ? supplies : filedBoxes?.GetValueOrDefault("5") ?? 0m;
+        SingaporeF7Reason reason = changed.ContainsKey("10c") ? SingaporeF7Reason.PreRegistrationClaim
+            : Math.Abs(netError) > SingaporeNextReturnLimit ? SingaporeF7Reason.NetOverLimit
+            : others > 0 && others > basis * SingaporeOtherBoxShare ? SingaporeF7Reason.OtherBoxesOverShare
+            : SingaporeF7Reason.None;
+        return new SingaporeCorrection(netError, reason, changed);
     }
 
-    /// <summary>The GST F5 as myTax Portal asks for it: Boxes 6 and 7 in cents, every other value in whole dollars, and a Yes or No on each question box.</summary>
+    /// <summary>
+    /// The GST F5 as myTax Portal asks for it: Boxes 6 and 7 in cents, every other value in whole dollars, and a Yes or No on each question box,
+    /// with the errors of earlier returns it puts right added to the boxes they moved, and the period's own errors that later returns
+    /// already put right taken off, as a GST F7 for the period needs.
+    /// </summary>
+    internal static SalesTaxForm Singapore(SalesTaxFormBooks books, IReadOnlyList<FiledCorrection> carried, IReadOnlyList<FiledCorrection>? fixedLater = null)
+    {
+        SalesTaxForm own = Singapore(books);
+        fixedLater ??= [];
+        if (carried.Count == 0 && fixedLater.Count == 0)
+            return own;
+
+        decimal Moved(string box) => carried.Sum(c => c.Boxes.GetValueOrDefault(box)) - fixedLater.Sum(c => c.Boxes.GetValueOrDefault(box));
+        IEnumerable<SalesTaxFormSource> From(string box) => carried
+            .Where(c => c.Boxes.GetValueOrDefault(box) != 0)
+            .Select(c => new SalesTaxFormSource(SalesTaxFormSourceKind.Correction, CorrectionName(c), c.Boxes[box]))
+            .Concat(fixedLater
+                .Where(c => c.Boxes.GetValueOrDefault(box) != 0)
+                .Select(c => new SalesTaxFormSource(SalesTaxFormSourceKind.CorrectedLater, string.Empty, -c.Boxes[box])));
+
+        SalesTaxFormLine Line(string number) => own.Sections.SelectMany(s => s.Lines).First(l => l.Number == number);
+        decimal box1 = Line("1").Amount + Moved("1"), box2 = Line("2").Amount + Moved("2"), box3 = Line("3").Amount + Moved("3");
+        decimal box6 = Line("6").Amount + Moved("6"), box7 = Line("7").Amount + Moved("7");
+        // A correction larger than its box goes to the other tax box instead, so neither box goes below zero and Box 8 stays the same.
+        if (box6 < 0)
+        {
+            box7 -= box6;
+            box6 = 0;
+        }
+        if (box7 < 0)
+        {
+            box6 -= box7;
+            box7 = 0;
+        }
+        decimal result = box6 - box7;
+
+        SalesTaxFormLine Adjusted(SalesTaxFormLine line) => line.Number switch
+        {
+            "1" => line with { Amount = box1, Sources = [..line.Sources, ..From("1")] },
+            "2" => line with { Amount = box2, Sources = [..line.Sources, ..From("2")] },
+            "3" => line with { Amount = box3, Sources = [..line.Sources, ..From("3")] },
+            "4" => line with { Amount = box1 + box2 + box3 },
+            "5" => line with { Amount = line.Amount + Moved("5"), Sources = [..line.Sources, ..From("5")] },
+            "6" => line with { Amount = box6, Sources = [..line.Sources, ..From("6")] },
+            "7" => line with { Amount = box7, Sources = [..line.Sources, ..From("7")] },
+            "8" => line with { Amount = Math.Abs(result) },
+            _ => line
+        };
+
+        return own with { Sections = own.Sections.Select(s => s with { Lines = s.Lines.Select(Adjusted).ToList() }).ToList(), Result = result };
+    }
+
+    /// <summary>How a correction names the return it puts right, as the period's first and last days, which the app words in the user's language.</summary>
+    public static string CorrectionName(FiledCorrection correction) =>
+        $"{correction.PeriodStart:yyyy-MM-dd}/{correction.PeriodEnd:yyyy-MM-dd}";
+
+    /// <summary>The period a correction's source names.</summary>
+    public static SalesTaxPeriods.Period? CorrectedPeriod(string name) =>
+        name.Split('/') is [var from, var to]
+        && DateTime.TryParseExact(from, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime start)
+        && DateTime.TryParseExact(to, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime end)
+            ? new SalesTaxPeriods.Period(start, end, null)
+            : null;
+
+    /// <summary>The GST F5 from the period's own books.</summary>
     private static SalesTaxForm Singapore(SalesTaxFormBooks books)
     {
         bool Sale(FormAmount a) => a.Kind is FormRecordKind.Sale or FormRecordKind.Refund;
@@ -150,5 +231,20 @@ public static partial class SalesTaxForms
     }
 }
 
-/// <summary>How far a filed GST F5 is from the books: the net GST error, whether IRAS asks for a GST F7 rather than a fix in the next return, and how much each other box moved.</summary>
-public sealed record SingaporeCorrection(decimal NetError, bool NeedsF7, IReadOnlyDictionary<string, decimal> BoxChanges);
+/// <summary>Why IRAS asks for a GST F7 rather than a fix in the next GST F5, or None when the next return can put the error right.</summary>
+public enum SingaporeF7Reason
+{
+    None,
+    NetOverLimit,
+    OtherBoxesOverShare,
+    PreRegistrationClaim,
+    PeriodsTogetherOverLimit
+}
+
+/// <summary>How far a filed GST F5 is from the books: the net GST error, why IRAS asks for a GST F7 if it does, and how much each box moved, Box 8 being the net.</summary>
+public sealed record SingaporeCorrection(decimal NetError, SingaporeF7Reason Reason, IReadOnlyDictionary<string, decimal> BoxChanges)
+{
+    public bool NeedsF7 => Reason != SingaporeF7Reason.None;
+
+    public bool HasError => NetError != 0 || BoxChanges.Count > 0;
+}

@@ -26,6 +26,7 @@ public sealed class SgGstDueDates(SalesTaxRulesService? rules = null) : IDueDate
             yield break;
 
         SalesTaxRulesService service = rules ?? SalesTaxRulesService.Shared;
+        SingaporeReturnPlan plan = SingaporeReturns.Plan(query.Data, reg, service);
         foreach (SalesTaxPeriods.Row row in SalesTaxPeriods.Rows(query.Data, reg, query.Today, service))
         {
             if (row.Period.DueDate is not { } due || due > query.Until || row.Period.Start > query.Today)
@@ -38,7 +39,7 @@ public sealed class SgGstDueDates(SalesTaxRulesService? rules = null) : IDueDate
                 Kind = DueDateKind.Gst,
                 What = new DueText("GST F5 (IRAS): file and pay"),
                 For = row.Frequency == SalesTaxFrequency.Quarterly ? DueText.Quarter(row.Period.Start) : DueText.Month(row.Period.Start),
-                Amount = row.Filing?.Owed ?? SalesTaxPeriods.OwedFor(query.Data, reg, row.Period, service),
+                Amount = row.Filing?.Amount ?? SingaporeReturns.Form(query.Data, reg, row.Period, service, plan).Result,
                 Task = DueDateTask.File,
                 IsReady = row.Period.End < query.Today.Date,
                 DoneOn = row.Filing?.PaidDate.Date,

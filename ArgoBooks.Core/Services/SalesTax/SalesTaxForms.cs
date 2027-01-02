@@ -28,7 +28,9 @@ public enum SalesTaxFormSourceKind
     QuickMethodCredit,
     QuickMethodRateCredit,
     Rounding,
-    EarlierRefunds
+    EarlierRefunds,
+    Correction,
+    CorrectedLater
 }
 
 /// <summary>One amount behind a form line; Name is the tax code it was recorded with, empty when it has none or the kind needs no name.</summary>
@@ -96,7 +98,7 @@ public static partial class SalesTaxForms
             SalesTaxFormKind.CanadaGstHst => Canada(data, reg, period, rules, books, quebec: false),
             SalesTaxFormKind.QuebecGstHstQst => Canada(data, reg, period, rules, books, quebec: true),
             SalesTaxFormKind.AustraliaBas => reg.FullReporting ? AustraliaFull(books) : Australia(books),
-            SalesTaxFormKind.SingaporeGstF5 => Singapore(books),
+            SalesTaxFormKind.SingaporeGstF5 => SingaporeReturns.Form(books, SingaporeReturns.Plan(data, reg, rules), period),
             _ => NewZealand(books)
         };
     }

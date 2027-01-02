@@ -229,6 +229,8 @@
                         <Border Classes="modal-footer" Grid.Row="2">
                             <StackPanel Classes="modal-actions">
                                 <Button Classes="secondary-button" Content="{loc:Loc 'Close'}" Command="{Binding CloseCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Record GST F7 as filed'}" Command="{Binding RecordCorrectionCommand}"
+                                        IsVisible="{Binding IsCorrection}" />
                                 <Button Classes="primary-button" Content="{loc:Loc 'Download PDF'}" Command="{Binding DownloadPdfCommand}" />
                             </StackPanel>
                         </Border>

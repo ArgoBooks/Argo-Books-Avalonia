@@ -30,6 +30,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
     private SalesTaxPeriods.Period? _period;
     private string? _fileButton;
     private SalesTaxFiling? _filing;
+    private SingaporeFiledCheck? _check;
 
     public SalesTaxFormModalViewModel() : this(null)
     {
@@ -103,6 +104,9 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _errorDescription = string.Empty;
 
+    /// <summary>What records a filed GST F7, set by the Sales Tax modals that own this window.</summary>
+    internal Action<SalesTaxFiling, SingaporeFiledCheck>? CorrectionRecorder { get; set; }
+
     public ObservableCollection<SalesTaxFormSectionViewModel> Sections { get; } = [];
 
     public ObservableCollection<string> Notes { get; } = [];
@@ -143,9 +147,10 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
     private void Show(SalesTaxForm form, SalesTaxPeriods.Period period)
     {
         _form = form;
-        SingaporeCorrection? correction = form.Kind == SalesTaxFormKind.SingaporeGstF5 && _filing is { } filed
-            ? SalesTaxForms.SingaporeCorrectionFor(form, filed.Owed ?? filed.Collected - filed.Refunded - filed.ClaimedBack, filed.Boxes)
+        _check = form.Kind == SalesTaxFormKind.SingaporeGstF5 && _filing is { } filed && _data != null && _registration != null
+            ? SingaporeReturns.Plan(_data, _registration, _rules).For(filed)
             : null;
+        SingaporeCorrection? correction = _check?.Correction;
         IsCorrection = correction is { NeedsF7: true };
         Title = $"{(IsCorrection ? "GST F7".Translate() : ReturnName(form))} · {PeriodText(period)}";
         Subtitle = IsCorrection
@@ -175,12 +180,22 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         Notes.Clear();
         string agency = SalesTaxRegistrations.RulesOf(_registration!, _rules)?.Agency(_registration!.AgencyId)?.Name ?? _registration!.AgencyId;
         if (IsCorrection)
-            Notes.Add("File the GST F7 in myTax Portal under File/ Edit/ View GST Return, with each box above and the description of errors. IRAS then refunds or collects the difference from the return you filed.".Translate());
+            Notes.Add("File the GST F7 in myTax Portal under File/ Edit/ View GST Return, with each box above and the description of errors. IRAS then refunds or collects the difference from the return you filed. Then click Record GST F7 as filed.".Translate());
+        foreach (string note in CarriedNotes())
+        {
+            Notes.Add(note);
+        }
         foreach (string note in NotesFor(form, agency, _fileButton))
         {
             Notes.Add(note);
         }
+        // https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/filing-gst/completing-gst-returns
+        if (form.Kind == SalesTaxFormKind.SingaporeGstF5 && period.Start >= ReviewerFrom)
+            Notes.Add("At the end of the return, myTax Portal asks whether an accredited SCTP member reviewed it. Answer Yes with their name and membership number, such as ATA1234, or No.".Translate());
     }
+
+    /// <summary>The first period start whose GST return asks for the particulars of its reviewer.</summary>
+    private static readonly DateTime ReviewerFrom = new(2027, 1, 1);
 
     private static string Shown(SalesTaxFormLine line, string currency) => line.Answer switch
     {
@@ -192,7 +207,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
     /// <summary>What the filed GST F5 put in a box the correction changes, such as "Filed as S$4,210.40".</summary>
     private string FiledText(SalesTaxFormLine line, SalesTaxForm form)
     {
-        if (_filing?.Boxes is not { } boxes || !boxes.TryGetValue(line.Number, out decimal filed))
+        if ((_filing?.CorrectedBoxes ?? _filing?.Boxes) is not { } boxes || !boxes.TryGetValue(line.Number, out decimal filed))
             return string.Empty;
 
         decimal now = line.Number == "8" ? form.Result : line.Amount;
@@ -227,13 +242,54 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
             return;
 
         string error = Money(Math.Abs(correction.NetError), form.Currency, wholeDollars: false);
-        CorrectionText = (correction.NetError < 0
-                ? "Your books now claim {0} more GST for this period than the GST F5 you filed."
-                : "Your books now owe {0} more GST for this period than the GST F5 you filed.").TranslateFormat(error)
-            + " " + (Math.Abs(correction.NetError) > SalesTaxForms.SingaporeNextReturnLimit
-                ? "That is more than S$3,000, so IRAS asks for a GST F7 rather than a fix in your next return. The GST F7 replaces the return you filed, so every box holds the corrected total.".Translate()
-                : "The other boxes moved by more than 5% of Box 4, so IRAS asks for a GST F7 rather than a fix in your next return. The GST F7 replaces the return you filed, so every box holds the corrected total.".Translate());
+        string why = correction.Reason switch
+        {
+            SingaporeF7Reason.NetOverLimit =>
+                "That is more than S$3,000, so IRAS asks for a GST F7 rather than a fix in your next return.".Translate(),
+            SingaporeF7Reason.PeriodsTogetherOverLimit =>
+                "With the other returns your next GST F5 would correct, that is more than S$3,000, so IRAS asks for a GST F7 rather than a fix in your next return.".Translate(),
+            SingaporeF7Reason.PreRegistrationClaim =>
+                "The GST claimed from before you registered has changed, and IRAS asks for a GST F7 for that.".Translate(),
+            _ => "The other boxes moved by more than 5% of Box 4, so IRAS asks for a GST F7 rather than a fix in your next return.".Translate()
+        };
+        CorrectionText = correction.NetError == 0
+            ? why + " " + "The GST F7 replaces the return you filed, so every box holds the corrected total.".Translate()
+            : (correction.NetError < 0
+                  ? "Your books now claim {0} more GST for this period than the GST F5 you filed."
+                  : "Your books now owe {0} more GST for this period than the GST F5 you filed.").TranslateFormat(error)
+              + " " + why + " " + "The GST F7 replaces the return you filed, so every box holds the corrected total.".Translate();
         ErrorDescription = SingaporeErrorDescription.Draft(_data, filing, period);
+    }
+
+    /// <summary>A filed GST F5 whose error goes into a later return, which the window names in a note rather than offering a GST F7.</summary>
+    private IEnumerable<string> CarriedNotes()
+    {
+        if (_check is not { IsCarried: true, Into: { } into } check || _form is not { } form)
+            yield break;
+
+        string error = Money(Math.Abs(check.Correction.NetError), form.Currency, wholeDollars: false);
+        yield return check.Correction.NetError switch
+        {
+            > 0 => "Your books now owe {0} more GST for this period than the GST F5 you filed. It is small enough to go in your GST F5 for {1}, which already includes it.".TranslateFormat(error, PeriodText(into)),
+            < 0 => "Your books now claim {0} more GST for this period than the GST F5 you filed. It is small enough to come off your GST F5 for {1}, which already includes it.".TranslateFormat(error, PeriodText(into)),
+            _ => "Your books now change this return's boxes. The change is small enough to go in your GST F5 for {0}, which already includes it.".TranslateFormat(PeriodText(into))
+        };
+    }
+
+    /// <summary>Records that the GST F7 shown has been filed in myTax Portal, so the period counts as corrected.</summary>
+    [RelayCommand]
+    private void RecordCorrection()
+    {
+        if (!IsCorrection || _filing is not { } filing || _check is not { } check || _registration == null || _period == null || _data == null)
+            return;
+
+        if (CorrectionRecorder is { } record)
+            record(filing, check);
+        else
+            App.SalesTaxModalsViewModel?.RecordCorrection(filing, check);
+        if (SalesTaxForms.For(_data, _registration, _period, _rules) is { } form)
+            Show(form, _period);
+        StatusMessage = "Recorded the GST F7 as filed.".Translate();
     }
 
     /// <summary>What InvoiceNow passed to IRAS for the period, in a sentence.</summary>
@@ -402,6 +458,10 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
             SalesTaxFormSourceKind.QuickMethodCredit => "Quick Method 1% credit".Translate(),
             SalesTaxFormSourceKind.Rounding => "Rounding difference".Translate(),
             SalesTaxFormSourceKind.EarlierRefunds => named ? "Refunds on earlier sales with {0}".TranslateFormat(source.Name) : "Refunds on earlier sales".Translate(),
+            SalesTaxFormSourceKind.Correction => SalesTaxForms.CorrectedPeriod(source.Name) is { } corrected
+                ? "Correction to the GST F5 for {0}".TranslateFormat(PeriodText(corrected))
+                : "Correction to an earlier GST F5".Translate(),
+            SalesTaxFormSourceKind.CorrectedLater => "Already put right in a later GST F5".Translate(),
             _ => "Quick Method credit on sales with GST only".Translate()
         };
     }

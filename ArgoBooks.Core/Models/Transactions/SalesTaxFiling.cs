@@ -52,6 +52,26 @@ public class SalesTaxFiling : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, decimal>? Boxes { get; set; }
 
+    /// <summary>The errors in earlier returns that this return put right in its own boxes, as a GST F5 does for an error small enough to skip a GST F7.</summary>
+    [JsonPropertyName("corrections")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<FiledCorrection>? Corrections { get; set; }
+
+    /// <summary>The day a GST F7 replaced what the return reported with corrected totals.</summary>
+    [JsonPropertyName("correctedOn")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CorrectedOn { get; set; }
+
+    /// <summary>Each box of the GST F7 that replaced the return, which IRAS now holds in place of <see cref="Boxes"/>.</summary>
+    [JsonPropertyName("correctedBoxes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, decimal>? CorrectedBoxes { get; set; }
+
+    /// <summary>The net tax on the GST F7; the payment recorded with the return stays as it was paid.</summary>
+    [JsonPropertyName("correctedOwed")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? CorrectedOwed { get; set; }
+
     /// <summary>The day the payment was made, or the refund received.</summary>
     [JsonPropertyName("paidDate")]
     public DateTime PaidDate { get; set; }
@@ -103,4 +123,24 @@ public class SalesTaxFiling : IRecord
     /// <summary>What was paid with the return, or received back when below zero.</summary>
     [JsonIgnore]
     public decimal Amount => Owed ?? Collected - Refunded - ClaimedBack;
+}
+
+/// <summary>An earlier return's error that a later return put right: which return it was, and how far each of its boxes moved.</summary>
+public class FiledCorrection
+{
+    [JsonPropertyName("filingId")]
+    public string FilingId { get; set; } = string.Empty;
+
+    [JsonPropertyName("periodStart")]
+    public DateTime PeriodStart { get; set; }
+
+    [JsonPropertyName("periodEnd")]
+    public DateTime PeriodEnd { get; set; }
+
+    /// <summary>The change in each box of the corrected return, by box number; Box 8 is the change in net tax.</summary>
+    [JsonPropertyName("boxes")]
+    public Dictionary<string, decimal> Boxes { get; set; } = [];
+
+    [JsonIgnore]
+    public decimal Net => Boxes.GetValueOrDefault("8");
 }

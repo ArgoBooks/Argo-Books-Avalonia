@@ -160,7 +160,9 @@ public static class SalesTaxPeriods
 
     /// <summary>What the registration's period owes in the currency it files in; for the company-wide stand-in, every record's tax as one figure in USD.</summary>
     public static decimal OwedFor(CompanyData data, TaxRegistration reg, Period period, SalesTaxRulesService? rules = null) =>
-        IsCompanyWide(reg) ? For(data, period, (usd, _) => usd).Net : SalesTaxReturns.For(data, reg, period, rules: rules).Owed;
+        IsCompanyWide(reg) ? For(data, period, (usd, _) => usd).Net
+        : SingaporeReturns.Applies(reg) ? SingaporeReturns.Form(data, reg, period, rules).Result
+        : SalesTaxReturns.For(data, reg, period, rules: rules).Owed;
 
     /// <summary>The unfiled return the dashboard reminds about: the earliest due of the ended periods that owe something and are due within <paramref name="withinDays"/>, across registrations with due dates.</summary>
     public static (TaxRegistration Registration, Row Row)? ComingDue(CompanyData data, DateTime today, int withinDays = 14,
