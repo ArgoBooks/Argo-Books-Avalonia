@@ -87,6 +87,23 @@ public class NewZealandNonprofitRulesTests
     }
 
     [Fact]
+    public void IssuedYearlyReceipt_PrintsTheGiftsFromBothCalendarYears()
+    {
+        var books = Maitai();
+        var aroha = books.Donor("Aroha Walker", "17 Tasman Street", "Nelson", "7010");
+        for (var month = 0; month < 12; month++)
+            books.Gift(new DateTime(2025, 4, 1).AddMonths(month), aroha, 40m);
+        NonprofitIssuing.Record(books.Data, NonprofitIssuing.Prepare(books.Data, DonationReceipts.For(books.Data, 2026), 2026, new DateTime(2026, 4, 7), signature: null));
+
+        var issued = Assert.Single(DonationReceipts.For(books.Data, 2026));
+        var gifts = TaxYearGifts.OnReceipt(NonprofitDocuments.Prepare(books.Data, issued, 2026, signature: null));
+
+        Assert.Equal(ReceiptState.Issued, issued.State);
+        Assert.Equal((12, 480m), (gifts.Count, gifts.Sum(g => g.Total)));
+        Assert.Equal(new DateTime(2025, 4, 1), gifts[0].Date);
+    }
+
+    [Fact]
     public void GiftsUnderFive_CountOnlyUnderAnInstalmentArrangement()
     {
         var books = Maitai();

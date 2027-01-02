@@ -111,7 +111,7 @@ public sealed partial class NewZealandNonprofitRules : NonprofitRules
         AnnualKind = t.Translate("Donations in one tax year"),
         AdvantageKind = t.Translate("Ticket paid separately"),
         GiftIncludeLabel = t.Translate("Issue a donation receipt for it"),
-        GiftAdvantageLabel = t.Translate("Paid for a ticket, goods or a subscription"),
+        GiftAdvantageLabel = t.Translate("Paid for a ticket or goods"),
         GiftAdvantageWhatLabel = t.Translate("What that part paid for, such as a dinner ticket"),
         GiftEligibleLabel = t.Translate("Donation"),
         NoneAllowed = t.Translate("No receipt")

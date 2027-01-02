@@ -64,42 +64,50 @@ public static class NewZealandAnnualReturnPdf
 
     private static void Statement(TableDescriptor table, NewZealandReturnFigures figures)
     {
+        // A first year in the books has nothing to compare, and a column of zeros would read as a year with no cash at all.
+        var comparatives = figures.Form.Sections.SelectMany(s => s.Lines).Any(l => l.Key != AnnualReturnForm.Bank && figures[l.Key].Previous != 0);
+        var columns = comparatives ? 3u : 2u;
         table.ColumnsDefinition(cols =>
         {
             cols.RelativeColumn();
             cols.ConstantColumn(90);
-            cols.ConstantColumn(90);
+            if (comparatives)
+                cols.ConstantColumn(90);
         });
         table.Header(h =>
         {
             h.Cell().Element(HeaderCell).Text(string.Empty);
             h.Cell().Element(HeaderCell).AlignRight().Text($"Current year\n{figures.To.Year} $");
-            h.Cell().Element(HeaderCell).AlignRight().Text($"Previous year\n{figures.To.Year - 1} $");
+            if (comparatives)
+                h.Cell().Element(HeaderCell).AlignRight().Text($"Previous year\n{figures.To.Year - 1} $");
         });
-        Row(table, "Opening balance in bank account(s) and any cash on hand", figures.Opening, figures.PreviousOpening, strong: false);
+        Row(table, "Opening balance in bank account(s) and any cash on hand", figures.Opening, comparatives ? figures.PreviousOpening : null, strong: false);
         foreach (var section in figures.Form.Sections)
         {
             var shown = section.Lines.Select(l => figures[l.Key]).Where(a => AlwaysShown.Contains(a.Line.Key) || a.Current != 0 || a.Previous != 0).ToList();
             if (shown.Count == 0)
                 continue;
             if (section.Lines.All(l => l.Key != AnnualReturnForm.Bank))
-                table.Cell().ColumnSpan(3).PaddingTop(8).PaddingBottom(2).Text(section.StatementHeading).SemiBold().FontColor(Accent);
+                table.Cell().ColumnSpan(columns).PaddingTop(8).PaddingBottom(2).Text(section.StatementHeading).SemiBold().FontColor(Accent);
             foreach (var answer in shown)
-                Row(table, answer.Line.StatementLabel, answer.Current, answer.Previous, answer.Line.IsTotal || answer.Line.Key == AnnualReturnForm.Bank);
+                Row(table, answer.Line.StatementLabel, answer.Current, comparatives ? answer.Previous : null, answer.Line.IsTotal || answer.Line.Key == AnnualReturnForm.Bank);
         }
     }
 
-    private static void Row(TableDescriptor table, string label, decimal current, decimal previous, bool strong)
+    private static void Row(TableDescriptor table, string label, decimal current, decimal? previous, bool strong)
     {
         var name = table.Cell().Element(BodyCell).Text(label);
         var now = table.Cell().Element(BodyCell).AlignRight().Text(Amount(current));
-        var then = table.Cell().Element(BodyCell).AlignRight().Text(Amount(previous)).FontColor(Muted);
         if (strong)
         {
             name.SemiBold();
             now.SemiBold();
-            then.SemiBold();
         }
+        if (previous is not { } before)
+            return;
+        var then = table.Cell().Element(BodyCell).AlignRight().Text(Amount(before)).FontColor(Muted);
+        if (strong)
+            then.SemiBold();
     }
 
     private static void Notes(ColumnDescriptor col, NewZealandReturnFigures figures)

@@ -19,4 +19,12 @@ internal static class TaxYearGifts
             .OrderBy(g => g.Date).ThenBy(g => g.Id, StringComparer.Ordinal);
         return [.. mine.Concat(others)];
     }
+
+    /// <summary>Every gift a receipt covers, in date order, including those from another calendar year than the page it is listed on.</summary>
+    public static List<Revenue> OnReceipt(ReceiptPrint print)
+    {
+        var ids = print.Receipt.RevenueIds.ToHashSet();
+        var gifts = print.Data.Revenues.Where(r => ids.Contains(r.Id)).ToList();
+        return [.. (gifts.Count > 0 ? gifts : print.Gifts).OrderBy(g => g.Date)];
+    }
 }

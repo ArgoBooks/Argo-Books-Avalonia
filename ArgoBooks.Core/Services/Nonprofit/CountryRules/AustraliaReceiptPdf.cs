@@ -29,7 +29,7 @@ public static class AustraliaReceiptPdf
         ArgumentNullException.ThrowIfNull(print);
         var issuer = print.Issuer;
         var receipt = print.Receipt;
-        var gifts = print.Gifts.OrderBy(g => g.Date).ToList();
+        var gifts = TaxYearGifts.OnReceipt(print);
         var legalName = print.Data.Settings.Company.Name;
         var abn = print.Data.Settings.Company.Nonprofit?.RegistrationNumber is { Length: > 0 } number ? AustraliaNonprofitRules.FormatAbn(number) : null;
         var contribution = receipt.Kind != DonationReceiptKind.NonCash && receipt.AdvantageAmount > 0;
@@ -75,7 +75,7 @@ public static class AustraliaReceiptPdf
                     {
                         c.Item().Text(contribution ? "Contributor" : "Donor").FontColor(Muted);
                         c.Item().PaddingTop(3).Text(print.Donor.Name).SemiBold();
-                        foreach (var line in DonorAddress(print.Donor.Address))
+                        foreach (var line in Address(print.Donor.Address))
                             c.Item().Text(line);
                     });
                 });
@@ -97,6 +97,16 @@ public static class AustraliaReceiptPdf
         return ms.ToArray();
     }
 
+    // Australian addresses put the suburb, state and postcode on one line with no commas, such as Merewether NSW 2291.
+    private static IEnumerable<string> Address(ArgoBooks.Core.Models.Common.Address address)
+    {
+        if (!string.IsNullOrWhiteSpace(address.Street))
+            yield return address.Street;
+        var line = string.Join(" ", new[] { address.City, address.State, address.ZipCode }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        if (line.Length > 0)
+            yield return line;
+    }
+
     private static string IssuedBy(ReceiptIssuer issuer)
     {
         var who = string.Join(", ", new[] { issuer.SignatoryName, issuer.SignatoryTitle }.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -107,6 +117,11 @@ public static class AustraliaReceiptPdf
     {
         if (gifts.Count > 1)
             col.Item().PaddingTop(20).Text($"Gifts received from {DayMonthYear(gifts[0].Date)} to {DayMonthYear(gifts[^1].Date)}").SemiBold();
+        if (gifts.Count > ManyGifts.Limit)
+        {
+            ManyGifts.Grid(col, gifts, ledger.GiftAmount, money, "Total of gifts", receipt.GiftAmount);
+            return;
+        }
         col.Item().PaddingTop(gifts.Count > 1 ? 6 : 20).Table(table =>
         {
             table.ColumnsDefinition(cols =>
@@ -146,7 +161,7 @@ public static class AustraliaReceiptPdf
         var day = gifts.FirstOrDefault()?.Date ?? receipt.GiftDate ?? receipt.IssuedOn;
         col.Item().PaddingTop(20).Column(c =>
         {
-            Field(c, "Date of contribution", DayMonthYear(day), 200);
+            Field(c, "Date of contribution", DayMonthYear(day));
             c.Item().PaddingTop(8);
             AmountRow(c, "Amount of contribution", money(receipt.GiftAmount));
             AmountRow(c, auction

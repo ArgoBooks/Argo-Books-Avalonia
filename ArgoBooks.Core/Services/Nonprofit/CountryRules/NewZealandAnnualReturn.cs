@@ -188,7 +188,8 @@ public static partial class NewZealandAnnualReturn
             totals.Amounts[key] = totals.Amounts.GetValueOrDefault(key) + amount;
             if (!totals.Sources.TryGetValue(key, out var set))
                 totals.Sources[key] = set = new SortedSet<string>(StringComparer.CurrentCulture);
-            set.Add(source);
+            if (amount != 0)
+                set.Add(source);
         }
 
         // A cash statement counts only money received and paid.

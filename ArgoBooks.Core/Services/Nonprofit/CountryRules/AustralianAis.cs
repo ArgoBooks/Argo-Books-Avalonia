@@ -101,7 +101,8 @@ public static partial class AustralianAis
             books[letter] = books.GetValueOrDefault(letter) + amount;
             if (!sources.TryGetValue(letter, out var set))
                 sources[letter] = set = new SortedSet<string>(StringComparer.CurrentCulture);
-            set.Add(source);
+            if (amount != 0)
+                set.Add(source);
         }
 
         foreach (var revenue in data.Revenues.Where(r => NonprofitLedger.Within(r.Date, from, to)))
@@ -120,12 +121,9 @@ public static partial class AustralianAis
         var sheet = new AccountingReportDataService(data, new ReportFilters { StartDate = from, EndDate = to }).BalanceSheetFiguresIn(ledger.Currency);
         var owed = sheet == null ? 0 : sheet.TaxOwed + sheet.OtherOwed + sheet.Loans;
         var held = ledger.Books.Funds.Count > 0 ? ledger.Books.Funds.Sum(f => ledger.Activity(f, from, to).Closing) : sheet?.NetAssets ?? 0;
-        Add("v", held + owed, ledger.Books.Funds.Count > 0 ? "Fund balances" : "Balance sheet");
-        if (owed != 0)
-        {
-            Add("v", 0, "What is owed");
-            Add("aa", owed, "Bills, tax and loans owed");
-        }
+        Add("v", held, ledger.Books.Funds.Count > 0 ? "Fund balances" : "Balance sheet");
+        Add("v", owed, "What is owed");
+        Add("aa", owed, "Bills, tax and loans owed");
 
         var dollars = new Dictionary<string, long>();
         var answers = new List<AisAnswer>();

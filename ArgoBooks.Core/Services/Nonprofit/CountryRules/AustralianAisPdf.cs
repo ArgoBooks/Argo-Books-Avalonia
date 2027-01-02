@@ -48,17 +48,18 @@ public static class AustralianAisPdf
                 });
 
                 col.Item().PaddingTop(12).Text("Enter each amount in whole Australian dollars, rounded to the nearest dollar, with no dollar signs, commas or decimal places. "
-                                               + "Enter 0 where there is nothing. The portal adds up the totals itself.").FontColor(Muted);
+                                               + "Enter 0 where there is nothing. The portal adds up the totals itself. The questions are worded as in the ACNC's "
+                                               + $"{AisForm.For(year).Year} Annual Information Statement Guide.").FontColor(Muted);
 
                 col.Item().PaddingTop(10).Table(table =>
                 {
                     table.ColumnsDefinition(cols =>
                     {
                         cols.ConstantColumn(26);
-                        cols.RelativeColumn(5);
-                        cols.ConstantColumn(86);
-                        cols.ConstantColumn(64);
-                        cols.RelativeColumn(3);
+                        cols.RelativeColumn(4);
+                        cols.ConstantColumn(80);
+                        cols.ConstantColumn(60);
+                        cols.RelativeColumn(4);
                     });
                     table.Header(h =>
                     {
@@ -108,7 +109,6 @@ public static class AustralianAisPdf
                 if (figures.Size != "Small")
                     col.Item().PaddingTop(8).Text("A medium or large charity answers more questions, splits its balance sheet into current and non-current, and attaches a financial report.")
                         .FontSize(8.5f).SemiBold();
-                col.Item().PaddingTop(8).Text($"Questions as worded in the ACNC's {AisForm.For(year).Year} Annual Information Statement Guide.").FontSize(8).FontColor(Muted);
             });
         })).GeneratePdf(ms);
         return ms.ToArray();

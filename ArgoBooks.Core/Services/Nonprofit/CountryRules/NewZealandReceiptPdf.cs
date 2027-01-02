@@ -21,7 +21,7 @@ public static class NewZealandReceiptPdf
         var issuer = print.Issuer;
         var receipt = print.Receipt;
         var setup = print.Data.Settings.Company.Nonprofit;
-        var gifts = print.Gifts.OrderBy(g => g.Date).ToList();
+        var gifts = TaxYearGifts.OnReceipt(print);
         var goods = receipt.Kind == DonationReceiptKind.NonCash;
         var charities = setup?.RegistrationNumber is { Length: > 0 } cc ? cc.Trim().ToUpperInvariant() : null;
         var ird = setup?.Field(NewZealandNonprofitRules.IrdKey) is { Length: > 0 } number ? NewZealandNonprofitRules.FormatIrd(number) : null;
@@ -93,6 +93,11 @@ public static class NewZealandReceiptPdf
         if (yearly)
             col.Item().PaddingTop(10).Text("Donations received in " + NewZealandNonprofitRules.TaxYearName(gifts[0].Date)).SemiBold();
         var bought = receipt.AdvantageAmount;
+        if (gifts.Count > ManyGifts.Limit && bought == 0)
+        {
+            ManyGifts.Grid(col, gifts, ledger.GiftAmount, money, "Total donations", receipt.EligibleAmount);
+            return;
+        }
         col.Item().PaddingTop(yearly ? 6 : 12).Table(table =>
         {
             table.ColumnsDefinition(cols =>

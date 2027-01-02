@@ -84,7 +84,7 @@ public sealed class AustraliaNonprofitRules : NonprofitRules
         AnnualKind = t.Translate("Gifts in one income year"),
         AdvantageKind = t.Translate("Fund-raising event contribution"),
         GiftIncludeLabel = t.Translate("Issue a tax deductible receipt for it"),
-        GiftAdvantageLabel = t.Translate("Market value received, GST inclusive"),
+        GiftAdvantageLabel = t.Translate("Market value incl. GST"),
         GiftAdvantageWhatLabel = t.Translate("What the donor received, such as a gala dinner ticket or an auction item"),
         GiftEligibleLabel = t.Translate("Deductible amount"),
         NoneAllowed = t.Translate("No tax receipt")
@@ -164,7 +164,7 @@ public sealed class AustraliaNonprofitRules : NonprofitRules
 
     private static ReceiptProblem OverBenefitLimit(ITranslationProvider t) => new(
         t.Translate("No tax receipt"), t.Translate("{0}: what they received is worth more than 20% of the contribution, or over $150"),
-        t.Translate("{0} received too much back"), t.Translate("Worth more than 20% of the contribution, or over $150"));
+        t.Translate("{0} received too much back"), t.Translate("What they received is worth too much"));
 
     private static ReceiptProblem UnderTwoDollars(ITranslationProvider t) => new(
         t.Translate("No tax receipt"), t.Translate("{0}: gifts under $2 made before 1 July 2024 aren't deductible"),
