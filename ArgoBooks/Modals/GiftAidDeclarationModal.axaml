@@ -46,9 +46,9 @@
                                         <DatePicker SelectedDate="{Binding MadeOn, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                 </Grid>
-                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="6" Padding="10,8" Margin="0,-6,0,0" IsVisible="{Binding IsOral}">
+                                <Border Classes="box" Padding="10,8" Margin="0,-6,0,0" IsVisible="{Binding IsOral}">
                                     <TextBlock Text="{loc:Loc 'An oral declaration counts from the day its written confirmation is sent, and the donor can cancel within 30 days of it as if it was never made.'}"
-                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource InfoTextBrush}" />
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </Border>
 
                                 <StackPanel Spacing="6">

@@ -110,7 +110,11 @@ internal static class PackActionScreens
         await context.WaitAsync(300);
         var gala = page.Receipts.FirstOrDefault(r => r.CanCancel && r.Row.Gifts.Any(g => g.Id == SampleFoodBank.GalaTickets.Id))
                    ?? page.Receipts.First(r => r.CanCancel);
-        context.OnDone(() => App.ConfirmationDialog?.Close());
+        context.OnDone(() =>
+        {
+            App.ConfirmationDialog?.Close();
+            page.StatusIndex = 0;
+        });
         page.CancelAndReplaceCommand.Execute(gala);
         await context.WaitAsync(500);
     }
