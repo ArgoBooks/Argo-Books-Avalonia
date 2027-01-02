@@ -17,6 +17,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Brazil;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Brazil;
@@ -47,7 +48,7 @@ internal sealed record SefinCall(HttpMethod Method, string Path, string? Documen
 
 /// <summary>
 /// Stands in for the Sefin Nacional: POST /nfse answers with the NFS-e for the DPS, or with the errors a test queues; GET /dps and
-/// GET /nfse find what it issued; events are registered.
+/// GET /nfse find what it issued; cancellations are registered and GET /nfse/{key}/eventos/101101 finds them.
 /// </summary>
 internal sealed class FakeSefin : HttpMessageHandler
 {
@@ -58,6 +59,18 @@ internal sealed class FakeSefin : HttpMessageHandler
 
     /// <summary>Sends that get no answer, as a timeout does, before the DPS is kept.</summary>
     public int Timeouts { get; set; }
+
+    /// <summary>Errors to answer the next GET /dps with, as a 403 carries them.</summary>
+    public Queue<(string Code, string Text)> LookupRefusals { get; } = new();
+
+    /// <summary>Cancellations that are registered but whose answer never comes, as a timeout does.</summary>
+    public int EventTimeouts { get; set; }
+
+    /// <summary>Errors to answer the next cancellation with, such as E0840.</summary>
+    public Queue<(string Code, string Text)> EventRefusals { get; } = new();
+
+    /// <summary>The keys of the NFS-e whose cancellation is registered.</summary>
+    public HashSet<string> Cancelled { get; } = [];
 
     /// <summary>The NFS-e issued, by DPS id without its prefix, with their keys.</summary>
     public Dictionary<string, (string Key, string Xml)> Issued { get; } = [];
@@ -96,11 +109,17 @@ internal sealed class FakeSefin : HttpMessageHandler
         }
         if (request.Method == HttpMethod.Get && path.Contains("/dps/", StringComparison.Ordinal))
         {
+            if (LookupRefusals.Count > 0)
+                return Errors(HttpStatusCode.Forbidden, LookupRefusals.Dequeue());
             var id = path[(path.LastIndexOf('/') + 1)..];
             return Issued.TryGetValue(id, out var found)
                 ? Json(HttpStatusCode.OK, new JsonObject { ["chaveAcesso"] = found.Key })
                 : new HttpResponseMessage(HttpStatusCode.NotFound);
         }
+        if (request.Method == HttpMethod.Get && path.Contains("/eventos/", StringComparison.Ordinal))
+            return Cancelled.Contains(path.Split('/')[^3]) && path.EndsWith("/" + NfseXml.CancellationEvent, StringComparison.Ordinal)
+                ? Json(HttpStatusCode.OK, new JsonObject { ["eventoXmlGZipB64"] = Pack(EventXml) })
+                : new HttpResponseMessage(HttpStatusCode.NotFound);
         if (request.Method == HttpMethod.Get && path.Contains("/nfse/", StringComparison.Ordinal))
         {
             var key = path[(path.LastIndexOf('/') + 1)..];
@@ -110,7 +129,17 @@ internal sealed class FakeSefin : HttpMessageHandler
                 : Json(HttpStatusCode.OK, new JsonObject { ["chaveAcesso"] = key, ["nfseXmlGZipB64"] = Pack(found.Xml) });
         }
         if (request.Method == HttpMethod.Post && path.EndsWith("/eventos", StringComparison.Ordinal))
-            return Json(HttpStatusCode.Created, new JsonObject { ["eventoXmlGZipB64"] = Pack("<evento xmlns=\"http://www.sped.fazenda.gov.br/nfse\" />") });
+        {
+            if (EventRefusals.Count > 0)
+                return Errors(HttpStatusCode.BadRequest, EventRefusals.Dequeue());
+            Cancelled.Add(path.Split('/')[^2]);
+            if (EventTimeouts > 0)
+            {
+                EventTimeouts--;
+                throw new TaskCanceledException("The request timed out.");
+            }
+            return Json(HttpStatusCode.Created, new JsonObject { ["eventoXmlGZipB64"] = Pack(EventXml) });
+        }
         if (path.Contains("/parametros_municipais/", StringComparison.Ordinal))
             return Json(HttpStatusCode.OK, new JsonObject { ["codigoMunicipio"] = BrazilCities.SaoPaulo });
         return new HttpResponseMessage(HttpStatusCode.NotFound);
@@ -131,7 +160,12 @@ internal sealed class FakeSefin : HttpMessageHandler
         return (key, xml);
     }
 
+    private const string EventXml = "<evento xmlns=\"http://www.sped.fazenda.gov.br/nfse\" />";
+
     private static string Pack(string xml) => NfseClient.Pack(xml);
+
+    private static HttpResponseMessage Errors(HttpStatusCode status, (string Code, string Text) error) =>
+        Json(status, new JsonObject { ["erros"] = new JsonArray(new JsonObject { ["Codigo"] = error.Code, ["Descricao"] = error.Text }) });
 
     private static HttpResponseMessage Json(HttpStatusCode status, JsonObject body) =>
         new(status) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
@@ -221,6 +255,26 @@ internal static class BrazilTestKit
         };
         data.Invoices.Add(invoice);
         return invoice;
+    }
+
+    /// <summary>A substitute NFS-e for the invoice, as the app keeps one: an accepted correction note whose access key the original names as its replacement.</summary>
+    public static CorrectionNote Substitute(CompanyData data, Invoice invoice, string number)
+    {
+        var key = "35503082234812576000175000" + number.PadLeft(24, '0');
+        var after = invoice.LineItems.Select(l => l.Clone()).ToList();
+        after[0].Description += " (descrição corrigida)";
+        var note = new CorrectionNote
+        {
+            Id = number, Number = number, InvoiceId = invoice.Id, CustomerId = invoice.CustomerId, Date = invoice.IssueDate.AddDays(2),
+            Correction = CorrectionKind.FixDetails, Status = CorrectionNoteStatus.Issued, NfseMotive = NfseMotives.Other,
+            ReasonText = "Descrição do serviço corrigida a pedido do cliente", Before = [.. invoice.LineItems.Select(l => l.Clone())], After = after,
+            EInvoice = new EInvoiceRecord { Country = EInvoiceCountry.Brazil, Status = EInvoiceStatus.Accepted }
+        };
+        note.EInvoice.Ids.NfseKey = key;
+        note.EInvoice.Ids.NfseNumber = number;
+        (invoice.EInvoice ??= new EInvoiceRecord { Country = EInvoiceCountry.Brazil, Status = EInvoiceStatus.Accepted }).Ids.NfseReplacedBy = key;
+        (data.CorrectionNotes ??= []).Add(note);
+        return note;
     }
 
     public static EInvoiceRouteContext Context(CompanyData data, HttpMessageHandler fake, TimeProvider clock) =>

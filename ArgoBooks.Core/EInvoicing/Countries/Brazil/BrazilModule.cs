@@ -66,7 +66,7 @@ public sealed class BrazilModule : IEInvoiceCountryModule, IEInvoiceCoreProfile,
         var note = NoteOf(data, document);
         var kind = note is { } n ? KindOf(n) : NfseKind.Invoice;
 
-        if (settings.Simples == BrazilSimplesOption.NotOptant)
+        if (!BrazilCompany.InSimples(settings))
             problems.Add(Problem("ARGO-BR-REGIME", settings.MunicipalityCode == BrazilCities.SaoPaulo ? SaoPauloOwnSystem : SimplesOnly,
                 SimplesOnlyStep, EInvoiceFieldTarget.Settings, "SelectedBrazilSimples"));
         if (!IsValidCnpj(BrazilCompany.Cnpj(data)))
@@ -105,7 +105,7 @@ public sealed class BrazilModule : IEInvoiceCountryModule, IEInvoiceCoreProfile,
             problems.Add(Problem("ARGO-BR-SERVICE", ServiceMissing, NfseMessages.ServiceStep, EInvoiceFieldTarget.Invoice, "BrazilService"));
 
         var customer = data.GetCustomer(note?.CustomerId is { Length: > 0 } id ? id : invoice.CustomerId);
-        var taxNumber = BrazilCompany.Digits(customer?.TaxNumber);
+        var taxNumber = BrazilCompany.Document(customer?.TaxNumber);
         if (taxNumber.Length > 0 && !(taxNumber.Length == 14 ? IsValidCnpj(taxNumber) : taxNumber.Length == 11 && IsValidCpf(taxNumber)))
             problems.Add(Problem("ARGO-BR-CUSTOMER", NfseMessages.CustomerDocumentWrong, NfseMessages.CustomerDocumentStep, EInvoiceFieldTarget.Customer, "TaxNumber"));
         else if (customer != null && (taxNumber.Length == 14 || facts?.IssWithheld == true) && NfseXml.Address(customer) == null)
@@ -116,8 +116,12 @@ public sealed class BrazilModule : IEInvoiceCountryModule, IEInvoiceCoreProfile,
         if (kind == NfseKind.Substitute)
         {
             CheckTarget(invoice, problems);
-            if (note!.NfseMotive == NfseMotives.Other && NfseXml.Text(note.ReasonText, 255) is not { Length: >= 15 })
-                problems.Add(Problem("ARGO-BR-REASON", NfseMessages.ReasonNeeded, NfseMessages.ReasonNeededStep, EInvoiceFieldTarget.Invoice, "Reason"));
+            if (NfseXml.Text(note!.ReasonText, 255) is not { Length: >= 15 })
+                problems.Add(Problem("ARGO-BR-REASON", ReasonLength, NfseMessages.ReasonNeededStep, EInvoiceFieldTarget.Invoice, "Reason"));
+            // For a Simples company the national rules lock these on a substitute (E0061, E0063).
+            if (SimplesNacional.SubstituteValue(note, invoice) != Math.Round(invoice.Subtotal, 2, MidpointRounding.AwayFromZero)
+                || note.CustomerId is { Length: > 0 } customerId && customerId != invoice.CustomerId)
+                problems.Add(Problem("ARGO-BR-LOCKED", NfseMessages.ReplaceFieldsLocked, NfseMessages.ReplaceFieldsLockedStep, EInvoiceFieldTarget.Invoice, ""));
         }
         return problems;
     }
@@ -163,7 +167,7 @@ public sealed class BrazilModule : IEInvoiceCountryModule, IEInvoiceCoreProfile,
         var settings = BrazilCompany.Nfse(data);
         var facts = (invoice.Brazil ?? BrazilCompany.Facts(data, invoice, settings?.MainServiceCode ?? BrazilServices.Advertising, null)) with { };
         var lines = note?.After ?? invoice.LineItems;
-        var value = note?.After != null ? Math.Round(lines.Sum(l => l.Subtotal), 2, MidpointRounding.AwayFromZero) : invoice.Subtotal;
+        var value = note != null ? SimplesNacional.SubstituteValue(note, invoice) : invoice.Subtotal;
         if (facts is { IssWithheld: true, IssRate: { } rate })
             facts.IssAmount = Math.Round(value * rate / 100m, 2, MidpointRounding.AwayFromZero);
         var description = string.Join("; ", lines.Select(l => l.Description.Trim()).Where(d => d.Length > 0));
@@ -185,11 +189,11 @@ public sealed class BrazilModule : IEInvoiceCountryModule, IEInvoiceCoreProfile,
     public static bool IsValidSeries(string? series) =>
         series is { Length: 5 } && series.All(char.IsAsciiDigit) && int.Parse(series, CultureInfo.InvariantCulture) is >= 1 and <= 49999;
 
-    /// <summary>True for a CNPJ whose two check digits are right, with or without its dots, slash and dash.</summary>
+    /// <summary>True for a CNPJ, numeric or alphanumeric, whose two check digits are right, with or without its dots, slash and dash.</summary>
     public static bool IsValidCnpj(string? value)
     {
-        var digits = BrazilCompany.Digits(value);
-        if (digits.Length != 14 || digits.Distinct().Count() == 1)
+        var digits = BrazilCompany.Document(value);
+        if (digits.Length != 14 || !digits[12..].All(char.IsAsciiDigit) || digits.Distinct().Count() == 1)
             return false;
         return CheckDigit(digits[..12], [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) == digits[12] - '0'
                && CheckDigit(digits[..13], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) == digits[13] - '0';
@@ -198,13 +202,14 @@ public sealed class BrazilModule : IEInvoiceCountryModule, IEInvoiceCoreProfile,
     /// <summary>True for a CPF whose two check digits are right.</summary>
     public static bool IsValidCpf(string? value)
     {
-        var digits = BrazilCompany.Digits(value);
-        if (digits.Length != 11 || digits.Distinct().Count() == 1)
+        var digits = BrazilCompany.Document(value);
+        if (digits.Length != 11 || !digits.All(char.IsAsciiDigit) || digits.Distinct().Count() == 1)
             return false;
         return CheckDigit(digits[..9], [10, 9, 8, 7, 6, 5, 4, 3, 2]) == digits[9] - '0'
                && CheckDigit(digits[..10], [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]) == digits[10] - '0';
     }
 
+    // A letter of an alphanumeric CNPJ counts as its ASCII code less 48, so A is 17 (IN RFB 2.229/2024).
     private static int CheckDigit(string digits, int[] weights)
     {
         var sum = digits.Select((c, i) => (c - '0') * weights[i]).Sum();

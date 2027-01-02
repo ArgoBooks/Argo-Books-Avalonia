@@ -53,20 +53,21 @@ public sealed class DominioExportTests : IDisposable
     }
 
     [Fact]
-    public void ACancelledOrReplacedNote_IsListedAtNothing()
+    public void ACancelledOrReplacedNote_IsListedAtNothing_AndItsSubstituteCarriesTheRevenue()
     {
         var data = Company();
         Issued(data, "31", Padaria, new DateTime(2027, 4, 5), 4_800m).EInvoice!.Ids.NfseCancelledAt = new DateTime(2027, 4, 6);
-        Issued(data, "32", Padaria, new DateTime(2027, 4, 7), 2_600m).EInvoice!.Ids.NfseReplacedBy = "35503082234812576000175000000000000033270400001ABCD7";
-        Issued(data, "33", Padaria, new DateTime(2027, 4, 8), 1_300m);
+        Substitute(data, Issued(data, "32", Padaria, new DateTime(2027, 4, 7), 2_600m), "33");
 
         var file = DominioExport.Build(data, new DateTime(2027, 4, 1), new DateTime(2027, 4, 30), Codes);
 
         var notes = Records(file, "3000");
+        Assert.Equal(["31", "32", "33"], notes.Select(n => n[7]));
         Assert.Equal(["2", "2", "11"], notes.Select(n => n[20]));
-        Assert.Equal(["0,00", "0,00", "1300,00"], notes.Select(n => n[12]));
+        Assert.Equal(["0,00", "0,00", "2600,00"], notes.Select(n => n[12]));
+        Assert.Equal(["01/04/2027", "09/04/2027"], notes[2][10..12]);
         Assert.Single(Records(file, "3020"));
-        Assert.Equal(1_300m, file.NotesTotal);
+        Assert.Equal((3, 2_600m), (file.Notes, file.NotesTotal));
     }
 
     [Fact]

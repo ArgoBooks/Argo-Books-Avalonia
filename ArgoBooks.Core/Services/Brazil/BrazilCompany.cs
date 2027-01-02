@@ -16,17 +16,29 @@ public static class BrazilCompany
 
     public static BrazilEInvoiceSettings? Nfse(CompanyData data) => data.Settings.EInvoicing?.Brazil;
 
+    /// <summary>True when the company's NFS-e settings put it in the Simples Nacional, the only regime Argo issues NFS-e for.</summary>
+    public static bool InSimples(BrazilEInvoiceSettings? settings) => settings is { Simples: not BrazilSimplesOption.NotOptant };
+
+    /// <summary>True when an invoice prints as its DANFSe: once the Sefin Nacional has issued it, or while the company's NFS-e is on and set up for the Simples Nacional.</summary>
+    public static bool PrintsAsDanfse(CompanyData data, Invoice invoice) =>
+        BrazilRelease.IsOn(data) && (invoice.EInvoice is { Country: EInvoicing.EInvoiceCountry.Brazil, Status: EInvoicing.Records.EInvoiceStatus.Accepted }
+                                     || Nfse(data) is { Enabled: true } settings && InSimples(settings));
+
     public static string HomeCity(CompanyData data) => Nfse(data)?.MunicipalityCode ?? BrazilCities.SaoPaulo;
 
     public static string? Cnpj(CompanyData data) =>
-        EInvoicing.Settings.EInvoiceSettingsDraft.HomeRegistration(data)?.Number is { } number ? Digits(number) : null;
+        EInvoicing.Settings.EInvoiceSettingsDraft.HomeRegistration(data)?.Number is { } number ? Document(number) : null;
 
     public static string Digits(string? value) => new((value ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
+
+    /// <summary>A CNPJ or CPF without its dots, slash and dash: digits, and the capital letters an alphanumeric CNPJ carries (IN RFB 2.229/2024).</summary>
+    public static string Document(string? value) =>
+        new((value ?? string.Empty).Where(char.IsAsciiLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
 
     /// <summary>A CNPJ as 00.000.000/0000-00 or a CPF as 000.000.000-00, or the text as it is when it is neither.</summary>
     public static string FormatDocument(string? value)
     {
-        var d = Digits(value);
+        var d = Document(value);
         return d.Length switch
         {
             14 => $"{d[..2]}.{d[2..5]}.{d[5..8]}/{d[8..12]}-{d[12..]}",
@@ -54,7 +66,7 @@ public static class BrazilCompany
         };
     }
 
-    public static bool IsCompany(Customer? customer) => Digits(customer?.TaxNumber).Length == 14;
+    public static bool IsCompany(Customer? customer) => Document(customer?.TaxNumber).Length == 14;
 
     public static string CityOf(Customer? customer) => customer?.Brazil?.MunicipalityCode ?? string.Empty;
 
@@ -74,7 +86,9 @@ public static class BrazilCompany
             IssPlace.Customer when CityOf(customer) is { Length: 7 } customerCity => customerCity,
             _ => home
         };
-        var withheld = service?.CompanyCustomerWithholds == true && IsCompany(customer) && customer?.Brazil?.WithholdsIss != false;
+        // A MEI pays its ISS in the fixed DAS-MEI, so no customer withholds it.
+        var withheld = Nfse(data)?.Simples != BrazilSimplesOption.Mei && service?.CompanyCustomerWithholds == true && IsCompany(customer)
+                       && customer?.Brazil?.WithholdsIss != false;
         var facts = new InvoiceBrazil
         {
             ServiceCode = serviceCode,

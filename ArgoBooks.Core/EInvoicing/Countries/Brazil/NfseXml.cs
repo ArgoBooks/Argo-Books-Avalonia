@@ -54,7 +54,7 @@ public static partial class NfseXml
     {
         var settings = BrazilCompany.Nfse(data) ?? new BrazilEInvoiceSettings();
         var city = settings.MunicipalityCode ?? string.Empty;
-        var cnpj = BrazilCompany.Digits(BrazilCompany.Cnpj(data));
+        var cnpj = BrazilCompany.Cnpj(data) ?? string.Empty;
         var number = long.Parse(dps.Number, CultureInfo.InvariantCulture);
         var facts = dps.Facts;
         var competence = facts.Competence ?? dps.IssuedAt.ToOffset(Brasilia).Date;
@@ -89,7 +89,7 @@ public static partial class NfseXml
             E("tpAmb", settings.Environment == EInvoiceEnvironment.Production ? "1" : "2"),
             E("verAplic", AppVersion),
             E("dhEvento", Time(at)),
-            E("CNPJAutor", BrazilCompany.Digits(BrazilCompany.Cnpj(data))),
+            E("CNPJAutor", BrazilCompany.Cnpj(data) ?? string.Empty),
             E("chNFSe", key),
             new XElement(Ns + "e" + CancellationEvent, E("xDesc", "Cancelamento de NFS-e"), E("cMotivo", motive), E("xMotivo", Text(reason, 255) ?? string.Empty)));
         return new XDocument(new XDeclaration("1.0", "UTF-8", null), new XElement(Ns + "pedRegEvento", new XAttribute("versao", Version), info));
@@ -161,7 +161,7 @@ public static partial class NfseXml
     {
         if (customer == null)
             return null;
-        var document = BrazilCompany.Digits(customer.TaxNumber);
+        var document = BrazilCompany.Document(customer.TaxNumber);
         if (document.Length is not (11 or 14))
             return null;
         return new XElement(Ns + "toma",

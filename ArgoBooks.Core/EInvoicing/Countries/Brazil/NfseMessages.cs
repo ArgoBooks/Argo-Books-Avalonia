@@ -53,6 +53,12 @@ public static class NfseMessages
     /// <summary>The code for a DPS whose series and number already made an NFS-e, which the route looks up instead of reporting.</summary>
     public const string AlreadyIssued = "E0014";
 
+    /// <summary>The code for a DPS or event whose id the national system already holds, which the route also looks up.</summary>
+    public const string IdAlreadyUsed = "E0802";
+
+    /// <summary>The code for a cancellation refused because an event is already linked to the NFS-e, which may be the cancellation itself.</summary>
+    public const string EventAlreadyLinked = "E0840";
+
     private static readonly Lazy<Dictionary<string, string>> Official = new(() =>
         BrazilLists.Read("br-nfse-erros.tsv.gz", p => (Code: p[0], Text: p.Length > 1 ? p[1] : string.Empty)).ToDictionary(e => e.Code, e => e.Text));
 
@@ -97,8 +103,8 @@ public static class NfseMessages
     public const string ReplaceTooLateStep = "Ask your city's tax office how to correct it, or issue a new invoice for any difference.";
     public const string ReplaceCustomerChanged = "Your city doesn't allow a substitute for a different customer.";
     public const string ReplaceCustomerChangedStep = "Cancel the NFS-e and issue a new invoice to the right customer.";
-    public const string ReplaceFieldsLocked = "Your city doesn't let a substitute change the competence date, the customer or the value.";
-    public const string ReplaceFieldsLockedStep = "Keep those as they were, or cancel the NFS-e and issue a new invoice.";
+    public const string ReplaceFieldsLocked = "A substitute NFS-e keeps the competence date, the customer and the value of the note it replaces: the national rules for the Simples Nacional don't let it change them.";
+    public const string ReplaceFieldsLockedStep = "To change the value or the customer, cancel the NFS-e and issue a new invoice.";
     public const string ReasonNeeded = "The motive Outros needs a reason of 15 to 255 characters.";
     public const string ReasonNeededStep = "Write the reason and send it again.";
     public const string OwnCnpjWrong = "The Sefin Nacional doesn't accept your company's CNPJ.";

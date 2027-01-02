@@ -25,7 +25,7 @@ public partial class EInvoiceCorrectionModalViewModel
 
     public string NfseMotiveHelp => (Kind, NfseMotive?.Value) switch
     {
-        (CorrectionKind.CancelInFull, "1") => "The NFS-e has a mistake and nothing takes its place. To fix the amount, the ISS withholding or the place of service, replace it instead.".Translate(),
+        (CorrectionKind.CancelInFull, "1") => "The NFS-e has a mistake and nothing takes its place. To fix a wrong value, cancel it with this motive and issue a new invoice.".Translate(),
         (CorrectionKind.CancelInFull, "2") => "The service didn't happen, so the NFS-e shouldn't count.".Translate(),
         (CorrectionKind.CancelInFull, _) => "Any other reason. Say what it is below.".Translate(),
         (_, "01") => "Your company left the Simples Nacional for the month of the NFS-e.".Translate(),
@@ -33,12 +33,12 @@ public partial class EInvoiceCorrectionModalViewModel
         (_, "03") => "The service turned out to be immune or exempt from ISS.".Translate(),
         (_, "04") => "The service turned out not to be immune or exempt after all.".Translate(),
         (_, "05") => "Your customer rejected the NFS-e in the national portal.".Translate(),
-        _ => "Any other reason, such as a wrong amount or description. Say what it is below.".Translate()
+        _ => "Any other reason, such as a wrong description. Say what it is below.".Translate()
     };
 
     public string NfsePeriodText => Kind == CorrectionKind.CancelInFull
         ? "{0} sets how long an NFS-e can be cancelled. Where a city sets no limit, it is 730 days after issue.".TranslateFormat(HomeCityName)
-        : "The substitute keeps the same customer. {0} allows it for up to 2 years after issue.".TranslateFormat(HomeCityName);
+        : "The substitute keeps the customer, the competence date and the value. {0} allows it for up to 2 years after issue.".TranslateFormat(HomeCityName);
 
     public string ReasonLabel => IsBrazil
         ? "Reason sent to the Sefin Nacional (15 to 255 characters)".Translate()
@@ -108,11 +108,6 @@ public partial class EInvoiceCorrectionModalViewModel
         if (Kind == CorrectionKind.CancelInFull)
             return "Argo signs the cancellation of NFS-e nº {0} with your e-CNPJ and sends it to the Sefin Nacional. Once it is registered, the customer no longer owes {1}, and it leaves the month's Simples Nacional revenue.".TranslateFormat(nfse, amount);
         var first = "Argo sends DPS {0} naming NFS-e nº {1} as the one it replaces. The Sefin Nacional issues the substitute and cancels nº {1} itself.".TranslateFormat(number, nfse);
-        var then = difference < 0
-            ? "The customer then owes {0} less.".TranslateFormat(amount)
-            : difference > 0
-                ? "The customer then owes {0} more.".TranslateFormat(amount)
-                : "The amounts stay as they are.".Translate();
-        return first + " " + then;
+        return first + " " + "The amounts stay as they are. To change the value, cancel the NFS-e and issue a new invoice.".Translate();
     }
 }

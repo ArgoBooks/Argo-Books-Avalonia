@@ -155,7 +155,7 @@ public partial class InvoiceHtmlRenderer(
         IndiaInvoiceDetails? india = null,
         bool freePlanLine = false) =>
         // A Brazilian invoice is its NFS-e, so it prints as the DANFSe, and the editor shows the DANFSe it will issue.
-        labels?.IsQuote != true && Brazil.BrazilRelease.IsOn(companyData)
+        labels?.IsQuote != true && Brazil.BrazilCompany.PrintsAsDanfse(companyData, invoice)
             ? Brazil.DanfseHtml.Render(companyData, invoice)
             : Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, freePlanLine,
                 editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));

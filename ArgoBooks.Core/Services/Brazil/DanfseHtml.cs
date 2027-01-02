@@ -46,6 +46,7 @@ public static class DanfseHtml
         var replaced = ids?.NfseReplacedBy != null;
         var service = BrazilServices.Find(facts.ServiceCode);
         var simples = BrazilCompany.SimplesFigures(data, invoice);
+        var mei = nfse?.Simples == EInvoicing.Settings.BrazilSimplesOption.Mei;
         var reform = invoice.IssueDate >= SimplesNacional.ReformStart;
         var home = BrazilCities.NameOf(BrazilCompany.HomeCity(data));
         var withheld = facts.IssWithheld ? facts.IssAmount : 0m;
@@ -126,8 +127,9 @@ public static class DanfseHtml
         Row(html, ("CNPJ", cnpj), ("Inscrição municipal", nfse?.MunicipalRegistration ?? "-"), ("Telefone", BrazilCompany.FormatPhone(company.Phone)), ("E-mail", company.Email ?? "-"));
         Row(html, ("Nome / razão social", nfse?.LegalName ?? company.Name, 2), ("Endereço", $"{company.Address}", 2));
         Row(html, ("Município", home), ("CEP", company.PostalCode ?? "-"), ("Simples Nacional", SimplesText(nfse?.Simples), 2));
-        Row(html, ("Regime de apuração tributária pelo Simples Nacional", "Tributos federais e municipal apurados pelo Simples Nacional", 2),
-            ("Apuração do IBS e da CBS", nfse?.IbsCbs == EInvoicing.Settings.BrazilIbsCbsRegime.Regular ? "Regime regular, fora do DAS" : "Pelo Simples Nacional, no DAS", 2));
+        Row(html, ("Regime de apuração tributária pelo Simples Nacional",
+                mei ? "Valores fixos mensais recolhidos pelo SIMEI (DAS-MEI)" : "Tributos federais e municipal apurados pelo Simples Nacional", 2),
+            ("Apuração do IBS e da CBS", mei ? "Pelo SIMEI, no DAS-MEI" : "Pelo Simples Nacional, no DAS", 2));
 
         Sep(html);
         Head(html, "Tomador do serviço / adquirente");
@@ -143,7 +145,7 @@ public static class DanfseHtml
         Row(html, ("Código de tributação nacional", service != null ? $"{service.Dotted} · {service.Description}" : facts.ServiceCode, 3),
             ("Código NBS", service?.DottedNbs ?? facts.Nbs ?? "-"));
         Row(html, ("Código de tributação municipal", "-"), ("Local da prestação", BrazilCities.NameOf(facts.PlaceCode)), ("País da prestação", "Brasil"),
-            ("Atividade no Simples Nacional", "9 · Serviços sujeitos ao Fator R"));
+            ("Atividade no Simples Nacional", mei ? "MEI · valores fixos do SIMEI" : "9 · Serviços sujeitos ao Fator R"));
         html.Append($"<table><tr><td><span class=\"l\">Descrição do serviço</span><span class=\"n\" style=\"font-size:8pt;\">{E(description)}</span></td></tr></table>");
 
         Sep(html);
@@ -155,19 +157,23 @@ public static class DanfseHtml
         Row(html, ("Retenção do ISSQN", facts.IssWithheld ? "Retido pelo tomador" : "Não retido"),
             ("Alíquota aplicada", facts.IssRate is { } rate ? Percent(rate) : "-"),
             ("ISSQN retido", facts.IssWithheld ? Money(facts.IssAmount) : "-"),
-            ("ISSQN apurado", facts.IssWithheld ? "Recolhido pelo tomador" : "No DAS (Simples Nacional)"));
+            ("ISSQN apurado", facts.IssWithheld ? "Recolhido pelo tomador" : mei ? "No DAS-MEI (valor fixo mensal)" : "No DAS (Simples Nacional)"));
 
         Sep(html);
         Head(html, "Tributação federal (exceto CBS)");
         Row(html, ("IRRF retido", "-"), ("Contribuição previdenciária retida", "-"), ("CSLL retida", "-"), ("PIS / Cofins", "-"));
-        html.Append("<table><tr><td class=\"note\">Os tributos federais deste prestador são apurados e recolhidos pelo Simples Nacional; não há retenção na fonte.</td></tr></table>");
+        html.Append(mei
+            ? "<table><tr><td class=\"note\">Os tributos deste microempreendedor individual são recolhidos em valores fixos mensais pelo SIMEI (DAS-MEI); não há retenção na fonte.</td></tr></table>"
+            : "<table><tr><td class=\"note\">Os tributos federais deste prestador são apurados e recolhidos pelo Simples Nacional; não há retenção na fonte.</td></tr></table>");
 
         Sep(html);
         Head(html, "Tributação IBS / CBS");
         Row(html, ("CST / classificação tributária", $"{facts.Cst} · {facts.ClassTrib} (tributação integral)"), ("Indicador da operação (cIndOp)", facts.OperationIndicator),
             ("Local de incidência do IBS / CBS", BrazilCities.NameOf(BrazilCompany.CityOf(customer) is { Length: > 0 } c ? c : BrazilCompany.HomeCity(data))),
             ("Operação com consumidor final", customer?.Brazil?.FinalConsumer == true ? "Sim" : "Não"));
-        if (reform)
+        if (reform && mei)
+            html.Append("<table><tr><td class=\"note\">IBS e CBS recolhidos pelo SIMEI em valor fixo mensal no DAS-MEI, sem destaque nesta NFS-e.</td></tr></table>");
+        else if (reform)
             Row(html, ("Apuração", "IBS e CBS apurados pelo Simples Nacional (DAS)"),
                 ("CBS (Simples Nacional)", $"{Percent(simples.CbsPercent, 4)} · {Money(simples.CbsAmount)}"),
                 ("IBS (Simples Nacional)", $"{Percent(simples.IbsPercent, 4)} · {Money(simples.IbsAmount)}"),
@@ -181,17 +187,20 @@ public static class DanfseHtml
         Cell(html, "Valor do serviço", Money(invoice.Subtotal));
         Cell(html, "Descontos", Money(0m));
         Cell(html, "Total das retenções", Money(withheld));
-        Cell(html, "IBS e CBS (no DAS)", reform ? Money(simples.CbsAmount + simples.IbsAmount) : "-");
+        Cell(html, "IBS e CBS (no DAS)", reform && !mei ? Money(simples.CbsAmount + simples.IbsAmount) : "-");
         html.Append($"<td><span class=\"l\">Valor líquido da NFS-e</span><span class=\"big\">{Money(net)}</span></td>");
         html.Append("</tr></table>");
 
         Sep(html);
         Head(html, "Informações complementares");
-        var info = new List<string>
-        {
-            $"Valor aproximado dos tributos: {Money(simples.TotalTaxes)} ({Percent(simples.TotalPercent)}), alíquota efetiva do Simples Nacional (Lei 12.741/2012; Decreto 8.264/2014, art. 9º).",
-            "Documento emitido por ME ou EPP optante pelo Simples Nacional."
-        };
+        // A MEI pays fixed monthly amounts rather than a rate, so it has no effective rate to print the approximate taxes from.
+        var info = mei
+            ? new List<string> { "Documento emitido por microempreendedor individual (MEI) optante pelo SIMEI." }
+            : new List<string>
+            {
+                $"Valor aproximado dos tributos: {Money(simples.TotalTaxes)} ({Percent(simples.TotalPercent)}), alíquota efetiva do Simples Nacional (Lei 12.741/2012; Decreto 8.264/2014, art. 9º).",
+                "Documento emitido por ME ou EPP optante pelo Simples Nacional."
+            };
         if (facts.IssWithheld)
             info.Add($"ISSQN retido pelo tomador à alíquota efetiva de {Percent(facts.IssRate ?? 0m)} do mês anterior (LC 123/2006, art. 21, § 4º). Não há ISSQN a recolher no DAS sobre esta receita.");
         if (invoice.DueDate != default && !cancelled)

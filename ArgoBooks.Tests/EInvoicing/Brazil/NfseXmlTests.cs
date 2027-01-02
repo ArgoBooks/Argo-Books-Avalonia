@@ -1,5 +1,7 @@
 using ArgoBooks.Core.EInvoicing.Brazilian;
+using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services.Brazil;
 using ArgoBooks.Tests.Services.EInvoicing;
@@ -75,27 +77,50 @@ public sealed class NfseXmlTests : IDisposable
         Assert.False(Has(xml, "IBSCBS"));
     }
 
-    [Fact]
-    public void SubstituteDps_NamesTheNoteItReplaces_AtTheNewValue()
+    /// <summary>An issued invoice and a substitute for it whose lines are <paramref name="after"/>.</summary>
+    private static (Core.Models.Transactions.Invoice Invoice, CorrectionNote Note, string Key) Replacing(Core.Data.CompanyData data, params Core.Models.Common.LineItem[] after)
     {
-        var data = Company();
         var invoice = Invoice(data, "199", Padaria, IssueDay, 2_600m);
         var key = NfseKeys.AccessKey(BrazilCities.SaoPaulo, Cnpj, 23, IssueDay, "00001", "199");
         invoice.EInvoice = new EInvoiceRecord { Country = Core.EInvoicing.EInvoiceCountry.Brazil, Status = EInvoiceStatus.Accepted, Ids = new EInvoiceIdentifiers { NfseKey = key } };
         var note = new CorrectionNote
         {
             Id = "206", Number = "206", InvoiceId = invoice.Id, CustomerId = Padaria, Correction = CorrectionKind.FixDetails, NfseMotive = NfseMotives.Other,
-            ReasonText = "Vídeo institucional entregue pela metade do escopo.",
-            After = [new Core.Models.Common.LineItem { Description = "Vídeo institucional", Quantity = 1, UnitPrice = 1_300m }]
+            ReasonText = "Descrição trocada: o vídeo é de 60 segundos, não de 30.", After = [.. after]
         };
+        (data.CorrectionNotes ??= []).Add(note);
+        return (invoice, note, key);
+    }
+
+    [Fact]
+    public void SubstituteDps_NamesTheNoteItReplaces_WithTheCorrectedDescription()
+    {
+        var data = Company();
+        var (invoice, note, key) = Replacing(data, new Core.Models.Common.LineItem { Description = "Vídeo institucional de 60 segundos", Quantity = 1, UnitPrice = 2_600m });
         var facts = BrazilModule.Facts(data, invoice, note, "206", Now);
         var xml = NfseXml.Dps(data, facts).ToString();
 
         Assert.Empty(SchemaErrors(xml, "DPS_v1.02.xsd"));
         Assert.Equal(key, Value(xml, "chSubstda"));
         Assert.Equal("99", Value(xml, "cMotivo"));
-        Assert.Equal("1300.00", Value(xml, "vServ"));
+        Assert.Equal("2600.00", Value(xml, "vServ"));
+        Assert.Equal("Vídeo institucional de 60 segundos", Value(xml, "xDescServ"));
         Assert.Equal("206", Value(xml, "nDPS"));
+    }
+
+    [Theory]
+    [InlineData(1_300, "Descrição trocada: o vídeo é de 60 segundos, não de 30.", "ARGO-BR-LOCKED")]
+    [InlineData(2_600, "Vídeo errado", "ARGO-BR-REASON")]
+    public void ASubstituteThatChangesTheValue_OrGivesAShortReason_IsStopped(int value, string reason, string code)
+    {
+        var data = Company();
+        var (_, note, _) = Replacing(data, new Core.Models.Common.LineItem { Description = "Vídeo institucional", Quantity = 1, UnitPrice = value });
+        note.ReasonText = reason;
+        note.NfseMotive = "05";
+
+        var problems = new BrazilModule().Check(data, new EInvoiceDocument { Number = "206", TypeCode = EInvoiceTypeCodes.Corrected, IssueDate = DateOnly.FromDateTime(IssueDay) });
+
+        Assert.Contains(problems, p => p.Code == code);
     }
 
     [Fact]
@@ -156,7 +181,33 @@ public sealed class NfseXmlTests : IDisposable
     [InlineData("45.209.318/0001-15", true)]
     [InlineData("34.812.576/0001-76", false)]
     [InlineData("11.111.111/1111-11", false)]
+    [InlineData("12.ABC.345/01DE-35", true)]
+    [InlineData("12.abc.345/01de-35", true)]
+    [InlineData("12.ABC.345/01DE-36", false)]
+    [InlineData("12.ABC.345/01DE-3A", false)]
     public void CnpjCheckDigits(string cnpj, bool valid) => Assert.Equal(valid, BrazilModule.IsValidCnpj(cnpj));
+
+    [Fact]
+    public void AnAlphanumericCnpj_KeepsItsLetters_InTheDpsTheCancellationAndTheDominioFile()
+    {
+        var data = Company();
+        data.Settings.Company.SalesTaxRegistrations[0].Number = "12.abc.345/01de-35";
+        data.GetCustomer(Padaria)!.TaxNumber = "7K.2QX.8P4/0001-20";
+        var invoice = Invoice(data, "198", Padaria, IssueDay, 4_800m);
+        var xml = NfseXml.Dps(data, BrazilModule.Facts(data, invoice, null, "198", Now)).ToString();
+        var key = NfseKeys.AccessKey(BrazilCities.SaoPaulo, BrazilCompany.Cnpj(data)!, 26, IssueDay, "00001", "202");
+        using var certificate = NfseSigning.Load(Certificate(), Password)!;
+        var cancellation = NfseSigning.Sign(NfseXml.Cancellation(data, key, "2", "Ensaio adiado pela cliente; a nova data ainda não foi marcada.", Now), certificate);
+        invoice.EInvoice = new EInvoiceRecord { Country = Core.EInvoicing.EInvoiceCountry.Brazil, Status = EInvoiceStatus.Accepted };
+
+        Assert.Empty(SchemaErrors(xml, "DPS_v1.02.xsd"));
+        Assert.Equal("DPS3550308212ABC34501DE3500001000000000000198", XmlId(xml));
+        Assert.Equal(["12ABC34501DE35", "7K2QX8P4000120"], XmlNames(xml, "CNPJ"));
+        Assert.True(BrazilCompany.IsCompany(data.GetCustomer(Padaria)));
+        Assert.Empty(SchemaErrors(cancellation, "pedRegEvento_v1.02.xsd"));
+        Assert.Equal("12ABC34501DE35", Value(cancellation, "CNPJAutor"));
+        Assert.StartsWith("|0000|12ABC34501DE35|", DominioExport.Build(data, new DateTime(2027, 4, 1), new DateTime(2027, 4, 30), new DominioCodes { Entries = false }).Text);
+    }
 
     [Theory]
     [InlineData("00001", true)]

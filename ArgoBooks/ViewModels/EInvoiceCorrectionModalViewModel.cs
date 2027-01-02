@@ -10,7 +10,6 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
-using ArgoBooks.Core.Services.Brazil;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -321,7 +320,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         foreach (var row in Rows)
         {
-            row.AmountsEditable = Kind is CorrectionKind.CreditPart or CorrectionKind.ChargeMore || (IsBrazil && Kind == CorrectionKind.FixDetails);
+            row.AmountsEditable = Kind is CorrectionKind.CreditPart or CorrectionKind.ChargeMore;
             row.DescriptionEditable = Kind == CorrectionKind.FixDetails || row.IsNew;
         }
     }
@@ -408,7 +407,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
                 UnitCode = template?.UnitCode
             };
             line.Description = row.Description.Trim();
-            if (Kind != CorrectionKind.FixDetails || IsBrazil)
+            if (Kind != CorrectionKind.FixDetails)
             {
                 line.Quantity = row.Quantity;
                 line.UnitPrice = row.Price;
@@ -456,7 +455,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         // A cancellation with the SAT carries its motive instead of a printed reason.
         if (string.IsNullOrWhiteSpace(ReasonText) && !ShowsSatCancellation)
             return "Give the reason, which is printed on the document.".Translate();
-        if (IsBrazil && ReasonText.Trim().Length < 15 && (Kind == CorrectionKind.CancelInFull || NfseMotive?.Value == NfseMotives.Other))
+        if (IsBrazil && ReasonText.Trim().Length < 15)
             return "The Sefin Nacional needs a reason of at least 15 characters.".Translate();
 
         var rows = Rows.Where(r => r.Before != null).ToList();

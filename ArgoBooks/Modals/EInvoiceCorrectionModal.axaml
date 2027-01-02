@@ -122,7 +122,7 @@
                                         <RadioButton Classes="choice" GroupName="NfseCorrection" IsChecked="{Binding IsFixDetails, Mode=TwoWay}">
                                             <StackPanel Spacing="2">
                                                 <TextBlock Text="{loc:Loc 'Replace it (substituição)'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <TextBlock Text="{loc:Loc 'A new NFS-e with the right amounts, descriptions or ISS takes its place'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'A new NFS-e with the right description takes its place, at the same value'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </RadioButton>
                                     </UniformGrid>
