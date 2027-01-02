@@ -140,6 +140,11 @@ public class BankStatementLine : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? VatRate { get; set; }
 
+    /// <summary>The Bank Matching account on the other side of a move between the business's own accounts, such as "wise:GBP".</summary>
+    [JsonPropertyName("transferAccountId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TransferAccountId { get; set; }
+
     /// <summary>The Square payout this deposit was matched to, so it is set aside rather than counted again.</summary>
     [JsonPropertyName("squarePayoutId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -1,4 +1,5 @@
 using System.Net;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Integrations;
 using ArgoBooks.Core.Services;
@@ -94,6 +95,28 @@ public class FeedsReleaseTests : ModalViewModelTestBase, IDisposable
         vm = new BankMatchingPageViewModel();
         Assert.Contains(vm.Accounts, a => a.Id == "wise:EUR");
         Assert.True(vm.Lines.Single().CanRecordAsExpense);
+    }
+
+    [Fact]
+    public void SwitchedOff_AnIgnoredPayoutShowsNoReason()
+    {
+        var payout = new BankStatementLine
+        {
+            Id = "L2", Date = new DateTime(2027, 1, 2), Description = "STRIPE PAYOUT", Amount = 1520.13m, MatchStatus = BankLineMatchStatus.Ignored,
+            StripePayoutId = "po_1", IgnoreReason = "Stripe payout (already imported)"
+        };
+        var conversion = new BankStatementLine
+        {
+            Id = "L3", Date = new DateTime(2027, 1, 2), Description = "Converted 3,000.00 EUR to 2,583.60 GBP", Amount = -3000m,
+            MatchStatus = BankLineMatchStatus.Ignored, TransferAccountId = "wise:GBP"
+        };
+
+        FeedsRelease.Ready = false;
+        Assert.Equal(("-", "-"), (new BankLineRow(payout, null).MatchedDisplay, new BankLineRow(conversion, null).MatchedDisplay));
+
+        FeedsRelease.Ready = true;
+        Assert.Equal(("Stripe payout (already imported)", "Moved to Wise GBP"),
+            (new BankLineRow(payout, null).MatchedDisplay, new BankLineRow(conversion, null).MatchedDisplay));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.Controls.ColumnWidths;
@@ -24,7 +25,10 @@ public partial class BankLinesTableColumnWidths : TableColumnWidthsBase
     private double _matchedColumnWidth = 200;
 
     [ObservableProperty]
-    private double _actionsColumnWidth = 192;
+    private double _actionsColumnWidth = ActionsWidth(ActionButtons);
+
+    // Record as expense adds a fifth button while the Square, Wise and Qonto connections are on.
+    private static int ActionButtons => FeedsRelease.Ready ? 5 : 4;
 
     public BankLinesTableColumnWidths()
     {
@@ -35,7 +39,7 @@ public partial class BankLinesTableColumnWidths : TableColumnWidthsBase
         RegisterColumn("Amount", new ColumnDef { StarValue = 0.7, MinWidth = 90, PreferredWidth = 110 }, w => AmountColumnWidth = w);
         RegisterColumn("Status", new ColumnDef { StarValue = 0.7, MinWidth = 90, PreferredWidth = 110 }, w => StatusColumnWidth = w);
         RegisterColumn("Matched", new ColumnDef { StarValue = 1.6, MinWidth = 140, PreferredWidth = 200 }, w => MatchedColumnWidth = w);
-        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(5), MinWidth = ActionsWidth(5) }, w => ActionsColumnWidth = w);
+        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(ActionButtons), MinWidth = ActionsWidth(ActionButtons) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();
     }

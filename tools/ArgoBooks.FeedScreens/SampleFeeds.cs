@@ -410,6 +410,7 @@ internal static class SampleFeeds
         {
             line.MatchStatus = BankLineMatchStatus.Ignored;
             line.IgnoreReason = line.Amount < 0 ? "Moved to Wise GBP" : "Moved from Wise EUR";
+            line.TransferAccountId = line.Amount < 0 ? "wise:GBP" : "wise:EUR";
         }
         foreach (var account in data.Settings.Integrations.Wise.Accounts)
             account.LastSyncTime = lastSync;

@@ -402,7 +402,7 @@ public class BankMatchingService
 
     private static void AutoIgnoreSquarePayouts(List<BankStatementLine> lines, CompanyData data, BankMatchingOptions options) =>
         AutoIgnorePayouts(lines, data, options,
-            data.Settings.Integrations.Square.ImportedPayouts.Select(p => new RememberedPayout(p.PayoutId, p.AmountCents, p.Currency, p.ArrivalDate)).ToList(),
+            (data.Settings.Integrations.SquareIfUsed?.ImportedPayouts ?? []).Select(p => new RememberedPayout(p.PayoutId, p.AmountCents, p.Currency, p.ArrivalDate)).ToList(),
             SquarePayoutIgnoreReason, l => l.SquarePayoutId, (l, id) => l.SquarePayoutId = id);
 
     /// <summary>
@@ -512,6 +512,11 @@ public class BankMatchingService
             .ToList();
     }
 
+    /// <summary>A line that names its currency, as a Wise or Qonto line does, matches only records in that currency.</summary>
+    private static bool SameCurrency(BankStatementLine line, BookRecordRef record) =>
+        string.IsNullOrWhiteSpace(line.Currency) || string.IsNullOrWhiteSpace(record.Currency)
+        || string.Equals(line.Currency, record.Currency, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Scores every amount-compatible record against a line and returns candidates ranked best-first.
     /// </summary>
@@ -520,6 +525,8 @@ public class BankMatchingService
         var candidates = new List<BankMatchCandidate>();
         foreach (var record in records)
         {
+            if (!SameCurrency(line, record))
+                continue;
             var amountDiff = Math.Abs(line.Amount - record.Amount);
             double amountScore;
             if (amountDiff == 0m) amountScore = AmountExactScore;
@@ -775,6 +782,7 @@ public class BankMatchingService
     private static List<(BookRecordRef Record, bool IsMatched)> BuildRecordRefs(CompanyData data, HashSet<BookRecordType> scope)
     {
         var refs = new List<(BookRecordRef Record, bool IsMatched)>();
+        var companyCurrency = data.Settings.Localization.Currency;
         // Income is matched through its sale, so a grouped payment is offered whenever sales are in scope.
         var offerGroups = scope.Contains(BookRecordType.Payment) || scope.Contains(BookRecordType.Revenue);
         var groupedInvoiceIds = offerGroups
@@ -789,7 +797,8 @@ public class BankMatchingService
             refs.AddRange(data.Expenses.Where(e => !interestIds.Contains(e.Id ?? string.Empty)).Select(e => (new BookRecordRef
             {
                 // A bill's money leaves when it is paid, or around its due date while it is owed. The supplier gets it less any TDS, which is paid to the government apart.
-                Type = BookRecordType.Expense, Id = e.Id, Description = e.Description, Date = e.CashDate ?? e.DueDate ?? e.Date, Amount = -India.SupplierTds.PaidToSupplier(e)
+                Type = BookRecordType.Expense, Id = e.Id, Description = e.Description, Date = e.CashDate ?? e.DueDate ?? e.Date, Amount = -India.SupplierTds.PaidToSupplier(e),
+                Currency = e.OriginalCurrency
             }, matched[e.Id ?? string.Empty])));
         }
 
@@ -799,7 +808,7 @@ public class BankMatchingService
             // A grouped payment stands in for the sales of its invoices, so one deposit is not offered both.
             refs.AddRange(data.Revenues.Where(r => r.InvoiceId == null || !groupedInvoiceIds.Contains(r.InvoiceId)).Select(r => (new BookRecordRef
             {
-                Type = BookRecordType.Revenue, Id = r.Id, Description = r.Description, Date = r.Date, Amount = r.Total
+                Type = BookRecordType.Revenue, Id = r.Id, Description = r.Description, Date = r.Date, Amount = r.Total, Currency = r.OriginalCurrency
             }, matched[r.Id ?? string.Empty])));
         }
 
@@ -819,7 +828,8 @@ public class BankMatchingService
                     Id = g.Key,
                     Description = parts.Count == 1 ? (string.IsNullOrWhiteSpace(parts[0].Notes) ? parts[0].ReferenceNumber ?? string.Empty : parts[0].Notes) : PaymentGroups.Describe(data, parts),
                     Date = parts[0].Date,
-                    Amount = parts.Sum(p => p.Amount) // refunds are stored negative => money out
+                    Amount = parts.Sum(p => p.Amount), // refunds are stored negative => money out
+                    Currency = parts[0].OriginalCurrency
                 }, parts[0].BankMatched);
             }));
         }
@@ -830,7 +840,7 @@ public class BankMatchingService
             refs.AddRange(data.SalesTaxFilings.Select(f => (new BookRecordRef
             {
                 Type = BookRecordType.SalesTaxFiling, Id = f.Id, Description = SalesTaxPeriods.Describe(f),
-                Date = f.PaidDate, Amount = -f.Amount
+                Date = f.PaidDate, Amount = -f.Amount, Currency = f.Currency ?? companyCurrency
             }, matched[f.Id ?? string.Empty])));
         }
 
@@ -839,7 +849,7 @@ public class BankMatchingService
             var matched = MatchedById(data.OwnerMoney, o => o.Id, o => o.BankMatched);
             refs.AddRange(data.OwnerMoney.Select(o => (new BookRecordRef
             {
-                Type = BookRecordType.OwnerMoney, Id = o.Id, Description = o.Description, Date = o.Date, Amount = o.SignedAmount
+                Type = BookRecordType.OwnerMoney, Id = o.Id, Description = o.Description, Date = o.Date, Amount = o.SignedAmount, Currency = o.Currency ?? companyCurrency
             }, matched[o.Id ?? string.Empty])));
         }
 
@@ -847,6 +857,7 @@ public class BankMatchingService
         {
             var matched = MatchedById(data.LoanEntries, l => l.Id, l => l.BankMatched);
             var loanNames = data.Loans.GroupBy(l => l.Id).ToDictionary(g => g.Key, g => g.First().Name);
+            var loanCurrencies = data.Loans.GroupBy(l => l.Id).ToDictionary(g => g.Key, g => g.First().Currency);
             // An opening balance is what was owed before the books began, so no bank line is it.
             refs.AddRange(data.LoanEntries.Where(l => l.Kind != LoanEntryKind.Opening).Select(l => (new BookRecordRef
             {
@@ -854,7 +865,8 @@ public class BankMatchingService
                 Id = l.Id,
                 Description = string.IsNullOrWhiteSpace(l.Description) ? loanNames.GetValueOrDefault(l.LoanId) ?? string.Empty : l.Description,
                 Date = l.Date,
-                Amount = l.Kind == LoanEntryKind.Borrowed ? l.Amount : -l.Amount
+                Amount = l.Kind == LoanEntryKind.Borrowed ? l.Amount : -l.Amount,
+                Currency = loanCurrencies.GetValueOrDefault(l.LoanId) ?? companyCurrency
             }, matched[l.Id ?? string.Empty])));
         }
 
@@ -863,7 +875,7 @@ public class BankMatchingService
             var matched = MatchedById(data.Invoices, i => i.Id, i => i.BankMatched);
             refs.AddRange(data.Invoices.Select(i => (new BookRecordRef
             {
-                Type = BookRecordType.Invoice, Id = i.Id, Description = i.InvoiceNumber, Date = i.IssueDate, Amount = i.Total
+                Type = BookRecordType.Invoice, Id = i.Id, Description = i.InvoiceNumber, Date = i.IssueDate, Amount = i.Total, Currency = i.OriginalCurrency
             }, matched[i.Id ?? string.Empty])));
         }
 

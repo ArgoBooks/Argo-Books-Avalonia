@@ -71,6 +71,15 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         }
     }
 
+    protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(LinesIntroText));
+        ShowCoverage();
+        foreach (var row in _allRows)
+            row.Refresh(null);
+        base.OnLanguageChanged(sender, e);
+    }
+
     private void OnNavigated(object? sender, NavigationEventArgs e)
     {
         if (e.PageName == PageNames.BankMatching)
@@ -369,19 +378,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
     };
 
     /// <summary>The currency a book record is kept in, so an account in euros looks only at records in euros.</summary>
-    private static string RecordCurrency(CompanyData data, BookRecordRef record) => record.Type switch
-    {
-        BookRecordType.Revenue => data.Revenues.FirstOrDefault(r => r.Id == record.Id)?.OriginalCurrency,
-        BookRecordType.Expense => data.Expenses.FirstOrDefault(e => e.Id == record.Id)?.OriginalCurrency,
-        BookRecordType.Invoice => data.Invoices.FirstOrDefault(i => i.Id == record.Id)?.OriginalCurrency,
-        BookRecordType.Payment => PaymentGroups.Parts(data, record.Id).FirstOrDefault()?.OriginalCurrency,
-        BookRecordType.SalesTaxFiling => data.SalesTaxFilings.FirstOrDefault(f => f.Id == record.Id)?.Currency,
-        BookRecordType.OwnerMoney => data.OwnerMoney.FirstOrDefault(o => o.Id == record.Id)?.Currency,
-        BookRecordType.Loan => data.LoanEntries.FirstOrDefault(l => l.Id == record.Id) is { } entry
-            ? data.Loans.FirstOrDefault(l => l.Id == entry.LoanId)?.Currency
-            : null,
-        _ => null
-    } ?? data.Settings.Localization.Currency;
+    private static string RecordCurrency(CompanyData data, BookRecordRef record) => record.Currency ?? data.Settings.Localization.Currency;
 
     private void RunMatchingAndRebuild()
     {
@@ -1243,6 +1240,37 @@ public partial class BankLineRow : ObservableObject
     /// <summary>True when the line can still be matched or ignored (not matched, not ignored).</summary>
     public bool IsActionable => IsUnmatched || IsSuggested;
 
+    /// <summary>Why a line was set aside by itself, from what the line records rather than stored text, so it shows in the chosen language.</summary>
+    private static string IgnoredBecause(BankStatementLine line)
+    {
+        if (line.TransferAccountId is { } other)
+            return line.Amount < 0 ? "Moved to {0}".TranslateFormat(AccountName(other)) : "Moved from {0}".TranslateFormat(AccountName(other));
+        if (line.SquarePayoutId != null)
+            return "Square payout (already imported)".Translate();
+        if (line.ShopifyPayoutId != null)
+            return "Shopify payout (already imported)".Translate();
+        if (line.StripePayoutId != null)
+            return "Stripe payout (already imported)".Translate();
+        return "-";
+    }
+
+    /// <summary>The name Bank Matching gives an account such as "wise:GBP", as the business named it in Settings.</summary>
+    private static string AccountName(string accountId)
+    {
+        var parts = accountId.Split(':', 2);
+        var integrations = App.CompanyManager?.CompanyData?.Settings.Integrations;
+        var feed = parts[0] switch
+        {
+            "wise" => integrations?.WiseIfUsed,
+            "qonto" => integrations?.QontoIfUsed,
+            _ => null
+        };
+        var id = parts.Length > 1 ? parts[1] : accountId;
+        return feed?.Accounts.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.OrdinalIgnoreCase))?.Name is { Length: > 0 } name
+            ? name
+            : parts[0] == "wise" ? "Wise " + id : id;
+    }
+
     /// <summary>Recomputes display properties after the line's status changes.</summary>
     public void Refresh(BankMatchCandidate? confirmed, BankMatchCandidate? suggested = null)
     {
@@ -1255,7 +1283,7 @@ public partial class BankLineRow : ObservableObject
             BankLineMatchStatus.Suggested => TopCandidate != null
                 ? $"{TopCandidate.RecordDescription} ({TopCandidate.Confidence:P0})"
                 : "-",
-            BankLineMatchStatus.Ignored => Line.IgnoreReason ?? "-",
+            BankLineMatchStatus.Ignored => FeedsRelease.Ready ? IgnoredBecause(Line) : "-",
             _ => "-"
         };
 
