@@ -89,10 +89,24 @@ public class UpgradeModalPlanPricesTests
         Assert.Equal(780, vm.ModalWidth);
     }
 
+    [Fact]
+    public void ACompanyPayrollDoesNotCover_HasNoPayrollCard_EvenWhereTheServerOffersPayroll()
+    {
+        var vm = LoadedFor("US");
+
+        vm.CompanyCountry = "Germany";
+
+        Assert.True(vm.IsPayrollOffered);
+        Assert.False(vm.ShowPayrollCard);
+        Assert.False(vm.ShowSelectPayroll);
+        Assert.Equal(780, vm.ModalWidth);
+    }
+
     [Theory]
-    [InlineData("DE", "Germany", "Premium with payroll isn't available to buy in your region.")]
+    [InlineData("DE", "Germany", "Payroll isn't available for companies in Germany.")]
     [InlineData("DE", "Canada", "Payroll is part of Premium with payroll.")]
-    [InlineData("US", "Germany", "Payroll is part of Premium with payroll.")]
+    [InlineData("US", "Germany", "Payroll isn't available for companies in Germany.")]
+    [InlineData("US", "", "Payroll is part of Premium with payroll.")]
     public void ThePayrollPrompt_OnlyPointsToThePayrollPlanWhereItsCardShows(string server, string company, string expected)
     {
         var vm = LoadedFor(server);
@@ -106,7 +120,7 @@ public class UpgradeModalPlanPricesTests
     [Fact]
     public void ThePayrollPrompt_FollowsThePricesWhenTheyArriveAfterIt()
     {
-        var vm = new UpgradeModalViewModel { CompanyCountry = "Germany" };
+        var vm = new UpgradeModalViewModel();
         vm.ShowPayrollNotice();
         Assert.Equal("Payroll is part of Premium with payroll.", vm.Notice);
 
