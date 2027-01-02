@@ -75,6 +75,45 @@ public class FeedApiClientTests
         Assert.Equal(FeedApiClient.MaxAttempts, handler.Requests.Count);
     }
 
+    [Fact]
+    public async Task ArgorobotsOwnLimit_IsNotWaitedOut()
+    {
+        var waits = new List<TimeSpan>();
+        var handler = new Answers(((HttpStatusCode)429, """{"success":false,"message":"Too many requests.","errorCode":"RATE_LIMITED"}""", TimeSpan.FromHours(1)));
+        var client = new FeedApiClient(new HttpClient(handler), (wait, _) => { waits.Add(wait); return Task.CompletedTask; });
+
+        var ex = await Assert.ThrowsAsync<FeedApiException>(() => client.ReadAsync("fc_abc", "orders"));
+
+        Assert.Equal("RATE_LIMITED", ex.Code);
+        Assert.Single(handler.Requests);
+        Assert.Empty(waits);
+    }
+
+    [Fact]
+    public async Task AProviderAskingForMoreThanAMinute_GivesUpWithoutWaiting()
+    {
+        var waits = new List<TimeSpan>();
+        var handler = new Answers(Busy(TimeSpan.FromHours(1)));
+        var client = new FeedApiClient(new HttpClient(handler), (wait, _) => { waits.Add(wait); return Task.CompletedTask; });
+
+        var ex = await Assert.ThrowsAsync<FeedApiException>(() => client.ReadAsync("fc_abc", "orders"));
+
+        Assert.Equal("PROVIDER_RATE_LIMITED", ex.Code);
+        Assert.Single(handler.Requests);
+        Assert.Empty(waits);
+    }
+
+    [Theory]
+    [InlineData(5, null)]
+    [InlineData(8, null)]
+    [InlineData(1, 60)]
+    public void Backoff_NeverWaitsPastAMinute(int attempt, int? retryAfterSeconds)
+    {
+        var asked = retryAfterSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : (TimeSpan?)null;
+        for (var i = 0; i < 50; i++)
+            Assert.True(FeedApiClient.Backoff(attempt, asked) <= FeedApiClient.MaxWait);
+    }
+
     [Theory]
     [InlineData(1, 1000, 1500)]
     [InlineData(3, 4000, 6000)]

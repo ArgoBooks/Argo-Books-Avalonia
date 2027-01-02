@@ -96,20 +96,26 @@ public class FeedApiClient(HttpClient http, Func<TimeSpan, CancellationToken, Ta
                 var answer = await SendAsync<ReadAnswer>(req, ct);
                 return answer.Data;
             }
-            catch (FeedApiException ex) when (ex.Code is "PROVIDER_RATE_LIMITED" or "RATE_LIMITED" && attempt < MaxAttempts)
+            // Only the provider's limit is waited out; argorobots.com's own limit and a wait past a minute end the read with the site's message.
+            catch (FeedApiException ex) when (ex.Code == "PROVIDER_RATE_LIMITED" && attempt < MaxAttempts && !(ex.RetryAfter > MaxWait))
             {
                 await _delay(Backoff(attempt, ex.RetryAfter), ct);
             }
         }
     }
 
-    /// <summary>Exponential backoff with jitter: about 1, 2, 4 and 8 seconds, or the wait the answer asked for when longer.</summary>
+    /// <summary>The longest a read waits before trying again.</summary>
+    public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(60);
+
+    /// <summary>Exponential backoff with jitter: about 1, 2, 4 and 8 seconds, or the wait the answer asked for when longer, never past <see cref="MaxWait"/>.</summary>
     public static TimeSpan Backoff(int attempt, TimeSpan? retryAfter, Random? random = null)
     {
         var baseMs = 1000 * Math.Pow(2, attempt - 1);
         var jitter = (random ?? Random.Shared).NextDouble() * baseMs * 0.5;
         var wait = TimeSpan.FromMilliseconds(baseMs + jitter);
-        return retryAfter is { } asked && asked > wait ? asked : wait;
+        if (retryAfter is { } asked && asked > wait)
+            wait = asked;
+        return wait > MaxWait ? MaxWait : wait;
     }
 
     private sealed record ReadAnswer([property: JsonPropertyName("data")] JsonElement Data);
