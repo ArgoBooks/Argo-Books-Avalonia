@@ -270,6 +270,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         ShowPeruChile(customer);
         ShowSpain(customer);
         ShowBrazil(customer);
+        ShowPakistan(customer);
         IsOpen = true;
     }
 
@@ -437,6 +438,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
             return SpainInfo(number, difference, currency);
         if (IsBrazil)
             return BrazilInfo(number, difference, currency);
+        if (IsPakistan)
+            return PakistanInfo(document, number, difference, currency);
         var record = _invoice!.EInvoice!;
         var system = IsChile ? "the SII".Translate() : EInvoiceCountries.SystemName(record.Country);
         var first = record.Route == EInvoiceRouteKind.FileExport

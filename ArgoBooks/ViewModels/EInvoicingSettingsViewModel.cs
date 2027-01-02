@@ -76,7 +76,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     public bool IsBrazil => _country == EInvoiceCountry.Brazil;
 
     /// <summary>The name of the country's e-invoicing system, the page's heading.</summary>
-    public string SystemName => _country is { } country ? EInvoiceCountries.SystemName(country) : string.Empty;
+    public string SystemName => _country is EInvoiceCountry.Pakistan ? "FBR Digital Invoicing" : _country is { } country ? EInvoiceCountries.SystemName(country) : string.Empty;
 
     /// <summary>Whether the company's plan includes the premium e-invoicing features, such as watching a German mailbox.</summary>
     public bool HasPremium { get; private set; }
@@ -229,7 +229,9 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         nameof(NeedsCorppassAdmin), nameof(SingaporePeppolStatus), nameof(RequirementFrom), nameof(RequirementWarning), nameof(HasRequirementWarning),
         nameof(ColombiaCheckDigit),
         nameof(AeatCertificate), nameof(IcpCertificate), nameof(BrazilCityChoices), nameof(BrazilServiceChoices), nameof(SelectedBrazilCity), nameof(SelectedBrazilSimples),
-        nameof(SelectedBrazilService), nameof(BrazilRegimeNotice)
+        nameof(SelectedBrazilService), nameof(BrazilRegimeNotice),
+        nameof(SelectedPakistanProvince), nameof(SelectedPakistanActivity), nameof(SelectedPakistanSector), nameof(PakistanScenarios),
+        nameof(PakistanScenariosHint), nameof(FbrProductionTokenHint)
     ];
 
     private void Refresh(string? name = null)

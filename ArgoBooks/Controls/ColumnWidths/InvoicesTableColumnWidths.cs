@@ -66,6 +66,28 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
         RecalculateWidths();
     }
 
+    private bool _fbrNumbers;
+    private readonly Dictionary<string, double> _usualMinWidths = [];
+
+    private static readonly (string Column, double MinWidth)[] FbrMinWidths =
+        [("Id", 160), ("Customer", 160), ("IssueDate", 105), ("DueDate", 105)];
+
+    /// <summary>Gives a Pakistani company's number column room for its STI-2027-0011 series and INV-2027-00031 drafts, taking it from the customer and date columns.</summary>
+    public void FitFbrNumbers(bool pakistani)
+    {
+        if (_fbrNumbers == pakistani)
+            return;
+        _fbrNumbers = pakistani;
+        foreach (var (column, minWidth) in FbrMinWidths)
+        {
+            _usualMinWidths.TryAdd(column, Columns[column].MinWidth);
+            Columns[column].MinWidth = pakistani ? minWidth : _usualMinWidths[column];
+        }
+        Columns["Id"].StarValue = pakistani ? 1.4 : 0.8;
+        Columns["Customer"].StarValue = pakistani ? 1.3 : 1.4;
+        RecalculateWidths();
+    }
+
     /// <summary>Shows the tax system's status column, which only a company that issues official e-invoices has.</summary>
     public void ShowEInvoiceColumn(bool show)
     {

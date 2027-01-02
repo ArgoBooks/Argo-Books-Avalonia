@@ -43,6 +43,8 @@ public static class CorrectionDocuments
     public const string SpanishSubstitutionName = "Rectifying invoice by substitution (R1)";
     public const string BrazilCancelName = "Cancellation event (e101101)";
     public const string BrazilSubstituteName = "Substitute NFS-e (substituição)";
+    public const string FbrDebitNoteName = "FBR debit note";
+    public const string FbrNewInvoiceName = "New sales tax invoice";
 
     private static readonly CorrectionDocument Kor = new(EInvoiceTypeCodes.CreditNote, "KOR", KorName);
     private static readonly CorrectionDocument KorMore = new(EInvoiceTypeCodes.Corrected, "KOR", KorName);
@@ -92,6 +94,11 @@ public static class CorrectionDocuments
         // An NFS-e is never credited or topped up: it is cancelled, or a substitute with the right figures takes its place.
         (EInvoiceCountry.Brazil, CorrectionKind.CancelInFull) => new(EInvoiceTypeCodes.CreditNote, "e101101", BrazilCancelName),
         (EInvoiceCountry.Brazil, _) => new(EInvoiceTypeCodes.Corrected, "subst", BrazilSubstituteName),
+
+        // FBR's only note type is the debit note, which takes value off the invoice it cites; more value goes on a new invoice.
+        (EInvoiceCountry.Pakistan, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.Invoice, "4", FbrNewInvoiceName, CitesOriginal: false),
+        (EInvoiceCountry.Pakistan, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.CreditNote, "9", FbrDebitNoteName, FollowedByNewInvoice: true),
+        (EInvoiceCountry.Pakistan, _) => new(EInvoiceTypeCodes.CreditNote, "9", FbrDebitNoteName),
 
         (_, CorrectionKind.CreditPart or CorrectionKind.CancelInFull) => Credit381,
         _ => Corrected384

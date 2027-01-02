@@ -60,7 +60,8 @@ public static class EInvoiceSettingsDraft
     public static CompanyData ForTest(CompanyData data, EInvoiceCountrySettings settings, EInvoiceCredentials credentials,
         CompanyEInvoiceIdentity identity, string? vatNumber)
     {
-        var copy = new CompanyData { Settings = Copy(data.Settings) };
+        // A test may read the company's products and customers, as FBR's test invoices are made from them.
+        var copy = new CompanyData { Settings = Copy(data.Settings), Products = [.. data.Products], Customers = [.. data.Customers] };
         var eInvoicing = copy.Settings.EInvoicing ??= new EInvoicingSettings();
         Put(eInvoicing, Copy(settings));
         eInvoicing.Credentials = Copy(credentials);
@@ -89,6 +90,7 @@ public static class EInvoiceSettingsDraft
             case ChileEInvoiceSettings chile: eInvoicing.Chile = chile; break;
             case SpainEInvoiceSettings spain: eInvoicing.Spain = spain; break;
             case BrazilEInvoiceSettings brazil: eInvoicing.Brazil = brazil; break;
+            case PakistanEInvoiceSettings pakistan: eInvoicing.Pakistan = pakistan; break;
         }
     }
 }

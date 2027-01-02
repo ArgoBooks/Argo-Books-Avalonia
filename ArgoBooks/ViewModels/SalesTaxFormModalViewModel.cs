@@ -111,6 +111,24 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
 
     public ObservableCollection<string> Notes { get; } = [];
 
+    /// <summary>True on a return that prints the value beside the tax, such as Pakistan's STR-7.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CardWidth))]
+    private bool _showsValues;
+
+    /// <summary>Wider for a return with a value column, so the government's long row labels still fit beside both amounts.</summary>
+    public double CardWidth => ShowsValues ? 880 : 720;
+
+    /// <summary>The days the return's parts are due, for a return that has more than one.</summary>
+    public ObservableCollection<SalesTaxFormDate> DueDates { get; } = [];
+
+    [ObservableProperty]
+    private bool _showsDueDates;
+
+    /// <summary>True on an STR-7, whose sales come from the invoices FBR loads into Annex-C.</summary>
+    [ObservableProperty]
+    private bool _showsAnnexC;
+
     /// <summary>Whether the app has the government's return for a registration, which is when its periods show "See the form".</summary>
     public static bool HasForm(TaxRegistration registration) => SalesTaxForms.KindFor(registration) != null;
 
@@ -157,15 +175,32 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
             ? "Corrected totals in {0} for every box, from your books as they are now.".TranslateFormat(form.Currency)
             : "Amounts in {0}, from your books as they are now.".TranslateFormat(form.Currency);
 
+        ShowsValues = form.Sections.SelectMany(s => s.Lines).Any(l => l.Value != null);
         Sections.Clear();
         foreach (SalesTaxFormSection section in form.Sections)
         {
             Sections.Add(new SalesTaxFormSectionViewModel(section.Title,
                 section.Lines.Select(line => new SalesTaxFormLineViewModel(line, Shown(line, form.Currency),
-                    SourceRows(line, form.Currency), CopyAsync) { FiledText = IsCorrection ? FiledText(line, form) : string.Empty }).ToList()));
+                    SourceRows(line, form.Currency), CopyAsync)
+                {
+                    FiledText = IsCorrection ? FiledText(line, form) : string.Empty,
+                    ShowsValue = ShowsValues,
+                    Value = line.Value is { } value ? Money(value, form.Currency, false) : string.Empty
+                }).ToList()));
         }
 
         ShowSingapore(form, period, correction);
+
+        DueDates.Clear();
+        ShowsAnnexC = form.Kind == SalesTaxFormKind.PakistanStr7;
+        if (ShowsAnnexC)
+        {
+            var (annexC, pay, file) = Core.Services.Pakistan.FbrDigitalInvoicing.ReturnDates(period.Start);
+            DueDates.Add(new SalesTaxFormDate("Submit Annex-C".Translate(), Day(annexC)));
+            DueDates.Add(new SalesTaxFormDate("Pay by CPR, head B02341".Translate(), Day(pay)));
+            DueDates.Add(new SalesTaxFormDate("File the return".Translate(), Day(file)));
+        }
+        ShowsDueDates = DueDates.Count > 0;
 
         IsRefund = form.Result < 0;
         ResultLabel = form.Result switch
@@ -334,6 +369,15 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    [RelayCommand]
+    private void SeeAnnexC()
+    {
+        if (_data != null && _period != null)
+            App.SalesTaxModalsViewModel?.AnnexCModal.Open(_data, _period.Start, _period.End);
+    }
+
+    private static string Day(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
     private async Task CopyAsync(SalesTaxFormLineViewModel line)
     {
         if (await App.CopyToClipboardAsync(line.CopyText))
@@ -381,10 +425,16 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         company,
         Sections.Select(s => new SalesTaxFormPrintSection(s.Title, s.Lines.Select(l => new SalesTaxFormPrintLine(
             l.Number, l.Label, l.Amount, l.Formula, l.IsTotal,
-            l.Sources.Select(source => new SalesTaxFormPrintSource(source.Name, source.Amount)).ToList())).ToList())).ToList(),
+            l.Sources.Select(source => new SalesTaxFormPrintSource(source.Name, source.Amount) { Columns = ShowsValues ? ["", source.Amount] : [] }).ToList())
+        {
+            Columns = ShowsValues ? [l.Value, l.Amount] : []
+        }).ToList())
+        {
+            Headings = ShowsValues ? ["Value".Translate(), "Sales tax".Translate()] : []
+        }).ToList(),
         ResultLabel,
         ResultAmount,
-        [..CorrectionNotes(), ..Notes.Where(n => n != Footer)],
+        [..DueDates.Select(d => "{0}: {1}".TranslateFormat(d.Label, d.Date)), ..CorrectionNotes(), ..Notes.Where(n => n != Footer)],
         Footer)
     {
         // The F5's fourteen boxes fit on one page only with the sections set closer together.
@@ -417,6 +467,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         SalesTaxFormKind.QuebecGstHstQst => "GST/HST and QST return".Translate(),
         SalesTaxFormKind.AustraliaBas => "Business activity statement".Translate(),
         SalesTaxFormKind.SingaporeGstF5 => "GST F5".Translate(),
+        SalesTaxFormKind.PakistanStr7 => "Sales tax return (STR-7)".Translate(),
         _ => "GST return".Translate()
     };
 
@@ -496,6 +547,11 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
                     yield return "Refunds on sales from earlier periods are adjustments, so their GST is added to 1B instead of being taken off G1 and 1A.".Translate();
                 yield return "PAYG amounts on the same statement aren't covered here.".Translate();
                 break;
+            case SalesTaxFormKind.PakistanStr7:
+                yield return "Rows 9, 15, 16 and 23a come from the invoices FBR loads into your Annex-C; see Annex-C to check them line by line before you submit it.".Translate();
+                yield return "Row 25 is the least of row 8 less capital goods, 90% of row 15, and row 17, as section 8B(1) allows. Capital goods are added back when the first is the smallest.".Translate();
+                yield return "Further tax on sales to unregistered buyers can't be set off against input tax, so row 23a adds straight to row 32.".Translate();
+                break;
             case SalesTaxFormKind.SingaporeGstF5:
                 yield return "Boxes 6 and 7 are in dollars and cents. Every other box is in whole dollars, as myTax Portal asks.".Translate();
                 yield return "Purchases whose GST you can't claim, such as motor car costs, and purchases from suppliers not registered for GST stay out of Boxes 5 and 7.".Translate();
@@ -510,6 +566,9 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         }
     }
 }
+
+/// <summary>A day one part of the return is due, such as Annex-C by the 10th.</summary>
+public sealed record SalesTaxFormDate(string Label, string Date);
 
 /// <summary>A part of the return under the government's heading.</summary>
 public sealed class SalesTaxFormSectionViewModel(string title, IReadOnlyList<SalesTaxFormLineViewModel> lines)
@@ -560,6 +619,12 @@ public partial class SalesTaxFormLineViewModel : ObservableObject
     public bool HasFormula => !string.IsNullOrEmpty(Formula);
 
     public string Amount { get; }
+
+    /// <summary>The value the tax is on, for a return that prints it beside the tax; empty on a line without one.</summary>
+    public string Value { get; init; } = string.Empty;
+
+    /// <summary>True on every line of a return with a value column, so the columns line up.</summary>
+    public bool ShowsValue { get; init; }
 
     /// <summary>On a correction, what the filed return put in the box when the corrected total differs.</summary>
     public string FiledText { get; init; } = string.Empty;

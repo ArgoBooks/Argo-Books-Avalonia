@@ -10,7 +10,8 @@ public enum SalesTaxFormKind
     QuebecGstHstQst,
     AustraliaBas,
     NewZealandGst,
-    SingaporeGstF5
+    SingaporeGstF5,
+    PakistanStr7
 }
 
 /// <summary>What one amount behind a form line is, so the app can name it in the user's language.</summary>
@@ -50,6 +51,9 @@ public sealed record SalesTaxFormLine(string Number, string Label, decimal Amoun
     /// <summary>The box to tick on a question line, such as "Yes", shown in place of an amount.</summary>
     public string? Answer { get; init; }
 
+    /// <summary>The value the tax is on, for a return such as Pakistan's STR-7 that prints it beside the tax.</summary>
+    public decimal? Value { get; init; }
+
     public bool IsTotal => Formula != null;
 }
 
@@ -81,6 +85,7 @@ public static partial class SalesTaxForms
             "au-ato" when reg.IsHome => SalesTaxFormKind.AustraliaBas,
             "nz-ird" when reg.IsHome => SalesTaxFormKind.NewZealandGst,
             "sg-iras" when reg.IsHome && SgPhRelease.Ready => SalesTaxFormKind.SingaporeGstF5,
+            "pk-fbr" when reg.IsHome && Pakistan.PakistanRelease.Ready => SalesTaxFormKind.PakistanStr7,
             _ => null
         };
 
@@ -99,6 +104,7 @@ public static partial class SalesTaxForms
             SalesTaxFormKind.QuebecGstHstQst => Canada(data, reg, period, rules, books, quebec: true),
             SalesTaxFormKind.AustraliaBas => reg.FullReporting ? AustraliaFull(books) : Australia(books),
             SalesTaxFormKind.SingaporeGstF5 => SingaporeReturns.Form(books, SingaporeReturns.Plan(data, reg, rules), period),
+            SalesTaxFormKind.PakistanStr7 => PakistanReturn(data, reg, period, rules, books),
             _ => NewZealand(books)
         };
     }

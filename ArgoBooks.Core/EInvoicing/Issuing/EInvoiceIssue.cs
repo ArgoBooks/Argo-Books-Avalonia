@@ -82,7 +82,7 @@ public sealed class EInvoiceIssue
         var record = Record!;
         var now = EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime;
 
-        if (record.Status is EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending)
+        if (record.Status is EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending && !record.AwaitsOwner)
         {
             EInvoiceIssuer.Queue(Data, Kind, DocumentId, record, now);
             if (record.Status == EInvoiceStatus.Sending)
@@ -156,7 +156,7 @@ public sealed class EInvoiceIssue
         }
 
         var now = EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime;
-        if (result.TryAgain)
+        if (result.TryAgain && !Record.AwaitsOwner)
         {
             Record.Offline = true;
             Record.Deadline = EInvoiceDeadlines.ToSend(Country, IssuedOn, offline: true) ?? EInvoiceIssuer.OwnDeadline(Record, IssuedOn);
@@ -164,7 +164,7 @@ public sealed class EInvoiceIssue
             return;
         }
         EInvoiceResults.Apply(Record, result, now, IssuedOn);
-        KeepsNumber = Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered || EInvoiceIssuer.HoldsNumber(Record);
+        KeepsNumber = Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered || EInvoiceIssuer.HoldsNumber(Record) || Record.AwaitsOwner;
     }
 
     internal EInvoiceIssue Stop(EInvoiceRecord? rejected, EInvoiceProblem[]? problems = null)

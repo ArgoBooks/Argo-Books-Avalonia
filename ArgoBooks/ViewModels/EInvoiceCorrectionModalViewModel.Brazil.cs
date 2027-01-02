@@ -42,7 +42,9 @@ public partial class EInvoiceCorrectionModalViewModel
 
     public string ReasonLabel => IsBrazil
         ? "Reason sent to the Sefin Nacional (15 to 255 characters)".Translate()
-        : "Reason, printed on the document".Translate();
+        : IsPakistan
+            ? "Remarks, sent to FBR and printed on the debit note".Translate()
+            : "Reason, printed on the document".Translate();
 
     private string HomeCityName => _data == null ? string.Empty : BrazilCities.Find(BrazilCompany.HomeCity(_data))?.Name ?? string.Empty;
 

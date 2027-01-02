@@ -34,6 +34,9 @@ public static class EInvoicingRelease
     /// <summary>Brazilian NFS-e issued through the national system (Sefin Nacional) with the business's own e-CNPJ certificate.</summary>
     public static bool Brazil { get => Services.Brazil.BrazilRelease.Ready; internal set => Services.Brazil.BrazilRelease.Ready = value; }
 
+    /// <summary>Pakistani sales tax invoices posted to FBR Digital Invoicing with the business's own token, through PRAL as its integrator.</summary>
+    public static bool Pakistan { get => Services.Pakistan.PakistanRelease.Ready; internal set => Services.Pakistan.PakistanRelease.Ready = value; }
+
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
 
@@ -73,6 +76,7 @@ public static class EInvoicingRelease
         EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Singapore => Singapore,
         EInvoiceCountry.Brazil => Brazil,
+        EInvoiceCountry.Pakistan => Pakistan,
         _ => Germany
     };
 
@@ -95,6 +99,7 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Spain: Spain = on; break;
             case EInvoiceCountry.Singapore: Singapore = on; break;
             case EInvoiceCountry.Brazil: Brazil = on; break;
+            case EInvoiceCountry.Pakistan: Pakistan = on; break;
             default: Germany = on; break;
         }
     }

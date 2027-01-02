@@ -116,6 +116,10 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("brazil")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Brazil.InvoiceBrazil? Brazil { get; set; }
+    /// <summary>A Pakistani company's FBR facts: the sale type, whether the buyer is registered and where the goods go. Null for any other company.</summary>
+    [JsonPropertyName("pakistan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Pakistan.InvoicePakistan? Pakistan { get; set; }
 
     /// <summary>Where the invoice stands with its country's e-invoicing system, or null for an invoice that doesn't go through one.</summary>
     [JsonPropertyName("eInvoice")]

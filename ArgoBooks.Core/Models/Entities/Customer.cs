@@ -56,6 +56,10 @@ public class Customer : BaseEntity, IAvatarOwner
     [JsonPropertyName("brazil")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Brazil.CustomerBrazil? Brazil { get; set; }
+    /// <summary>A Pakistani company's customer's sales tax registration and province as FBR sees them. Their NTN or CNIC is <see cref="TaxNumber"/>.</summary>
+    [JsonPropertyName("pakistan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Pakistan.CustomerPakistan? Pakistan { get; set; }
 
     /// <summary>The customer's e-invoicing details, in a country with e-invoicing.</summary>
     [JsonPropertyName("eInvoicing")]

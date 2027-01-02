@@ -20,7 +20,8 @@ public enum EInvoiceCountry
     Singapore,
     Brazil,
     Peru,
-    Chile
+    Chile,
+    Pakistan
 }
 
 /// <summary>Finds a company's e-invoicing country and the names its tax system goes by.</summary>
@@ -58,6 +59,8 @@ public static class EInvoiceCountries
         "SG" when EInvoicingRelease.Singapore => EInvoiceCountry.Singapore,
         // Brazil counts only once released, so a Brazilian company sees no e-invoicing fields before then.
         "BR" when Services.Brazil.BrazilRelease.Ready => EInvoiceCountry.Brazil,
+        // Pakistan counts only once released, so a Pakistani company sees no e-invoicing fields before then.
+        "PK" when Services.Pakistan.PakistanRelease.Ready => EInvoiceCountry.Pakistan,
         _ => null
     };
 
@@ -78,6 +81,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Spain => "ES",
         EInvoiceCountry.Singapore => "SG",
         EInvoiceCountry.Brazil => "BR",
+        EInvoiceCountry.Pakistan => "PK",
         _ => "DE"
     };
 
@@ -102,6 +106,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Spain => "VERI*FACTU",
         EInvoiceCountry.Singapore => "InvoiceNow",
         EInvoiceCountry.Brazil => "NFS-e",
+        EInvoiceCountry.Pakistan => "FBR",
         _ => "E-Rechnung"
     };
 }

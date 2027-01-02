@@ -204,6 +204,10 @@ public class CorrectionNote : IRecord
     [JsonPropertyName("nfseMotive")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? NfseMotive { get; set; }
+    /// <summary>FBR's reason for a Pakistani debit note, such as "Goods returned", with the remarks in <see cref="ReasonText"/>.</summary>
+    [JsonPropertyName("fbrReason")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrReason { get; set; }
 
     /// <summary>The country's code for why the note is issued: a Peruvian Catálogo 09 or 10 code, or a Chilean CodRef.</summary>
     [JsonPropertyName("noteReasonCode")]
@@ -260,6 +264,7 @@ public class CorrectionNote : IRecord
         SatMotive = from.SatMotive;
         DianConcept = from.DianConcept;
         IrpfChange = from.IrpfChange;
+        FbrReason = from.FbrReason;
         Tax = from.Tax;
         RoundOff = from.RoundOff;
         Total = from.Total;

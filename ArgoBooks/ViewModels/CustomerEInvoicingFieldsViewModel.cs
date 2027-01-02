@@ -29,7 +29,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId), nameof(ShowColombia), nameof(ShowFrance),
         nameof(ShowSingapore), nameof(ShowSingaporeBusiness), nameof(KindHelp),
         nameof(ShowBrazil), nameof(ShowBrazilBusiness), nameof(BrazilCityChoices),
-        nameof(ShowPeru), nameof(ShowChile))]
+        nameof(ShowPeru), nameof(ShowChile), nameof(ShowPakistan), nameof(ShowKind))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
@@ -59,9 +59,12 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         }
     }
 
-    /// <summary>The registration number and electronic address rows, which a CFDI, a Colombian factura, an NFS-e, a comprobante and a DTE have no place for.</summary>
-    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowColombia && !ShowBrazil && !ShowSingapore && Country != EInvoiceCountry.France && !ShowPeru && !ShowChile;
-    public bool ShowNationalTaxId => !ShowMexico && !ShowColombia && !ShowBrazil && !ShowSingapore && Country != EInvoiceCountry.France && !ShowPeru && !ShowChile;
+    /// <summary>The registration number and electronic address rows, which a CFDI, a Colombian factura, an NFS-e, a comprobante, a DTE and an FBR invoice have no place for.</summary>
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico && !ShowColombia && !ShowBrazil && !ShowSingapore && Country != EInvoiceCountry.France && !ShowPeru && !ShowChile && !ShowPakistan;
+    public bool ShowNationalTaxId => !ShowMexico && !ShowColombia && !ShowBrazil && !ShowSingapore && Country != EInvoiceCountry.France && !ShowPeru && !ShowChile && !ShowPakistan;
+
+    /// <summary>The business or consumer choice; FBR asks instead whether the buyer is registered for sales tax.</summary>
+    public bool ShowKind => !ShowPakistan;
 
     public string SectionTitle => Country is { } country
         ? "E-invoicing ({0})".TranslateFormat(EInvoiceCountries.SystemName(country))
@@ -276,7 +279,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
 
     public void Clear() => Load(null, null, Country);
 
-    public bool HasChanges => IsShown && (Json(ToSave()) != _loadedJson || BrazilChanged);
+    public bool HasChanges => IsShown && (Json(ToSave()) != _loadedJson || BrazilChanged || PakistanChanged);
 
     /// <summary>The details to save, or null when nothing was given.</summary>
     public CustomerEInvoiceDetails? ToSave()
