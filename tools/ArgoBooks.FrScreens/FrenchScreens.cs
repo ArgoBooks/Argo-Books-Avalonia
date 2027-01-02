@@ -1,4 +1,6 @@
 using System.Reflection;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Building;
 using ArgoBooks.Core.EInvoicing.French;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.Enums;
@@ -47,6 +49,18 @@ internal static class FrenchScreens
                 Apply(data, SampleBusiness.Lyon);
                 return FileFor(data, data.Invoices.Single(i => i.Id == MainInvoiceId));
             })));
+        list.AddDocument("05b-facture-discounts", "Facture FA-2027-0305 with a line discount, an invoice discount and delivery", async document =>
+            await document.SavePdfAsync(await OnUiAsync(() =>
+            {
+                var data = App.CompanyManager!.CompanyData!;
+                Apply(data, SampleBusiness.Lyon);
+                var invoice = data.Invoices.Single(i => i.Id == MainInvoiceId);
+                invoice.LineItems[0].Discount = 80m;
+                (invoice.DiscountAmount, invoice.DiscountIsPercent, invoice.ShippingAmount) = (5m, true, 35m);
+                var bytes = FileFor(data, invoice);
+                Apply(data, SampleBusiness.Lyon);
+                return bytes;
+            })));
         list.AddDocument("06-facture-paris-franchise", "Facture FA-2027-0041 under the franchise en base", async document =>
             await document.SavePdfAsync(await OnUiAsync(() =>
             {
@@ -59,12 +73,20 @@ internal static class FrenchScreens
 
         list.Add("07-invoice-statuses", "E-invoice details: FA-2027-0305 with the customer's payment on its way",
             context => OpenDetailsAsync(context, MainInvoiceId));
-        list.Add("08-mark-paid-encaissee", "Marking the invoice paid, which sends the Encaissée status",
-            context => OpenDetailsAsync(context, MainInvoiceId, window => window.OpenCashPanel(), scrollTo: "Statuses"));
-        list.Add("08b-encaissee-sent", "After the Encaissée is sent", context => OpenDetailsAsync(context, MainInvoiceId, window =>
+        list.Add("08-mark-paid", "Mark as paid opens the payment window with the balance due", async context =>
         {
-            window.OpenCashPanel();
-            window.SendCashedCommand.Execute(null);
+            await OpenDetailsAsync(context, MainInvoiceId, window => window.RunCommand.Execute(window.Actions.Single(a => a.Key == EInvoiceDetailsModalViewModel.MarkCashed)));
+            // The payment window dates a new payment by the computer's clock, so the screen sets the design's day.
+            if (App.PaymentModalsViewModel is { } payments)
+                payments.ModalDate = new DateTimeOffset(Now.Date);
+            context.OnDone(() => App.PaymentModalsViewModel?.CloseAddModal());
+        });
+        list.Add("08b-encaissee-sent", "Once the payment is recorded, the Encaissée Argo sent for it", context => OpenDetailsAsync(context, MainInvoiceId, window =>
+        {
+            var data = App.CompanyManager!.CompanyData!;
+            var invoice = data.Invoices.Single(i => i.Id == MainInvoiceId);
+            PayInFull(data, invoice);
+            window.Open(data, invoice);
         }));
         list.Add("09-invoice-refused", "E-invoice details: an invoice the customer refused", context => OpenDetailsAsync(context, RefusedInvoiceId));
         list.Add("09b-invoice-rejected", "E-invoice details: an invoice the platform rejected", context => OpenDetailsAsync(context, RejectedInvoiceId));
@@ -76,6 +98,8 @@ internal static class FrenchScreens
         list.Add("11b-incoming-refuse", "Incoming invoices: refusing a supplier invoice with a reason",
             context => OpenIncomingAsync(context, DistrisanitNumber, window => window.OpenFrenchReason(FrenchStatuses.Refused), "Refuse this invoice (Refusée)"));
         list.Add("11c-incoming-disputed", "Incoming invoices: a supplier invoice in dispute", context => OpenIncomingAsync(context, "OPV-88213"));
+        list.Add("11d-incoming-refuse-expense", "Incoming invoices: refusing an invoice already added as an expense",
+            context => OpenIncomingAsync(context, DistrisanitNumber, window => window.OpenFrenchReason(FrenchStatuses.Refused), "Refuse this invoice (Refusée)", AddDistrisanitAsExpense));
 
         list.Add("12-e-reporting-sales-sent", "E-reporting: sales from 1 to 10 October, sent and waiting",
             context => OpenEReportingAsync(context, SampleBusiness.Lyon, FrenchReportKind.Transactions, new DateOnly(2027, 10, 1)));
@@ -85,6 +109,38 @@ internal static class FrenchScreens
             context => OpenEReportingAsync(context, SampleBusiness.Lyon, FrenchReportKind.Payments, new DateOnly(2027, 9, 1)));
         list.Add("12d-e-reporting-paris", "E-reporting: the Paris consultant's two months of sales under the franchise en base",
             context => OpenEReportingAsync(context, SampleBusiness.Paris, FrenchReportKind.Transactions, new DateOnly(2027, 10, 1)));
+    }
+
+    // What the background work does once the payment is recorded: the Encaissée it owes goes to the platform and the history says so.
+    private static void PayInFull(CompanyData data, Invoice invoice)
+    {
+        data.Payments.Add(new Payment
+        {
+            Id = "PAY-" + invoice.Id, InvoiceId = invoice.Id, CustomerId = invoice.CustomerId, Date = Now.Date, Amount = invoice.Total,
+            PaymentMethod = PaymentMethod.BankTransfer, OriginalCurrency = "EUR", AmountUSD = invoice.TotalUSD, CreatedAt = Now
+        });
+        var record = invoice.EInvoice!;
+        var document = EInvoiceBuilder.FromInvoice(data, invoice);
+        new FranceModule().Prepare(data, document);
+        foreach (var due in FrenchCashing.Due(data.Payments.Where(p => p.InvoiceId == invoice.Id), record.France!, document, DateOnly.FromDateTime(Now)))
+        {
+            record.France!.Events.Add(FrenchCashing.Status(due, TimeOnly.FromDateTime(Now)));
+            record.Log(Now, FrenchPlatformMessages.CashedSent);
+        }
+    }
+
+    private static void AddDistrisanitAsExpense(CompanyData data)
+    {
+        var added = new DateTime(2027, 10, 12, 8, 40, 0);
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-FR-0421", SupplierId = "SUP-FR-01", Description = "Fournitures sanitaires", ReferenceNumber = DistrisanitNumber, Date = new DateTime(2027, 10, 11),
+            Amount = 1535.50m, UnitPrice = 1535.50m, TaxRate = 20m, TaxAmount = 307.10m, Total = 1842.60m, OriginalCurrency = "EUR", TotalUSD = 2008.43m,
+            PaymentMethod = PaymentMethod.BankTransfer, CreatedAt = added, UpdatedAt = added
+        });
+        var item = data.IncomingEInvoices!.Single(i => i.Number == DistrisanitNumber);
+        item.Status = Core.EInvoicing.Incoming.IncomingEInvoiceStatus.AddedAsExpense;
+        item.ExpenseId = "EXP-FR-0421";
     }
 
     // Each screen sets every clock the French windows read, so the figures are those of the design's day.
@@ -210,9 +266,11 @@ internal static class FrenchScreens
         context.ScrollTo(scrollTo);
     }
 
-    private static async Task OpenIncomingAsync(ScreenContext context, string number, Action<IncomingEInvoicesModalViewModel>? then = null, string? scrollTo = null)
+    private static async Task OpenIncomingAsync(ScreenContext context, string number, Action<IncomingEInvoicesModalViewModel>? then = null, string? scrollTo = null,
+        Action<CompanyData>? prepare = null)
     {
         await UseAsync(context, SampleBusiness.Lyon);
+        prepare?.Invoke(App.CompanyManager!.CompanyData!);
         context.ShowAppPage(PageNames.Expenses);
         await context.WaitAsync(800);
         var window = context.Shell.IncomingEInvoicesModalViewModel;
