@@ -130,6 +130,15 @@ public static class PeruIds
     }
 
     public static bool IsDni(string? dni) => dni?.Trim() is { Length: 8 } digits && digits.All(char.IsAsciiDigit);
+
+    /// <summary>A RUC or DNI as SUNAT writes it, without the PE an e-invoice's VAT identifier starts with; null when there is none.</summary>
+    public static string? Plain(string? id)
+    {
+        var text = id?.Trim();
+        if (text is { Length: > 2 } && text.StartsWith("PE", StringComparison.OrdinalIgnoreCase))
+            text = text[2..].Trim();
+        return string.IsNullOrEmpty(text) ? null : text;
+    }
 }
 
 /// <summary>One series a Nubefact account numbers a type of comprobante in.</summary>

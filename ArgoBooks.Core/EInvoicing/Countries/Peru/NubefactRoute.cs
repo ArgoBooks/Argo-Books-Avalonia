@@ -239,9 +239,11 @@ public sealed class NubefactRoute(EInvoiceRouteContext context) : IEInvoiceRoute
     {
         var receipts = new List<EInvoiceReceipt>();
         var name = $"{Ruc()}-{PeruDocuments.SunatCode(track.Type)}-{track.Number}".TrimStart('-');
-        if (record.Receipts.All(r => r.Kind != XmlReceipt) && await client.DownloadAsync(Text(json["enlace_del_xml"]), cancellationToken) is { } xml)
+        // A comprobante sent again under a new number still lists the rejected number's files, so only its own count.
+        var own = record.Receipts.Where(r => r.At >= (record.IssuedAt ?? DateTime.MinValue)).ToList();
+        if (own.All(r => r.Kind != XmlReceipt) && await client.DownloadAsync(Text(json["enlace_del_xml"]), cancellationToken) is { } xml)
             receipts.Add(new EInvoiceReceipt { At = Now, Kind = XmlReceipt, FileName = name + ".xml", Content = xml });
-        if (answered && record.Receipts.All(r => r.Kind != CdrReceipt) && await client.DownloadAsync(Text(json["enlace_del_cdr"]), cancellationToken) is { } cdr)
+        if (answered && own.All(r => r.Kind != CdrReceipt) && await client.DownloadAsync(Text(json["enlace_del_cdr"]), cancellationToken) is { } cdr)
         {
             var extension = cdr.Length > 1 && cdr[0] == (byte)'P' && cdr[1] == (byte)'K' ? ".zip" : ".xml";
             receipts.Add(new EInvoiceReceipt { At = Now, Kind = CdrReceipt, FileName = "R-" + name + extension, Content = cdr });
@@ -326,9 +328,10 @@ public sealed class NubefactRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         Field = new EInvoiceFieldRef { Target = EInvoiceFieldTarget.Settings, Name = "Series" }
     };
 
-    // An earlier try that may have reached Nubefact left one of these lines, so Nubefact's number is this comprobante's own.
+    // An earlier try of this record that may have reached Nubefact left one of these lines, so Nubefact's number is this comprobante's own.
     private static bool TriedBefore(EInvoiceRecord record) =>
-        record.History.Any(h => h.Text is NubefactMessages.Unreachable or EInvoiceResults.CouldNotReach or EInvoiceResults.IssuedOffline);
+        record.History.Any(h => h.At >= (record.IssuedAt ?? DateTime.MinValue)
+                                && h.Text is NubefactMessages.Unreachable or EInvoiceResults.CouldNotReach or EInvoiceResults.IssuedOffline);
 
     private static EInvoiceRouteResult Retry(string error, EInvoiceStatus status = EInvoiceStatus.WaitingToSend) =>
         new() { Status = status, TryAgain = true, Error = error, HistoryText = NubefactMessages.Unreachable };

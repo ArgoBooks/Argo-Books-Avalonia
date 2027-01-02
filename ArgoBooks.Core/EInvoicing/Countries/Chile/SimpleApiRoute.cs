@@ -334,7 +334,7 @@ public sealed class SimpleApiRoute(EInvoiceRouteContext context) : IEInvoiceRout
             [new SimpleApiFile($"DTE_{track.DteType}_{track.Folio}.xml", dte, "application/xml")], cancellationToken);
         if (!answer.Ok)
             return null;
-        if (answer.Body.Length > 8 && answer.Body[0] == 0x89 && answer.Body[1] == (byte)'P' && answer.Body[2] == (byte)'N' && answer.Body[3] == (byte)'G')
+        if (IsPicture(answer.Body))
             return answer.Body;
         var text = System.Text.Encoding.ASCII.GetString(answer.Body).Trim().Trim('"');
         var comma = text.IndexOf(',');
@@ -342,13 +342,17 @@ public sealed class SimpleApiRoute(EInvoiceRouteContext context) : IEInvoiceRout
             text = text[(comma + 1)..];
         try
         {
-            return Convert.FromBase64String(text);
+            return Convert.FromBase64String(text) is var picture && IsPicture(picture) ? picture : null;
         }
         catch (FormatException)
         {
             return null;
         }
     }
+
+    // The window and the PDF draw the timbre as a picture, so anything else SimpleAPI sends is left for a later check.
+    internal static bool IsPicture(byte[] bytes) => bytes.Length > 8 && (bytes.AsSpan(0, 4).SequenceEqual((byte[])[0x89, (byte)'P', (byte)'N', (byte)'G'])
+        || (bytes[0] == 0xFF && bytes[1] == 0xD8) || (bytes[0] == (byte)'G' && bytes[1] == (byte)'I' && bytes[2] == (byte)'F') || (bytes[0] == (byte)'B' && bytes[1] == (byte)'M'));
 
     /// <summary>A refusal of the signing or the envío, before the SII saw the DTE; null when the call went through.</summary>
     private static EInvoiceRouteResult? Refusal(SimpleApiAnswer answer)

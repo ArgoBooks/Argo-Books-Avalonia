@@ -69,9 +69,9 @@ public static partial class EInvoiceIssuer
         }
     }
 
-    // A factura and its notes reach SUNAT by the third day after their issue date, a boleta and its notes in the daily summary by the seventh.
+    // A factura and its notes reach SUNAT by the end of the third day after their issue date, a boleta and its notes in the daily summary by the end of the seventh.
     private static DateTime? OwnDeadline(EInvoiceRecord record, DateTime issuedOn) => record.Peru is { } track
-        ? PeruDeadlines.SendBy(track.Type, issuedOn, track.InDailySummary)
+        ? PeruDeadlines.SendBy(track.Type, issuedOn, track.InDailySummary).AddDays(1).AddTicks(-1)
         : null;
 
     /// <summary>Whether Nubefact or the SII already holds a document, so its number is used even though the answer isn't in yet.</summary>

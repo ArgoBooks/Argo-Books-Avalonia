@@ -68,9 +68,10 @@ namespace ArgoBooks.Core.EInvoicing.Peruvian
             var original = note != null ? PeruChileDocuments.InvoiceFor(data, document) : null;
             var modifies = original != null ? PeruChileNumbers.ModifiedType(original) : (PeruDocumentType?)null;
 
-            if (type == PeruDocumentType.Factura && !PeruIds.IsRuc(document.Buyer.VatId))
+            var buyerId = PeruIds.Plain(document.Buyer.VatId);
+            if (type == PeruDocumentType.Factura && !PeruIds.IsRuc(buyerId))
                 problems.Add(Problem("ARGO-PE-RUC", FacturaRucText, FacturaRucStep, EInvoiceFieldTarget.Customer, "TaxNumber"));
-            if (type == PeruDocumentType.Boleta && document.Totals.Payable > PeruDocuments.BoletaIdLimit && string.IsNullOrWhiteSpace(document.Buyer.VatId))
+            if (type == PeruDocumentType.Boleta && document.Totals.Payable > PeruDocuments.BoletaIdLimit && buyerId == null)
                 problems.Add(Problem("ARGO-PE-BOLETA-ID", BoletaIdText, BoletaIdStep, EInvoiceFieldTarget.Customer, "TaxNumber"));
             if (PeruChileDocuments.SerieOf(document.Number) is { Length: 4 } serie && serie[0] != PeruDocuments.SeriesLetter(type, modifies))
                 problems.Add(Problem("ARGO-PE-SERIES", SeriesText, SeriesStep, EInvoiceFieldTarget.Settings, "Series"));
@@ -157,7 +158,7 @@ namespace ArgoBooks.Core.EInvoicing.Peruvian
             var type = track?.Type ?? PeruModule.TypeOf(data, document);
             var settings = PeruModule.Settings(data);
             var customer = PeruChileDocuments.CustomerFor(data, document);
-            var buyerId = document.Buyer.VatId?.Trim();
+            var buyerId = PeruIds.Plain(document.Buyer.VatId);
             var identity = string.IsNullOrEmpty(buyerId) ? PeruDocuments.NoDocument
                 : customer?.EInvoicing?.PeruIdentityType ?? (buyerId.Length == 11 ? PeruDocuments.Ruc : PeruDocuments.Dni);
             var rate = document.Lines.Select(l => l.VatRate ?? 0m).DefaultIfEmpty(0m).Max();
@@ -238,7 +239,7 @@ namespace ArgoBooks.Core.EInvoicing.Peruvian
             var igv = Math.Round(line.NetAmount * rate / 100m, 2, MidpointRounding.AwayFromZero);
             return new JsonObject
             {
-                ["unidad_de_medida"] = line.UnitCode == "C62" ? "NIU" : "ZZ",
+                ["unidad_de_medida"] = Unit(line.UnitCode),
                 ["codigo"] = line.SellerItemId,
                 ["descripcion"] = string.IsNullOrWhiteSpace(line.Description) ? line.Name : $"{line.Name} {line.Description}".Trim(),
                 ["cantidad"] = line.Quantity,
@@ -251,6 +252,14 @@ namespace ArgoBooks.Core.EInvoicing.Peruvian
                 ["anticipo_regularizacion"] = false
             };
         }
+
+        /// <summary>SUNAT's Catálogo 03 unit, which follows UN/ECE Recommendation 20: NIU for a counted good, ZZ for a service.</summary>
+        internal static string Unit(string? code) => code switch
+        {
+            null or "" or "C62" or "H87" or "NIU" => "NIU",
+            "E48" or "ZZ" => "ZZ",
+            _ => code
+        };
 
         /// <summary>Nubefact's tipo_de_igv: 1 gravado, 8 exonerado, 9 inafecto, 16 exportación.</summary>
         internal static int IgvType(EInvoiceLine line) => line.VatCategory switch
