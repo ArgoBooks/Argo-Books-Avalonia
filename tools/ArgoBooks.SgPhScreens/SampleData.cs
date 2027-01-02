@@ -26,7 +26,7 @@ internal enum SampleBusiness { Cafe, Studio }
 /// The design's two businesses: Moh Guan Coffee Pte. Ltd., a GST-registered café in Tiong Bahru, Singapore, and Amorsolo Creative Studio, Inc.,
 /// a VAT-registered design studio in Makati whose books Jun Dela Cruz keeps. Every figure the screens show comes from these books.
 /// </summary>
-internal static class SampleData
+internal static partial class SampleData
 {
     public const string CafeName = "Moh Guan Coffee Pte. Ltd.";
     public const string CafeUen = "202415877K";
@@ -459,6 +459,7 @@ internal static class SampleData
         StudioPeople(data);
         StudioBooks(data);
         StudioEvents(data);
+        StudioVoids(data);
     }
 
     private static void StudioPeople(CompanyData data)

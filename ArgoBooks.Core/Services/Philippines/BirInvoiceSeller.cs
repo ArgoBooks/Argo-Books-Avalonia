@@ -10,9 +10,23 @@ public static class BirInvoiceSeller
 {
     private const string NameSlot = "data-logo-slot=\"1\"";
 
+    private static bool Moves(InvoiceTemplate template) => template.BaseTemplate is InvoiceTemplateType.Professional or InvoiceTemplateType.Modern;
+
+    /// <summary>Leaves the address and TIN out of the foot of the layouts that print them at the top instead, so the page does not repeat them.</summary>
+    public static void TakeFromFooter(Dictionary<string, object?> context, InvoiceTemplate template)
+    {
+        if (!Moves(template))
+            return;
+        context["ShowCompanyAddress"] = false;
+        context["ShowCompanyCity"] = false;
+        context["ShowCompanyProvinceState"] = false;
+        context["ShowCompanyCountry"] = false;
+        context["CompanyTaxNumbers"] = string.Empty;
+    }
+
     public static string AddTo(string page, InvoiceTemplate template, CompanyData data)
     {
-        if (template.BaseTemplate is not (InvoiceTemplateType.Professional or InvoiceTemplateType.Modern))
+        if (!Moves(template))
             return page;
         int slot = page.IndexOf(NameSlot, StringComparison.Ordinal);
         int end = slot < 0 ? -1 : page.IndexOf("</span>", slot, StringComparison.Ordinal);
@@ -31,7 +45,7 @@ public static class BirInvoiceSeller
 
         // Professional prints the name in white on its colour band, so the lines under it follow.
         string color = template.BaseTemplate == InvoiceTemplateType.Professional ? "#ffffff" : template.TextColor;
-        string block = $"<div data-bir-seller=\"1\" style=\"margin-top: 8px; font-size: 12px; line-height: 1.5; color: {color};\">{string.Join("<br>", lines)}</div>";
+        string block = $"<div data-bir-seller=\"1\" style=\"margin-top: 6px; font-size: 12px; line-height: 1.5; color: {color};\">{string.Join("<br>", lines)}</div>";
         return page.Insert(end + "</span>".Length, block);
     }
 }

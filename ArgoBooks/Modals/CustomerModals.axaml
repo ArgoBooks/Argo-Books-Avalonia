@@ -129,8 +129,10 @@
                                 <CheckBox IsChecked="{Binding ModalWithholds, Mode=TwoWay}">
                                     <TextBlock Text="{loc:Loc 'Withholds tax from what it pays you'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 </CheckBox>
+                                <TextBlock Text="{loc:Loc 'Tax code (ATC) on its BIR Form 2307'}" IsVisible="{Binding ModalWithholds}" Margin="0,6,0,0"
+                                           FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <ComboBox ItemsSource="{Binding AtcOptions}" SelectedItem="{Binding ModalWithholdingAtc, Mode=TwoWay}" IsVisible="{Binding ModalWithholds}"
-                                          Classes="form-combobox" HorizontalAlignment="Stretch" PlaceholderText="{loc:Loc 'Tax code (ATC) on its BIR Form 2307'}">
+                                          Classes="form-combobox" HorizontalAlignment="Stretch" PlaceholderText="{loc:Loc 'Choose a tax code'}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="ph:BirAtc">
                                             <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />

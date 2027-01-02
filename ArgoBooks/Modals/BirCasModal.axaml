@@ -499,9 +499,9 @@
                                         <StackPanel IsVisible="{Binding !HasNoCertificateRows}">
                                             <Border Classes="table-head">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <table:ArgoTableHeader Header="{loc:Loc Customer}" ColumnName="Customer" ColumnWidth="230"
+                                                    <table:ArgoTableHeader Header="{loc:Loc Customer}" ColumnName="Customer" ColumnWidth="210"
                                                                            IsSortable="False" IsResizable="False" />
-                                                    <table:ArgoTableHeader Header="{loc:Loc Quarter}" ColumnName="Quarter" ColumnWidth="110"
+                                                    <table:ArgoTableHeader Header="{loc:Loc Quarter}" ColumnName="Quarter" ColumnWidth="130"
                                                                            IsSortable="False" IsResizable="False" />
                                                     <table:ArgoTableHeader Header="{loc:Loc ATC}" ColumnName="Atc" ColumnWidth="80"
                                                                            IsSortable="False" IsResizable="False" />
@@ -519,8 +519,8 @@
                                                         <Border Classes="table-row">
                                                             <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,24,0">
                                                                 <StackPanel Grid.Column="0" Orientation="Horizontal">
-                                                                    <table:ArgoTableCell Text="{Binding Customer}" ColumnWidth="230" />
-                                                                    <table:ArgoTableCell Text="{Binding Quarter}" ColumnWidth="110" />
+                                                                    <table:ArgoTableCell Text="{Binding Customer}" ColumnWidth="210" />
+                                                                    <table:ArgoTableCell Text="{Binding Quarter}" ColumnWidth="130" />
                                                                     <table:ArgoTableCell Text="{Binding Atc}" ColumnWidth="80" />
                                                                     <table:ArgoTableCell Text="{Binding Books}" ColumnWidth="130" />
                                                                     <table:ArgoTableCell Text="{Binding Certified}" ColumnWidth="130" />
@@ -561,7 +561,7 @@
                                         <StackPanel>
                                             <Border Classes="table-head">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <table:ArgoTableHeader Header="{loc:Loc Voided}" ColumnName="When" ColumnWidth="160"
+                                                    <table:ArgoTableHeader Header="{loc:Loc Voided}" ColumnName="When" ColumnWidth="190"
                                                                            IsSortable="False" IsResizable="False" />
                                                     <table:ArgoTableHeader Header="{loc:Loc Record}" ColumnName="Record" ColumnWidth="190"
                                                                            IsSortable="False" IsResizable="False" />
@@ -569,7 +569,7 @@
                                                                            IsSortable="False" IsResizable="False" />
                                                     <table:ArgoTableHeader Header="{loc:Loc 'Voided by'}" ColumnName="By" ColumnWidth="120"
                                                                            IsSortable="False" IsResizable="False" />
-                                                    <table:ArgoTableHeader Header="{loc:Loc Reason}" ColumnName="Reason" ColumnWidth="320"
+                                                    <table:ArgoTableHeader Header="{loc:Loc Reason}" ColumnName="Reason" ColumnWidth="290"
                                                                            IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                                 </StackPanel>
                                             </Border>
@@ -578,7 +578,7 @@
                                                     <DataTemplate x:DataType="vm:BirVoidRow">
                                                         <Border Classes="table-row">
                                                             <StackPanel Orientation="Horizontal">
-                                                                <table:ArgoTableCell Text="{Binding When}" ColumnWidth="160" />
+                                                                <table:ArgoTableCell Text="{Binding When}" ColumnWidth="190" />
                                                                 <table:ArgoTableCell ColumnWidth="190">
                                                                     <table:ArgoTableCell.CellContent>
                                                                         <StackPanel Margin="0,8" Spacing="2" VerticalAlignment="Center">
@@ -589,7 +589,7 @@
                                                                 </table:ArgoTableCell>
                                                                 <table:ArgoTableCell Text="{Binding Amount}" ColumnWidth="120" />
                                                                 <table:ArgoTableCell Text="{Binding By}" ColumnWidth="120" />
-                                                                <table:ArgoTableCell ColumnWidth="320" ShowSeparator="False">
+                                                                <table:ArgoTableCell ColumnWidth="290" ShowSeparator="False">
                                                                     <table:ArgoTableCell.CellContent>
                                                                         <TextBlock Text="{Binding Reason}" FontSize="13" TextWrapping="Wrap" Margin="0,8"
                                                                                    VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />

@@ -183,6 +183,8 @@ public partial class InvoiceHtmlRenderer(
             var bir = !czech && !editable && labels?.HidePaymentDetails != true && Philippines.BirPack.IsOn(companyData);
             if (bir)
                 Philippines.BirInvoiceHtml.AddTo(context, invoice, template, customer, companyData);
+            if (bir)
+                Philippines.BirInvoiceSeller.TakeFromFooter(context, template);
             var page = ProcessTemplate(html, context);
             if (bir)
                 page = Philippines.BirInvoiceHtml.AddWithholdingLine(page, invoice, companyData, template);
