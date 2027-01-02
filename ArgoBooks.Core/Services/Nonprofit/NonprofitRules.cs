@@ -79,6 +79,9 @@ public abstract class NonprofitRules
     /// <summary>A yearly report of the year's gifts that the organization files with the tax authority, or null where there is none.</summary>
     public virtual AuthorityReport? YearlyReport(ITranslationProvider t) => null;
 
+    /// <summary>True where the statement is read with an analysis of expenses by nature and function, offered beside it in the Reports page.</summary>
+    public virtual bool AnalysesExpensesByFunction => false;
+
     /// <summary>The donor's tax number the customer window asks for, or null where a donor document doesn't need one.</summary>
     public virtual DonorIdentifier? DonorTaxId(ITranslationProvider t) => null;
 }
@@ -125,6 +128,12 @@ public sealed record SetupSections
 
     /// <summary>The expense functions column that marks a category as the direct cost of an event.</summary>
     public bool EventCosts { get; init; }
+
+    /// <summary>The setting that leaves out donors whose year's gifts come to less than a set amount; off where the law decides who needs a document.</summary>
+    public bool MinimumGift { get; init; } = true;
+
+    /// <summary>The Gift Aid page, for donors' declarations and the tax claimed back on their gifts.</summary>
+    public bool GiftAid { get; init; }
 }
 
 /// <summary>A tax number a donor document prints for the donor, asked for on the customer window.</summary>
@@ -247,7 +256,10 @@ public enum StatementLayout
     ByFund,
 
     /// <summary>A column for net assets without and with donor restrictions, and their total, with expenses by function.</summary>
-    ByNetAssetClass
+    ByNetAssetClass,
+
+    /// <summary>The by-fund columns with expenditure by activity, raising funds apart from charitable activities, as the Charities SORP's activity basis has it.</summary>
+    ByActivity
 }
 
 /// <summary>The year-end statement's title, layout and wording. The wording is used by the by-fund layout.</summary>
@@ -281,6 +293,24 @@ public sealed record StatementStyle
     public string OtherIncome { get; init; } = "Other income";
 
     public string OtherExpenses { get; init; } = "Other expenses";
+
+    /// <summary>The line for money moved between funds, shown when a transfer crosses from one column to another.</summary>
+    public string Transfers { get; init; } = "Transfers between funds";
+
+    /// <summary>The activity layout's line for gifts and grants, put ahead of the other income.</summary>
+    public string Donations { get; init; } = "Donations and legacies";
+
+    /// <summary>The activity layout's line for what fundraising cost, with its share of the running costs.</summary>
+    public string RaisingFunds { get; init; } = "Raising funds";
+
+    /// <summary>The activity layout's line for what the programs cost, with their share of the running costs.</summary>
+    public string CharitableActivities { get; init; } = "Charitable activities";
+
+    /// <summary>The activity layout's line after the transfers, or null to go straight to the closing balances.</summary>
+    public string? NetMovement { get; init; }
+
+    /// <summary>A heading above the opening and closing balances, or null for none.</summary>
+    public string? Reconciliation { get; init; }
 
     /// <summary>The period line for a whole year, with {0} for its last day.</summary>
     public string YearEnded { get; init; } = "For the year ended {0}";

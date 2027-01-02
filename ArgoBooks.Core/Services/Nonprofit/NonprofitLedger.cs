@@ -5,10 +5,10 @@ using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.Nonprofit;
 
-/// <summary>A fund's balance at the start of a period, what came in and went out during it, and its balance at the end.</summary>
-public sealed record FundActivity(Fund Fund, decimal Opening, decimal Income, decimal Spent)
+/// <summary>A fund's balance at the start of a period, what came in and went out during it, what was moved in from or out to other funds, and its balance at the end.</summary>
+public sealed record FundActivity(Fund Fund, decimal Opening, decimal Income, decimal Spent, decimal TransfersIn = 0, decimal TransfersOut = 0)
 {
-    public decimal Closing => Opening + Income - Spent;
+    public decimal Closing => Opening + Income - Spent + TransfersIn - TransfersOut;
 }
 
 /// <summary>One line of a grant's budget against what was spent on it in a reporting period and since the grant began.</summary>
@@ -56,13 +56,26 @@ public sealed class NonprofitLedger(CompanyData data)
     public decimal Spent(Fund fund, DateTime from, DateTime to) =>
         data.Expenses.Where(e => Within(e.Date, from, to) && FundOf(e) == fund).Sum(AmountOf);
 
+    public decimal TransferredIn(Fund fund, DateTime from, DateTime to) =>
+        Books.Transfers.Where(t => t.ToFundId == fund.Id && Within(t.Date, from, to)).Sum(t => t.Amount);
+
+    public decimal TransferredOut(Fund fund, DateTime from, DateTime to) =>
+        Books.Transfers.Where(t => t.FromFundId == fund.Id && Within(t.Date, from, to)).Sum(t => t.Amount);
+
     public FundActivity Activity(Fund fund, DateTime from, DateTime to)
     {
         var opening = fund.OpeningBalance;
         if (from.Date > fund.OpeningDate.Date)
-            opening += Income(fund, fund.OpeningDate, from.AddDays(-1)) - Spent(fund, fund.OpeningDate, from.AddDays(-1));
-        return new FundActivity(fund, opening, Income(fund, from, to), Spent(fund, from, to));
+        {
+            var before = from.AddDays(-1);
+            opening += Income(fund, fund.OpeningDate, before) - Spent(fund, fund.OpeningDate, before)
+                       + TransferredIn(fund, fund.OpeningDate, before) - TransferredOut(fund, fund.OpeningDate, before);
+        }
+        return new FundActivity(fund, opening, Income(fund, from, to), Spent(fund, from, to), TransferredIn(fund, from, to), TransferredOut(fund, from, to));
     }
+
+    /// <summary>What a fund holds at the end of a day, for checking a transfer out of it.</summary>
+    public decimal BalanceOn(Fund fund, DateTime day) => Activity(fund, fund.OpeningDate, day).Closing;
 
     public IEnumerable<Revenue> PaymentsOf(Grant grant) => data.Revenues.Where(r => r.GrantId == grant.Id);
 

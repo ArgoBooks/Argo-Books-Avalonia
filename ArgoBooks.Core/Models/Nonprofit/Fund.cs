@@ -60,3 +60,23 @@ public sealed class Fund
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Notes { get; set; }
 }
+
+/// <summary>Money moved from one fund to another on the books, such as a restriction that has ended or a board decision; no money leaves the bank.</summary>
+public sealed class FundTransfer
+{
+    [JsonPropertyName("date")]
+    public DateTime Date { get; set; }
+
+    [JsonPropertyName("fromFundId")]
+    public string FromFundId { get; set; } = string.Empty;
+
+    [JsonPropertyName("toFundId")]
+    public string ToFundId { get; set; } = string.Empty;
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+
+    [JsonPropertyName("reason")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Reason { get; set; }
+}

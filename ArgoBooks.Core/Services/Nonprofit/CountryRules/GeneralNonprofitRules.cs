@@ -53,6 +53,7 @@ public class GeneralNonprofitRules : NonprofitRules
         Closing = t.Translate("Funds at the end of the year"),
         OtherIncome = t.Translate("Other income"),
         OtherExpenses = t.Translate("Other expenses"),
+        Transfers = t.Translate("Transfers between funds"),
         YearEnded = t.Translate("For the year ended {0}"),
         PeriodFromTo = t.Translate("For the period from {0} to {1}"),
         DayFirst = true,

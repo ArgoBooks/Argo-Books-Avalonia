@@ -173,4 +173,10 @@ public sealed class NonprofitBooks
 
     [JsonPropertyName("giftAidDeclarations")]
     public List<GiftAidDeclaration> GiftAidDeclarations { get; set; } = [];
+
+    [JsonPropertyName("transfers")]
+    public List<FundTransfer> Transfers { get; set; } = [];
+
+    [JsonPropertyName("giftAidClaims")]
+    public List<GiftAidClaim> GiftAidClaims { get; set; } = [];
 }

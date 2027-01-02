@@ -101,6 +101,11 @@ public sealed class GiftAidDeclaration
     [JsonPropertyName("coversAll")]
     public bool CoversAll { get; set; } = true;
 
+    /// <summary>The one gift a declaration that doesn't cover all of them is for.</summary>
+    [JsonPropertyName("revenueId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RevenueId { get; set; }
+
     /// <summary>True when the donor declared by phone or in person, so a written confirmation must follow.</summary>
     [JsonPropertyName("isOral")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -113,4 +118,18 @@ public sealed class GiftAidDeclaration
     [JsonPropertyName("cancelledOn")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? CancelledOn { get; set; }
+}
+
+/// <summary>A Gift Aid claim made to HMRC: the gifts its schedule listed, so none is claimed twice.</summary>
+public sealed class GiftAidClaim
+{
+    [JsonPropertyName("madeOn")]
+    public DateTime MadeOn { get; set; }
+
+    [JsonPropertyName("revenueIds")]
+    public List<string> RevenueIds { get; set; } = [];
+
+    /// <summary>The gifts' total; the tax reclaimed is a quarter of it.</summary>
+    [JsonPropertyName("donations")]
+    public decimal Donations { get; set; }
 }

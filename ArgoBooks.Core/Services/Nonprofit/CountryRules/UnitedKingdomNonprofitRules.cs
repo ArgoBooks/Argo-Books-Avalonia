@@ -15,22 +15,32 @@ public sealed partial class UnitedKingdomNonprofitRules : GeneralNonprofitRules
             FormatError: t.Translate("Should be the 6 or 7 digit number from the register, or SC or NIC and 6 digits in Scotland and Northern Ireland."))
     ];
 
-    public override string FunctionsHelp(ITranslationProvider t) =>
-        t.Translate("The Statement of Financial Activities shows charitable activities apart from raising funds.");
+    public override SetupSections Sections => new() { GiftAid = true };
 
+    public override string FunctionsHelp(ITranslationProvider t) =>
+        t.Translate("The Statement of Financial Activities shows charitable activities apart from raising funds, with management costs shared between them.");
+
+    // The Charities SORP 2026's activity basis, which tier 2 and 3 charities must use and a tier 1 charity may.
     public override StatementStyle Statement(ITranslationProvider t) => new()
     {
         Title = "Statement of Financial Activities",
         ShortTitle = "Statement of Financial Activities",
-        Columns = ["Unrestricted funds", "Restricted funds", "Endowment funds", "Total funds"],
-        Income = "Income from",
+        Layout = StatementLayout.ByActivity,
+        Columns = ["Unrestricted funds", "Restricted income funds", "Endowment funds", "Total funds"],
+        Income = "Income and endowments from:",
+        Donations = "Donations and legacies",
         TotalIncome = "Total income",
-        Expenses = "Expenditure on",
+        Expenses = "Expenditure on:",
+        RaisingFunds = "Raising funds",
+        CharitableActivities = "Charitable activities",
         TotalExpenses = "Total expenditure",
-        Result = "Net income (expenditure)",
+        Result = "Net income/(expenditure)",
+        Transfers = "Transfers between funds",
+        NetMovement = "Net movement in funds",
+        Reconciliation = "Reconciliation of funds:",
         Opening = "Total funds brought forward",
         Closing = "Total funds carried forward",
-        OtherIncome = "Other revenue",
+        OtherIncome = "Other",
         DayFirst = true
     };
 

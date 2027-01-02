@@ -45,6 +45,8 @@ public static class PlainReceiptPdf
                         Field(c, t.Translate("Receipt number"), receipt.Number);
                         Field(c, t.Translate("Date issued"), Day(receipt.IssuedOn));
                         Field(c, t.Translate("Gifts received in"), print.Year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        if (receipt.ReplacesNumber != null)
+                            Field(c, t.Translate("Replaces receipt"), receipt.ReplacesNumber);
                     });
                     row.ConstantItem(20);
                     row.RelativeItem().Column(c =>

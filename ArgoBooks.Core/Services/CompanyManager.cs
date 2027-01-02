@@ -154,12 +154,61 @@ public class CompanyManager : IDisposable
     }
 
     /// <summary>The path of a file kept with the company, such as a nonprofit's receipt signature, or null when it is not there.</summary>
-    public string? CompanyFilePath(string fileName)
+    public string? CompanyFilePath(string fileName, string? folder = null)
     {
-        if (_currentTempDirectory == null || string.IsNullOrWhiteSpace(fileName))
+        if (KeptFilePath(fileName, folder) is not { } path)
             return null;
-        var path = Path.Combine(_currentTempDirectory, Path.GetFileName(fileName));
         return File.Exists(path) ? path : null;
+    }
+
+    // Both parts are cut to a bare name, so a crafted name in a company file can't reach outside its working folder.
+    private string? KeptFilePath(string fileName, string? folder)
+    {
+        if (_currentTempDirectory == null || string.IsNullOrWhiteSpace(Path.GetFileName(fileName)))
+            return null;
+        var directory = string.IsNullOrWhiteSpace(folder) ? _currentTempDirectory : Path.Combine(_currentTempDirectory, Path.GetFileName(folder));
+        return Path.Combine(directory, Path.GetFileName(fileName));
+    }
+
+    /// <summary>Writes files kept with the company, such as issued donation receipts, so the next save packs them into the company file.</summary>
+    public Task WriteCompanyFilesAsync(IReadOnlyList<(string Name, byte[] Bytes)> files, string? folder = null)
+    {
+        if (CompanyData == null || _currentTempDirectory == null)
+            throw new InvalidOperationException("No company is currently open.");
+
+        return WriteTempFilesAsync(() => Task.Run(() =>
+        {
+            foreach (var (name, bytes) in files)
+            {
+                if (KeptFilePath(name, folder) is not { } path)
+                    continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, bytes);
+            }
+        }));
+    }
+
+    /// <summary>Puts a kept file back as it was, for undo and redo: writes the bytes, or deletes the file when there are none.</summary>
+    public void RestoreCompanyFile(string fileName, byte[]? bytes, Action? whenWritten = null, string? folder = null)
+    {
+        if (CompanyData == null || _currentTempDirectory == null) return;
+
+        WriteTempFilesWhenFree(() =>
+        {
+            if (KeptFilePath(fileName, folder) is { } path)
+            {
+                if (bytes != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    File.WriteAllBytes(path, bytes);
+                }
+                else if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            whenWritten?.Invoke();
+        });
     }
 
     private const string CustomerAvatarSubdirectory = "customer_avatars";

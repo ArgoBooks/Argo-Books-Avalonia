@@ -12,10 +12,27 @@ public partial class AccountingReportDataService
     {
         if (companyData == null)
             return new AccountingTableData { Title = "Statement of Activities" };
+        var (from, to) = NonprofitPeriod();
+        return StatementTable(NonprofitStatement.Build(companyData, from, to, _translationProvider));
+    }
 
+    /// <summary>A US nonprofit's expenses by nature and function, read beside its statement of activities.</summary>
+    private AccountingTableData GetFunctionalExpensesData()
+    {
+        if (companyData == null)
+            return new AccountingTableData { Title = "Statement of Functional Expenses" };
+        var (from, to) = NonprofitPeriod();
+        return StatementTable(NonprofitStatement.ExpensesByFunction(companyData, from, to, _translationProvider));
+    }
+
+    private (DateTime From, DateTime To) NonprofitPeriod()
+    {
         var from = filters.StartDate?.Date ?? new DateTime(DateTime.Today.Year - 1, 1, 1);
-        var to = filters.EndDate?.Date ?? from.AddYears(1).AddDays(-1);
-        var statement = NonprofitStatement.Build(companyData, from, to, _translationProvider);
+        return (from, filters.EndDate?.Date ?? from.AddYears(1).AddDays(-1));
+    }
+
+    private AccountingTableData StatementTable(NonprofitStatementTable statement)
+    {
         var currency = GetCurrencyCode();
         var valueWidth = statement.Columns.Count == 3 ? 0.18 : 0.15;
 

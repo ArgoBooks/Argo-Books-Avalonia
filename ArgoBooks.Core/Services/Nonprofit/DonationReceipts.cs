@@ -17,7 +17,10 @@ public enum ReceiptState
     NotAllowed,
 
     /// <summary>The donor needs no document, such as a US donor whose every gift was under $250 with nothing received back.</summary>
-    NotRequired
+    NotRequired,
+
+    /// <summary>Issued and later cancelled; it keeps its number, and its gifts show again for the receipt that replaces it.</summary>
+    Cancelled
 }
 
 /// <summary>One receipt on the Donation receipts page: issued already, or what the next issue would print, with why it can't go out yet when it can't.</summary>
@@ -48,26 +51,42 @@ public static class DonationReceipts
         t ??= DefaultTranslationProvider.Instance;
         var books = data.Nonprofit ?? new NonprofitBooks();
         var rules = NonprofitCountries.For(data);
-        var issued = books.Receipts.Where(r => r.GiftYear == year && r.CancelledOn == null).ToList();
-        var covered = issued.SelectMany(r => r.RevenueIds).ToHashSet();
+        var issued = books.Receipts.Where(r => r.GiftYear == year).ToList();
+        var covered = issued.Where(r => r.CancelledOn == null).SelectMany(r => r.RevenueIds).ToHashSet();
         var gifts = data.Revenues.Where(r => r.Date.Year == year && r.Gift is { Receipted: true } && r.CustomerId != null).ToList();
+        var everyGift = data.Revenues.Where(r => r.Date.Year == year).ToList();
 
         var rows = new List<ReceiptRow>();
         foreach (var receipt in issued)
         {
             if (data.GetCustomer(receipt.DonorId) is not { } donor)
                 continue;
-            var itsGifts = gifts.Where(g => receipt.RevenueIds.Contains(g.Id)).ToList();
+            // An issued receipt still lists its gifts when one has since been changed so it no longer counts as receipted.
+            var itsGifts = everyGift.Where(g => receipt.RevenueIds.Contains(g.Id)).ToList();
             rows.Add(new ReceiptRow(donor, receipt.Kind, itsGifts, receipt.GiftAmount, receipt.AdvantageAmount, receipt.EligibleAmount,
-                receipt, ReceiptState.Issued, receipt.AdvantageAmount > 0));
+                receipt, receipt.CancelledOn == null ? ReceiptState.Issued : ReceiptState.Cancelled, receipt.AdvantageAmount > 0));
         }
 
+        var minimum = rules.Sections.MinimumGift ? data.Settings.Company.Nonprofit?.MinimumToReceipt : null;
         foreach (var byDonor in gifts.Where(g => !covered.Contains(g.Id)).GroupBy(g => g.CustomerId!))
         {
             if (data.GetCustomer(byDonor.Key) is not { } donor)
                 continue;
-            rows.AddRange(rules.Rows(donor, byDonor.ToList(), t));
+            var donorRows = rules.Rows(donor, byDonor.ToList(), t).ToList();
+            if (minimum is { } least && donorRows.Sum(r => r.Amount) < least)
+                donorRows = donorRows.Select(r => r.State == ReceiptState.NotAllowed ? r : r with { State = ReceiptState.NotRequired, Problem = UnderMinimum(least, t) }).ToList();
+            rows.AddRange(donorRows);
         }
         return rows;
+    }
+
+    /// <summary>Why a donor whose year's gifts come to less than the setup's minimum gets no receipt.</summary>
+    public static ReceiptProblem UnderMinimum(decimal minimum, ITranslationProvider t)
+    {
+        var amount = minimum.ToString("N2", System.Globalization.CultureInfo.CurrentCulture);
+        return new ReceiptProblem(t.Translate("Under the minimum"),
+            t.Translate("{0}: the year's gifts are under the minimum"),
+            t.Translate("{0} under the minimum"),
+            string.Format(t.Translate("The year's gifts are under {0}"), amount));
     }
 }

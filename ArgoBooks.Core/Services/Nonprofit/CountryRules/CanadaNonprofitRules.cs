@@ -124,7 +124,8 @@ public sealed partial class CanadaNonprofitRules : NonprofitRules
         Result = "Excess (deficiency) of revenue over expenses",
         Opening = "Fund balances, beginning of year",
         Closing = "Fund balances, end of year",
-        OtherIncome = "Other revenue"
+        OtherIncome = "Other revenue",
+        Transfers = "Interfund transfers"
     };
 
     [GeneratedRegex(@"^\d{9}RR\d{4}$", RegexOptions.IgnoreCase)]

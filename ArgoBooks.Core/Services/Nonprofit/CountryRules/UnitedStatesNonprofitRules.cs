@@ -57,7 +57,10 @@ public sealed partial class UnitedStatesNonprofitRules : NonprofitRules
             value => EinFormat().IsMatch(value), t.Translate("Should be 9 digits, written 12-3456789."))
     ];
 
-    public override SetupSections Sections => new() { EventCosts = true };
+    // Who needs a letter is set by the IRS's $250 and $75 rules, so a minimum of the organization's own would leave out letters the law asks for.
+    public override SetupSections Sections => new() { EventCosts = true, MinimumGift = false };
+
+    public override bool AnalysesExpensesByFunction => true;
 
     public override string FunctionsHelp(ITranslationProvider t) =>
         t.Translate("The statement of activities shows expenses by function, as Form 990's Part IX does. Direct costs of an event come off the event's revenue instead.");
