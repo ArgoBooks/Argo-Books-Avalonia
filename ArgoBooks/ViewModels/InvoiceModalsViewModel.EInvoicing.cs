@@ -70,7 +70,9 @@ public partial class InvoiceModalsViewModel
         }
 
         await App.SaveClaimedFolioAsync(issue);
-        if (issue.NeedsAnswerBeforePrinting)
+        if (issue is { NeedsAnswerBeforePrinting: true, Country: EInvoiceCountry.SaudiArabia })
+            await ClearWithZatcaAsync(issue);
+        else if (issue.NeedsAnswerBeforePrinting)
             await issue.SendBeforePrintingAsync(AnswerBeforePrintingWait);
         issue.Attach();
         return issue;

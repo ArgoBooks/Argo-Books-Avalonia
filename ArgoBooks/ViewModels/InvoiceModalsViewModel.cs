@@ -2304,7 +2304,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         var resent = isContinuingDraft && EInvoiceLock.ReopensForEditing(invoice);
         var eInvoice = await BeginEInvoiceAsync(companyData, invoice, restoreDraft, isContinuingDraft, tookInvoiceNumber);
-        if (eInvoice is { Stopped: true })
+        if (eInvoice is { Stopped: true } || await KeepRejectedByZatcaAsync(eInvoice, companyData, invoice, isContinuingDraft))
             return;
 
         var emailFailed = false;
@@ -2407,7 +2407,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Show success animation instead of closing immediately
         SuccessTitle = emailFailed ? "Email Not Sent".Translate() : "Invoice Sent!".Translate();
-        SuccessMessage = portalFailed
+        SuccessMessage = portalFailed && eInvoice?.Country == Core.EInvoicing.EInvoiceCountry.SaudiArabia
+            ? "ZATCA may already have this invoice, so it keeps its number, but the payment portal couldn't be reached. Resend it from the Invoices page to try again.".Translate()
+            : portalFailed
             ? "The Tax Administration has recorded this invoice, so it keeps its number, but the payment portal couldn't be reached. Resend it from the Invoices page to try again.".Translate()
             : emailFailed
             ? "Your invoice is on your payment portal, but the email to {0} could not be sent. Resend it from the Invoices page to try again.".TranslateFormat(customer.Email)

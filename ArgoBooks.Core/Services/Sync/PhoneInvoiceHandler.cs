@@ -2,6 +2,8 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Issuing;
+using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.EInvoicing.Saudi;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -222,6 +224,11 @@ public sealed class PhoneInvoiceHandler(
     /// <summary>How long a send waits for an answer the printed invoice has to carry before the invoice is issued offline.</summary>
     internal static TimeSpan AnswerBeforePrintingWait { get; set; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>How long a send from the phone waits for ZATCA to clear a Saudi tax invoice; one not cleared by then waits in Argo instead of reaching the buyer.</summary>
+    internal static TimeSpan ZatcaClearanceWait { get; set; } = TimeSpan.FromSeconds(20);
+
+    private const string NotClearedYet = "ZATCA hasn't cleared it yet. Argo keeps sending it, and once ZATCA clears it you can send it to your customer.";
+
     /// <summary>Why a send didn't go, or null when it went, and whether the portal published the invoice without emailing it.</summary>
     private sealed record SendOutcome(string? Failure, bool EmailFailed = false, bool StillSending = false);
 
@@ -255,6 +262,13 @@ public sealed class PhoneInvoiceHandler(
         else
             invoice.StatusBeforePayment = InvoiceStatus.Sent;
 
+        if (invoice.EInvoice is { Country: EInvoiceCountry.SaudiArabia, Status: EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending, Zatca.Flow: ZatcaFlow.Clearance })
+        {
+            invoice.Status = status;
+            invoice.StatusBeforePayment = statusBeforePayment;
+            return new SendOutcome(NotClearedYet);
+        }
+
         // An invoice that goes through e-invoicing is checked and numbered as the window does it, before the customer sees it.
         var eInvoice = EInvoiceIssuer.Begin(data, invoice);
         if (eInvoice is { Stopped: true })
@@ -264,8 +278,24 @@ public sealed class PhoneInvoiceHandler(
             eInvoice.KeepProblems();
             return new SendOutcome($"it can't go to {EInvoiceCountries.SystemName(eInvoice.Country)} yet. {eInvoice.Problems[0].Meaning} Open it in Argo Books on your computer to fix it.");
         }
-        if (eInvoice is { NeedsAnswerBeforePrinting: true })
+        if (eInvoice is { NeedsAnswerBeforePrinting: true, Country: EInvoiceCountry.SaudiArabia })
+        {
+            // A tax invoice reaches the buyer only once ZATCA clears it, and from the phone there is no owner at hand to share one it hasn't.
+            var answered = await eInvoice.TryAnswerBeforePrintingAsync(ZatcaClearanceWait, cancellationToken: ct);
+            if (!answered || eInvoice.Record?.Status == EInvoiceStatus.Rejected)
+            {
+                eInvoice.Complete();
+                invoice.Status = status;
+                invoice.StatusBeforePayment = statusBeforePayment;
+                return new SendOutcome(answered
+                    ? $"ZATCA rejected it. {eInvoice.Record!.Problems.FirstOrDefault()?.Meaning} Open it in Argo Books on your computer to fix it and send it again."
+                    : NotClearedYet);
+            }
+        }
+        else if (eInvoice is { NeedsAnswerBeforePrinting: true })
+        {
             await eInvoice.SendBeforePrintingAsync(AnswerBeforePrintingWait, cancellationToken: ct);
+        }
         eInvoice?.Attach();
 
         PortalPublishResponse response;
