@@ -35,6 +35,8 @@ internal static class BrazilScreens
             context => OpenSettingsAsync(context, scrollTo: "City you issue from"));
         list.Add("01c-nfse-settings-certificate", "Settings, E-invoicing: the e-CNPJ certificate, first steps and invoice numbers",
             context => OpenSettingsAsync(context, scrollTo: "Signing in to the Sefin Nacional"));
+        list.Add("01d-nfse-settings-outside-simples", "Settings, E-invoicing: a São Paulo company outside the Simples Nacional is told the city issues its notes",
+            OpenOutsideSimplesAsync);
 
         list.Add("02-customer-withholds-iss", "Customer window: Agromáquinas in Campinas, which withholds ISS", OpenCustomerAsync);
         list.Add("03-invoice-editor-local", "Invoice editor: a draft for the bakery in São Paulo, ISS paid in the DAS",
@@ -111,6 +113,14 @@ internal static class BrazilScreens
         await context.WaitAsync(1200);
         if (scrollTo != null)
             context.ScrollTo(scrollTo);
+    }
+
+    private static async Task OpenOutsideSimplesAsync(ScreenContext context)
+    {
+        await OpenSettingsAsync(context, scrollTo: "City you issue from");
+        var einvoicing = context.Shell.SettingsModalViewModel.EInvoicing;
+        einvoicing.SelectedBrazilSimples = einvoicing.BrazilSimplesChoices.Single(c => c.Value == Core.EInvoicing.Settings.BrazilSimplesOption.NotOptant);
+        await context.WaitAsync(600);
     }
 
     private static async Task OpenCustomerAsync(ScreenContext context)
