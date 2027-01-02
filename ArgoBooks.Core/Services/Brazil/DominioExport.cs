@@ -85,8 +85,11 @@ public static class DominioExport
 
         var text = string.Join("\r\n", lines) + "\r\n";
         return new DominioFile(text, codes.Notes ? customers.Count : 0, codes.Notes ? notes.Count : 0,
-            codes.Notes ? notes.Count(n => n.Brazil?.IssWithheld == true) : 0, entries, notes.Sum(n => n.Subtotal), [.. accounts.Values]);
+            codes.Notes ? notes.Count(n => n.Brazil?.IssWithheld == true) : 0, entries, notes.Where(n => !Cancelled(n)).Sum(n => n.Subtotal), [.. accounts.Values]);
     }
+
+    // A replaced NFS-e is cancelled by the Sefin Nacional when its substitute is issued, so only the substitute carries the revenue.
+    private static bool Cancelled(Invoice note) => note.EInvoice?.Ids is { } ids && (ids.NfseCancelledAt != null || ids.NfseReplacedBy != null);
 
     private static string NumberOf(Invoice? invoice) => invoice?.EInvoice?.Ids.NfseNumber ?? invoice?.InvoiceNumber ?? string.Empty;
 
@@ -109,7 +112,7 @@ public static class DominioExport
         var customer = data.GetCustomer(note.CustomerId);
         var facts = note.Brazil ?? new Models.Brazil.InvoiceBrazil();
         var withheld = facts.IssWithheld;
-        var cancelled = note.EInvoice?.Ids.NfseCancelledAt != null;
+        var cancelled = Cancelled(note);
         var home = BrazilCities.Find(BrazilCompany.HomeCity(data));
         var city = BrazilCities.Find(customer?.Brazil?.MunicipalityCode);
         var cfps = city?.Code == home?.Code ? codes.CfpsSameCity : city?.State == home?.State ? codes.CfpsOtherCity : codes.CfpsOtherState;
