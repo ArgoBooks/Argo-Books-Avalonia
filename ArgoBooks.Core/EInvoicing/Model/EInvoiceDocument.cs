@@ -784,4 +784,7 @@ public sealed class EInvoiceGulfData
 
     /// <summary>Each line's UAE item type: G goods, S services or B both.</summary>
     public List<string>? ItemTypes { get; set; }
+
+    /// <summary>A UAE credit note's reason (BTAE-03), such as DL8.61.1.A.</summary>
+    public string? CreditReason { get; set; }
 }

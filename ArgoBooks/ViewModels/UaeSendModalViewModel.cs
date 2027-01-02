@@ -218,8 +218,20 @@ public partial class UaeSendModalViewModel : ViewModelBase
         if (_invoice == null || !CanSend)
             return;
         var details = _invoice.EInvoiceDetails ??= new InvoiceEInvoiceDetails();
+        var flagsBefore = details.UaeTransactionFlags;
+        var typesBefore = details.UaeItemTypes;
         details.UaeTransactionFlags = FlagText;
         details.UaeItemTypes = Lines.Select(l => l.SelectedType.Value).ToList();
+        if (_data != null && UaeModule.Rewrite(_data, _invoice) is { Count: > 0 } problems)
+        {
+            details.UaeTransactionFlags = flagsBefore;
+            details.UaeItemTypes = typesBefore;
+            Checks.Clear();
+            foreach (var problem in problems)
+                Checks.Add(new UaeCheckRow(problem.Meaning.Translate(), false));
+            OnPropertyChanged(nameof(CanSend));
+            return;
+        }
         App.CompanyManager?.MarkAsChanged();
         IsOpen = false;
         await App.RunEInvoiceOutboxAsync();

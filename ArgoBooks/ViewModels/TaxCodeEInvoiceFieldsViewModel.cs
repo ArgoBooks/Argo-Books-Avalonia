@@ -91,6 +91,7 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
         VatexChoices.Add(new EInvoicingChoice<string?>(null, "None".Translate()));
         // ZATCA takes its own VATEX-SA list, and only for zero-rated, exempt and out-of-scope codes.
         var codes = Country == EInvoiceCountry.SaudiArabia ? Core.EInvoicing.Saudi.ZatcaVatex.For(Core.EInvoicing.Saudi.ZatcaVatex.CategoryFor(value.Value))
+            : Country == EInvoiceCountry.UnitedArabEmirates ? (value.Value == "E" ? Core.EInvoicing.Emirati.UaeFacts.ExemptionReasons.Select(r => r.Code).ToList() : [])
             : EInvoiceCodeLists.VatexFor(value.Value);
         foreach (string vatex in codes)
             VatexChoices.Add(new EInvoicingChoice<string?>(vatex, VatexLabel(vatex)));
@@ -176,6 +177,7 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
 
     private static string VatexLabel(string vatex) =>
         Core.EInvoicing.Saudi.ZatcaVatex.Find(vatex) is { } saudi ? $"{vatex} · {saudi.English.Translate()}"
+        : Core.EInvoicing.Emirati.UaeFacts.ExemptionReasons.FirstOrDefault(r => r.Code == vatex) is { } uae ? $"{vatex} · {uae.Name.Translate()}"
         : EInvoiceCodeLists.VatexName(vatex) is var name && name != vatex
             ? $"{vatex} · {name.Translate()}"
             : EInvoiceCodeLists.VatexArticle(vatex) is { } article ? $"{vatex} · {"VAT Directive article {0}".TranslateFormat(article)}" : vatex;

@@ -58,6 +58,9 @@ public static class UaeFacts
 
     public const string CustomizationId = "urn:peppol:pint:billing-1@ae-1";
 
+    /// <summary>The currency every UAE e-invoice reports its VAT in (IBT-006).</summary>
+    public const string Currency = "AED";
+
     public const string MofUrl = "https://mof.gov.ae/en/about-us/initiatives/einvoicing/";
     public const string ProvidersUrl = "https://mof.gov.ae/en/about-us/initiatives/einvoicing/einvoicing-accredited-service-providers-asps/";
     public const string EmaraTaxUrl = "https://eservices.tax.gov.ae/";
@@ -108,6 +111,15 @@ public static class UaeFacts
         new("DL8.61.1.D", "Goods or services were returned"),
         new("DL8.61.1.E", "The invoice had an error"),
         new("VD", "Volume discount", QuotesInvoice: false)
+    ];
+
+    /// <summary>Why a supply is exempt, as PINT AE codes it for category E (Aligned-TaxExemptionCodes).</summary>
+    public static IReadOnlyList<UaeCreditReason> ExemptionReasons { get; } =
+    [
+        new("DL8.46.1", "Financial services"),
+        new("DL8.46.2", "Residential buildings"),
+        new("DL8.46.3", "Bare land"),
+        new("DL8.46.4", "Local passenger transport")
     ];
 
     /// <summary>The emirates as PINT AE codes them, with their names.</summary>

@@ -160,6 +160,7 @@ public static class EInvoiceBuilder
                 BuyerEmirate = Trimmed(customer?.EInvoicing?.Emirate),
                 TransactionFlags = Trimmed(details?.UaeTransactionFlags),
                 ItemTypes = details?.UaeItemTypes
+                            ?? items.Select(l => l.ProductId != null && data.GetProduct(l.ProductId) is { ItemType: not "Service" } ? "G" : "S").ToList()
             };
 
         // An empty type lets the Greek module pick the myDATA type from the customer and the lines.

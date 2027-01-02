@@ -23,6 +23,7 @@ public static class EInvoiceDeadlines
         EInvoiceCountry.Poland when offline => EndOf(AddWorkingDays(issuedOn.Date, 1)),
         EInvoiceCountry.Croatia when offline => EndOf(AddWorkingDays(issuedOn.Date, 5)),
         EInvoiceCountry.Hungary => EndOf(issuedOn.Date.AddDays(2)),
+        EInvoiceCountry.UnitedArabEmirates => EndOf(issuedOn.Date.AddDays(14)),
         _ => null
     };
 
