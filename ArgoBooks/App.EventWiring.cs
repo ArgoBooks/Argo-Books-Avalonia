@@ -312,6 +312,7 @@ public partial class App
             _appShellViewModel.CloseCompanyWindows();
             CompanyWindows.Close(ReceiptViewerModal);
             CompanyWindows.Close(ShopifyImportPreview);
+            CompanyWindows.Close(SquareImportPreview);
 
             ReceiptTempCleanup.ClearProtected();
 
@@ -924,6 +925,7 @@ public partial class App
                     var oldIndia = settings.Company.India is { } savedIndia ? savedIndia with { } : null;
                     var oldRegimen = CompanyManager.CompanyData is { } before ? MexicoRegimen.Current(before) : null;
                     var oldCzech = settings.Company.Czech;
+                    var oldSpain = settings.Company.Spain;
                     var history = HistoryFields.Company.Capture(settings);
 
                     // Save old logo bytes for potential undo restore
@@ -963,6 +965,8 @@ public partial class App
                     settings.Company.India = newIndia is null ? null : newIndia with { };
                     var newCzech = args.Czech;
                     settings.Company.Czech = newCzech;
+                    var newSpain = args.Spain;
+                    settings.Company.Spain = newSpain;
                     var newRegistrations = args.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                     var registrationsChanged = JsonSerializer.Serialize(oldRegistrations) != JsonSerializer.Serialize(newRegistrations);
                     settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
@@ -1051,6 +1055,7 @@ public partial class App
                         || registrationsChanged
                         || oldIndia != newIndia
                         || oldCzech != newCzech
+                        || oldSpain != newSpain
                         || oldLogoFileName != newLogoFileName
                         || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
@@ -1082,6 +1087,7 @@ public partial class App
                         if (CompanyManager?.CompanyData is { } undone)
                             MexicoRegimen.Restore(undone, oldRegimen);
                         settings.Company.Czech = oldCzech;
+                        settings.Company.Spain = oldSpain;
 
                         // An earlier edit may have queued a rename of its own, which stays queued.
                         CompanyManager?.RestorePendingRename(renameBefore);
@@ -1110,6 +1116,7 @@ public partial class App
                         if (CompanyManager?.CompanyData is { } redone)
                             MexicoRegimen.Restore(redone, newRegimen);
                         settings.Company.Czech = newCzech;
+                        settings.Company.Spain = newSpain;
 
                         CompanyManager?.RestorePendingRename(renameAfter);
 

@@ -1955,7 +1955,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             Configuration.CompanyLogoPath = App.CompanyManager?.CurrentCompanyLogoPath;
             Configuration.MaxPieSlices = ChartSettingsService.GetMaxPieSlices();
             using var renderer = new ReportRenderer(Configuration, companyData, PageDimensions.RenderScale, LanguageServiceTranslationProvider.Instance, App.ErrorLogger,
-                Data.Regions.NameFor);
+                Data.Regions.NameFor) { FreePlan = !App.HasPremiumFeatures };
 
             bool success;
             string exportPath;

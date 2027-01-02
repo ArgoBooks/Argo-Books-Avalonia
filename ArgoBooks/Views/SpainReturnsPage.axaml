@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:local="using:ArgoBooks.Converters"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="800"
+             x:Class="ArgoBooks.Views.SpainReturnsPage"
+             x:DataType="vm:SpainReturnsPageViewModel">
+
+    <Grid RowDefinitions="Auto,*" Margin="24">
+        <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+            <controls:StatCard Label="{loc:Loc 'Owed now'}"
+                               Value="{Binding OwedNow}"
+                               SecondaryText="{Binding OwedNowDetail}"
+                               Icon="{x:Static icons:Icons.SalesTax}"
+                               IconColor="Danger" />
+            <controls:StatCard Label="{loc:Loc 'Next filing due'}"
+                               Value="{Binding NextFilingDue}"
+                               SecondaryText="{Binding NextFilingDueDetail}"
+                               Icon="{x:Static icons:Icons.Calendar}"
+                               IconColor="Warning" />
+            <controls:StatCard Label="{Binding IvaCardLabel}"
+                               Value="{Binding IvaCardValue}"
+                               SecondaryText="{Binding IvaCardDetail}"
+                               Icon="{x:Static icons:Icons.Percent}"
+                               IconColor="Primary" />
+            <controls:StatCard Label="{Binding IrpfCardLabel}"
+                               Value="{Binding IrpfCardValue}"
+                               SecondaryText="{Binding IrpfCardDetail}"
+                               Icon="{x:Static icons:Icons.Inbox}"
+                               IconColor="Success" />
+        </controls:StatCardsRow>
+
+        <table:ArgoTable Grid.Row="1"
+                         Title="{loc:Loc Returns}"
+                         ItemsSource="{Binding Rows}"
+                         ShowSearch="False"
+                         ShowFilterButton="False"
+                         ShowAddButton="False"
+                         ShowPagination="False"
+                         EmptyIcon="{x:Static icons:Icons.SalesTax}"
+                         EmptyTitle="{loc:Loc 'Nothing to file yet'}"
+                         EmptyMessage="{loc:Loc 'Each return shows here once its quarter starts.'}">
+            <table:ArgoTable.ExtraButtonsContent>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="{loc:Loc Year}" FontSize="14" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox Classes="form-combobox" Width="130"
+                              ItemsSource="{Binding YearNames}"
+                              SelectedIndex="{Binding YearIndex, Mode=TwoWay}" />
+                </StackPanel>
+            </table:ArgoTable.ExtraButtonsContent>
+
+            <table:ArgoTable.HeaderContent>
+                <StackPanel Orientation="Horizontal">
+                    <table:ArgoTableHeader Header="{loc:Loc Return}" ColumnName="Return" ColumnWidth="290" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Period}" ColumnName="Period" ColumnWidth="110" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Due}" ColumnName="Due" ColumnWidth="140" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="200" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount" ColumnWidth="230" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Filed}" ColumnName="Filed" ColumnWidth="140" IsSortable="False" IsResizable="False" />
+                    <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions" ColumnWidth="130" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                </StackPanel>
+            </table:ArgoTable.HeaderContent>
+
+            <table:ArgoTable.RowsContent>
+                <ItemsControl Classes="table-rows" ItemsSource="{Binding Rows}">
+                    <ItemsControl.DataTemplates>
+                        <DataTemplate DataType="vm:SpainReturnGroupItem">
+                            <Border Padding="24,10"
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="0,0,0,1">
+                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </Border>
+                        </DataTemplate>
+
+                        <DataTemplate DataType="vm:SpainReturnRowItem">
+                            <Border Padding="24,0,0,0" MinHeight="56"
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                <StackPanel Orientation="Horizontal" MinHeight="56">
+                                    <table:ArgoTableCell ColumnWidth="290">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Return}" FontSize="14" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding What}" FontSize="12"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell Text="{Binding PeriodText}" ColumnWidth="110" />
+                                    <table:ArgoTableCell Text="{Binding Due}" ColumnWidth="140" />
+                                    <table:ArgoTableCell ColumnWidth="200">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Spacing="4" VerticalAlignment="Center">
+                                                <Border HorizontalAlignment="Left" Padding="8,4" CornerRadius="4"
+                                                        Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
+                                                    <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
+                                                               Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Note}" FontSize="12" IsVisible="{Binding HasNote}"
+                                                           TextTrimming="CharacterEllipsis" MaxWidth="180"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                    <table:ArgoTableCell Text="{Binding Amount}" NullValue="" ColumnWidth="230" />
+                                    <table:ArgoTableCell Text="{Binding Filed}" NullValue="" ColumnWidth="140" />
+                                    <table:ArgoTableCell ColumnWidth="130" ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'See the return'}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SpainReturnsPageViewModel)DataContext).SeeReturnCommand}" CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Mark as filed'}" IsVisible="{Binding CanMarkFiled}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SpainReturnsPageViewModel)DataContext).MarkFiledCommand}" CommandParameter="{Binding}">
+                                                    <PathIcon Classes="success" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Undo filing'}" IsVisible="{Binding CanUndoFiling}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:SpainReturnsPageViewModel)DataContext).UndoFilingCommand}" CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Undo}" Width="16" Height="16" />
+                                                </Button>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                </ItemsControl>
+            </table:ArgoTable.RowsContent>
+        </table:ArgoTable>
+    </Grid>
+</UserControl>
