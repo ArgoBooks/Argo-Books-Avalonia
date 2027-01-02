@@ -125,6 +125,11 @@ public class EInvoiceRecord
     [JsonPropertyName("offline")]
     public bool Offline { get; set; }
 
+    /// <summary>Sent without an answer to a system that may have taken it, so it is never sent again until the owner has checked there.</summary>
+    [JsonPropertyName("awaitsOwner")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AwaitsOwner { get; set; }
+
     [JsonPropertyName("receipts")]
     public List<EInvoiceReceipt> Receipts { get; set; } = [];
 
@@ -329,6 +334,7 @@ public class EInvoiceIdentifiers
     /// <summary>When the Sefin Nacional registered the cancellation event (e101101), or null while the NFS-e stands.</summary>
     [JsonPropertyName("nfseCancelledAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? NfseCancelledAt { get; set; }
+
     /// <summary>The number FBR gave a Pakistani invoice or debit note, such as 4821736DI1738127405132, which its QR code carries.</summary>
     [JsonPropertyName("fbrInvoiceNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FbrInvoiceNumber { get; set; }

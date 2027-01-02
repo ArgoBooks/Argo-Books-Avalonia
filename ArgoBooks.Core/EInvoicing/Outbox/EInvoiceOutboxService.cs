@@ -100,7 +100,7 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
                      ?? (item.DocumentKind == EInvoiceDocumentKind.Invoice ? invoice?.EInvoice : null);
         if ((invoice == null && expense?.SelfInvoice == null) || record == null
             || (item.Action != EInvoiceOutboxAction.FollowUp && EInvoiceResults.IsFinal(record.Status))
-            || record.Status is EInvoiceStatus.Exported)
+            || record.Status is EInvoiceStatus.Exported || record.AwaitsOwner)
         {
             Remove(data, item, pass);
             return;
@@ -143,6 +143,13 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
 
         pass.Changed = true;
         var now = Now;
+        var issuedOn = expense?.SelfInvoice!.IssueDate ?? note?.Date ?? invoice!.IssueDate;
+        if (record.AwaitsOwner)
+        {
+            EInvoiceResults.Apply(record, result, now, issuedOn);
+            Remove(data, item, pass);
+            return;
+        }
         if (result.TryAgain || (result.Status == EInvoiceStatus.WaitingToSend && item.Action != EInvoiceOutboxAction.FollowUp))
         {
             item.Attempts++;
@@ -153,7 +160,6 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
             return;
         }
 
-        var issuedOn = expense?.SelfInvoice!.IssueDate ?? note?.Date ?? invoice!.IssueDate;
         if (item.Action == EInvoiceOutboxAction.FollowUp)
         {
             // A follow-up that watches a delivered document can end it as refused by the customer, as Slovakia's Peppol buyers can.

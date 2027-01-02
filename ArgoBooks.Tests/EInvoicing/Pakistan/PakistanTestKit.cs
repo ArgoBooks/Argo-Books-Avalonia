@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Issuing;
+using ArgoBooks.Core.EInvoicing.Pakistani;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Settings;
@@ -37,6 +38,9 @@ internal sealed class FakePral : HttpMessageHandler
     /// <summary>Answers to give in turn instead of the usual one; a function may also throw, as a dropped connection does.</summary>
     public Queue<Func<HttpResponseMessage>> Overrides { get; } = new();
 
+    /// <summary>How long a post takes to answer, as a slow gateway does.</summary>
+    public TimeSpan PostDelay { get; set; }
+
     public IEnumerable<PralCall> Posts => Calls.Where(c => c.Url.Contains("postinvoicedata"));
     public IEnumerable<PralCall> Validations => Calls.Where(c => c.Url.Contains("validateinvoicedata"));
 
@@ -45,6 +49,8 @@ internal sealed class FakePral : HttpMessageHandler
         var body = request.Content == null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
         var url = request.RequestUri!.ToString();
         Calls.Add(new PralCall(url, body, request.Headers.Authorization?.Parameter));
+        if (PostDelay > TimeSpan.Zero && url.Contains("postinvoicedata"))
+            await Task.Delay(PostDelay, cancellationToken);
         if (Overrides.Count > 0)
             return Overrides.Dequeue()();
         if (url.Contains("/pdi/v1/provinces"))
@@ -216,5 +222,9 @@ internal sealed class PakistanScope : IDisposable
 
     public ManualClock Clock => _scope.Clock;
 
-    public void Dispose() => _scope.Dispose();
+    public void Dispose()
+    {
+        FbrRoute.PostTimeout = TimeSpan.FromSeconds(60);
+        _scope.Dispose();
+    }
 }

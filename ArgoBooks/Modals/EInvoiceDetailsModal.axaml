@@ -405,6 +405,21 @@
                                             </StackPanel>
                                         </Border>
 
+                                        <!-- Pakistan: the FBR number IRIS lists for a post FBR didn't answer -->
+                                        <Border IsVisible="{Binding IsFbrNumberPanelOpen}" Background="{DynamicResource SurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Text="{loc:Loc 'Enter the FBR number'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{loc:Loc 'In IRIS, open Digital Invoicing and find this invoice among the ones posted. Type the FBR invoice number it shows, and it prints with its QR code.'}" />
+                                                <TextBox Text="{Binding FbrNumber}" Classes="form-input" PlaceholderText="{loc:Loc 'FBR invoice number, such as 4821736DI1801912807413'}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                                    <Button Classes="secondary-button" Content="{loc:Loc 'Cancel'}" Command="{Binding CancelPanelCommand}" />
+                                                    <Button Classes="primary-button" Content="{loc:Loc 'Save'}" Command="{Binding SaveFbrNumberCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
                                         <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" FontSize="13"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>

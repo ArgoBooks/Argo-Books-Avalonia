@@ -1,5 +1,6 @@
 using System.Net;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Pakistani;
 using ArgoBooks.Core.EInvoicing.Records;
@@ -132,19 +133,110 @@ public sealed class FbrRouteTests : IDisposable
         Assert.Empty(_pral.Posts);
     }
 
+    public static TheoryData<string> Unanswered => ["dropped", "502", "not FBR's"];
+
+    [Theory]
+    [MemberData(nameof(Unanswered))]
+    public async Task APostFbrDoesNotAnswer_IsHeldForTheOwner_AndNeverPostedAgainByItself(string answer)
+    {
+        var data = Company();
+        var invoice = Draft(data, Seaview, IssueDay, Line(data, Drill, 100));
+        _pral.Overrides.Enqueue(() => FakePral.Json(FakePral.Valid(null, 1)));
+        _pral.Overrides.Enqueue(answer switch
+        {
+            "dropped" => () => throw new HttpRequestException("The response ended prematurely."),
+            "502" => () => FakePral.Json("", HttpStatusCode.BadGateway),
+            _ => () => FakePral.Json("<html><body>Gateway</body></html>")
+        });
+
+        await IssueAsync(data, invoice, _pral);
+        _scope.Clock.Advance(TimeSpan.FromHours(3));
+        await new EInvoiceOutboxService(_scope.Clock, new HttpClient(_pral)).RunAsync(data);
+
+        var record = invoice.EInvoice!;
+        Assert.Single(_pral.Posts);
+        Assert.Equal((EInvoiceStatus.Sending, true, false), (record.Status, record.AwaitsOwner, record.Offline));
+        Assert.Equal(FbrRoute.NoAnswerToPost, record.History.Last().Text);
+        Assert.Empty(data.EInvoiceOutbox ?? []);
+        Assert.True(record.IsLocked);
+        Assert.Contains("POSTED TO FBR", FbrInvoiceHtml.Render(data, invoice));
+    }
+
     [Fact]
-    public async Task APostFbrDoesNotAnswer_IsTriedAgain_WithAWarningToCheckIrisForACopy()
+    public async Task APostPralDoesNotAnswerInTime_IsHeld_WhileAShortWaitBeforePrintingNeverCutsItOff()
+    {
+        var data = Company();
+        var slow = Draft(data, Seaview, IssueDay, Line(data, Drill, 100));
+        _pral.PostDelay = TimeSpan.FromMilliseconds(300);
+
+        var issue = EInvoiceIssuer.Begin(data, slow)!;
+        data.Invoices.Add(slow);
+        await issue.SendBeforePrintingAsync(TimeSpan.FromMilliseconds(50), new HttpClient(_pral));
+        issue.Complete();
+
+        Assert.Equal((EInvoiceStatus.Accepted, FakePral.Number), (slow.EInvoice!.Status, slow.EInvoice.Ids.FbrInvoiceNumber));
+
+        FbrRoute.PostTimeout = TimeSpan.FromMilliseconds(100);
+        var lost = Draft(data, Seaview, IssueDay, Line(data, Drill, 200));
+        await IssueAsync(data, lost, _pral);
+        await new EInvoiceOutboxService(_scope.Clock, new HttpClient(_pral)).RunAsync(data);
+
+        Assert.Equal((EInvoiceStatus.Sending, true), (lost.EInvoice!.Status, lost.EInvoice.AwaitsOwner));
+        Assert.Equal(2, _pral.Posts.Count());
+    }
+
+    [Fact]
+    public async Task PostAgain_PostsTheHeldInvoiceOnce_WhenIrisDoesNotListIt()
     {
         var data = Company();
         var invoice = Draft(data, Seaview, IssueDay, Line(data, Drill, 100));
         _pral.Overrides.Enqueue(() => FakePral.Json(FakePral.Valid(null, 1)));
         _pral.Overrides.Enqueue(() => throw new HttpRequestException("The response ended prematurely."));
-
         await IssueAsync(data, invoice, _pral);
 
+        Assert.True(FbrNoAnswer.PostAgain(data, EInvoiceDocumentKind.Invoice, invoice.Id, invoice.EInvoice!, _scope.Clock.GetUtcNow().UtcDateTime));
+        await new EInvoiceOutboxService(_scope.Clock, new HttpClient(_pral)).RunAsync(data);
+
+        Assert.Equal(2, _pral.Posts.Count());
+        Assert.Equal((EInvoiceStatus.Accepted, false, FakePral.Number), (invoice.EInvoice!.Status, invoice.EInvoice.AwaitsOwner, invoice.EInvoice.Ids.FbrInvoiceNumber));
+        Assert.Contains(invoice.EInvoice.History, h => h.Text == FbrRoute.PostingAgain);
+    }
+
+    [Fact]
+    public async Task TheNumberFromIris_StandsForFbrsAnswer_AndTheCancelWindowRunsFromThePost()
+    {
+        var data = Company();
+        var invoice = Draft(data, Seaview, IssueDay, Line(data, Drill, 100));
+        _pral.Overrides.Enqueue(() => FakePral.Json(FakePral.Valid(null, 1)));
+        _pral.Overrides.Enqueue(() => FakePral.Json("", HttpStatusCode.GatewayTimeout));
+        await IssueAsync(data, invoice, _pral);
         var record = invoice.EInvoice!;
-        Assert.Equal(EInvoiceStatus.WaitingToSend, record.Status);
-        Assert.Contains(record.History, h => h.Text == FbrRoute.NoAnswerToPost);
+        var postedAt = record.History.Last(h => h.Text == FbrRoute.PostedProduction).At;
+        _scope.Clock.Advance(TimeSpan.FromHours(5));
+
+        Assert.False(FbrNoAnswer.EnterNumber(record, "STI-2027-0001", _scope.Clock.GetUtcNow().UtcDateTime));
+        Assert.True(FbrNoAnswer.EnterNumber(record, " " + FakePral.Number.ToLowerInvariant() + " ", _scope.Clock.GetUtcNow().UtcDateTime));
+
+        Assert.Equal((EInvoiceStatus.Accepted, false, FakePral.Number), (record.Status, record.AwaitsOwner, record.Ids.FbrInvoiceNumber));
+        Assert.Equal(postedAt + FbrDigitalInvoicing.CancelWindow, FbrDigitalInvoicing.CancelBy(record));
+        Assert.Equal(FbrRoute.NumberFromIris, record.History.Last().Text);
+        Assert.Contains(FakePral.Number, FbrInvoiceHtml.Render(data, invoice));
+        Assert.Single(_pral.Posts);
+    }
+
+    [Fact]
+    public async Task TestConnection_OnTheUnsavedSetup_MakesTheScenarioInvoicesFromTheCompanysOwnData()
+    {
+        var data = Company(production: false);
+        var eInvoicing = data.Settings.EInvoicing!;
+
+        var scratch = Core.EInvoicing.Settings.EInvoiceSettingsDraft.ForTest(data, eInvoicing.Pakistan!, eInvoicing.Credentials,
+            new Core.EInvoicing.Details.CompanyEInvoiceIdentity(), null);
+        await new FbrRoute(Context(scratch, _pral, _scope.Clock)).TestConnectionAsync(CancellationToken.None);
+
+        Assert.Equal(["SN001", "SN002"], scratch.Settings.EInvoicing!.Pakistan!.ScenariosPassed.Keys.Order());
+        Assert.Equal(3, scratch.Settings.EInvoicing.Pakistan.HsUnits.Count);
+        Assert.Empty(eInvoicing.Pakistan!.ScenariosPassed);
     }
 
     [Fact]

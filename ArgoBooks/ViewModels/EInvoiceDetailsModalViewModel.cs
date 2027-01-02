@@ -301,6 +301,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         IsAnnulPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
+        IsFbrNumberPanelOpen = false;
         Refresh();
         if (!IsOpen)
             App.EInvoiceOutboxRan += OnOutboxRan;
@@ -321,6 +322,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         IsAnnulPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
+        IsFbrNumberPanelOpen = false;
     }
 
     /// <summary>Reads the document and its record again, after something changed it.</summary>
@@ -664,6 +666,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 Add(RefundCreditNote, "Refund with a credit note".Translate(), primary: true);
                 break;
 
+            case EInvoiceStatus.Sending when record is { Country: EInvoiceCountry.Pakistan, AwaitsOwner: true }:
+                AddPakistanNoAnswerActions(record, Add);
+                break;
+
             case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Pakistan:
                 AddPakistanActions(record, Add);
                 break;
@@ -829,6 +835,13 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case CancelledInIris:
                 MarkCancelledInIris(record);
                 break;
+            case PostAgain:
+                await PostAgainAsync(record);
+                break;
+            case EnterFbrNumber:
+                FbrNumber = string.Empty;
+                IsFbrNumberPanelOpen = true;
+                break;
             case GermanFile when _invoice != null:
                 CloseWindow();
                 App.GermanEInvoiceModalViewModel?.Open(_invoice);
@@ -915,6 +928,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         IsAnnulPanelOpen = false;
         IsReceiptPanelOpen = false;
         IsUploadIndexPanelOpen = false;
+        IsFbrNumberPanelOpen = false;
     }
 
     [RelayCommand]

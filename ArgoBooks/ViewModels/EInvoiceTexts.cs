@@ -31,6 +31,7 @@ public static class EInvoiceTexts
     {
         _ when record.France?.Latest is { } french => FrenchStatuses.Name(french.Code),
         EInvoiceStatus.WaitingToSend => "Waiting to send".Translate(),
+        EInvoiceStatus.Sending when record.AwaitsOwner => "No answer".Translate(),
         EInvoiceStatus.Sending => "Sending".Translate(),
         EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) => "Fiscalised".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "File made".Translate(),
@@ -243,6 +244,8 @@ public static class EInvoiceTexts
                 "You uploaded the file in SPV. When ANAF has processed it, download its answer from SPV and add it here.".Translate(),
             EInvoiceStatus.Sending when record.Route == EInvoiceRouteKind.FileExport =>
                 "You uploaded the file to {0}. Add {0}'s receipt here when it arrives.".TranslateFormat(system),
+            EInvoiceStatus.Sending when record is { Country: EInvoiceCountry.Pakistan, AwaitsOwner: true } =>
+                "Posted to FBR on {0} at {1}, but FBR didn't answer, so Argo won't post it again by itself in case FBR already has it. Check IRIS: if it lists the invoice, enter its FBR number; if not, choose Post again.".TranslateFormat(day, time),
             EInvoiceStatus.Sending when CfdiCancellation.IsRequest(record) =>
                 "Argo is cancelling the CFDI with the SAT and checks for the answer by itself. The history below says what it is waiting for.".Translate(),
             EInvoiceStatus.Sending => "Sent to {0}, waiting for its answer. Argo checks for it by itself.".TranslateFormat(system),
@@ -322,6 +325,8 @@ public static class EInvoiceTexts
         var system = EInvoiceCountries.SystemName(record.Country);
         return record.Status switch
         {
+            EInvoiceStatus.Sending when record.AwaitsOwner =>
+                "Locked because {0} may already have it. It stays as it is until you enter {0}'s number or post it again.".TranslateFormat(system),
             EInvoiceStatus.Sending =>
                 "Locked while {0} checks it. If {0} rejects it, you can fix it and send it again with the same number and date.".TranslateFormat(system),
             EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) =>

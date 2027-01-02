@@ -22,6 +22,9 @@ public sealed class FbrRoute(EInvoiceRouteContext context) : IEInvoiceRoute
     private PakistanEInvoiceSettings? Settings => context.Settings as PakistanEInvoiceSettings;
     private DateTime Now => context.Clock.GetUtcNow().UtcDateTime;
 
+    /// <summary>How long a post waits for FBR's answer, whatever the caller waits for, so a short wait before printing never cuts a post off.</summary>
+    internal static TimeSpan PostTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
     /// <summary>The token for the environment: the sandbox token never reaches production, and the other way round (STGO 46 para 1(4)).</summary>
     public static string? TokenFor(EInvoiceCredentials? credentials, EInvoiceEnvironment environment) =>
         (environment == EInvoiceEnvironment.Production ? credentials?.FbrProductionToken : credentials?.FbrSandboxToken)?.Trim() is { Length: > 0 } token
@@ -85,21 +88,34 @@ public sealed class FbrRoute(EInvoiceRouteContext context) : IEInvoiceRoute
             return notValid;
 
         record.Log(Now, production ? PostedProduction : PostedSandbox);
+        // FBR may take a post it doesn't answer, so the record waits for the owner until a clear answer comes back.
+        record.AwaitsOwner = true;
         FbrAnswer posted;
-        try
+        using (var post = new CancellationTokenSource(PostTimeout))
         {
-            posted = await client.PostAsync(production ? FbrDigitalInvoicing.ProductionPostUrl : FbrDigitalInvoicing.SandboxPostUrl, body, cancellationToken);
+            try
+            {
+                posted = await client.PostAsync(production ? FbrDigitalInvoicing.ProductionPostUrl : FbrDigitalInvoicing.SandboxPostUrl, body, post.Token);
+            }
+            catch (Exception ex)
+            {
+                return Unanswered(ex is OperationCanceledException ? "PRAL did not answer the post within 60 seconds." : ex.Message);
+            }
         }
-        catch (FbrUnreachableException ex)
-        {
-            return Unanswered(record, ex.Message);
-        }
+        if (posted.Passing)
+            return Unanswered($"PRAL answered {(int)posted.Status}.");
+        if (!posted.Unauthorized && FbrResponse.Read(posted.Json) == null)
+            return Unanswered("PRAL answered with something that isn't FBR's answer.");
+        record.AwaitsOwner = false;
         if (Answered(posted) is { } notPosted)
             return notPosted;
 
         var response = FbrResponse.Read(posted.Json)!;
         if (string.IsNullOrWhiteSpace(response.InvoiceNumber))
-            return Unanswered(record, "FBR answered without an invoice number.");
+        {
+            record.AwaitsOwner = true;
+            return Unanswered("FBR answered without an invoice number.");
+        }
         if (!production && Settings is { } settings && ScenarioOf(body) is { } scenario)
             settings.ScenariosPassed.TryAdd(scenario, Now);
         return new EInvoiceRouteResult
@@ -114,9 +130,12 @@ public sealed class FbrRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         };
     }
 
-    // Nothing waits at FBR: each post is answered at once, so a document never stays Sending.
-    public Task<EInvoiceRouteResult> PollAsync(EInvoiceSubmission submission, CancellationToken cancellationToken) =>
-        SendAsync(submission, cancellationToken);
+    // FBR answers each post at once and offers no lookup, so a document still waiting has had no answer and is left to the owner.
+    public Task<EInvoiceRouteResult> PollAsync(EInvoiceSubmission submission, CancellationToken cancellationToken)
+    {
+        submission.Record.AwaitsOwner = true;
+        return Task.FromResult(Unanswered("No answer to the post."));
+    }
 
     // Purchases reach Annex-A from the suppliers' own posts, so nothing is fetched.
     public Task<IReadOnlyList<IncomingEInvoice>> FetchIncomingAsync(DateTime since, CancellationToken cancellationToken) =>
@@ -280,12 +299,9 @@ public sealed class FbrRoute(EInvoiceRouteContext context) : IEInvoiceRoute
     private static EInvoiceRouteResult Retry(string error, string? history) =>
         new() { Status = EInvoiceStatus.WaitingToSend, TryAgain = true, Error = error, HistoryText = history };
 
-    /// <summary>A post FBR may have taken without answering; FBR offers no lookup, so the history tells the owner to check IRIS for a copy.</summary>
-    private EInvoiceRouteResult Unanswered(EInvoiceRecord record, string error)
-    {
-        record.Log(Now, NoAnswerToPost, EInvoiceHistoryState.Waiting);
-        return Retry(error, null);
-    }
+    /// <summary>A post FBR may have taken without answering: it stays posted with no answer until the owner enters FBR's number from IRIS or posts it again.</summary>
+    private static EInvoiceRouteResult Unanswered(string error) =>
+        new() { Status = EInvoiceStatus.Sending, Error = error, HistoryText = NoAnswerToPost };
 
     private static EInvoiceRouteResult Refused(params EInvoiceProblem[] problems) =>
         new() { Status = EInvoiceStatus.Rejected, HistoryText = RefusedByFbr, Problems = [.. problems] };
@@ -306,7 +322,9 @@ public sealed class FbrRoute(EInvoiceRouteContext context) : IEInvoiceRoute
     public const string TokenRefused = "FBR didn't accept the token. Check it is the one IRIS shows for your NTN, and that this office's internet address is whitelisted.";
     public const string PralDown = "PRAL's gateway isn't answering as it should. Try again in a few minutes.";
     public const string Unreachable = "PRAL's gateway couldn't be reached. Argo keeps the invoice and posts it when the connection is back.";
-    public const string NoAnswerToPost = "FBR didn't answer the post. Argo tries again; if IRIS already lists the invoice, cancel the copy there within 72 hours.";
+    public const string NoAnswerToPost = "FBR didn't answer the post, so Argo won't post it again by itself. Check IRIS: if it lists the invoice, enter its FBR number here; if not, choose Post again.";
+    public const string PostingAgain = "You chose Post again after checking IRIS";
+    public const string NumberFromIris = "You entered the FBR invoice number from IRIS";
     public const string PostedProduction = "Posted to FBR through PRAL with the production token";
     public const string PostedSandbox = "Posted to FBR's sandbox through PRAL with the sandbox token";
     public const string Accepted = "FBR accepted it and gave it its FBR invoice number";

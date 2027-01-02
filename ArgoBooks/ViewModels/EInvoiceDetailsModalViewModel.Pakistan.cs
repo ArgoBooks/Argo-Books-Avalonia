@@ -1,4 +1,6 @@
 using System.Globalization;
+using ArgoBooks.Core.EInvoicing.Outbox;
+using ArgoBooks.Core.EInvoicing.Pakistani;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Pakistan;
@@ -6,6 +8,8 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Pakistan;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
@@ -13,6 +17,14 @@ namespace ArgoBooks.ViewModels;
 public partial class EInvoiceDetailsModalViewModel
 {
     public const string CancelledInIris = "CancelledInIris";
+    public const string PostAgain = "PostAgain";
+    public const string EnterFbrNumber = "EnterFbrNumber";
+
+    [ObservableProperty]
+    private bool _isFbrNumberPanelOpen;
+
+    [ObservableProperty]
+    private string _fbrNumber = string.Empty;
 
     private FbrBuyerType PakistanBuyer(Invoice invoice) => FbrDigitalInvoicing.BuyerTypeOf(invoice, _customer);
 
@@ -74,6 +86,42 @@ public partial class EInvoiceDetailsModalViewModel
         if (FbrDigitalInvoicing.CancelBy(record) is { } by && by > _now())
             add(CancelledInIris, "I cancelled it in IRIS".Translate(), false);
         add(Correct, "Post a debit note".Translate(), true);
+    }
+
+    /// <summary>A post FBR didn't answer: the owner enters the number IRIS lists for it, or posts it again when IRIS doesn't.</summary>
+    private void AddPakistanNoAnswerActions(EInvoiceRecord record, Action<string, string, bool> add)
+    {
+        if (DownloadOf(record) != null)
+            add(DownloadFile, DownloadText(record), false);
+        add(PostAgain, "Post again".Translate(), false);
+        add(EnterFbrNumber, "Enter the FBR number".Translate(), true);
+    }
+
+    private async Task PostAgainAsync(EInvoiceRecord record)
+    {
+        if (_data == null || _invoice == null)
+            return;
+        var kind = _note != null ? EInvoiceDocumentKind.CorrectionNote : EInvoiceDocumentKind.Invoice;
+        if (!FbrNoAnswer.PostAgain(_data, kind, _note?.Id ?? _invoice.Id, record, _now()))
+            return;
+        IsFbrNumberPanelOpen = false;
+        Changed("Posting it to FBR again.".Translate());
+        await RunOutbox();
+        Refresh();
+    }
+
+    [RelayCommand]
+    private void SaveFbrNumber()
+    {
+        if (Record is not { } record)
+            return;
+        if (!FbrNoAnswer.EnterNumber(record, FbrNumber, _now()))
+        {
+            Message = "Type the FBR invoice number IRIS shows, such as 4821736DI1801912807413.".Translate();
+            return;
+        }
+        IsFbrNumberPanelOpen = false;
+        Changed("FBR number saved. It now prints with its QR code.".Translate());
     }
 
     /// <summary>Records that the owner cancelled the invoice in IRIS, which FBR offers no API for, and cancels it in the books as one step to undo.</summary>
