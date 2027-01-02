@@ -1,4 +1,5 @@
 using ArgoBooks.Core.EInvoicing.French;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
@@ -20,7 +21,11 @@ public sealed class FrenchRulesTests
         ]
     };
 
+    private static readonly DateOnly Today = new(2027, 10, 20);
+
     private static Payment Paid(decimal amount, DateTime on, bool refund = false) => new() { Amount = amount, Date = on, IsRefund = refund, CreatedAt = on };
+
+    private static FrenchInvoiceTrack Reported(decimal amount) => new() { Events = [new FrenchStatusEvent { Code = FrenchStatuses.Cashed, Amount = amount }] };
 
     [Fact]
     public void APayment_IsSharedOverTheRates_WithTheRoundingOnTheLast()
@@ -31,18 +36,82 @@ public sealed class FrenchRulesTests
     }
 
     [Fact]
-    public void OnlyWhatIsNotYetReported_IsOwed_PaymentByPayment()
+    public void OnlyWhatIsNotYetReported_IsOwed_PaymentByPayment_LessWhatWasPaidBack()
     {
-        var track = new FrenchInvoiceTrack { Events = [new FrenchStatusEvent { Code = FrenchStatuses.Cashed, Amount = 1000m }] };
         var payments = new[]
         {
             Paid(1000m, new DateTime(2027, 10, 5)), Paid(750m, new DateTime(2027, 10, 12)), Paid(-100m, new DateTime(2027, 10, 13), refund: true)
         };
 
-        var due = Assert.Single(FrenchCashing.Due(payments, track, TwoRates()));
+        var due = Assert.Single(FrenchCashing.Due(payments, Reported(1000m), TwoRates(), Today));
 
-        Assert.Equal((new DateOnly(2027, 10, 12), 750m), (due.Day, due.Amount));
-        Assert.Equal(750m, due.ByRate.Sum(r => r.Amount));
+        Assert.Equal((new DateOnly(2027, 10, 12), 650m), (due.Day, due.Amount));
+        Assert.Equal(650m, due.ByRate.Sum(r => r.Amount));
+    }
+
+    [Fact]
+    public void ARefundAfterTheEncaissee_IsSentAsANegativeEncaissee_OnTheRefundsDay()
+    {
+        var payments = new[] { Paid(1750m, new DateTime(2027, 10, 5)), Paid(-350m, new DateTime(2027, 10, 18), refund: true) };
+
+        var due = Assert.Single(FrenchCashing.Due(payments, Reported(1750m), TwoRates(), Today));
+
+        Assert.Equal((new DateOnly(2027, 10, 18), -350m), (due.Day, due.Amount));
+        Assert.Equal([(20m, -240m), (10m, -110m)], due.ByRate.Select(r => (r.Rate, r.Amount)));
+        Assert.Equal(1400m, FrenchCashing.Received(payments));
+    }
+
+    [Fact]
+    public void ADeletedPayment_TakesItsEncaisseeBackToday_AndACreditNoteMovesNoMoney()
+    {
+        var creditNote = new Payment { Amount = -200m, Date = new DateTime(2027, 10, 6), IsRefund = true, IsCreditNote = true };
+
+        var due = Assert.Single(FrenchCashing.Due([creditNote], Reported(1000m), TwoRates(), Today));
+
+        Assert.Equal((Today, -1000m), (due.Day, due.Amount));
+        Assert.Equal(0m, FrenchCashing.Received([creditNote]));
+        Assert.Empty(FrenchCashing.Due([Paid(1000m, new DateTime(2027, 10, 5)), creditNote], Reported(1000m), TwoRates(), Today));
+    }
+
+    [Theory]
+    [InlineData(false, FrenchVatRegime.MonthlyReal, true)]
+    [InlineData(true, FrenchVatRegime.MonthlyReal, false)]
+    [InlineData(false, FrenchVatRegime.Franchise, true)]
+    public void PaymentsAreReported_UnlessVatIsDueOnInvoicing(bool debits, FrenchVatRegime regime, bool reported)
+    {
+        var settings = new FranceEInvoiceSettings { VatOnDebits = debits, VatRegime = regime };
+
+        Assert.Equal(reported, FrenchReports.ReportsPayments(settings));
+        Assert.Equal(reported, FrenchReports.Kinds(settings).Contains(FrenchReportKind.Payments));
+        Assert.Contains(FrenchReportKind.Transactions, FrenchReports.Kinds(settings));
+    }
+
+    [Fact]
+    public void TwoPeriodsDueTheSameDay_EachGetTheirOwnReminder()
+    {
+        var day = new DateOnly(2027, 10, 25);
+        var sales = FrenchReportCalendar.For(FrenchVatRegime.MonthlyReal, FrenchReportKind.Transactions, day);
+        var payments = FrenchReportCalendar.For(FrenchVatRegime.MonthlyReal, FrenchReportKind.Payments, day);
+
+        Assert.Equal(sales.Due, payments.Due);
+        Assert.NotEqual(FrenchReports.ReminderKey(sales), FrenchReports.ReminderKey(payments));
+    }
+
+    [Theory]
+    [InlineData("regular", SalesTaxFrequency.Monthly, false, FrenchVatRegime.MonthlyReal, true)]
+    [InlineData("services-cash-basis", SalesTaxFrequency.Monthly, true, FrenchVatRegime.MonthlyReal, false)]
+    [InlineData("services-cash-basis", SalesTaxFrequency.Quarterly, true, FrenchVatRegime.QuarterlyReal, false)]
+    [InlineData("franchise", SalesTaxFrequency.Yearly, false, FrenchVatRegime.Franchise, false)]
+    public void ANewSetup_TakesItsRegimeFromHowTheVatIsFiled(string method, SalesTaxFrequency frequency, bool cashBasis, FrenchVatRegime regime, bool debits)
+    {
+        var data = FrenchKit.Company();
+        var home = data.Settings.Company.SalesTaxRegistrations.Single();
+        (home.FilingMethodId, home.Frequency, home.CashBasis) = (method, frequency, cashBasis);
+        var settings = new FranceEInvoiceSettings();
+
+        FrenchReports.FillFromFiling(data, settings);
+
+        Assert.Equal((regime, debits), (settings.VatRegime, settings.VatOnDebits));
     }
 
     [Theory]
@@ -61,6 +130,7 @@ public sealed class FrenchRulesTests
 
         Assert.DoesNotContain("AUTRE", codes);
         Assert.Contains("DOUBLON", codes);
+        Assert.Contains(FrenchReasons.Refusal, r => r is { Code: "TRANSAC_INC", Choice: FrenchReasons.UnknownTransactionChoice });
         Assert.Equal(codes.Count, codes.Distinct().Count());
         Assert.DoesNotContain("LIVR_INCOMP", codes);
         Assert.Contains(FrenchReasons.Dispute, r => r is { Code: "AUTRE", NeedsNote: true });
@@ -72,6 +142,7 @@ public sealed class FrenchRulesTests
     [InlineData("CMD_ERR", "N° de COMMANDE Incorrect ou manquant")]
     [InlineData("REJ_SEMAN", "Rejet pour erreur sémantique")]
     [InlineData("IRR_SYNTAX", "Flux irrecevable")]
+    [InlineData("TRANSAC_INC", "Transaction inconnue")]
     [InlineData("XYZ", null)]
     public void EachReasonCode_ReadsWithItsOfficialLabel(string code, string? label) => Assert.Equal(label, FrenchReasons.Label(code));
 

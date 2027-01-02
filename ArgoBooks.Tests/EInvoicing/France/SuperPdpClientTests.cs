@@ -112,6 +112,42 @@ public sealed class SuperPdpClientTests : IDisposable
         Assert.Equal("?number=534072194", request.Url.Query);
     }
 
+    [Fact]
+    public async Task ASentFile_IsLookedForMonthByMonth_FromTheDayItCouldFirstHaveGone()
+    {
+        _http.On($"POST {Api} /oauth2/token", HttpStatusCode.OK, Token);
+        _http.On($"GET {Api} /v1.beta/invoices", HttpStatusCode.OK, """{"data":[{"id":"40001","external_id":"argo-FA-2027-0101-aa","created_at":"2027-02-21T09:00:00Z"}],"has_after":true}""");
+        _http.On($"GET {Api} /v1.beta/invoices", HttpStatusCode.OK, """{"data":[{"id":"40002","external_id":"argo-FA-2027-0102-bb","created_at":"2027-02-27T09:00:00Z"}],"has_after":false}""");
+        _http.On($"GET {Api} /v1.beta/invoices", HttpStatusCode.OK, """
+            {"data":[{"id":"40107","external_id":"argo-FA-2027-0305-cc","created_at":"2027-03-09T09:00:00Z",
+                      "events":[{"id":"e1","invoice_id":"40107","status_code":"fr:200","created_at":"2027-03-09T09:00:00Z"}]}],"has_after":false}
+            """);
+
+        var found = await Platform().FindSentAsync("argo-FA-2027-0305-cc", new DateTime(2027, 2, 20), CancellationToken.None);
+
+        Assert.Equal(("40107", 200), (found.Value!.Id, Assert.Single(found.Value.Events).Code));
+        var searches = _http.Requests.Where(r => r.Url.AbsolutePath == "/v1.beta/invoices").Select(r => r.Url.Query).ToList();
+        Assert.Equal(3, searches.Count);
+        Assert.Contains("date=2027-02", searches[0]);
+        Assert.Contains("date=2027-02", searches[1]);
+        Assert.Contains("starting_after_id=40001", searches[1]);
+        Assert.Contains("date=2027-03", searches[2]);
+        Assert.All(searches, q => Assert.Contains("direction=out", q));
+    }
+
+    [Fact]
+    public async Task AFileNotOnThePlatform_IsNotFound_AfterTheLastMonth()
+    {
+        _http.On($"POST {Api} /oauth2/token", HttpStatusCode.OK, Token);
+        _http.On($"GET {Api} /v1.beta/invoices", HttpStatusCode.OK, """{"data":[],"has_after":false}""");
+
+        var found = await Platform().FindSentAsync("argo-FA-2027-0305-cc", new DateTime(2027, 3, 8), CancellationToken.None);
+
+        Assert.True(found.Ok);
+        Assert.Null(found.Value);
+        Assert.Single(_http.Requests, r => r.Url.AbsolutePath == "/v1.beta/invoices");
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Forbidden, FrenchCallOutcome.NotVerified)]
     [InlineData(HttpStatusCode.NotFound, FrenchCallOutcome.NotFound)]

@@ -63,6 +63,7 @@ public sealed class FranceRouteTests : IDisposable
         Assert.Equal(EInvoiceStatus.Sending, sent.Status);
         Assert.Equal((PlatformInvoiceId, "0225:534072194"), (record.France!.PlatformInvoiceId, record.France.RecipientAddress));
         Assert.StartsWith("argo-FA-2027-0305-", Assert.Single(_platform.SentTags));
+        Assert.True(_platform.Calls.IndexOf(nameof(FakePlatform.FindSentAsync)) < _platform.Calls.IndexOf(nameof(FakePlatform.SendInvoiceAsync)));
 
         var at = new DateTime(2027, 10, 20, 12, 1, 0, DateTimeKind.Utc);
         _platform.Feed.AddRange([Event("e1", 200, at), Event("e2", 201, at.AddSeconds(20)), Event("e3", 202, at.AddMinutes(1)), Event("e4", 203, at.AddMinutes(2))]);
@@ -87,6 +88,49 @@ public sealed class FranceRouteTests : IDisposable
 
         Assert.Empty(_platform.SentTags);
         Assert.Equal((EInvoiceStatus.Accepted, PlatformInvoiceId), (result.Status, record.France.PlatformInvoiceId));
+    }
+
+    [Fact]
+    public async Task AFirstSend_AlsoAsksFirst_SoAFileWhoseAnswerWasNeverSavedGoesOnce()
+    {
+        var record = new EInvoiceRecord { Country = EInvoiceCountry.France, Environment = EInvoiceEnvironment.Production };
+        _platform.Found = FrenchCall<FrenchPlatformInvoice?>.Done(new FrenchPlatformInvoice(PlatformInvoiceId, "argo", DateTime.UtcNow, "B2B", []));
+
+        await Route().SendAsync(Submission(record), CancellationToken.None);
+
+        Assert.Empty(_platform.SentTags);
+        Assert.Equal(PlatformInvoiceId, record.France!.PlatformInvoiceId);
+    }
+
+    [Fact]
+    public async Task WhenThePlatformCantSayWhetherTheFileArrived_NothingIsSent()
+    {
+        var record = new EInvoiceRecord { Country = EInvoiceCountry.France, Environment = EInvoiceEnvironment.Production };
+        _platform.Found = new FrenchCall<FrenchPlatformInvoice?>(FrenchCallOutcome.Unreachable);
+
+        var result = await Route().SendAsync(Submission(record), CancellationToken.None);
+
+        Assert.True(result.TryAgain);
+        Assert.Empty(_platform.SentTags);
+    }
+
+    [Fact]
+    public async Task WhenTheDirectoryCantBeRead_NoAddressIsRegistered_AndTheNextPassTriesAgain()
+    {
+        _platform.Receiving = FrenchCall<IReadOnlyList<FrenchReceivingAddress>>.Done([]);
+        _platform.Directory = new FrenchCall<IReadOnlyList<FrenchDirectoryEntry>>(FrenchCallOutcome.Unreachable);
+
+        var connected = await Route().TestConnectionAsync(CancellationToken.None);
+
+        Assert.Equal(FrenchPlatformMessages.ReceivingNotChecked, connected.Summary);
+        Assert.DoesNotContain(nameof(FakePlatform.RegisterReceivingAddressAsync), _platform.Calls);
+        Assert.Null(Settings(_data).ReceivingAddress);
+
+        _platform.Directory = FrenchCall<IReadOnlyList<FrenchDirectoryEntry>>.Done([]);
+        await Route().RunAsync(new EInvoiceOutboxPass(), now: true, CancellationToken.None);
+
+        Assert.Contains(nameof(FakePlatform.RegisterReceivingAddressAsync), _platform.Calls);
+        Assert.Equal("0225:912345675", Settings(_data).ReceivingAddress);
     }
 
     [Fact]
@@ -153,6 +197,24 @@ public sealed class FranceRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task ARefundAfterTheEncaissee_SendsANegativeOne_AndSaysSoInTheHistory()
+    {
+        var record = Delivered(_data);
+        Pay(_data, 4116m, new DateTime(2027, 10, 15), "PAY-1");
+        await Route().RunAsync(new EInvoiceOutboxPass(), now: false, CancellationToken.None);
+
+        var refund = Pay(_data, -1000m, new DateTime(2027, 10, 19), "PAY-2");
+        refund.IsRefund = true;
+        await Route().RunAsync(new EInvoiceOutboxPass(), now: false, CancellationToken.None);
+        await Route().RunAsync(new EInvoiceOutboxPass(), now: false, CancellationToken.None);
+
+        Assert.Equal([4116m, -1000m], _platform.Statuses.Select(s => s.Status.Amount!.Value));
+        Assert.Equal(new DateOnly(2027, 10, 19), DateOnly.FromDateTime(_platform.Statuses[1].Status.At));
+        Assert.Equal(3116m, FrenchStatuses.CashedSoFar(record.France!));
+        Assert.Equal(FrenchPlatformMessages.CashedTakenBack, record.History.Last().Text);
+    }
+
+    [Fact]
     public async Task AnEncaisseeSentByHand_IsNotSentAgainForThePaymentItCovers()
     {
         var record = Delivered(_data);
@@ -200,6 +262,30 @@ public sealed class FranceRouteTests : IDisposable
         Assert.Empty(_platform.Payments);
         var submission = Assert.Single(Settings(_data).Reports);
         Assert.Equal((FrenchReportState.Sent, "ert_1"), (submission.State, submission.PlatformId));
+    }
+
+    [Fact]
+    public async Task APeriodThePlatformTakesWithoutADeclaration_StaysSent_UntilTheTaxAdministrationAnswers()
+    {
+        _scope.Clock.Now = new DateTimeOffset(2027, 9, 11, 12, 0, 0, TimeSpan.Zero);
+
+        await Route().RunAsync(new EInvoiceOutboxPass(), now: true, CancellationToken.None);
+
+        var submission = Assert.Single(Settings(_data).Reports);
+        Assert.Equal((FrenchReportState.Sent, null, null), (submission.State, submission.AnsweredAt, submission.PlatformId));
+    }
+
+    [Fact]
+    public async Task UnderTheDebitsOption_NoPaymentsPeriodIsHandedOver()
+    {
+        Settings(_data).VatOnDebits = true;
+        _scope.Clock.Now = new DateTimeOffset(2027, 10, 11, 12, 0, 0, TimeSpan.Zero);
+
+        await Route().RunAsync(new EInvoiceOutboxPass(), now: true, CancellationToken.None);
+
+        Assert.NotEmpty(_platform.Transactions);
+        Assert.Empty(_platform.Payments);
+        Assert.All(Settings(_data).Reports, r => Assert.Equal(FrenchReportKind.Transactions, r.Kind));
     }
 
     [Fact]

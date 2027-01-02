@@ -116,9 +116,13 @@ internal sealed class FakePlatform : IFrenchPlatformApi
 
     public Task<FrenchCall<FrenchPlatformAccount>> AccountAsync(CancellationToken cancellationToken) => Answer(nameof(AccountAsync), Account);
 
+    public FrenchCall<IReadOnlyList<FrenchReceivingAddress>> Receiving { get; set; } = FrenchCall<IReadOnlyList<FrenchReceivingAddress>>.Done(
+        [new FrenchReceivingAddress("0225:912345675", new DateTime(2026, 8, 27), true, null)]);
+
+    public FrenchCall<IReadOnlyList<FrenchDirectoryEntry>> Directory { get; set; } = FrenchCall<IReadOnlyList<FrenchDirectoryEntry>>.Done([]);
+
     public Task<FrenchCall<IReadOnlyList<FrenchReceivingAddress>>> ReceivingAddressesAsync(CancellationToken cancellationToken) =>
-        Answer(nameof(ReceivingAddressesAsync), FrenchCall<IReadOnlyList<FrenchReceivingAddress>>.Done(
-            [new FrenchReceivingAddress("0225:912345675", new DateTime(2026, 8, 27), true, null)]));
+        Answer(nameof(ReceivingAddressesAsync), Receiving);
 
     public Task<FrenchCall<FrenchReceivingAddress>> RegisterReceivingAddressAsync(string siren, DateOnly from, CancellationToken cancellationToken) =>
         Answer(nameof(RegisterReceivingAddressAsync), FrenchCall<FrenchReceivingAddress>.Done(new FrenchReceivingAddress("0225:" + siren, null, false, null)));
@@ -127,7 +131,7 @@ internal sealed class FakePlatform : IFrenchPlatformApi
         Answer(nameof(SetVatRegimeAsync), FrenchCall<bool>.Done(true));
 
     public Task<FrenchCall<IReadOnlyList<FrenchDirectoryEntry>>> LookUpAsync(string siren, CancellationToken cancellationToken) =>
-        Answer(nameof(LookUpAsync), FrenchCall<IReadOnlyList<FrenchDirectoryEntry>>.Done([]));
+        Answer(nameof(LookUpAsync), Directory);
 
     public Task<FrenchCall<FrenchPlatformInvoice>> SendInvoiceAsync(byte[] file, string externalId, CancellationToken cancellationToken)
     {
