@@ -93,7 +93,8 @@ public static partial class SalesTaxForms
 
         // Purchases with no sales tax from a supplier are what row 2 counts; wages, rent and the like have no supplier in the books.
         var unregistered = data.Expenses.Where(e => InPeriod(e.Date) && !string.IsNullOrEmpty(e.SupplierId) && e.TaxAmount == 0 && e.TaxParts.Count == 0);
-        var withheld = data.Invoices.Where(i => InPeriod(i.IssueDate)).Sum(i => i.Pakistan?.Withheld ?? 0m);
+        // Row 16 is what the buyers withheld on the invoices FBR holds, which Annex-C lists, so drafts and cancelled invoices don't count.
+        var withheld = Pakistan.FbrAnnexC.For(data, period.Start, period.End).Withheld;
 
         return new Str7(
             Row1Value: Cents(purchases.Where(a => a.Claimed != 0 && !a.Capital).Sum(a => a.BeforeTax)),

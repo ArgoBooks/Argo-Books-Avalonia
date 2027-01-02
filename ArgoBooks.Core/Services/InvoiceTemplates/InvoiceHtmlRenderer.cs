@@ -157,8 +157,8 @@ public partial class InvoiceHtmlRenderer(
         // A Brazilian invoice is its NFS-e, so it prints as the DANFSe, and the editor shows the DANFSe it will issue.
         labels?.IsQuote != true && Brazil.BrazilCompany.PrintsAsDanfse(companyData, invoice)
             ? Brazil.DanfseHtml.Render(companyData, invoice)
-            // A Pakistani sales tax invoice prints FBR's particulars, logo and QR code, and the editor shows the invoice it will post.
-            : labels?.IsQuote != true && Pakistan.FbrDigitalInvoicing.Is(companyData) && EInvoicing.EInvoicingRelease.Pakistan
+            // A Pakistani sales tax invoice prints FBR's particulars, logo and QR code; the editor keeps the paper it can edit.
+            : labels?.IsQuote != true && !editable && Pakistan.FbrInvoiceHtml.PrintsAsFbr(companyData, invoice)
             ? FreePlanLine(Pakistan.FbrInvoiceHtml.Render(companyData, invoice), freePlanLine)
             : Render(invoice, template, companyData, currencySymbol, editable, labels, taxLines, india, freePlanLine,
                 editable ? null : labels?.IsQuote == true ? EInvoicePrint.ForQuote(companyData) : EInvoicePrint.For(companyData, invoice, _t));

@@ -30,17 +30,29 @@ public static class FbrInvoiceHtml
     /// <summary>A time the app keeps in UTC, as the clock reads it in Pakistan, which has no summer time.</summary>
     public static DateTime PakistanTime(DateTime at) => at.Kind == DateTimeKind.Utc ? at.AddHours(5) : at;
 
+    /// <summary>Whether the invoice prints in FBR's layout: the company posts to FBR for its date, or the invoice already went to FBR.</summary>
+    public static bool PrintsAsFbr(CompanyData data, Invoice invoice) =>
+        PakistanRelease.IsOn(data) && (invoice.EInvoice?.Country == EInvoicing.EInvoiceCountry.Pakistan
+                                       || FbrDigitalInvoicing.SettingsOf(data)?.Covers(invoice.IssueDate) == true);
+
+    /// <summary>Whether a correction note prints as FBR's debit note or charge-more invoice.</summary>
+    public static bool PrintsAsFbr(CompanyData data, CorrectionNote note, Invoice original) =>
+        PakistanRelease.IsOn(data) && (note.EInvoice?.Country == EInvoicing.EInvoiceCountry.Pakistan || PrintsAsFbr(data, original));
+
+    /// <summary>A posted record that counts as FBR's: a sandbox post is only a test and prints as not yet posted.</summary>
+    public static EInvoiceRecord? Posted(EInvoiceRecord? record) =>
+        record is { Status: EInvoiceStatus.Accepted, Environment: EInvoiceEnvironment.Production } ? record : null;
+
     public static string Render(CompanyData data, Invoice invoice)
     {
         var customer = data.GetCustomer(invoice.CustomerId);
         var buyer = FbrDigitalInvoicing.BuyerTypeOf(invoice, customer);
-        var posted = invoice.EInvoice is { Status: EInvoiceStatus.Accepted } record ? record : null;
+        var posted = Posted(invoice.EInvoice);
         var lines = FbrDigitalInvoicing.Lines(invoice, buyer);
-        var offline = invoice.EInvoice is { Offline: true, Status: not (EInvoiceStatus.Accepted or EInvoiceStatus.Rejected) };
         var html = Start(posted == null ? "Sales tax invoice (preview)" : "Sales tax invoice");
         if (posted?.Ids.FbrCancelledInIrisAt != null)
             html.Append("<div class=\"mark\">CANCELLED IN IRIS</div>");
-        Header(html, data, posted, "SALES TAX INVOICE", offline);
+        Header(html, data, invoice.EInvoice, "SALES TAX INVOICE");
         List<(string, string)> facts =
         [
             ("Invoice no.", posted == null && string.IsNullOrEmpty(invoice.InvoiceNumber) ? "Given when posted" : invoice.InvoiceNumber),
@@ -54,29 +66,30 @@ public static class FbrInvoiceHtml
         Parties(html, data, customer, invoice.Pakistan?.BuyerProvince ?? customer?.Pakistan?.Province, buyer);
         Items(html, lines);
         Totals(html, lines, invoice.Pakistan?.Withheld ?? 0m, "Value including tax");
-        Footer(html, data, invoice, posted, offline);
+        Footer(html, data, invoice, invoice.EInvoice);
         return End(html);
     }
 
-    /// <summary>A debit note that takes value off a posted invoice, printed with the invoice it cites.</summary>
+    /// <summary>
+    /// A note against a posted invoice: a debit note that takes value off, printed with the invoice it cites, or the new sales tax
+    /// invoice FBR takes for a charge on top.
+    /// </summary>
     public static string RenderDebitNote(CompanyData data, CorrectionNote note, Invoice original)
     {
         var customer = data.GetCustomer(original.CustomerId);
         var buyer = FbrDigitalInvoicing.BuyerTypeOf(original, customer);
-        var posted = note.EInvoice is { Status: EInvoiceStatus.Accepted } record ? record : null;
-        var taken = FbrDigitalInvoicing.NoteLines(note, original);
-        var lines = FbrDigitalInvoicing.Lines(original, buyer, taken);
-        var offline = note.EInvoice is { Offline: true, Status: not (EInvoiceStatus.Accepted or EInvoiceStatus.Rejected) };
+        var lines = FbrDigitalInvoicing.Lines(original, buyer, FbrDigitalInvoicing.NoteLines(note, original));
+        var debitNote = EInvoicing.Pakistani.FbrPayload.IsDebitNote(note);
 
-        var html = Start("Debit note");
-        Header(html, data, posted, "DEBIT NOTE", offline);
+        var html = Start(debitNote ? "Debit note" : "Sales tax invoice");
+        Header(html, data, note.EInvoice, debitNote ? "DEBIT NOTE" : "SALES TAX INVOICE");
         Facts(html,
-            ("Debit note no.", note.Number),
+            (debitNote ? "Debit note no." : "Invoice no.", note.Number),
             ("Date of issue", Date(note.Date)),
             ("Tax period", note.Date.ToString("MMMM yyyy", CultureInfo.InvariantCulture)),
-            ("Reason", note.FbrReason ?? "Others"));
+            debitNote ? ("Reason", note.FbrReason ?? "Others") : ("Sale type", original.Pakistan?.SaleType ?? FbrDigitalInvoicing.StandardSaleType));
         html.Append("<table class=\"box ref\"><tr>");
-        Cell(html, "Against sales tax invoice", $"{original.InvoiceNumber} of {Date(original.IssueDate)}");
+        Cell(html, debitNote ? "Against sales tax invoice" : "Charged on top of sales tax invoice", $"{original.InvoiceNumber} of {Date(original.IssueDate)}");
         Cell(html, "FBR invoice no. of that invoice", note.OriginalSystemId ?? original.EInvoice?.Ids.FbrInvoiceNumber ?? "-", mono: true);
         html.Append("</tr>");
         if (!string.IsNullOrWhiteSpace(note.ReasonText))
@@ -84,10 +97,22 @@ public static class FbrInvoiceHtml
         html.Append("</table>");
         Parties(html, data, customer, original.Pakistan?.BuyerProvince ?? customer?.Pakistan?.Province, buyer);
         Items(html, lines);
-        Totals(html, lines, 0m, "Taken off the invoice");
-        Footer(html, data, null, posted, offline);
+        Totals(html, lines, 0m, debitNote ? "Taken off the invoice" : "Value including tax");
+        Footer(html, data, null, note.EInvoice);
         return End(html);
     }
+
+    /// <summary>What the printout says at the top and at the foot while it has no FBR number of its own.</summary>
+    private static (string Top, string Foot) Waiting(EInvoiceRecord? record) => record switch
+    {
+        { AwaitsOwner: true } => ("POSTED TO FBR · no answer yet",
+            "Posted to FBR, which didn't answer. FBR's number and QR code print once the invoice is found in IRIS."),
+        { Status: EInvoiceStatus.Accepted, Environment: EInvoiceEnvironment.Test } => ("FBR SANDBOX TEST · not posted to FBR",
+            "Posted to FBR's sandbox as a test. It doesn't count for sales tax and has no FBR number."),
+        { Offline: true, Status: not (EInvoiceStatus.Accepted or EInvoiceStatus.Rejected) } => ("ISSUED IN OFFLINE MODE · to be posted to FBR",
+            "Issued in offline mode while FBR's system could not be reached. It is posted to FBR within 24 hours of the system coming back, and FBR then gives its number and QR code (rule 150XC)."),
+        _ => ("PREVIEW · not yet posted to FBR", "This is a preview. FBR gives the invoice its number and QR code when it is posted.")
+    };
 
     private static StringBuilder Start(string title)
     {
@@ -139,8 +164,9 @@ public static class FbrInvoiceHtml
 
     private static string End(StringBuilder html) => html.Append("</div></body></html>").ToString();
 
-    private static void Header(StringBuilder html, CompanyData data, EInvoiceRecord? posted, string title, bool offline)
+    private static void Header(StringBuilder html, CompanyData data, EInvoiceRecord? record, string title)
     {
+        var posted = Posted(record);
         var company = data.Settings.Company;
         var fbr = FbrDigitalInvoicing.SettingsOf(data);
         html.Append("<table class=\"top\"><tr><td>");
@@ -159,9 +185,7 @@ public static class FbrInvoiceHtml
         html.Append("</div>");
         html.Append(posted?.Ids.FbrInvoiceNumber is { } printed
             ? $"<div class=\"l\" style=\"margin-top:1.4mm;text-align:right;\">FBR invoice no.</div><div class=\"fbrno\" style=\"margin-top:0;\">{E(printed)}</div>"
-            : offline
-                ? "<div class=\"preview\" style=\"margin-top:1.4mm;text-align:right;\">ISSUED IN OFFLINE MODE · to be posted to FBR</div>"
-                : "<div class=\"preview\" style=\"margin-top:1.4mm;text-align:right;\">PREVIEW · not yet posted to FBR</div>");
+            : $"<div class=\"preview\" style=\"margin-top:1.4mm;text-align:right;\">{E(Waiting(record).Top)}</div>");
         html.Append("</td></tr></table>");
         html.Append($"<div class=\"title\">{E(title)}</div>");
     }
@@ -242,16 +266,15 @@ public static class FbrInvoiceHtml
         html.Append($"<div class=\"words\">{E(IndiaInvoiceHtml.InWords(total, "PKR"))}</div>");
     }
 
-    private static void Footer(StringBuilder html, CompanyData data, Invoice? invoice, EInvoiceRecord? posted, bool offline)
+    private static void Footer(StringBuilder html, CompanyData data, Invoice? invoice, EInvoiceRecord? record)
     {
+        var posted = Posted(record);
         html.Append("<div class=\"foot\">");
         if (invoice != null && invoice.DueDate != default && posted?.Ids.FbrCancelledInIrisAt == null)
             html.Append($"<p><b>Payment due {Date(invoice.DueDate)}.</b> {E(data.InvoiceTemplates.FirstOrDefault()?.PaymentInstructions)}</p>");
         html.Append(posted?.DecidedAt is { } decided && PakistanTime(decided) is var at
             ? $"<p>Posted to FBR Digital Invoicing through PRAL on {Date(at)} at {at.ToString("HH:mm", CultureInfo.InvariantCulture)}. Scan the QR code or enter the FBR invoice number to check it with FBR.</p>"
-            : offline
-                ? "<p class=\"preview\">Issued in offline mode while FBR's system could not be reached. It is posted to FBR within 24 hours of the system coming back, and FBR then gives its number and QR code (rule 150XC).</p>"
-                : "<p class=\"preview\">This is a preview. FBR gives the invoice its number and QR code when it is posted.</p>");
+            : $"<p class=\"preview\">{E(Waiting(record).Foot)}</p>");
         html.Append("<p class=\"muted\">Computer-generated document. No signature is required.</p>");
         html.Append("</div>");
     }

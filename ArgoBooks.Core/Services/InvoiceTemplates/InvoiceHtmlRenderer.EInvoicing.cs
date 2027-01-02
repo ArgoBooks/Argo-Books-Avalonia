@@ -17,6 +17,8 @@ public partial class InvoiceHtmlRenderer
     public string RenderCorrectionNote(CorrectionNote note, Invoice original, InvoiceTemplate template, CompanyData companyData,
         string currencySymbol = "$", bool freePlanLine = false)
     {
+        if (Pakistan.FbrInvoiceHtml.PrintsAsFbr(companyData, note, original))
+            return FreePlanLine(Pakistan.FbrInvoiceHtml.RenderDebitNote(companyData, note, original), freePlanLine);
         var name = _t.Translate(DocumentName(note, companyData));
         var caps = string.IsNullOrWhiteSpace(template.HeaderText) || template.HeaderText.Where(char.IsLetter).All(char.IsUpper);
         var labels = new DocumentLabels

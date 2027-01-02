@@ -70,6 +70,8 @@ public partial class InvoiceModalsViewModel
 
     partial void OnPakistanBuyerChanged(FbrBuyerType value)
     {
+        // Only a registered buyer withholds, and the tick is hidden for an unregistered one, where FBR refuses it (error 0070).
+        PakistanWithheld = false;
         OnPropertyChanged(nameof(PakistanUnregistered));
         OnPropertyChanged(nameof(PakistanBuyerLine));
     }
@@ -157,7 +159,7 @@ public partial class InvoiceModalsViewModel
         }
         invoice.Pakistan = pakistan;
         // FBR takes withholding only as nil or the whole sales tax (error 0008).
-        if (PakistanWithheld)
+        if (PakistanWithheld && PakistanBuyer == FbrBuyerType.Registered)
             pakistan.Withheld = FbrDigitalInvoicing.Lines(invoice, PakistanBuyer).Sum(l => l.SalesTax);
     }
 }

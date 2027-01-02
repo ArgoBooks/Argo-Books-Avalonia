@@ -425,10 +425,16 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         company,
         Sections.Select(s => new SalesTaxFormPrintSection(s.Title, s.Lines.Select(l => new SalesTaxFormPrintLine(
             l.Number, l.Label, l.Amount, l.Formula, l.IsTotal,
-            l.Sources.Select(source => new SalesTaxFormPrintSource(source.Name, source.Amount)).ToList())).ToList())).ToList(),
+            l.Sources.Select(source => new SalesTaxFormPrintSource(source.Name, source.Amount) { Columns = ShowsValues ? ["", source.Amount] : [] }).ToList())
+        {
+            Columns = ShowsValues ? [l.Value, l.Amount] : []
+        }).ToList())
+        {
+            Headings = ShowsValues ? ["Value".Translate(), "Sales tax".Translate()] : []
+        }).ToList(),
         ResultLabel,
         ResultAmount,
-        [..CorrectionNotes(), ..Notes.Where(n => n != Footer)],
+        [..DueDates.Select(d => "{0}: {1}".TranslateFormat(d.Label, d.Date)), ..CorrectionNotes(), ..Notes.Where(n => n != Footer)],
         Footer)
     {
         // The F5's fourteen boxes fit on one page only with the sections set closer together.
@@ -619,6 +625,7 @@ public partial class SalesTaxFormLineViewModel : ObservableObject
 
     /// <summary>True on every line of a return with a value column, so the columns line up.</summary>
     public bool ShowsValue { get; init; }
+
     /// <summary>On a correction, what the filed return put in the box when the corrected total differs.</summary>
     public string FiledText { get; init; } = string.Empty;
 
