@@ -407,7 +407,7 @@ internal static class SampleFrance
         Sent(verdier, "inv_01J7Y8D4RK2P6W9F3S5Q7HNB", "0225:819342064",
             Delivered(new DateTime(2027, 9, 24, 14, 11, 0)),
             [E(FrenchStatuses.TakenOn, new DateTime(2027, 9, 25, 8, 20, 0)),
-             E(FrenchStatuses.Refused, new DateTime(2027, 9, 28, 11, 20, 0), "Montant erroné", "Le devis signé était de 1 450 € HT.")]);
+             E(FrenchStatuses.Refused, new DateTime(2027, 9, 28, 11, 20, 0), FrenchReasons.Label("MONTANTTOTAL_ERR"), "Le devis signé était de 1 450 € HT.")]);
 
         Sent(regie, "inv_01J8C3M6TX9B4K2R7V5W8PDE", "0225:731520482",
             [E(FrenchStatuses.Deposited, new DateTime(2027, 10, 1, 9, 12, 0)),
@@ -505,13 +505,13 @@ internal static class SampleFrance
 
         var tools = Item("Outillage Pro Vénissieux SAS", "FR48804173565", "OPV-88213", new DateTime(2027, 10, 5), 30, 312.96m,
             IncomingEInvoiceStatus.NeedsALook, Track(new DateTime(2027, 10, 5, 15, 22, 0),
-                E(FrenchStatuses.Disputed, new DateTime(2027, 10, 6, 8, 50, 0), "Quantité facturée différente de la quantité livrée",
+                E(FrenchStatuses.Disputed, new DateTime(2027, 10, 6, 8, 50, 0), FrenchReasons.Label("QTE_ERR"),
                     "Deux coffrets de douilles livrés sur les trois facturés.")));
         tools.Note = "Disputed with the supplier. It waits here until a corrected invoice or a credit note comes.";
 
         var hardware = Item("Quincaillerie Croix-Rousse", "FR15490361870", "QCR-2027-1187", new DateTime(2027, 10, 7), 30, 64.80m,
             IncomingEInvoiceStatus.Rejected, Track(new DateTime(2027, 10, 7, 10, 3, 0),
-                E(FrenchStatuses.Refused, new DateTime(2027, 10, 7, 18, 12, 0), "Doublon", "Déjà reçue sous le numéro QCR-2027-1162.")));
+                E(FrenchStatuses.Refused, new DateTime(2027, 10, 7, 18, 12, 0), FrenchReasons.Label("DOUBLON"), "Déjà reçue sous le numéro QCR-2027-1162.")));
         hardware.RejectedReason = "Refused as a duplicate of QCR-2027-1162";
 
         return [distrisanit, energy, van, tools, hardware];

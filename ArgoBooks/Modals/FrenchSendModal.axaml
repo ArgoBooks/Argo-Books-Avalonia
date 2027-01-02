@@ -41,7 +41,7 @@
                                               Subtitle="{Binding Subtitle}"
                                               CloseCommand="{Binding CloseCommand}" />
 
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ScrollViewer x:Name="BodyScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24,20,24,20" Spacing="18">
 
                                 <!-- Who gets it -->
