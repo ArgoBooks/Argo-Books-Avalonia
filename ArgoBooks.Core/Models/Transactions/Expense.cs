@@ -69,4 +69,9 @@ public class Expense : Transaction
     /// <summary>Whether this bill is unpaid and past its due date on <paramref name="today"/>.</summary>
     public bool IsOverdueOn(DateTime today) =>
         !IsPaid && DueDate!.Value.Date < today.Date;
+
+    /// <summary>The expanded withholding tax a Philippine company kept back from this payment, or null when it withheld none.</summary>
+    [JsonPropertyName("birEwt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.BirExpenseWithholding? BirEwt { get; set; }
 }

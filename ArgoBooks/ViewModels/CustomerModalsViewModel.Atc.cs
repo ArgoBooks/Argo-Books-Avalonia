@@ -13,7 +13,7 @@ public partial class CustomerModalsViewModel
     private bool _loadingAtc;
 
     /// <summary>The tax codes a customer can withhold under from this business, from BIR's list.</summary>
-    public IReadOnlyList<BirAtc> AtcOptions => BirAtcCodes.For(App.CompanyManager?.CompanyData);
+    public IReadOnlyList<BirAtc> AtcOptions => BirAtcs.For(App.CompanyManager?.CompanyData);
 
     /// <summary>The code the customer withholds under, as its BIR Form 2307 will show it.</summary>
     [ObservableProperty]
@@ -25,7 +25,7 @@ public partial class CustomerModalsViewModel
     partial void OnModalWithholdingAtcChanged(BirAtc? value)
     {
         if (value != null && !_loadingAtc)
-            ModalWithholdingPercent = value.Percent.ToString("0.##", CultureInfo.InvariantCulture);
+            ModalWithholdingPercent = value.Rate.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
     private void LoadAtc(BirWithholdingCustomer? withholding)
@@ -34,7 +34,7 @@ public partial class CustomerModalsViewModel
         _loadingAtc = true;
         try
         {
-            ModalWithholdingAtc = BirAtcCodes.Find(withholding?.Atc);
+            ModalWithholdingAtc = BirAtcs.Find(withholding?.Atc);
         }
         finally
         {

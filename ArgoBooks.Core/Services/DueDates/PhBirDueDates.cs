@@ -15,7 +15,8 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
 
     public string Id => "bir-ph";
 
-    public IEnumerable<DueDateKind> KindsFor(CompanyData data) => Registered(data) != null || VatRegistration(data) != null ? [DueDateKind.Gst] : [];
+    public IEnumerable<DueDateKind> KindsFor(CompanyData data) =>
+        Registered(data) != null || VatRegistration(data) != null || BirWithholding.IsWithholdingAgent(data) ? [DueDateKind.Gst] : [];
 
     private static TaxRegistration? VatRegistration(CompanyData data) =>
         SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.AgencyId == AgencyId && r.IsHome);
@@ -55,6 +56,9 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
                 };
             }
         }
+
+        foreach (DueDateItem item in WithholdingDueDates(query))
+            yield return item;
 
         if (Registered(query.Data) is not { } ph)
             yield break;
@@ -113,4 +117,85 @@ public sealed class PhBirDueDates(SalesTaxRulesService? rules = null) : IDueDate
             };
         }
     }
+
+    // RR 11-2018 Sec. 2.58(A) and (B) and the 0619-E guidelines: https://bir-cdn.bir.gov.ph/local/pdf/RR%20No.%2011-2018.pdf
+    /// <summary>The last day to file and pay BIR Form 0619-E for the tax withheld in the first or second month of a quarter: the 10th of the month after.</summary>
+    public static DateTime MonthlyRemittanceDue(DateTime month) => new DateTime(month.Year, month.Month, 10).AddMonths(1);
+
+    /// <summary>The last day to give each payee its BIR Form 2307 for a quarter: the 20th day after the quarter closes.</summary>
+    public static DateTime CertificatesDue(DateTime quarterStart) => quarterStart.AddMonths(3).AddDays(19);
+
+    /// <summary>The last day to file and pay BIR Form 1601-EQ with its Quarterly Alphalist of Payees: the last day of the month after the quarter.</summary>
+    public static DateTime WithholdingReturnDue(DateTime quarterStart) => quarterStart.AddMonths(4).AddDays(-1);
+
+    /// <summary>A withholding agent's dates for the tax it keeps back from suppliers, for last quarter and this one.</summary>
+    private static IEnumerable<DueDateItem> WithholdingDueDates(DueDateQuery query)
+    {
+        if (!BirWithholding.IsWithholdingAgent(query.Data))
+            yield break;
+
+        DateTime quarter = BirWithholding.QuarterOf(query.Today).AddMonths(-3);
+        for (int i = 0; i < 2; i++, quarter = quarter.AddMonths(3))
+        {
+            if (quarter > query.Today)
+                continue;
+            var withheld = new BirWithholdingQuarter(query.Data, quarter);
+            for (int m = 0; m < 2; m++)
+            {
+                DateTime month = withheld.Month(m);
+                DateTime due = MonthlyRemittanceDue(month);
+                if (month > query.Today || due > query.Until)
+                    continue;
+                yield return new DueDateItem
+                {
+                    Id = $"bir-ph:ewt-0619e:{month:yyyy-MM}",
+                    Date = due,
+                    Kind = DueDateKind.Gst,
+                    What = new DueText("Withholding tax remittance 0619-E (BIR): file and pay"),
+                    For = DueText.Month(month),
+                    Amount = withheld.TaxIn(m),
+                    Task = DueDateTask.Pay,
+                    IsReady = month.AddMonths(1) <= query.Today.Date,
+                    DoneOn = Passed(due, query.Today),
+                    Opens = Opens,
+                };
+            }
+
+            if (withheld.Payees.Count > 0 && CertificatesDue(quarter) <= query.Until)
+            {
+                yield return new DueDateItem
+                {
+                    Id = $"bir-ph:ewt-2307:{quarter:yyyy-MM}",
+                    Date = CertificatesDue(quarter),
+                    Kind = DueDateKind.Gst,
+                    What = new DueText("Certificates 2307 (BIR): give one to each payee"),
+                    For = DueText.Quarter(quarter),
+                    Task = DueDateTask.File,
+                    IsReady = quarter.AddMonths(3) <= query.Today.Date,
+                    DoneOn = Passed(CertificatesDue(quarter), query.Today),
+                    Opens = Opens,
+                };
+            }
+
+            if (WithholdingReturnDue(quarter) <= query.Until)
+            {
+                yield return new DueDateItem
+                {
+                    Id = $"bir-ph:ewt-1601eq:{quarter:yyyy-MM}",
+                    Date = WithholdingReturnDue(quarter),
+                    Kind = DueDateKind.Gst,
+                    What = new DueText("Withholding tax return 1601-EQ and alphalist of payees (BIR): file and pay"),
+                    For = DueText.Quarter(quarter),
+                    Amount = withheld.TaxIn(2),
+                    Task = DueDateTask.File,
+                    IsReady = quarter.AddMonths(3) <= query.Today.Date,
+                    DoneOn = Passed(WithholdingReturnDue(quarter), query.Today),
+                    Opens = Opens,
+                };
+            }
+        }
+    }
+
+    // Argo Books keeps no record of a 0619-E, 2307 or 1601-EQ being filed, so once its last day is over the row has nothing left to do.
+    private static DateTime? Passed(DateTime date, DateTime today) => date < today.Date ? date : null;
 }

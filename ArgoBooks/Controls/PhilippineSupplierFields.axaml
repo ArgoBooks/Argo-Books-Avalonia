@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="502" d:DesignHeight="420"
+             x:Class="ArgoBooks.Controls.PhilippineSupplierFields"
+             x:DataType="vm:PhilippineSupplierFieldsViewModel">
+
+    <Design.DataContext>
+        <vm:PhilippineSupplierFieldsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="16">
+        <TextBlock Classes="section" Text="{loc:Loc 'BIR'}" />
+
+        <StackPanel Spacing="6">
+            <TextBlock Classes="field-label" Text="{loc:Loc 'TIN'}" />
+            <TextBox Classes="form-input" Text="{Binding Tin, Mode=TwoWay}" MaxLength="20"
+                     PlaceholderText="{loc:Loc 'Such as 002-318-774-00000'}" />
+            <TextBlock Classes="error" Text="{Binding TinError}"
+                       IsVisible="{Binding TinError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <CheckBox IsChecked="{Binding Withholds, Mode=TwoWay}">
+            <TextBlock Text="{loc:Loc 'Withhold expanded withholding tax when you pay them'}" TextWrapping="Wrap" />
+        </CheckBox>
+
+        <StackPanel Spacing="16" Margin="28,0,0,0" IsVisible="{Binding Withholds}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'ATC (what you pay them for)'}" />
+                <ComboBox ItemsSource="{Binding Atcs}" SelectedItem="{Binding SelectedAtc}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" MaxDropDownHeight="320">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BirAtcChoice">
+                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                    <ComboBox.SelectionBoxItemTemplate>
+                        <DataTemplate x:DataType="vm:BirAtcChoice">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.SelectionBoxItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="help" Text="{Binding AtcCondition}"
+                           IsVisible="{Binding AtcCondition, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="error" Text="{Binding AtcError}"
+                           IsVisible="{Binding AtcError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding ShowNames}">
+                <Grid ColumnDefinitions="*,16,*,16,*">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="field-label" Text="{loc:Loc 'Last name'}" />
+                        <TextBox Classes="form-input" Text="{Binding LastName, Mode=TwoWay}" MaxLength="30" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Classes="field-label" Text="{loc:Loc 'First name'}" />
+                        <TextBox Classes="form-input" Text="{Binding FirstName, Mode=TwoWay}" MaxLength="30" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" Spacing="6">
+                        <TextBlock Classes="field-label" Text="{loc:Loc 'Middle name'}" />
+                        <TextBox Classes="form-input" Text="{Binding MiddleName, Mode=TwoWay}" MaxLength="30" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Classes="error" Text="{Binding NamesError}"
+                           IsVisible="{Binding NamesError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <TextBlock Classes="help"
+                       Text="{loc:Loc 'Argo Books takes the tax off each bill from this supplier. Print their BIR Form 2307 each quarter from the BIR window\'s Reports tab.'}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

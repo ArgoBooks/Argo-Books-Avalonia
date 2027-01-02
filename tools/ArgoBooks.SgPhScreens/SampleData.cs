@@ -458,6 +458,7 @@ internal static partial class SampleData
 
         StudioPeople(data);
         StudioBooks(data);
+        WithholdingScreens.Apply(data);
         StudioEvents(data);
         StudioVoids(data);
     }

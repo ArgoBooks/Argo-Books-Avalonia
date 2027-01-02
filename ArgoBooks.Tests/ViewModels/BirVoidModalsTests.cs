@@ -128,7 +128,7 @@ public class BirVoidModalsTests : ModalViewModelTestBase
         Assert.All(customers.AtcOptions, a => Assert.StartsWith("WC", a.Code));
 
         customers.ModalWithholdingPercent = "1";
-        customers.ModalWithholdingAtc = BirAtcCodes.Find("WC160");
+        customers.ModalWithholdingAtc = BirAtcs.Find("WC160");
         Assert.Equal("2", customers.ModalWithholdingPercent);
         await customers.SaveEditedCustomerAsync();
 

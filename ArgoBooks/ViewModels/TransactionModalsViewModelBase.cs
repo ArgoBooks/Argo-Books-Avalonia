@@ -127,6 +127,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// <summary>The TDS card, which only the expense form has.</summary>
     public virtual SupplierTdsCardViewModel? TdsCard => null;
 
+    /// <summary>The expanded withholding card, which only the expense form has.</summary>
+    public virtual BirWithholdingCardViewModel? BirEwtCard => null;
+
     /// <summary>Whether the sale is paid. Only the revenue form offers it.</summary>
     [ObservableProperty]
     private bool _modalPaid = true;

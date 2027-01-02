@@ -177,7 +177,7 @@ public partial class BirCasModalViewModel
     [NotifyPropertyChangedFor(nameof(Month1Label), nameof(Month2Label), nameof(Month3Label))]
     private int _certificateQuarterIndex;
 
-    public IReadOnlyList<BirAtc> CertificateAtcs => BirAtcCodes.For(Data);
+    public IReadOnlyList<BirAtc> CertificateAtcs => BirAtcs.For(Data);
 
     [ObservableProperty]
     private BirAtc? _certificateAtc;
@@ -241,7 +241,7 @@ public partial class BirCasModalViewModel
         if (_editingCertificate is { } certificate)
         {
             CertificateFormTitle = "BIR Form 2307 from {0}, {1}".TranslateFormat(match.Customer, QuarterName(certificate.Year, certificate.Quarter));
-            CertificateAtc = BirAtcCodes.Find(certificate.Atc);
+            CertificateAtc = BirAtcs.Find(certificate.Atc);
             Month1Text = Amount(certificate.Month1);
             Month2Text = Amount(certificate.Month2);
             Month3Text = Amount(certificate.Month3);
@@ -251,7 +251,7 @@ public partial class BirCasModalViewModel
         {
             // The form starts from the books, so a certificate that agrees with them needs no typing.
             CertificateFormTitle = "Record the BIR Form 2307 from {0}, {1}".TranslateFormat(match.Customer, QuarterName(match.Year, match.Quarter));
-            CertificateAtc = BirAtcCodes.Find(data.Settings.Company.Philippines?.WithholdingCustomers.FirstOrDefault(w => w.CustomerId == match.CustomerId)?.Atc);
+            CertificateAtc = BirAtcs.Find(data.Settings.Company.Philippines?.WithholdingCustomers.FirstOrDefault(w => w.CustomerId == match.CustomerId)?.Atc);
             Month1Text = Amount(match.MonthlyIncome[0]);
             Month2Text = Amount(match.MonthlyIncome[1]);
             Month3Text = Amount(match.MonthlyIncome[2]);

@@ -4,126 +4,34 @@ using ArgoBooks.Core.Models;
 
 namespace ArgoBooks.Core.Services.Philippines;
 
-/// <summary>An alphanumeric tax code for creditable withholding: WI codes when the payee is an individual, WC codes when it is a corporation.</summary>
-public sealed record BirAtc(string Code, string Description, decimal Percent)
+/// <summary>An alphanumeric tax code for expanded (creditable) withholding: what is paid for, to whom, and the rate.</summary>
+/// <param name="Rate">The rate in percent, such as 5 for 5%.</param>
+/// <param name="Nature">What the payment is for, as the 2307's first column prints it.</param>
+/// <param name="Condition">When this code rather than its pair applies, such as the payee's gross income for the year, or empty when it has no pair.</param>
+public sealed record BirAtc(string Code, decimal Rate, string Nature, string Condition)
 {
-    public bool ForCorporations => Code.StartsWith("WC", StringComparison.Ordinal);
+    /// <summary>Whether the payee is a person (WI codes) rather than a corporation or other juridical person (WC codes).</summary>
+    public bool IsIndividual => Code.StartsWith("WI", StringComparison.Ordinal);
 
-    public override string ToString() => $"{Code} · {Percent.ToString("0.##", CultureInfo.InvariantCulture)}% · {Description}";
+    public string Description => Condition.Length > 0 ? $"{Nature}, {Condition.ToLowerInvariant()}" : Nature;
 
     public string Label => ToString();
+
+    public override string ToString() => $"{Code} · {Rate.ToString("0.##", CultureInfo.InvariantCulture)}% · {Description}";
 }
 
-/// <summary>BIR's creditable withholding tax codes with their rates, which a customer's BIR Form 2307 quotes.</summary>
-public static class BirAtcCodes
+/// <summary>BIR's schedule of expanded withholding codes, which a business quotes when it withholds from a supplier and a customer's BIR Form 2307 quotes when it withholds from the business.</summary>
+public static class BirAtcs
 {
-    private const string Small = "gross income P3M or less";
-    private const string Large = "gross income over P3M or VAT-registered";
-    private const string CorporateSmall = "gross income P720,000 or less";
-    private const string CorporateLarge = "gross income over P720,000";
+    private const string PersonLow = "Gross income for the year of ₱3M or less";
+    private const string PersonHigh = "Gross income over ₱3M, or VAT-registered";
+    private const string CompanyLow = "Gross income for the year of ₱720,000 or less";
+    private const string CompanyHigh = "Gross income over ₱720,000";
 
-    // Schedule of Alphanumeric Tax Codes, BIR Form 1601-EQ (January 2019): https://bir-cdn.bir.gov.ph/local/pdf/1601-EQ%20January%202019%20ENCS%20final.pdf
-    public static readonly IReadOnlyList<BirAtc> All =
-    [
-        new("WI010", $"Professional fees: lawyers, CPAs, engineers and other professionals, {Small}", 5m),
-        new("WI011", $"Professional fees: lawyers, CPAs, engineers and other professionals, {Large}", 10m),
-        new("WC010", $"Professional fees: lawyers, CPAs, engineers and other professionals, {CorporateSmall}", 10m),
-        new("WC011", $"Professional fees: lawyers, CPAs, engineers and other professionals, {CorporateLarge}", 15m),
-        new("WI020", $"Professional entertainers, {Small}", 5m),
-        new("WI021", $"Professional entertainers, {Large}", 10m),
-        new("WC020", $"Professional entertainers, {CorporateSmall}", 10m),
-        new("WC021", $"Professional entertainers, {CorporateLarge}", 15m),
-        new("WI030", $"Professional athletes, {Small}", 5m),
-        new("WI031", $"Professional athletes, {Large}", 10m),
-        new("WC030", $"Professional athletes, {CorporateSmall}", 10m),
-        new("WC031", $"Professional athletes, {CorporateLarge}", 15m),
-        new("WI040", $"Movie, stage, radio, television and musical directors and producers, {Small}", 5m),
-        new("WI041", $"Movie, stage, radio, television and musical directors and producers, {Large}", 10m),
-        new("WC040", $"Movie, stage, radio, television and musical directors and producers, {CorporateSmall}", 10m),
-        new("WC041", $"Movie, stage, radio, television and musical directors and producers, {CorporateLarge}", 15m),
-        new("WI050", $"Management and technical consultants, {Small}", 5m),
-        new("WI051", $"Management and technical consultants, {Large}", 10m),
-        new("WC050", $"Management and technical consultants, {CorporateSmall}", 10m),
-        new("WC051", $"Management and technical consultants, {CorporateLarge}", 15m),
-        new("WI060", $"Business and bookkeeping agents and agencies, {Small}", 5m),
-        new("WI061", $"Business and bookkeeping agents and agencies, {Large}", 10m),
-        new("WC060", $"Business and bookkeeping agents and agencies, {CorporateSmall}", 10m),
-        new("WC061", $"Business and bookkeeping agents and agencies, {CorporateLarge}", 15m),
-        new("WI070", $"Insurance agents and insurance adjusters, {Small}", 5m),
-        new("WI071", $"Insurance agents and insurance adjusters, {Large}", 10m),
-        new("WC070", $"Insurance agents and insurance adjusters, {CorporateSmall}", 10m),
-        new("WC071", $"Insurance agents and insurance adjusters, {CorporateLarge}", 15m),
-        new("WI080", $"Other recipients of talent fees, {Small}", 5m),
-        new("WI081", $"Other recipients of talent fees, {Large}", 10m),
-        new("WC080", $"Other recipients of talent fees, {CorporateSmall}", 10m),
-        new("WC081", $"Other recipients of talent fees, {CorporateLarge}", 15m),
-        new("WI090", $"Fees of directors who are not employees of the company, {Small}", 5m),
-        new("WI091", $"Fees of directors who are not employees of the company, {Large}", 10m),
-        new("WI100", "Rentals: real property used in business, personal property over P10,000 a year, poles, satellites, transmission facilities and billboards", 5m),
-        new("WC100", "Rentals: real property used in business, personal property over P10,000 a year, poles, satellites, transmission facilities and billboards", 5m),
-        new("WI110", "Cinematographic film rentals", 5m),
-        new("WC110", "Cinematographic film rentals", 5m),
-        new("WI120", "Income payments to certain contractors", 2m),
-        new("WC120", "Income payments to certain contractors", 2m),
-        new("WI130", "Income distribution to beneficiaries of estates and trusts", 15m),
-        new("WI139", $"Commissions of customs, insurance, stock, immigration and commercial brokers, agents of professional entertainers and real estate service practitioners, {Small}", 5m),
-        new("WI140", $"Commissions of customs, insurance, stock, immigration and commercial brokers, agents of professional entertainers and real estate service practitioners, {Large}", 10m),
-        new("WC139", $"Commissions of customs, insurance, stock, immigration and commercial brokers, agents of professional entertainers and real estate service practitioners, {CorporateSmall}", 10m),
-        new("WC140", $"Commissions of customs, insurance, stock, immigration and commercial brokers, agents of professional entertainers and real estate service practitioners, {CorporateLarge}", 15m),
-        new("WI151", $"Professional fees paid to medical practitioners by hospitals, clinics and HMOs, {Small}", 5m),
-        new("WI150", $"Professional fees paid to medical practitioners by hospitals, clinics and HMOs, {Large}", 10m),
-        new("WC151", $"Professional fees paid to medical practitioners by hospitals, clinics and HMOs, {CorporateSmall}", 10m),
-        new("WC150", $"Professional fees paid to medical practitioners by hospitals, clinics and HMOs, {CorporateLarge}", 15m),
-        new("WI152", "Payments by general professional partnerships to their partners, P720,000 or less", 10m),
-        new("WI153", "Payments by general professional partnerships to their partners, over P720,000", 15m),
-        new("WI156", "Income payments made by credit card companies", 0.5m),
-        new("WC156", "Income payments made by credit card companies", 0.5m),
-        new("WI159", "Additional income payments to government personnel from importers, shipping and airline companies for overtime services", 15m),
-        new("WI640", "Payments by government offices and GOCCs to local suppliers of goods", 1m),
-        new("WC640", "Payments by government offices and GOCCs to local suppliers of goods", 1m),
-        new("WI157", "Payments by government offices and GOCCs to local suppliers of services", 2m),
-        new("WC157", "Payments by government offices and GOCCs to local suppliers of services", 2m),
-        new("WI158", "Payments by top withholding agents to local suppliers of goods", 1m),
-        new("WC158", "Payments by top withholding agents to local suppliers of goods", 1m),
-        new("WI160", "Payments by top withholding agents to local suppliers of services", 2m),
-        new("WC160", "Payments by top withholding agents to local suppliers of services", 2m),
-        new("WI515", $"Commissions of independent and exclusive sales representatives and marketing agents, {Small}", 5m),
-        new("WI516", $"Commissions of independent and exclusive sales representatives and marketing agents, {Large}", 10m),
-        new("WC515", $"Commissions of independent and exclusive sales representatives and marketing agents, {CorporateSmall}", 10m),
-        new("WC516", $"Commissions of independent and exclusive sales representatives and marketing agents, {CorporateLarge}", 15m),
-        new("WI530", "Payments to embalmers by funeral parlors", 1m),
-        new("WI535", "Payments by pre-need companies to funeral parlors", 1m),
-        new("WC535", "Payments by pre-need companies to funeral parlors", 1m),
-        new("WI540", "Tolling fees paid to refineries", 5m),
-        new("WC540", "Tolling fees paid to refineries", 5m),
-        new("WI610", "Payments to suppliers of agricultural products over P300,000 in the year", 1m),
-        new("WC610", "Payments to suppliers of agricultural products over P300,000 in the year", 1m),
-        new("WI630", "Purchases of minerals, mineral products and quarry resources", 5m),
-        new("WC630", "Purchases of minerals, mineral products and quarry resources", 5m),
-        new("WI632", "Purchases of gold by the Bangko Sentral ng Pilipinas from gold miners and suppliers", 1m),
-        new("WC632", "Purchases of gold by the Bangko Sentral ng Pilipinas from gold miners and suppliers", 1m),
-        new("WI650", "MERALCO refunds of meter deposits, active contracts", 15m),
-        new("WC650", "MERALCO refunds of meter deposits, active contracts", 15m),
-        new("WI651", "MERALCO refunds of meter deposits, terminated contracts", 15m),
-        new("WC651", "MERALCO refunds of meter deposits, terminated contracts", 15m),
-        new("WI660", "Interest on MERALCO meter deposit refunds, residential and general service over 200 kWh", 10m),
-        new("WC660", "Interest on MERALCO meter deposit refunds, residential and general service over 200 kWh", 10m),
-        new("WI661", "Interest on MERALCO meter deposit refunds, non-residential", 15m),
-        new("WC661", "Interest on MERALCO meter deposit refunds, non-residential", 15m),
-        new("WI662", "Interest on other distribution utilities' meter deposit refunds, residential and general service over 200 kWh", 10m),
-        new("WC662", "Interest on other distribution utilities' meter deposit refunds, residential and general service over 200 kWh", 10m),
-        new("WI663", "Interest on other distribution utilities' meter deposit refunds, non-residential", 15m),
-        new("WC663", "Interest on other distribution utilities' meter deposit refunds, non-residential", 15m),
-        new("WI680", "Purchases of goods and services by political parties and candidates for their campaigns", 5m),
-        new("WC680", "Purchases of goods and services by political parties and candidates for their campaigns", 5m),
-        new("WC690", "Income payments received by REITs", 1m),
-        new("WI710", "Interest from debt instruments that are not deposit substitutes", 15m),
-        new("WC710", "Interest from debt instruments that are not deposit substitutes", 15m),
-        new("WI720", "Purchases of locally produced raw sugar", 1m),
-        new("WC720", "Purchases of locally produced raw sugar", 1m),
-    ];
+    // Schedule of Alphanumeric Tax Codes, page 2 of BIR Form 1601-EQ: https://bir-cdn.bir.gov.ph/local/pdf/1601-EQ%20January%202019%20ENCS%20final.pdf
+    public static readonly IReadOnlyList<BirAtc> All = Build();
 
-    public static BirAtc? Find(string? code) => code == null ? null : All.FirstOrDefault(a => a.Code.Equals(code.Trim(), StringComparison.OrdinalIgnoreCase));
+    public static BirAtc? Find(string? code) => All.FirstOrDefault(a => string.Equals(a.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The codes for the business as a payee: WI codes for a sole proprietor, WC codes for any other business, both when no business type is set.</summary>
     public static IReadOnlyList<BirAtc> For(CompanyData? data)
@@ -132,6 +40,77 @@ public static class BirAtcCodes
         if (string.IsNullOrWhiteSpace(type))
             return All;
         bool individual = type == CompanyInfo.SoleProprietorship;
-        return [.. All.Where(a => a.ForCorporations != individual)];
+        return [.. All.Where(a => a.IsIndividual == individual)];
     }
+
+    private static List<BirAtc> Build()
+    {
+        var list = new List<BirAtc>();
+
+        void Tiered(string number, string nature, bool corporations = true)
+        {
+            list.Add(new BirAtc($"WI{number}", 5m, nature, PersonLow));
+            list.Add(new BirAtc($"WI{Next(number)}", 10m, nature, PersonHigh));
+            if (!corporations)
+                return;
+            list.Add(new BirAtc($"WC{number}", 10m, nature, CompanyLow));
+            list.Add(new BirAtc($"WC{Next(number)}", 15m, nature, CompanyHigh));
+        }
+
+        void Single(string number, decimal rate, string nature, bool corporations = true, string condition = "")
+        {
+            list.Add(new BirAtc($"WI{number}", rate, nature, condition));
+            if (corporations)
+                list.Add(new BirAtc($"WC{number}", rate, nature, condition));
+        }
+
+        Tiered("010", "Professional fees (lawyers, CPAs, engineers, etc.)");
+        Tiered("020", "Professional entertainers (actors, singers, lyricists, composers, emcees)");
+        Tiered("030", "Professional athletes");
+        Tiered("040", "Directors and producers of movies, stage, radio, television and musical productions");
+        Tiered("050", "Management and technical consultants");
+        Tiered("060", "Business and bookkeeping agents and agencies");
+        Tiered("070", "Insurance agents and insurance adjusters");
+        Tiered("080", "Other recipients of talent fees");
+        Tiered("090", "Fees of directors who are not employees of the company", corporations: false);
+        Single("100", 5m, "Rentals of real and personal property used in business", condition: "Personal property only when over ₱10,000 a year");
+        Single("110", 5m, "Cinematographic film rentals");
+        Single("120", 2m, "Income payments to certain contractors");
+        Single("130", 15m, "Income distribution to beneficiaries of estates and trusts", corporations: false);
+        Tiered("139", "Commissions of customs, insurance, stock, immigration and commercial brokers, agents of entertainers and real estate service practitioners");
+        // BIR numbers the medical practitioners' pair the other way round: 151 is the lower rate and 150 the higher.
+        list.Add(new BirAtc("WI151", 5m, "Professional fees of medical practitioners paid by hospitals, clinics and HMOs", PersonLow));
+        list.Add(new BirAtc("WI150", 10m, "Professional fees of medical practitioners paid by hospitals, clinics and HMOs", PersonHigh));
+        list.Add(new BirAtc("WC151", 10m, "Professional fees of medical practitioners paid by hospitals, clinics and HMOs", CompanyLow));
+        list.Add(new BirAtc("WC150", 15m, "Professional fees of medical practitioners paid by hospitals, clinics and HMOs", CompanyHigh));
+        list.Add(new BirAtc("WI152", 10m, "Payments by general professional partnerships to their partners", "₱720,000 or less"));
+        list.Add(new BirAtc("WI153", 15m, "Payments by general professional partnerships to their partners", "Over ₱720,000"));
+        Single("156", 0.5m, "Income payments made by credit card companies");
+        Single("159", 15m, "Additional income payments to government personnel from importers, shipping and airline companies for overtime services", corporations: false);
+        Single("640", 1m, "Payments by government offices and GOCCs to local suppliers of goods");
+        Single("157", 2m, "Payments by government offices and GOCCs to local suppliers of services");
+        Single("158", 1m, "Purchases of goods by top withholding agents");
+        Single("160", 2m, "Purchases of services by top withholding agents");
+        Tiered("515", "Commissions and rebates of independent sales representatives and marketing agents");
+        Single("530", 1m, "Payments to embalmers by funeral parlors", corporations: false);
+        Single("535", 1m, "Payments by pre-need companies to funeral parlors");
+        Single("540", 5m, "Tolling fees paid to refineries");
+        Single("610", 1m, "Purchases of agricultural products", condition: "Over ₱300,000 from the supplier in the year");
+        Single("630", 5m, "Purchases of minerals, mineral products and quarry resources");
+        Single("632", 1m, "Purchases of gold by the Bangko Sentral ng Pilipinas from gold miners and suppliers");
+        Single("650", 15m, "MERALCO refunds of meter deposits, active contracts");
+        Single("651", 15m, "MERALCO refunds of meter deposits, terminated contracts");
+        Single("660", 10m, "Interest on MERALCO meter deposit refunds, residential and general service over 200 kWh");
+        Single("661", 15m, "Interest on MERALCO meter deposit refunds, non-residential");
+        Single("662", 10m, "Interest on other distribution utilities' meter deposit refunds, residential and general service over 200 kWh");
+        Single("663", 15m, "Interest on other distribution utilities' meter deposit refunds, non-residential");
+        Single("680", 5m, "Purchases of goods and services by political parties and candidates for their campaigns");
+        list.Add(new BirAtc("WC690", 1m, "Income payments received by REITs", ""));
+        Single("710", 15m, "Interest from debt instruments that are not deposit substitutes");
+        Single("720", 1m, "Purchases of locally produced raw sugar");
+        return list;
+    }
+
+    private static string Next(string number) =>
+        (int.Parse(number, CultureInfo.InvariantCulture) + 1).ToString("000", CultureInfo.InvariantCulture);
 }

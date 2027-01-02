@@ -112,7 +112,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
 
     /// <summary>Opens from a Due dates row: the books on the Books tab, the summary lists on Reports, a notice on Registration.</summary>
     public void OpenFor(DueDateRow row) =>
-        Open(row.Id.StartsWith("bir-ph:books:", StringComparison.Ordinal) ? 1 : row.Id.StartsWith("bir-ph:slsp:", StringComparison.Ordinal) ? 3 : 0);
+        Open(row.Id.StartsWith("bir-ph:books:", StringComparison.Ordinal) ? 1 : row.Id.StartsWith("bir-ph:slsp:", StringComparison.Ordinal) || row.Id.StartsWith("bir-ph:ewt-", StringComparison.Ordinal) ? 3 : 0);
 
     [RelayCommand]
     private void Close() => IsOpen = false;
@@ -586,6 +586,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
         SummarySales.Clear();
         foreach (BirSummaryLine line in list.Sales)
             SummarySales.Add(new BirSummaryRow(line.Tin, line.Name, Money(line.Taxable), Money(line.Vat)));
+        FillWithholdingReports(data, quarter);
     }
 
     [RelayCommand]
@@ -597,8 +598,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
     }
 
     [RelayCommand]
-    private void SaveSummaryLists() =>
-        StatusMessage = "The summary lists go to BIR as .dat files made by BIR RELIEF. Type each buyer's and supplier's totals into RELIEF, which makes the files to submit.".Translate();
+    private Task SaveSummaryListsAsync() => SaveReliefAsync();
 
     #endregion
 }

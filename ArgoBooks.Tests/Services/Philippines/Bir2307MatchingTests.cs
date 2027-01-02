@@ -87,17 +87,17 @@ public class Bir2307MatchingTests
     [Fact]
     public void AtcTable_HasWC160At2Percent_AndOffersCodesForTheBusinessType()
     {
-        var wc160 = BirAtcCodes.Find("wc160");
+        var wc160 = BirAtcs.Find("wc160");
         Assert.NotNull(wc160);
-        Assert.Equal(2m, wc160.Percent);
-        Assert.Equal(1m, BirAtcCodes.Find("WC158")!.Percent);
-        Assert.Equal(BirAtcCodes.All.Count, BirAtcCodes.All.Select(a => a.Code).Distinct().Count());
-        Assert.All(BirAtcCodes.All, a => Assert.Matches("^W[IC][0-9]{3}$", a.Code));
+        Assert.Equal(2m, wc160.Rate);
+        Assert.Equal(1m, BirAtcs.Find("WC158")!.Rate);
+        Assert.Equal(BirAtcs.All.Count, BirAtcs.All.Select(a => a.Code).Distinct().Count());
+        Assert.All(BirAtcs.All, a => Assert.Matches("^W[IC][0-9]{3}$", a.Code));
 
         var data = BirVoidsStudio.Company();
-        Assert.All(BirAtcCodes.For(data), a => Assert.StartsWith("WC", a.Code));
+        Assert.All(BirAtcs.For(data), a => Assert.StartsWith("WC", a.Code));
         data.Settings.Company.BusinessType = CompanyInfo.SoleProprietorship;
-        Assert.All(BirAtcCodes.For(data), a => Assert.StartsWith("WI", a.Code));
-        Assert.Contains(BirAtcCodes.For(data), a => a.Code == "WI160");
+        Assert.All(BirAtcs.For(data), a => Assert.StartsWith("WI", a.Code));
+        Assert.Contains(BirAtcs.For(data), a => a.Code == "WI160");
     }
 }

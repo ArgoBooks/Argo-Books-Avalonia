@@ -76,6 +76,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 or nameof(IsAddEditModalOpen) or nameof(IsEditMode))
                 RefreshTds();
         };
+        PropertyChanged += OnBirEwtFieldsChanged;
     }
 
     #region India
@@ -445,11 +446,14 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var reworks = data.Expenses.Any(e => ReferenceEquals(e, bill))
             ? SupplierTds.RedoAfterEdit(data, bill, fromCounterpartyId, fromDate)
             : SupplierTds.RedoLaterBills(data, bill);
+        var ewtBefore = bill.BirEwt;
+        ApplyBirEwt(data, bill);
         return () =>
         {
             for (var i = reworks.Count - 1; i >= 0; i--)
                 reworks[i].Undo();
             bill.Tds = tdsBefore?.Copy();
+            bill.BirEwt = ewtBefore;
         };
     }
 
@@ -536,6 +540,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ReverseChargePurchases.Issue(companyData, expense);
         var issued = ReverseChargePurchases.Issued(null, expense.Gst);
         expense.Tds = SupplierTds.DeductionFor(companyData, expense);
+        ApplyBirEwt(companyData, expense);
 
         var (addedReceipts, _) = ApplyAttachments(companyData, expense, "Expense", SelectedSupplier?.Name ?? "");
 
@@ -642,6 +647,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ReverseChargePurchases.Issue(companyData, expense);
         var issued = ReverseChargePurchases.Issued(original.Gst, expense.Gst);
         var laterTds = SupplierTds.RedoAfterEdit(companyData, expense, original.CounterpartyId, original.Date);
+        ApplyBirEwt(companyData, expense);
         UsdConversion.Apply(companyData, expense, SaveRate);
         var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
 
@@ -830,6 +836,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         state.StockCostAfterDiscount = expense.StockCostAfterDiscount;
         state.Gst = expense.Gst;
         state.Tds = expense.Tds?.Copy();
+        state.BirEwt = expense.BirEwt;
         return state;
     }
 
@@ -843,6 +850,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.StockCostAfterDiscount = state.StockCostAfterDiscount;
         expense.Gst = state.Gst;
         expense.Tds = state.Tds?.Copy();
+        expense.BirEwt = state.BirEwt;
     }
 
     #endregion
@@ -907,6 +915,7 @@ internal class TransactionState
     public bool StockCostAfterDiscount { get; set; }
     public ExpenseGst? Gst { get; set; }
     public SupplierTdsDeduction? Tds { get; set; }
+    public Core.Models.Philippines.BirExpenseWithholding? BirEwt { get; set; }
 
     /// <summary>The fields an edit can change that every transaction has. The caller adds anything of its own.</summary>
     public static TransactionState Capture(Transaction transaction, string? counterpartyId) => new()
