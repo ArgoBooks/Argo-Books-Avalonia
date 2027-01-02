@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.EInvoicing.Settings;
 
 namespace ArgoBooks.Core.EInvoicing.French;
@@ -42,8 +43,8 @@ public static class FrenchReports
             From = period.From.ToDateTime(TimeOnly.MinValue),
             To = period.To.ToDateTime(TimeOnly.MinValue),
             SentAt = now,
-            State = declaration?.State ?? (declared.Ok ? FrenchReportState.Accepted : FrenchReportState.Sent),
-            AnsweredAt = declaration?.AnsweredAt ?? (declared.Ok ? now : null),
+            State = declaration?.State ?? FrenchReportState.Sent,
+            AnsweredAt = declaration?.AnsweredAt,
             PlatformId = declaration?.Id
         };
         settings.Reports.Add(submission);
@@ -75,6 +76,22 @@ public static class FrenchReports
         return rejected;
     }
 
+    /// <summary>Whether the business reports payments at all: under the débits option its VAT on services is due on invoicing instead.</summary>
+    public static bool ReportsPayments(FranceEInvoiceSettings? settings) => settings is not { VatOnDebits: true, VatRegime: not FrenchVatRegime.Franchise };
+
+    /// <summary>The kinds of e-reporting the business sends.</summary>
+    public static IReadOnlyList<FrenchReportKind> Kinds(FranceEInvoiceSettings settings) =>
+        ReportsPayments(settings) ? [FrenchReportKind.Transactions, FrenchReportKind.Payments] : [FrenchReportKind.Transactions];
+
+    /// <summary>The sales period holding <paramref name="day"/> when it already went to the platform and wasn't sent back, else null.</summary>
+    public static FrenchReportPeriod? ReportedPeriod(FranceEInvoiceSettings settings, DateOnly day)
+    {
+        var period = FrenchReportCalendar.For(settings.VatRegime, FrenchReportKind.Transactions, day);
+        return Latest(settings, period) is { State: not FrenchReportState.Rejected } ? period : null;
+    }
+
+    public static string ReminderKey(FrenchReportPeriod period) => $"{period.Kind}:{period.Due:yyyy-MM-dd}";
+
     public static FrenchReportSubmission? Latest(FranceEInvoiceSettings settings, FrenchReportPeriod period) =>
         settings.Reports.Where(r => r.Kind == period.Kind && DateOnly.FromDateTime(r.From) == period.From).OrderBy(r => r.SentAt).LastOrDefault();
 
@@ -101,6 +118,24 @@ public static class FrenchReports
             : vat is { Length: 13 } && vat.StartsWith("FR", StringComparison.OrdinalIgnoreCase) && FrenchIds.IsSiren(vat[4..]) ? vat[4..] : null;
         return (siren, string.IsNullOrWhiteSpace(vat) ? null : vat.ToUpperInvariant());
     }
+
+    /// <summary>
+    /// Sets a new French setup's VAT regime and débits option from how the company already files its French VAT: the franchise method,
+    /// the return's frequency, and whether services count when paid or when invoiced.
+    /// </summary>
+    public static void FillFromFiling(CompanyData data, FranceEInvoiceSettings settings)
+    {
+        if (EInvoiceSettingsDraft.HomeRegistration(data) is not { } home || Countries.Find(home.Country)?.Code != "FR")
+            return;
+        settings.VatRegime = home.FilingMethodId == FranchiseMethod ? FrenchVatRegime.Franchise
+            : home.Frequency == SalesTaxFrequency.Quarterly ? FrenchVatRegime.QuarterlyReal
+            : FrenchVatRegime.MonthlyReal;
+        settings.VatOnDebits = settings.VatRegime != FrenchVatRegime.Franchise && !(home.FilingMethodId == ServicesWhenPaidMethod && home.CashBasis);
+    }
+
+    // The French filing methods in the sales tax rules.
+    private const string FranchiseMethod = "franchise";
+    private const string ServicesWhenPaidMethod = "services-cash-basis";
 
     /// <summary>The business's own SIREN, from its registration or its French VAT number.</summary>
     public static string? OwnSiren(CompanyData data) => Seller(data).Siren;
