@@ -403,6 +403,10 @@ public class SpainEInvoiceSettings : EInvoiceCountrySettings
     /// <summary>How long the AEAT asked Argo to wait before the next batch, in seconds.</summary>
     [JsonPropertyName("waitSeconds")]
     public int WaitSeconds { get; set; } = 60;
+
+    /// <summary>The earliest time the next batch may go, the last send's time plus the wait the AEAT asked for.</summary>
+    [JsonPropertyName("nextSendAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? NextSendAt { get; set; }
 }
 
 /// <summary>

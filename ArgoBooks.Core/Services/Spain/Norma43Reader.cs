@@ -31,8 +31,13 @@ public static class Norma43Reader
         ["978"] = "EUR", ["840"] = "USD", ["826"] = "GBP", ["756"] = "CHF", ["124"] = "CAD", ["392"] = "JPY"
     };
 
+    /// <summary>The extensions the file pickers offer, which stay out while Spain is switched off.</summary>
+    public static IEnumerable<string> OfferedExtensions => SpainRelease.Ready ? Extensions : [];
+
     public static bool IsNorma43File(string? path)
     {
+        if (!SpainRelease.Ready)
+            return false;
         var extension = Path.GetExtension(path ?? "").ToLowerInvariant();
         if (Extensions.Contains(extension))
             return true;

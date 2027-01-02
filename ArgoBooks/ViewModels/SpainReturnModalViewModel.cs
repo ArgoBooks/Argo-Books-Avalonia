@@ -203,6 +203,8 @@ public partial class SpainReturnModalViewModel : ViewModelBase
                 Steps.Add(new GstStep((i + 1).ToString(CultureInfo.CurrentCulture), form.Steps[i]));
         HasSteps = Steps.Count > 0;
         CanMarkFiled = filed == null && period.End < _today().Date;
+        IsEnteringReceipt = false;
+        Receipt = "";
         Message = "";
         IsOpen = true;
     }
@@ -261,17 +263,40 @@ public partial class SpainReturnModalViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    /// <summary>True once Mark as filed was pressed, while the justificante is typed in.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MarkFiledText))]
+    private bool _isEnteringReceipt;
+
+    /// <summary>The justificante's number (número de justificante) the Sede electrónica gives on filing.</summary>
+    [ObservableProperty]
+    private string _receipt = "";
+
+    public string MarkFiledText => IsEnteringReceipt ? "Save as filed".Translate() : "Mark as filed".Translate();
+
     [RelayCommand]
     private void MarkAsFiled()
     {
         if (_period is not { } period || _data() is not { } data || Form is not { } form)
             return;
-        (data.SpainFiledReturns ??= []).Add(new SpainFiledReturn
+        if (!IsEnteringReceipt)
         {
-            Model = period.Code, Year = period.Year, Quarter = period.Quarter, FiledOn = _today().Date, Result = form.Result
+            Receipt = "";
+            IsEnteringReceipt = true;
+            return;
+        }
+        var receipt = new string(Receipt.Where(char.IsAsciiLetterOrDigit).ToArray());
+        if (receipt.Length is > 0 and not 13)
+        {
+            Message = "A justificante has 13 digits, as the Sede electrónica shows it.".Translate();
+            return;
+        }
+        SpainReturnsPageViewModel.RecordFiling(data, period, new SpainFiledReturn
+        {
+            Model = period.Code, Year = period.Year, Quarter = period.Quarter, FiledOn = _today().Date, Result = form.Result,
+            Receipt = receipt.Length == 0 ? null : receipt
         });
-        App.CompanyManager?.MarkAsChanged();
-        SpainReturnsPageViewModel.RaiseFilingsChanged();
+        IsEnteringReceipt = false;
         IsOpen = false;
     }
 }

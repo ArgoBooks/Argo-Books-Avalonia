@@ -30,7 +30,7 @@ public static class EInvoicingRelease
     public static bool Mexico { get; internal set; }
 
     /// <summary>Spanish VERI*FACTU records sent to the AEAT with the business's own electronic certificate.</summary>
-    public static bool Spain { get; internal set; }
+    public static bool Spain { get => Services.Spain.SpainRelease.Ready; internal set => Services.Spain.SpainRelease.Ready = value; }
 
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;

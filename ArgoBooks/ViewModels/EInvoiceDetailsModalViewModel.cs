@@ -758,7 +758,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
             default:
                 await RunRomaniaAction(action.Key, record);
-                RunSpainAction(action.Key, record);
+                await RunSpainActionAsync(action.Key, record);
                 break;
         }
     }

@@ -288,11 +288,15 @@
                             <Grid ColumnDefinitions="Auto,*,Auto">
                                 <Button Grid.Column="0" Classes="secondary-button" Content="{loc:Loc Close}"
                                         Command="{Binding CloseCommand}" />
-                                <TextBlock Grid.Column="1" Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="13"
-                                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,0"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="16,0" VerticalAlignment="Center">
+                                    <TextBox Text="{Binding Receipt}" IsVisible="{Binding IsEnteringReceipt}" Width="260"
+                                             Watermark="{loc:Loc 'Justificante number (optional)'}" />
+                                    <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="13"
+                                               TextWrapping="Wrap" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
                                 <StackPanel Grid.Column="2" Classes="modal-actions">
-                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark as filed'}"
+                                    <Button Classes="primary-button" Content="{Binding MarkFiledText}"
                                             Command="{Binding MarkAsFiledCommand}" IsVisible="{Binding CanMarkFiled}" />
                                 </StackPanel>
                             </Grid>

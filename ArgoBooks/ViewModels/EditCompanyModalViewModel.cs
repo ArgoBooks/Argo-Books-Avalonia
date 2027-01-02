@@ -218,7 +218,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     private CompanyCzech? _originalCzech;
 
     /// <summary>Whether the company is in Spain, which shows the Spain section.</summary>
-    public bool IsSpain => Core.Services.Spain.SpainCompany.Is(Country);
+    public bool IsSpain => Core.Services.Spain.SpainRelease.IsOn(Country);
 
     /// <summary>Edit Company's Spain section.</summary>
     public SpainCompanyFieldsViewModel Spain { get; } = new();

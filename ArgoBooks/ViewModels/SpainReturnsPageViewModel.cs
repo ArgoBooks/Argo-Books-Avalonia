@@ -112,7 +112,7 @@ public partial class SpainReturnsPageViewModel : SortablePageViewModelBase
     protected override void OnSortOrPageChanged() => Reload();
 
     /// <summary>True for a company whose Sales Tax page is the AEAT Returns page: a Spanish one.</summary>
-    public static bool AppliesTo(CompanyData? data) => SpainCompany.Is(data);
+    public static bool AppliesTo(CompanyData? data) => SpainRelease.IsOn(data);
 
     public ObservableCollection<object> Rows { get; } = [];
 
@@ -319,21 +319,53 @@ public partial class SpainReturnsPageViewModel : SortablePageViewModelBase
         if (row == null || _data() is not { } data)
             return;
         var form = SpainReturns.Build(data, row.Period, LanguageServiceTranslationProvider.Instance);
-        (data.SpainFiledReturns ??= []).Add(new SpainFiledReturn
+        RecordFiling(data, row.Period, new SpainFiledReturn
         {
             Model = row.Period.Code, Year = row.Period.Year, Quarter = row.Period.Quarter, FiledOn = _today().Date, Result = form.Result
         });
-        App.CompanyManager?.MarkAsChanged();
-        Reload();
     }
 
     [RelayCommand]
     private void UndoFiling(SpainReturnRowItem? row)
     {
-        if (row == null || _data() is not { SpainFiledReturns: { } filed } || SpainReturns.Filed(_data()!, row.Period) is not { } entry)
+        if (row == null || _data() is not { SpainFiledReturns: { } filed } data || SpainReturns.Filed(data, row.Period) is not { } entry)
             return;
-        filed.Remove(entry);
+        var index = filed.IndexOf(entry);
+        void Take()
+        {
+            data.SpainFiledReturns?.Remove(entry);
+            Changed();
+        }
+        void Put()
+        {
+            var list = data.SpainFiledReturns ??= [];
+            list.Insert(Math.Min(index, list.Count), entry);
+            Changed();
+        }
+        Take();
+        App.UndoRedoManager.RecordAction(new DelegateAction("Undo filing of Modelo {0} {1}".TranslateFormat(row.Period.Code, row.Period.PeriodText), Put, Take));
+    }
+
+    /// <summary>Marks a return filed and records the undo that takes the mark off again.</summary>
+    public static void RecordFiling(CompanyData data, SpainPeriod period, SpainFiledReturn filed)
+    {
+        void Add()
+        {
+            (data.SpainFiledReturns ??= []).Add(filed);
+            Changed();
+        }
+        void Take()
+        {
+            data.SpainFiledReturns?.Remove(filed);
+            Changed();
+        }
+        Add();
+        App.UndoRedoManager.RecordAction(new DelegateAction("Mark Modelo {0} {1} as filed".TranslateFormat(period.Code, period.PeriodText), Take, Add));
+    }
+
+    private static void Changed()
+    {
         App.CompanyManager?.MarkAsChanged();
-        Reload();
+        RaiseFilingsChanged();
     }
 }

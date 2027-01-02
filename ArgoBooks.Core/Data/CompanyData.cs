@@ -114,6 +114,10 @@ public class CompanyData
     [JsonPropertyName("incomingEInvoices")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<EInvoicing.Incoming.IncomingEInvoice>? IncomingEInvoices { get; set; }
+    /// <summary>The Spanish business's VERI*FACTU records in the order they were made, each chained to the one before. Null until the first.</summary>
+    [JsonPropertyName("verifactu")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Spanish.VerifactuLink>? Verifactu { get; set; }
 
     /// <summary>
     /// All categories (revenue, expense, rental).

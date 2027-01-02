@@ -20,7 +20,7 @@ public partial class InvoiceModalsViewModel
 
     private DateTime SpainIssueDate => (ModalIssueDate ?? DateTimeOffset.Now).Date;
 
-    private decimal? SpainRate => App.CompanyManager?.CompanyData is { } data && SpainCompany.Is(data) ? SpainCompany.IrpfRate(data, SpainIssueDate) : null;
+    private decimal? SpainRate => App.CompanyManager?.CompanyData is { } data && SpainRelease.IsOn(data) ? SpainCompany.IrpfRate(data, SpainIssueDate) : null;
 
     /// <summary>True for a professional, whose business customers withhold IRPF; a shop or an SL has no such section.</summary>
     public bool ShowsSpainIrpf => IsSpain && SpainRate != null;
@@ -57,7 +57,7 @@ public partial class InvoiceModalsViewModel
 
     private void ResetSpain()
     {
-        IsSpain = App.CompanyManager?.CompanyData is { } data && SpainCompany.Is(data);
+        IsSpain = SpainRelease.IsOn(App.CompanyManager?.CompanyData);
         FollowSpainCustomer();
     }
 

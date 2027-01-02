@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
-using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Spanish;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Services;
@@ -54,33 +53,37 @@ public partial class VerifactuRecordsModalViewModel : ViewModelBase
         Subtitle = entries.Count == 0
             ? "No records yet.".Translate()
             : "{0} records since {1}. Each holds the fingerprint of the one before it, so none can be changed or taken out unnoticed."
-                .TranslateFormat(entries.Count, DateFormatService.Format(entries[0].Record.IssuedAt ?? entries[0].IssueDate));
+                .TranslateFormat(entries.Count, DateFormatService.Format(MadeAt(entries[0].Link)));
         Rows.Clear();
         for (var i = entries.Count - 1; i >= 0; i--)
         {
             var entry = entries[i];
-            var record = entry.Record;
-            var (status, tone) = record.Status switch
+            var link = entry.Link;
+            var (status, tone) = link.Status switch
             {
-                EInvoiceStatus.Accepted when record.Problems.Count > 0 => ("Accepted with errors".Translate(), IndiaTone.Info),
-                EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered => ("Accepted".Translate(), IndiaTone.Good),
-                EInvoiceStatus.Rejected => ("Rejected".Translate(), IndiaTone.Danger),
+                VerifactuLinkStatus.AcceptedWithErrors => ("Accepted with errors".Translate(), IndiaTone.Info),
+                VerifactuLinkStatus.Accepted => ("Accepted".Translate(), IndiaTone.Good),
+                VerifactuLinkStatus.Rejected => ("Rejected".Translate(), IndiaTone.Danger),
                 _ => ("Waiting to send".Translate(), IndiaTone.Info)
             };
             var kind = entry.IsCancellation ? "Cancellation".Translate()
-                : entry.IsCorrection ? "Rectifying ({0})".TranslateFormat(record.Ids.InvoiceType ?? "R1")
-                : "Invoice ({0})".TranslateFormat(record.Ids.InvoiceType ?? "F1");
-            var made = record.IssuedAt ?? entry.IssueDate;
+                : entry.IsCorrection ? "Rectifying ({0})".TranslateFormat(link.InvoiceType ?? "R1")
+                : "Invoice ({0})".TranslateFormat(link.InvoiceType ?? "F1");
+            var made = MadeAt(link);
             Rows.Add(new VerifactuRecordRow((i + 1).ToString(CultureInfo.CurrentCulture), entry.Number,
                 SpainCompany.PartyName(data.GetCustomer(entry.CustomerId)), kind,
                 $"{DateFormatService.Format(made)} {made.ToString("HH:mm", CultureInfo.CurrentCulture)}",
                 entry.IsCancellation ? "" : MoneyFormat.Format(entry.Total, currency, CurrencyInfo.GetByCode(currency).Symbol, 2),
-                Verifactu.Short(record.Ids.Huella), record.Ids.PreviousHuella == null ? "First record".Translate() : Verifactu.Short(record.Ids.PreviousHuella),
+                Verifactu.Short(link.Huella), link.PreviousHuella == null ? "First record".Translate() : Verifactu.Short(link.PreviousHuella),
                 status, tone));
         }
         Message = "";
         IsOpen = true;
     }
+
+    // The time shown is the one the record carries, Spain's time when it was made.
+    private static DateTime MadeAt(VerifactuLink link) =>
+        DateTimeOffset.TryParse(link.RecordTime, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time.DateTime : link.MadeAt;
 
     /// <summary>Works every fingerprint out again from its record and checks each one chains to the record before it.</summary>
     [RelayCommand]
@@ -88,7 +91,7 @@ public partial class VerifactuRecordsModalViewModel : ViewModelBase
     {
         if (_data() is not { } data)
             return;
-        var unbroken = VerifactuChain.IsUnbroken(data, SpainCompany.Nif(data) ?? "");
+        var unbroken = VerifactuChain.IsUnbroken(data);
         MessageIsError = !unbroken;
         Message = unbroken
             ? "The chain is whole: every fingerprint matches its record and the one before it.".Translate()
@@ -128,7 +131,7 @@ public partial class VerifactuDeclarationModalViewModel : ViewModelBase
     {
         Subtitle = "Argo Books {0}. The producer signs one for each version; it needs no registration with the AEAT.".TranslateFormat(AppInfo.VersionNumber);
         Rows.Clear();
-        foreach (var item in VerifactuDeclaration.Items(AppInfo.VersionNumber, DateTime.Today, null))
+        foreach (var item in VerifactuDeclaration.Items(AppInfo.VersionNumber))
         {
             var missing = item.Answer == null && item.Letter != "1.k)";
             Rows.Add(new DeclarationRow(item.Letter, item.Text, missing ? "Se completa al publicar la versión." : item.Answer ?? "", missing));

@@ -174,7 +174,7 @@ public partial class InvoiceHtmlRenderer(
         if (india == null)
         {
             var czech = Czech.CzechPack.IsOn(companyData);
-            var spain = Spain.SpainCompany.Is(companyData);
+            var spain = Spain.SpainRelease.IsOn(companyData);
             if (czech)
                 labels = Czech.CzechInvoiceHtml.Labels(labels ?? DocumentLabels.Invoice, template, companyData, editable);
             else if (spain)

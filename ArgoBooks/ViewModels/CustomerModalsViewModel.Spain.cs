@@ -14,7 +14,7 @@ public partial class CustomerModalsViewModel
     private bool _modalWithholdsIrpf;
 
     private void RefreshSpain() =>
-        ShowsSpainIrpf = App.CompanyManager?.CompanyData is { } data && SpainCompany.Is(data) && SpainCompany.IrpfRate(data, DateTime.Today) != null;
+        ShowsSpainIrpf = App.CompanyManager?.CompanyData is { } data && SpainRelease.IsOn(data) && SpainCompany.IrpfRate(data, DateTime.Today) != null;
 
     private CustomerSpain? SpainToSave(CustomerSpain? old) =>
         !ShowsSpainIrpf ? old : ModalWithholdsIrpf ? (old ?? new CustomerSpain()) with { WithholdsIrpf = true } : null;

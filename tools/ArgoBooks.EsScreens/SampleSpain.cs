@@ -1,9 +1,12 @@
 using System.Globalization;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Issuing;
+using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.EInvoicing.Spanish;
@@ -65,6 +68,7 @@ internal static class SampleSpain
     public const string Iban = "ES91 2100 0418 4502 0005 1332";
 
     private static readonly SalesTaxRulesService Rules = SalesTaxRulesService.Shared;
+    private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
 
     public static void Apply(CompanyData data, SpanishBusiness business)
     {
@@ -204,9 +208,7 @@ internal static class SampleSpain
             AddExpense(data, null, on.AddMonths(1).AddDays(-1), "Cuota de autónomos (RETA)", month <= 4 ? 80m : 294m, null, $"TGSS {month:00}/2026");
         }
 
-        var nif = DesignerNif;
-        Verifactu(data, nif, "FERRER PUIG LUCIA", new DateTime(2026, 9, 1), problemOn: ErrorInvoice);
-        AddRectifyingNote(data, nif);
+        Verifactu(data, "FERRER PUIG LUCIA", new DateTime(2026, 9, 1), problemOn: ErrorInvoice, withNote: true);
 
         Filed(data, "303", 1, new DateTime(2026, 4, 14), "3032616543210");
         Filed(data, "130", 1, new DateTime(2026, 4, 14), "1302616543218");
@@ -287,7 +289,7 @@ internal static class SampleSpain
         AddExpense(data, "SUP-ES-14", new DateTime(2026, 12, 18), "Fotografía de producto para la tienda online", 900m, "ES:standard", "NC-2026/31",
             new ExpenseSpain { Kind = SpainWithholdingKind.Professional, Rate = 15m, Base = 900m, Amount = 135m });
 
-        Verifactu(data, ShopNif, "TOSTADORES DEL RASTRO SL", new DateTime(2026, 10, 1), problemOn: null);
+        Verifactu(data, "TOSTADORES DEL RASTRO SL", new DateTime(2026, 10, 1), problemOn: null, withNote: false);
 
         foreach (var (quarter, filed) in new[] { (1, new DateTime(2026, 4, 17)), (2, new DateTime(2026, 7, 16)), (3, new DateTime(2026, 10, 16)) })
         {
@@ -487,9 +489,13 @@ internal static class SampleSpain
 
     #region VERI*FACTU
 
-    /// <summary>Turns VERI*FACTU on from the given day and makes the chained record each invoice from then on got, as the AEAT answered it.</summary>
-    private static void Verifactu(CompanyData data, string nif, string legalName, DateTime from, string? problemOn)
+    /// <summary>
+    /// Turns VERI*FACTU on from the given day and issues each invoice from then on through the app's own issuing, at the time it was made,
+    /// so every record is chained as the engine chains it; the AEAT's answers are then copied on as the route would.
+    /// </summary>
+    private static void Verifactu(CompanyData data, string legalName, DateTime from, string? problemOn, bool withNote)
     {
+        var nif = SpainCompany.Nif(data)!;
         var certificate = Certificate(data.Settings.Company.Name!, nif);
         var spain = new SpainEInvoiceSettings
         {
@@ -506,52 +512,76 @@ internal static class SampleSpain
             Spain = spain,
             Credentials = new EInvoiceCredentials { AeatCertificate = certificate.Pfx, AeatCertificatePassword = CertificatePassword }
         };
+        data.Verifactu = null;
 
-        string? previous = null;
-        foreach (var invoice in data.Invoices.Where(i => i.Status != InvoiceStatus.Draft && i.IssueDate >= from).OrderBy(i => i.IssueDate))
+        var documents = data.Invoices.Where(i => i.Status != InvoiceStatus.Draft && i.IssueDate >= from)
+            .Select(i => (Date: i.IssueDate, Invoice: i, Note: (CorrectionNote?)null)).ToList();
+        if (withNote)
         {
-            var madeAt = invoice.IssueDate.AddHours(10).AddMinutes(invoice.IssueDate.Day * 3 % 50);
-            var ids = VerifactuChain.Alta(nif, invoice.InvoiceNumber, invoice.IssueDate, "F1", invoice.TaxAmount, invoice.Total, previous, madeAt,
-                EInvoiceEnvironment.Production);
-            invoice.EInvoice = Record(ids, madeAt, invoice.InvoiceNumber == problemOn);
-            previous = ids.Huella;
+            var note = RectifyingNoteFor(data);
+            documents.Add((note.Date, data.Invoices.Single(i => i.Id == note.InvoiceId), note));
         }
-        spain.LastHuella = previous;
-        spain.LastAcceptedAt = data.Invoices.Where(i => i.EInvoice != null).Max(i => i.EInvoice!.DecidedAt);
+
+        var clock = typeof(EInvoiceIssuer).GetProperty("Clock", Any)!;
+        var producer = typeof(VerifactuDeclaration).GetProperty(nameof(VerifactuDeclaration.ProducerIdNumber))!;
+        var realClock = clock.GetValue(null);
+        // The records carry the producer's passport number, which the owner adds before release, so a stand-in is used for the sample only.
+        producer.SetValue(null, "SAMPLE0001");
+        try
+        {
+            foreach (var (date, invoice, note) in documents.OrderBy(d => d.Date))
+            {
+                var madeAt = date.AddHours(10).AddMinutes(date.Day * 3 % 50);
+                clock.SetValue(null, new FixedClock(new DateTimeOffset(madeAt, Madrid.GetUtcOffset(madeAt))));
+                if (note == null)
+                {
+                    var number = int.Parse(invoice.InvoiceNumber[^4..], CultureInfo.InvariantCulture);
+                    invoice.Series = new SeriesNumber { Kind = DocumentKind.Invoice, Year = invoice.IssueDate.Year, Number = number };
+                }
+                else
+                {
+                    data.CorrectionNotes!.Add(note);
+                }
+                var issue = (note == null ? EInvoiceIssuer.Begin(data, invoice) : EInvoiceIssuer.BeginCorrection(data, invoice, note))
+                            ?? throw new InvalidOperationException($"{note?.Number ?? invoice.InvoiceNumber} didn't go through VERI*FACTU.");
+                if (issue.Stopped)
+                    throw new InvalidOperationException($"{note?.Number ?? invoice.InvoiceNumber} was stopped: " + string.Join("; ", issue.Problems.Select(p => p.Meaning)));
+                issue.Complete();
+            }
+        }
+        finally
+        {
+            clock.SetValue(null, realClock);
+            producer.SetValue(null, null);
+        }
+
+        foreach (var link in data.Verifactu!)
+        {
+            var answeredAt = link.MadeAt.AddMinutes(1).AddSeconds(4);
+            link.SentAt = link.MadeAt.AddMinutes(1);
+            link.AnsweredAt = answeredAt;
+            link.Csv = Csv(link.Huella);
+            link.Status = link.Number == problemOn ? VerifactuLinkStatus.AcceptedWithErrors : VerifactuLinkStatus.Accepted;
+            if (link.Status == VerifactuLinkStatus.AcceptedWithErrors)
+            {
+                link.ErrorCode = "2001";
+                link.ErrorText = "El NIF del bloque Destinatarios no está identificado en el censo de la AEAT.";
+            }
+            var record = link.DocumentKind == EInvoiceDocumentKind.CorrectionNote
+                ? data.CorrectionNotes!.Single(n => n.Id == link.DocumentId).EInvoice!
+                : data.Invoices.Single(i => i.Id == link.DocumentId).EInvoice!;
+            EInvoiceResults.Apply(record, VerifactuRoute.ResultFor(link, cancellation: false), answeredAt, link.IssueDate);
+        }
+        data.EInvoiceOutbox = [];
+        spain.LastAcceptedAt = data.Verifactu.Max(l => l.AnsweredAt);
         spain.LastConnectedAt = spain.LastAcceptedAt;
     }
 
-    private static EInvoiceRecord Record(EInvoiceIdentifiers ids, DateTime madeAt, bool withErrors)
+    private static readonly TimeZoneInfo Madrid = TimeZoneInfo.FindSystemTimeZoneById("Romance Standard Time");
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
-        ids.Csv = Csv(ids.Huella!);
-        var record = new EInvoiceRecord
-        {
-            Country = EInvoiceCountry.Spain,
-            Format = EInvoiceFormat.Verifactu,
-            Route = EInvoiceRouteKind.Direct,
-            Environment = EInvoiceEnvironment.Production,
-            Status = EInvoiceStatus.Accepted,
-            Ids = ids,
-            IssuedAt = madeAt,
-            SentAt = madeAt.AddMinutes(1),
-            DecidedAt = madeAt.AddMinutes(1).AddSeconds(4)
-        };
-        record.Log(madeAt, "Record made and chained to the one before");
-        record.Log(madeAt.AddMinutes(1), "Sent to the AEAT");
-        if (withErrors)
-        {
-            record.Log(madeAt.AddMinutes(1).AddSeconds(4), "Accepted with errors by the AEAT, receipt " + ids.Csv, EInvoiceHistoryState.Done);
-            record.Problems.Add(new EInvoiceProblem
-            {
-                Source = EInvoiceProblemSource.TaxSystem,
-                Meaning = "The customer's name does not match the name the AEAT holds for NIF F46023180.",
-                WhatToDo = ["Correct the customer's name to the one on their tax card, then send a corrected record."],
-                Field = new EInvoiceFieldRef { Target = EInvoiceFieldTarget.Customer, Name = "Name" }
-            });
-        }
-        else
-            record.Log(madeAt.AddMinutes(1).AddSeconds(4), "Accepted by the AEAT, receipt " + ids.Csv);
-        return record;
+        public override DateTimeOffset GetUtcNow() => now.ToUniversalTime();
     }
 
     // The AEAT's receipt is a secure verification code of 16 letters and digits.
@@ -563,14 +593,14 @@ internal static class SampleSpain
     }
 
     /// <summary>A factura rectificativa by differences for the Christmas cards: one colour variant was dropped, so 40 € comes off.</summary>
-    private static void AddRectifyingNote(CompanyData data, string nif)
+    private static CorrectionNote RectifyingNoteFor(CompanyData data)
     {
         var original = data.Invoices.Single(i => i.InvoiceNumber == CorrectedInvoice);
         var catalog = new TaxCodeCatalog(data, Rules);
         var date = new DateTime(2026, 12, 10);
         var parts = TaxPartMath.Compute(catalog.Resolve("ES:standard", date)!, 40m, amountIncludesTax: false);
         var tax = TaxPartMath.Tax(parts);
-        var note = new CorrectionNote
+        return new CorrectionNote
         {
             Id = "CN-ES-0001",
             Number = RectifyingNote,
@@ -590,32 +620,6 @@ internal static class SampleSpain
             Settlement = CorrectionNoteSettlement.RefundNow,
             SentAt = date
         };
-        var madeAt = date.AddHours(12).AddMinutes(8);
-        var previous = VerifactuChain.Records(data).Where(e => (e.Record.IssuedAt ?? e.IssueDate) < madeAt).LastOrDefault()?.Record.Ids.Huella;
-        var ids = VerifactuChain.Alta(nif, note.Number, note.Date, "R1", -tax, -note.Total, previous, madeAt, EInvoiceEnvironment.Production);
-        note.EInvoice = Record(ids, madeAt, withErrors: false);
-        data.CorrectionNotes!.Add(note);
-
-        // The records after the note chain to it, so their fingerprints are made again in order.
-        Rechain(data, nif);
-    }
-
-    private static void Rechain(CompanyData data, string nif)
-    {
-        string? previous = null;
-        foreach (var entry in VerifactuChain.Records(data).ToList())
-        {
-            var ids = entry.Record.Ids;
-            var madeAt = entry.Record.IssuedAt!.Value;
-            var fresh = VerifactuChain.Alta(nif, entry.Number, entry.IssueDate, ids.InvoiceType ?? "F1", entry.Tax, entry.Total, previous, madeAt,
-                EInvoiceEnvironment.Production);
-            fresh.Csv = Csv(fresh.Huella!);
-            entry.Record.Ids = fresh;
-            foreach (var line in entry.Record.History.Where(h => h.Text.Contains("receipt", StringComparison.Ordinal)))
-                line.Text = line.Text[..(line.Text.LastIndexOf(' ') + 1)] + fresh.Csv;
-            previous = fresh.Huella;
-        }
-        data.Settings.EInvoicing!.Spain!.LastHuella = previous;
     }
 
     public const string CertificatePassword = "muestra";

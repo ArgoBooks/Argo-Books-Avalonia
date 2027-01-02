@@ -10,13 +10,39 @@ public static class VerifactuDeclaration
 
     public const string ProducerName = "Evan Di Placido";
 
-    /// <summary>The producer's identification number with its type and issuing country (item 1.i), which the owner supplies before release.</summary>
-    public const string? ProducerId = null;
+    /// <summary>The country that issued the producer's identification, as IDOtro's CodigoPais takes it.</summary>
+    public const string ProducerIdCountry = "CA";
 
-    /// <summary>The producer's full postal address (item 1.j), which the owner supplies before release.</summary>
-    public const string? ProducerAddress = null;
+    /// <summary>The kind of identification in the AEAT's list L7: 03 is a passport.</summary>
+    public const string ProducerIdType = "03";
 
-    public static IReadOnlyList<DeclarationItem> Items(string version, DateTime signedOn, string? place) =>
+    /// <summary>The producer's passport number (item 1.i), which every record also carries; the owner fills it in before release.</summary>
+    public static string? ProducerIdNumber { get; internal set; }
+
+    /// <summary>The producer's full postal address (item 1.j); the owner fills it in before release.</summary>
+    public static string? ProducerAddress { get; internal set; }
+
+    /// <summary>The day the owner signs the declaration for this version (item 1.l).</summary>
+    public static DateTime? SignedOn { get; internal set; }
+
+    /// <summary>The town where the owner signs it (item 1.l).</summary>
+    public static string? SignedPlace { get; internal set; }
+
+    /// <summary>Whether the producer's details every record needs are filled in, without which no record can be made.</summary>
+    public static bool HasProducerId => !string.IsNullOrWhiteSpace(ProducerIdNumber);
+
+    /// <summary>The producer as the records' SistemaInformatico block names it: a passport issued in Canada, since the producer has no Spanish NIF.</summary>
+    public static VerifactuParty Producer => new(ProducerName, null, ProducerIdCountry, ProducerIdType, ProducerIdNumber?.Trim());
+
+    private static string? Identification => HasProducerId
+        ? $"País de expedición: Canadá ({ProducerIdCountry}). Tipo de identificación: pasaporte ({ProducerIdType}). Número: {ProducerIdNumber!.Trim()}."
+        : null;
+
+    private static string? SignedText => SignedOn is { } on && !string.IsNullOrWhiteSpace(SignedPlace)
+        ? $"{on.ToString("d 'de' MMMM 'de' yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))}, {SignedPlace.Trim()}."
+        : null;
+
+    public static IReadOnlyList<DeclarationItem> Items(string version) =>
     [
         new("1.a)", "Nombre del sistema informático:", Verifactu.SystemName),
         new("1.b)", "Código identificador del sistema informático:", Verifactu.SystemId),
@@ -31,9 +57,9 @@ public static class VerifactuDeclaration
         new("1.g)", "Tipos de firma utilizados para firmar los registros de facturación y de evento en el caso de que el sistema informático no sea utilizado como «VERI*FACTU»:",
             "No aplica: el sistema solo funciona como «VERI*FACTU»."),
         new("1.h)", "Nombre y apellidos de la persona productora:", ProducerName),
-        new("1.i)", "Identificación:", ProducerId),
+        new("1.i)", "Identificación:", Identification),
         new("1.j)", "Dirección postal completa de contacto de la persona productora:", ProducerAddress),
         new("1.k)", "La persona productora del sistema informático, por medio de la presente declaración responsable, declara que el sistema informático indicado, en la versión indicada, cumple con lo dispuesto en el artículo 29.2.j) de la Ley 58/2003, de 17 de diciembre, General Tributaria, en el Reglamento que establece los requisitos que deben adoptar los sistemas y programas informáticos o electrónicos que soporten los procesos de facturación de empresarios y profesionales, y la estandarización de formatos de los registros de facturación, aprobado por el Real Decreto 1007/2023, de 5 de diciembre, en la Orden HAC/1177/2024, de 17 de octubre, y en la especificación técnica funcional y de formato publicada en la sede electrónica de la Agencia Estatal de Administración Tributaria.", null),
-        new("1.l)", "Fecha y lugar de suscripción:", place == null ? null : $"{signedOn.ToString("d 'de' MMMM 'de' yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))}, {place}.")
+        new("1.l)", "Fecha y lugar de suscripción:", SignedText)
     ];
 }

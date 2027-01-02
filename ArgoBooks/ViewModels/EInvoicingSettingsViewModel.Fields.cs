@@ -1014,7 +1014,7 @@ public partial class EInvoicingSettingsViewModel
             var records = Core.EInvoicing.Spanish.VerifactuChain.Records(_data).ToList();
             return records.Count == 0
                 ? "No records yet. The first invoice you issue starts the chain.".Translate()
-                : "{0} records. The last one's fingerprint is {1}.".TranslateFormat(records.Count, Core.EInvoicing.Spanish.Verifactu.Short(records[^1].Record.Ids.Huella));
+                : "{0} records. The last one's fingerprint is {1}.".TranslateFormat(records.Count, Core.EInvoicing.Spanish.Verifactu.Short(records[^1].Link.Huella));
         }
     }
 

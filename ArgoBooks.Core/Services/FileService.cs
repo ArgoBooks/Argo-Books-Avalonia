@@ -37,6 +37,8 @@ public class FileService(
     private const string GstNotesFile = "gstNotes.json";
     private const string EInvoiceOutboxFile = "eInvoiceOutbox.json";
     private const string IncomingEInvoicesFile = "incomingEInvoices.json";
+    private const string SpainFiledReturnsFile = "spainFiledReturns.json";
+    private const string VerifactuFile = "verifactu.json";
     internal const string PhoneSyncFile = "phoneSync.json";
     private const string AccountantBaselineFile = "accountantBaseline.json";
 
@@ -530,6 +532,8 @@ public class FileService(
         var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
         var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
         var accountantBaselineTask = ReadJsonAsync<Accountant.CopyBaseline>(tempDirectory, AccountantBaselineFile, cancellationToken);
+        var spainFiledReturnsTask = ReadJsonAsync<List<Models.Spain.SpainFiledReturn>>(tempDirectory, SpainFiledReturnsFile, cancellationToken);
+        var verifactuTask         = ReadJsonAsync<List<EInvoicing.Spanish.VerifactuLink>>(tempDirectory, VerifactuFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
         Task[] otherReads =
@@ -546,7 +550,8 @@ public class FileService(
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
-            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, iePayrollFilingsTask, accountantBaselineTask
+            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, iePayrollFilingsTask, accountantBaselineTask,
+            spainFiledReturnsTask, verifactuTask
         ];
 
         var settings = await settingsTask;
@@ -623,7 +628,9 @@ public class FileService(
             CorrectionNotes = gstNotesTask.Result,
             EInvoiceOutbox = eInvoiceOutboxTask.Result,
             IncomingEInvoices = incomingEInvoicesTask.Result,
-            AccountantBaseline = accountantBaselineTask.Result
+            AccountantBaseline = accountantBaselineTask.Result,
+            SpainFiledReturns = spainFiledReturnsTask.Result,
+            Verifactu = verifactuTask.Result
         };
     }
 
@@ -729,6 +736,10 @@ public class FileService(
             Add(IncomingEInvoicesFile, data.IncomingEInvoices);
         if (data.AccountantBaseline != null)
             Add(AccountantBaselineFile, data.AccountantBaseline);
+        if (data.SpainFiledReturns != null)
+            Add(SpainFiledReturnsFile, data.SpainFiledReturns);
+        if (data.Verifactu != null)
+            Add(VerifactuFile, data.Verifactu);
 
         // Write directly to the provided company directory - caller is responsible for providing the correct path
         await Task.Run(() =>
@@ -764,6 +775,10 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, IncomingEInvoicesFile));
             if (data.AccountantBaseline == null)
                 File.Delete(Path.Combine(companyDirectory, AccountantBaselineFile));
+            if (data.SpainFiledReturns == null)
+                File.Delete(Path.Combine(companyDirectory, SpainFiledReturnsFile));
+            if (data.Verifactu == null)
+                File.Delete(Path.Combine(companyDirectory, VerifactuFile));
         }, cancellationToken);
 
         // Deliberately does not mark the data saved, because this only stages JSON into the temp directory and nothing is durable until the caller commits.
