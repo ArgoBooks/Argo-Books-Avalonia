@@ -940,7 +940,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     private async Task SaveNotePdfAsync(CompanyData data, Invoice invoice, CorrectionNote note)
     {
         var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared).RenderCorrectionNote(note, invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data,
-            CurrencyInfo.GetSymbol(invoice.OriginalCurrency), preparedInLine: !App.HasPremiumFeatures);
+            CurrencyInfo.GetSymbol(invoice.OriginalCurrency), freePlanLine: !App.HasPremiumFeatures);
         if (await PrintPdf(html) is not { } pdf)
         {
             Message = "This computer can't make a PDF.".Translate();

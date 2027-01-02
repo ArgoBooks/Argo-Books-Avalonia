@@ -28,4 +28,7 @@ public class BankLineResolution
 
     /// <summary>The tax code picked for the line in the review, or null to use the code its supplier or customer, product and category give.</summary>
     public string? TaxCodeId { get; set; }
+
+    /// <summary>The tax the bank already gives for the line, such as Qonto's VAT, which the record keeps instead of working it out from the total.</summary>
+    public decimal? TaxAmount { get; set; }
 }

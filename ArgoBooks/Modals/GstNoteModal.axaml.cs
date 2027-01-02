@@ -66,7 +66,7 @@ public partial class GstNoteModal : UserControl
             if (vm.IsEditing)
                 await paper.CommitPendingEditsAsync();
 
-            await using var pdf = await paper.RenderPdfAsync();
+            await using var pdf = await paper.RenderPdfAsync(freePlanLine: MadeWithArgoBooks.Prints(!App.HasPremiumFeatures));
             if (pdf == null)
             {
                 App.AddNotification(
