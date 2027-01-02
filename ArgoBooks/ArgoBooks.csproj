@@ -91,9 +91,6 @@
 
         <!-- Color Picker -->
         <PackageReference Include="Avalonia.Controls.ColorPicker" />
-
-        <!-- QR Code generation -->
-        <PackageReference Include="QRCoder" />
     </ItemGroup>
 
     <ItemGroup>

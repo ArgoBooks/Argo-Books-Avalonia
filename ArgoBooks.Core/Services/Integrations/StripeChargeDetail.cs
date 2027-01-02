@@ -7,6 +7,8 @@ namespace ArgoBooks.Core.Services.Integrations;
 /// <see cref="FeeCurrency"/> is separate because the fee comes from the balance transaction,
 /// which Stripe states in the settlement currency, not the charge's. Null means the same as
 /// <see cref="Currency"/>.
+///
+/// <see cref="TaxReported"/> tells a tax Stripe worked out as 0 from one it never worked out.
 /// </summary>
 public record StripeChargeDetail(
     string ChargeId,
@@ -20,4 +22,5 @@ public record StripeChargeDetail(
     long TaxCents,
     long DiscountCents,
     long AmountRefundedCents,
-    string? FeeCurrency = null);
+    string? FeeCurrency = null,
+    bool TaxReported = false);

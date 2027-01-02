@@ -1,0 +1,160 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.Gstr1ChangesModal"
+             x:DataType="vm:Gstr1ChangesModalViewModel">
+
+    <Design.DataContext>
+        <vm:Gstr1ChangesModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.message">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.message.error">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="820" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" Subtitle="{Binding Intro}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16,24,24" Spacing="20">
+                                <StackPanel>
+                                    <Border Padding="0,0,0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                        <Grid ColumnDefinitions="150,190,70,*,*">
+                                            <TextBlock Grid.Column="0" Classes="heading" Text="{loc:Loc Change}" />
+                                            <TextBlock Grid.Column="1" Classes="heading" Text="{loc:Loc Document}" />
+                                            <TextBlock Grid.Column="2" Classes="heading" Text="{loc:Loc Table}" />
+                                            <TextBlock Grid.Column="3" Classes="heading" Text="{loc:Loc 'As filed'}" />
+                                            <TextBlock Grid.Column="4" Classes="heading" Text="{loc:Loc Now}" />
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:Gstr1ChangeRow">
+                                                <Border Padding="0,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="150,190,70,*,*" RowDefinitions="Auto,Auto">
+                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                                                            <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="14" Height="14"
+                                                                      Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                                            <TextBlock Text="{Binding Change}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" Width="124"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Spacing="2" Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding Document}" FontSize="14"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Text="{Binding Date}" FontSize="12"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Text="{Binding Customer}" FontSize="12" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Table}" FontSize="14"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding AsFiled}" FontSize="14" TextWrapping="Wrap" Margin="0,0,16,0"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Grid.Column="4" Text="{Binding Now}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                                                                   FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                                                   Foreground="{DynamicResource WarningTextBrush}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16,14">
+                                    <TextBlock Text="{Binding Effect}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </Border>
+
+                                <StackPanel Spacing="8" IsVisible="{Binding HasSteps}">
+                                    <TextBlock Text="{Binding StepsTitle}" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding Steps}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:GstStep">
+                                                <Grid ColumnDefinitions="24,*" Margin="0,3">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="14"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="14" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <StackPanel Spacing="8" IsVisible="{Binding HasNextSteps}">
+                                    <TextBlock Text="{Binding NextStepsTitle}" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding NextSteps}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:GstStep">
+                                                <Grid ColumnDefinitions="24,*" Margin="0,3">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="14"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="14" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource WarningLightBrush}" IsVisible="{Binding HasWarning}"
+                                        BorderBrush="{DynamicResource WarningBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="14,10">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.WarningCircle}" Width="16" Height="16"
+                                                  Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Warning}" FontSize="13" TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource WarningTextBrush}" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Grid.Column="0" Classes="secondary-button" Content="{loc:Loc Close}"
+                                        Command="{Binding CloseCommand}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="13"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,0" Classes="message"
+                                           Classes.error="{Binding MessageIsError}" />
+                                <StackPanel Grid.Column="2" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Download PDF'}" Command="{Binding DownloadPdfCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark GSTR-1A as filed'}" Command="{Binding MarkGstr1AFiledCommand}"
+                                            IsVisible="{Binding ShowsGstr1AButton}" IsEnabled="{Binding CanMarkGstr1AFiled}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark as amended'}" Command="{Binding MarkAmendedCommand}"
+                                            IsVisible="{Binding ShowsAmendedButton}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -172,4 +172,17 @@ public class ConnectedPaymentAccounts
     [JsonPropertyName("squareEmail")]
     public string? SquareEmail { get; set; }
 
+    /// <summary>
+    /// Whether Razorpay is connected via Razorpay OAuth.
+    /// </summary>
+    [JsonPropertyName("razorpayConnected")]
+    public bool RazorpayConnected { get; set; }
+
+    /// <summary>The connected Razorpay account's id (acc_...), since Razorpay sends no business name or email.</summary>
+    [JsonPropertyName("razorpayAccountId")]
+    public string? RazorpayAccountId { get; set; }
+
+    /// <summary>Why the last Razorpay connect failed or the connection ended: access_denied, merchant_rejected, disconnected or failed.</summary>
+    [JsonPropertyName("razorpayError")]
+    public string? RazorpayError { get; set; }
 }

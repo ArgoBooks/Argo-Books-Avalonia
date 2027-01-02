@@ -1,0 +1,282 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.IssueReceiptsModal"
+             x:DataType="vm:IssueReceiptsModalViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="TextBlock.head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.head.num">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Border.box">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+        <Style Selector="Border.table-head">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.table-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="12,9" />
+        </Style>
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok"><Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" /></Style>
+        <Style Selector="Border.chip.ok > TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" /></Style>
+        <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{DynamicResource WarningLightBrush}" /></Style>
+        <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" /></Style>
+        <Style Selector="Border.chip.info"><Setter Property="Background" Value="{DynamicResource InfoLightBrush}" /></Style>
+        <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Panel>
+                            <StackPanel Margin="24" Spacing="18" IsVisible="{Binding IsForm}">
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasSetupMissing}">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,8,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Center"
+                                                      Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{loc:Loc 'Finish the setup before issuing'}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding SetupMissing}" Margin="21,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Classes="link-button" Command="{Binding OpenSetupCommand}" HorizontalAlignment="Left" Margin="21,0,0,0" Padding="0">
+                                            <TextBlock Text="{loc:Loc 'Open Nonprofit setup'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Classes="box">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <TextBlock Text="{Binding CountText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Classes="note" Text="{Binding CountDetail}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="2" HorizontalAlignment="Right" Margin="24,0,0,0">
+                                            <TextBlock Classes="note" Text="{Binding EligibleLabel}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding EligibleText}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section" Text="{loc:Loc 'How they go out'}" />
+                                    <Grid ColumnDefinitions="Auto,10,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Send}" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="2" Classes="note" Text="{Binding EmailText}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,10,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.FilePdf}" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="2" Classes="note" Text="{Binding MailText}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,10,*" IsVisible="{Binding HasLanguageText}">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Globe}" Width="15" Height="15" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="2" Classes="note" Text="{Binding LanguageText}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,16,*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Date issued'}" />
+                                        <DatePicker SelectedDate="{Binding IssuedOn, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowsLocation}">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Location issued'}" />
+                                        <TextBox Text="{Binding LocationText}" Classes="form-input" IsReadOnly="True" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Signed by'}" />
+                                        <TextBox Text="{Binding SignedBy}" Classes="form-input" IsReadOnly="True" />
+                                    </StackPanel>
+                                </Grid>
+                                <Button Classes="link-button" Command="{Binding OpenSetupCommand}" HorizontalAlignment="Left" Margin="0,-10,0,0" Padding="0">
+                                    <TextBlock Text="{loc:Loc 'Change these in Nonprofit setup'}" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" />
+                                </Button>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Email subject'}" />
+                                    <TextBox Text="{Binding EmailSubject, Mode=TwoWay}" Classes="form-input" MaxLength="120" />
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Email message'}" />
+                                    <TextBox Text="{Binding EmailMessage, Mode=TwoWay}" Classes="form-input" MaxLength="1000"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasLeftOut}">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,8,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Center"
+                                                      Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding LeftOutTitle}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding LeftOut}" Margin="21,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Classes="field-help" Text="{Binding RulesNote}" />
+                            </StackPanel>
+
+                            <StackPanel Margin="24,40" Spacing="12" IsVisible="{Binding IsIssuing}">
+                                <TextBlock Classes="section" Text="{Binding ProgressText}" />
+                                <ProgressBar Value="{Binding ProgressValue}" Maximum="{Binding ProgressMaximum}" Height="6" MinHeight="6" MinWidth="0" />
+                                <TextBlock Classes="note" Text="{loc:Loc 'Keep this window open until it finishes.'}" />
+                            </StackPanel>
+
+                            <StackPanel Margin="24" Spacing="18" IsVisible="{Binding IsDone}">
+                                <Border Classes="box">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,10,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.CircleCheck}" Width="18" Height="18" Foreground="{DynamicResource SuccessBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ResultTitle}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding ResultLines}" Margin="28,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Classes="note" Text="{Binding}" Margin="0,1" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Classes="box" IsVisible="{Binding HasPrintBatch}">
+                                    <Grid ColumnDefinitions="Auto,10,*,12,Auto">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.FilePdf}" Width="18" Height="18" VerticalAlignment="Center"
+                                                  Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="2" Classes="note" Text="{Binding PrintText}" VerticalAlignment="Center" />
+                                        <Button Grid.Column="4" Classes="primary-button" Content="{loc:Loc 'Save the PDF to print'}" Command="{Binding SavePrintCommand}" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasFailures}">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,8,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                      Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding FailuresTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Failures}" Margin="21,0,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            </Panel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Panel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsForm}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="primary-button" Content="{Binding IssueButtonText}" Command="{Binding IssueCommand}" IsEnabled="{Binding CanIssue}" />
+                                </StackPanel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsEmailing}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Stop emailing'}" Command="{Binding StopEmailingCommand}" />
+                                </StackPanel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsDone}">
+                                    <Button Classes="primary-button" Content="{loc:Loc Done}" Command="{Binding CloseCommand}" />
+                                </StackPanel>
+                            </Panel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

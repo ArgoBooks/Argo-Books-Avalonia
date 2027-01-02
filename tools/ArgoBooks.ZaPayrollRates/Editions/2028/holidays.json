@@ -1,0 +1,66 @@
+{
+  "holidays": [
+    {
+      "date": "2027-03-21",
+      "name": "Human Rights Day"
+    },
+    {
+      "date": "2027-03-22",
+      "name": "Human Rights Day (observed)"
+    },
+    {
+      "date": "2027-03-26",
+      "name": "Good Friday"
+    },
+    {
+      "date": "2027-03-29",
+      "name": "Family Day"
+    },
+    {
+      "date": "2027-04-27",
+      "name": "Freedom Day"
+    },
+    {
+      "date": "2027-05-01",
+      "name": "Workers' Day"
+    },
+    {
+      "date": "2027-06-16",
+      "name": "Youth Day"
+    },
+    {
+      "date": "2027-08-09",
+      "name": "National Women's Day"
+    },
+    {
+      "date": "2027-09-24",
+      "name": "Heritage Day"
+    },
+    {
+      "date": "2027-12-16",
+      "name": "Day of Reconciliation"
+    },
+    {
+      "date": "2027-12-25",
+      "name": "Christmas Day"
+    },
+    {
+      "date": "2027-12-26",
+      "name": "Day of Goodwill"
+    },
+    {
+      "date": "2027-12-27",
+      "name": "Day of Goodwill (observed)"
+    },
+    {
+      "date": "2028-01-01",
+      "name": "New Year's Day"
+    }
+  ],
+  "sources": [
+    {
+      "covers": "The twelve public holidays, Good Friday and Family Day, and the Monday after a holiday that falls on a Sunday (Public Holidays Act 36 of 1994); 22 March, 26 March, 29 March and 27 December 2027",
+      "url": "https://www.gov.za/about-sa/public-holidays"
+    }
+  ]
+}

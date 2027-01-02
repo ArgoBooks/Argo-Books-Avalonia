@@ -263,7 +263,7 @@ public class StripeApiClient
         return new StripeRefundFetch(results, cursor ?? watermarkRefundId);
     }
 
-    private static StripeChargeDetail ParseCharge(JsonElement el)
+    internal static StripeChargeDetail ParseCharge(JsonElement el)
     {
         long fee = 0;
         string? feeCurrency = null;
@@ -282,9 +282,11 @@ public class StripeApiClient
 
         string product = "Stripe sale";
         long tax = 0, discount = 0;
+        var taxReported = false;
         if (el.TryGetProperty("invoice", out var inv) && inv.ValueKind == JsonValueKind.Object)
         {
             tax = PropNum(inv, "tax");
+            taxReported = inv.TryGetProperty("tax", out var taxValue) && taxValue.ValueKind == JsonValueKind.Number;
             if (inv.TryGetProperty("total_discount_amounts", out var da) && da.ValueKind == JsonValueKind.Array)
                 foreach (var d in da.EnumerateArray()) discount += PropNum(d, "amount");
             if (inv.TryGetProperty("lines", out var lines) && lines.TryGetProperty("data", out var ld)
@@ -313,7 +315,8 @@ public class StripeApiClient
             TaxCents: tax,
             DiscountCents: discount,
             AmountRefundedCents: PropNum(el, "amount_refunded"),
-            FeeCurrency: feeCurrency);
+            FeeCurrency: feeCurrency,
+            TaxReported: taxReported);
     }
 
     private static string? NullableStr(JsonElement e, string name) =>

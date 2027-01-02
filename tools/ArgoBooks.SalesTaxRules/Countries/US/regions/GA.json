@@ -1,0 +1,159 @@
+{
+  "agencies": [
+    {
+      "id": "us-ga",
+      "name": "Georgia Department of Revenue",
+      "region": "GA",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ga-state",
+      "name": "Georgia sales and use tax",
+      "agencyId": "us-ga",
+      "rates": [
+        {
+          "from": "2018-10-01",
+          "percent": 4
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-ga-groceries",
+      "name": "Georgia state sales tax on food",
+      "agencyId": "us-ga",
+      "rates": [
+        {
+          "from": "1998-10-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ga",
+      "name": "Georgia {rate}",
+      "treatment": "Standard",
+      "region": "GA",
+      "parts": [
+        {
+          "partId": "us-ga-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "ga-groceries",
+      "name": "Georgia groceries {rate}",
+      "treatment": "Reduced",
+      "region": "GA",
+      "parts": [
+        {
+          "partId": "us-ga-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "ga-medicine",
+      "name": "Georgia exempt medicine",
+      "treatment": "Exempt",
+      "region": "GA",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ga",
+      "region": "GA",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Georgia asks remote sellers to register once sales into Georgia pass US$100,000.00 or 200 transactions in the last calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Georgia Sales and Use Tax Rate Chart, effective October 1, 2018",
+      "edition": "Effective 2018-10-01",
+      "url": "https://dor.georgia.gov/document/publication/general-rate-chart-effective-october-1-2018-through-december-31-2018/download",
+      "file": "US/GA/GA-general-rate-chart-2018-Q4.pdf"
+    },
+    {
+      "title": "Georgia Sales and Use Tax Rate Chart, effective January 1, 2027",
+      "edition": "Effective 2027-01-01",
+      "url": "https://dor.georgia.gov/document/document/general-rate-chart-effective-january-1-2027-through-march-31-2027/download",
+      "file": "US/GA/GA-general-rate-chart-2027-Q1.pdf"
+    },
+    {
+      "title": "Georgia Department of Revenue: Sales & Use Tax Due Dates",
+      "edition": "2026 and 2027 tables, Read 2026-12-21",
+      "url": "https://dor.georgia.gov/sales-use-tax-due-dates",
+      "file": "US/GA/GA-sales-use-tax-due-dates.html"
+    },
+    {
+      "title": "Georgia Department of Revenue: File & Pay",
+      "edition": "O.C.G.A. 48-8-49, Read 2026-12-21",
+      "url": "https://dor.georgia.gov/taxes/business-taxes/sales-use-tax/file-pay",
+      "file": "US/GA/GA-file-pay.html"
+    },
+    {
+      "title": "Georgia Department of Revenue: Know If I Need to Collect Sales & Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://dor.georgia.gov/taxes/sales-use-tax/how-do-i-know-if-i-need-collect-sales-use-tax",
+      "file": "US/GA/GA-how-do-i-know-collect.html"
+    },
+    {
+      "title": "Georgia Department of Revenue: Georgia Sales and Use Tax Exemptions, O.C.G.A. 48-8-3 (July 1, 2023; (47) prescription drugs; (57) food exempt from the 4% state tax, subject to local taxes)",
+      "edition": "Read 2026-12-25",
+      "url": "https://dor.georgia.gov/document/document/2020-list-sales-and-use-tax-exemptions/download",
+      "file": "US/GA/GA-list-sales-use-tax-exemptions-2020.pdf"
+    },
+    {
+      "title": "Georgia Department of Audits and Accounts: Grocery Sales Tax Exemption, summary of tax incentive evaluation (state rate on food 0% beginning October 1, 1998)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.audits2.ga.gov/wp-content/uploads/2022/12/Grocery-Sales-Tax-Exemption-Summary.pdf",
+      "file": "US/GA/GA-audits-grocery-exemption-summary-2022.pdf"
+    },
+    {
+      "title": "Georgia Department of Revenue: Sales Exempt from Certain Local Taxes, Miscellaneous Rate Chart",
+      "edition": "Effective January 1, 2027; read 2026-12-25",
+      "url": "https://dor.georgia.gov/document/document/effective-january-1-2027-march-31-2027-miscellaneous-rate-chart-only/download",
+      "file": "US/GA/GA-misc-rate-chart-2027-Q1.pdf"
+    }
+  ]
+}

@@ -1,5 +1,4 @@
-﻿#pragma warning disable CS0618 // LabelVisual is obsolete, DrawnLabelVisual is not API-compatible
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
 using ArgoBooks.Localization;
@@ -17,7 +16,6 @@ using ArgoBooks.Views;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Avalonia;
-using LiveChartsCore.SkiaSharpView.VisualElements;
 
 namespace ArgoBooks.Controls;
 
@@ -959,7 +957,7 @@ public partial class ChartExpandOverlay : UserControl
     private void EnlargeChartElementsRecursive(Control control)
     {
         // Enlarge CartesianChart titles
-        if (control is CartesianChart cc && cc.Title is LabelVisual cartLabel)
+        if (control is CartesianChart cc && cc.Title is ChartTitleVisual cartLabel)
         {
             _originalTitleSizes.Add((cartLabel, cartLabel.TextSize));
             cartLabel.TextSize = 22;
@@ -968,7 +966,7 @@ public partial class ChartExpandOverlay : UserControl
         // Enlarge PieChart titles and add margin to shrink pie slightly
         if (control is PieChart pc)
         {
-            if (pc.Title is LabelVisual pieLabel)
+            if (pc.Title is ChartTitleVisual pieLabel)
             {
                 _originalTitleSizes.Add((pieLabel, pieLabel.TextSize));
                 pieLabel.TextSize = 22;
@@ -978,7 +976,7 @@ public partial class ChartExpandOverlay : UserControl
             pc.Margin = new Thickness(40, 20, 0, 20);
         }
 
-        // Enlarge TextBlock titles (used by pie charts and other charts without LabelVisual)
+        // Enlarge TextBlock titles, which pie charts use in place of a title drawn by the chart
         if (control is TextBlock tb && tb.FontWeight == FontWeight.SemiBold && tb.FontSize < 20)
         {
             _originalTitleSizes.Add((tb, tb.FontSize));
@@ -1020,7 +1018,7 @@ public partial class ChartExpandOverlay : UserControl
     {
         foreach (var (element, originalSize) in _originalTitleSizes)
         {
-            if (element is LabelVisual label)
+            if (element is ChartTitleVisual label)
                 label.TextSize = originalSize;
             else if (element is TextBlock tb)
                 tb.FontSize = originalSize;

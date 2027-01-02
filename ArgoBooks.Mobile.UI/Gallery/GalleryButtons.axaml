@@ -1,0 +1,42 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryButtons"
+              Title="Buttons and chips">
+  <StackPanel Margin="16,4,16,0" Spacing="10">
+    <TextBlock Classes="caption semibold secondary" Text="Full width" />
+    <Button Theme="{StaticResource PrimaryButton}" Content="Save expense" HorizontalAlignment="Stretch" />
+    <Button Theme="{StaticResource PrimaryButton}" Content="Save expense" HorizontalAlignment="Stretch" m:ButtonAssist.IsBusy="True" />
+    <Button Theme="{StaticResource TonalButton}" Content="Send now" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.CloudUpload}" />
+    <Button Theme="{StaticResource OutlineButton}" Content="Attach a photo" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.PhotoCamera}" />
+    <Button Theme="{StaticResource DestructiveButton}" Content="Discard draft" HorizontalAlignment="Stretch" />
+    <Button Theme="{StaticResource PrimaryButton}" Content="Save expense" HorizontalAlignment="Stretch" IsEnabled="False" />
+
+    <TextBlock Classes="caption semibold secondary" Text="Inline and icon" Margin="0,8,0,0" />
+    <WrapPanel Orientation="Horizontal">
+      <Button Theme="{StaticResource PrimaryButton}" Classes="small" Content="Record" Margin="0,0,8,8" />
+      <Button Theme="{StaticResource TonalButton}" Classes="small" Content="Remind" Margin="0,0,8,8" />
+      <Button Theme="{StaticResource OutlineButton}" Classes="small" Content="Share" Margin="0,0,8,8" />
+      <Button Theme="{StaticResource TextButton}" Content="See all" Margin="0,0,8,8" />
+    </WrapPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" Margin="-12,0,0,0">
+      <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Search}" />
+      <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.FilterList}" />
+      <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Share}" />
+      <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.MoreVert}" />
+    </StackPanel>
+
+    <TextBlock Classes="caption semibold secondary" Text="Chips" Margin="0,4,0,0" />
+    <WrapPanel Orientation="Horizontal">
+      <ToggleButton Theme="{StaticResource FilterChip}" Content="All" IsChecked="True" Margin="0,0,8,8" />
+      <ToggleButton Theme="{StaticResource FilterChip}" Content="Money in" Margin="0,0,8,8" />
+      <ToggleButton Theme="{StaticResource FilterChip}" Content="Has receipt" Margin="0,0,8,8" />
+      <Button Theme="{StaticResource ValueChip}" Content="This month" Margin="0,0,8,8" />
+      <Button Theme="{StaticResource ValueChip}" Classes="selected" Content="Office supplies" Margin="0,0,8,8" />
+    </WrapPanel>
+
+    <TextBlock Classes="caption semibold secondary" Text="Segmented control" />
+    <m:SegmentedControl x:Name="Segments" SelectedIndex="1" />
+
+  </StackPanel>
+</m:DetailPage>

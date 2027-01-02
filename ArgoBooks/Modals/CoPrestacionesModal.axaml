@@ -1,0 +1,160 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.CoPrestacionesModal"
+             x:DataType="vm:CoPrestacionesModalViewModel">
+
+    <Design.DataContext>
+        <vm:CoPrestacionesModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-name">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.column">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.quiet">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.strong">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="1040" MaxHeight="780"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Social benefits'}" CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="14">
+
+                                <TextBlock Classes="section-title" Text="{Binding LastYearTitle}" />
+                                <Grid ColumnDefinitions="2.4*,2*,0.6*,1.2*,1.2*,1.1*,1.2*">
+                                    <TextBlock Grid.Column="0" Classes="column" Text="{loc:Loc Employee}" />
+                                    <TextBlock Grid.Column="1" Classes="column" Text="{loc:Loc Fund}" />
+                                    <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc Days}" />
+                                    <TextBlock Grid.Column="3" Classes="column" Text="{loc:Loc 'Monthly base'}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="4" Classes="column" Text="{loc:Loc Cesantías}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="5" Classes="column" Text="{loc:Loc 'Interest, 12%'}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="6" Classes="column" Text="{loc:Loc 'Interest to employee'}" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding LastYear}" Margin="0,-6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CoCesantiasRow">
+                                            <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                <Grid ColumnDefinitions="2.4*,2*,0.6*,1.2*,1.2*,1.1*,1.2*">
+                                                    <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="1" Classes="cell quiet" Text="{Binding Fund}" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="2" Classes="cell quiet" Text="{Binding Days}" />
+                                                    <TextBlock Grid.Column="3" Classes="cell quiet" Text="{Binding Base}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="4" Classes="cell" Text="{Binding Cesantias}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="5" Classes="cell" Text="{Binding Interest}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="6" Classes="cell quiet" Text="{Binding InterestPaid}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnDefinitions="2.4*,2*,0.6*,1.2*,1.2*,1.1*,1.2*" Margin="0,-4,0,0">
+                                    <TextBlock Grid.Column="0" Classes="cell strong" Text="{loc:Loc Total}" />
+                                    <TextBlock Grid.Column="4" Classes="cell strong" Text="{Binding LastYearCesantias}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="5" Classes="cell strong" Text="{Binding LastYearInterest}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                </Grid>
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14,10">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                        <TextBlock Grid.Column="0" Text="{Binding DepositLine}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <DatePicker Grid.Column="1" SelectedDate="{Binding DepositedOn, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" Width="200"
+                                                    IsVisible="{Binding !IsDeposited}" />
+                                        <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc 'Record the deposit'}"
+                                                IsVisible="{Binding !IsDeposited}" Command="{Binding RecordDepositCommand}" />
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Classes="section-title" Text="{Binding ThisYearTitle}" Margin="0,10,0,0" />
+                                <TextBlock Classes="field-help" FontSize="13" Text="{Binding ThisYearNote}" Margin="0,-6,0,0" />
+                                <Grid ColumnDefinitions="2.4*,1.2*,1.2*,1.2*,1.2*">
+                                    <TextBlock Grid.Column="0" Classes="column" Text="{loc:Loc Employee}" />
+                                    <TextBlock Grid.Column="1" Classes="column" Text="{loc:Loc 'Prima de servicios'}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc Cesantías}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="3" Classes="column" Text="{loc:Loc 'Their interest'}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="4" Classes="column" Text="{loc:Loc Vacations}" HorizontalAlignment="Right" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding ThisYear}" Margin="0,-6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CoBuiltUpRow">
+                                            <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                <Grid ColumnDefinitions="2.4*,1.2*,1.2*,1.2*,1.2*">
+                                                    <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="1" Classes="cell quiet" Text="{Binding Prima}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="2" Classes="cell quiet" Text="{Binding Cesantias}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="3" Classes="cell quiet" Text="{Binding Interest}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="4" Classes="cell quiet" Text="{Binding Vacations}" HorizontalAlignment="Right" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnDefinitions="2.4*,1.2*,1.2*,1.2*,1.2*" Margin="0,-4,0,0">
+                                    <TextBlock Grid.Column="0" Classes="cell strong" Text="{loc:Loc Total}" />
+                                    <TextBlock Grid.Column="1" Classes="cell strong" Text="{Binding PrimaTotal}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="2" Classes="cell strong" Text="{Binding CesantiasTotal}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="3" Classes="cell strong" Text="{Binding InterestTotal}" HorizontalAlignment="Right" Margin="0,0,12,0" />
+                                    <TextBlock Grid.Column="4" Classes="cell strong" Text="{Binding VacationsTotal}" HorizontalAlignment="Right" />
+                                </Grid>
+                                <TextBlock Classes="field-help" FontSize="13" Text="{Binding DatesLine}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding RequestCloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

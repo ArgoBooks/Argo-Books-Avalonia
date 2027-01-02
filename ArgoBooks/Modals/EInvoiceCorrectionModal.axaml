@@ -1,0 +1,412 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="860"
+             x:Class="ArgoBooks.Modals.EInvoiceCorrectionModal"
+             x:DataType="vm:EInvoiceCorrectionModalViewModel">
+
+    <Design.DataContext>
+        <vm:EInvoiceCorrectionModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.value">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="RadioButton.choice">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="Padding" Value="10,6,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        </Style>
+        <!-- The theme draws the circle outside the padding, so the card's inset goes on the template's outer border to bring the circle in with the text. -->
+        <Style Selector="RadioButton.choice /template/ Border#RootBorder">
+            <Setter Property="Padding" Value="12,4,12,10" />
+        </Style>
+        <Style Selector="RadioButton.choice:checked">
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+        </Style>
+        <Style Selector="Border.line-row.changed">
+            <Setter Property="Background" Value="{DynamicResource WarningNoticeBgBrush}" />
+        </Style>
+        <Style Selector="TextBlock.difference.lower">
+            <Setter Property="Foreground" Value="{DynamicResource TagChipRedTextBrush}" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CancelCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="940" MaxHeight="880"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding Title}"
+                                              Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CancelCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16,24,20" Spacing="18">
+                                <Border Background="{DynamicResource TagChipBlueBgBrush}" CornerRadius="8" Padding="12,10">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Lock}" Width="14" Height="14"
+                                                  Foreground="{DynamicResource TagChipBlueTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding LockInfo}" TextWrapping="Wrap" FontSize="13"
+                                                   Foreground="{DynamicResource TagChipBlueTextBrush}" />
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'What do you need to change?'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <UniformGrid Columns="4" ColumnSpacing="8" IsVisible="{Binding !IsBrazil}">
+                                        <RadioButton Classes="choice" GroupName="CorrectionKind" IsChecked="{Binding IsCreditPart, Mode=TwoWay}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Credit part of it'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Lower quantities or prices'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton Classes="choice" GroupName="CorrectionKind" IsChecked="{Binding IsChargeMore, Mode=TwoWay}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Charge more'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Add lines or raise prices'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton Classes="choice" GroupName="CorrectionKind" IsChecked="{Binding IsCancelInFull, Mode=TwoWay}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Cancel it in full'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Credit every line to zero'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton Classes="choice" GroupName="CorrectionKind" IsChecked="{Binding IsFixDetails, Mode=TwoWay}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Fix other details'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'Buyer, dates or descriptions, with no change in amounts'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </UniformGrid>
+                                    <UniformGrid Columns="2" ColumnSpacing="8" IsVisible="{Binding IsBrazil}">
+                                        <RadioButton Classes="choice" GroupName="NfseCorrection" IsChecked="{Binding IsCancelInFull, Mode=TwoWay}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Cancel the NFS-e'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'The service didn\'t happen, or the NFS-e shouldn\'t exist'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton Classes="choice" GroupName="NfseCorrection" IsChecked="{Binding IsFixDetails, Mode=TwoWay}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Replace it (substituição)'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{loc:Loc 'A new NFS-e with the right description takes its place, at the same value'}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </UniformGrid>
+                                </StackPanel>
+
+                                <!-- Brazil: the motive the Sefin Nacional takes -->
+                                <Border IsVisible="{Binding IsBrazil}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{loc:Loc 'With the Sefin Nacional'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Grid ColumnDefinitions="*,20,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Motive (cMotivo)'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding NfseMotiveChoices}" SelectedItem="{Binding NfseMotive}" HorizontalAlignment="Stretch" />
+                                                <TextBlock Text="{Binding NfseMotiveHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <Grid Grid.Column="2" ColumnDefinitions="Auto,*">
+                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="14" Height="14"
+                                                          Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding NfsePeriodText}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Mexico: cancelling the CFDI with the SAT -->
+                                <Border IsVisible="{Binding ShowsSatCancellation}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{loc:Loc 'Cancelling with the SAT'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Grid ColumnDefinitions="*,20,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Motive (motivo de cancelación)'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding SatMotives}" SelectedItem="{Binding SatMotive}"
+                                                          IsEnabled="{Binding CanChooseSatMotive}" HorizontalAlignment="Stretch" />
+                                                <TextBlock Text="{Binding SatMotiveHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="10">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                              Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding SatAcceptanceText}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="14" Height="14"
+                                                              Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding SatDeadlineText}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border IsVisible="{Binding HasSatBlock}" Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8">
+                                            <TextBlock Text="{Binding SatBlockText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Pakistan: the debit note FBR takes, its reason and the invoice it cites -->
+                                <Border IsVisible="{Binding ShowsFbrNote}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Debit note for FBR'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Against FBR invoice'}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="value" Text="{Binding FbrReferenceText}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,20,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Reason FBR records'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding FbrReasons}" SelectedItem="{Binding FbrReason}" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="10">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="14" Height="14"
+                                                              Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding FbrNoteDeadlineText}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasFbrIrisText}">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                              Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding FbrIrisText}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Colombia: the DIAN concept of the note -->
+                                <Border IsVisible="{Binding IsColombia}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{Binding DianNoteName}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Grid ColumnDefinitions="*,20,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'DIAN concept'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding DianConcepts}" SelectedItem="{Binding DianConcept}"
+                                                          IsEnabled="{Binding CanChooseDianConcept}" HorizontalAlignment="Stretch" />
+                                                <TextBlock Text="{Binding DianConceptHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <Grid Grid.Column="2" ColumnDefinitions="Auto,*" VerticalAlignment="Top">
+                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                          Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding DianCitesText}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Peru and Chile: the note's reason code -->
+                                <Border IsVisible="{Binding ShowsNoteReason}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <Grid ColumnDefinitions="*,20,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="label" Text="{Binding NoteReasonLabel}" />
+                                            <ComboBox Classes="form-combobox" ItemsSource="{Binding NoteReasons}" SelectedItem="{Binding NoteReason}"
+                                                      IsEnabled="{Binding CanChooseNoteReason}" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <Grid Grid.Column="2" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                      Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding NoteReasonHelp}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- The lines before and after -->
+                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                    <StackPanel>
+                                        <Grid ColumnDefinitions="*,150,110,120,110,32" Margin="12,8">
+                                            <TextBlock Grid.Column="0" Classes="label" Text="{loc:Loc 'Item'}" />
+                                            <TextBlock Grid.Column="1" Classes="label" Text="{loc:Loc 'On the invoice'}" />
+                                            <TextBlock Grid.Column="2" Classes="label" Text="{loc:Loc 'Quantity now'}" />
+                                            <TextBlock Grid.Column="3" Classes="label" Text="{loc:Loc 'Net price now'}" />
+                                            <TextBlock Grid.Column="4" Classes="label" Text="{loc:Loc 'Difference'}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CorrectionLineRow">
+                                                    <Border Classes="line-row" Classes.changed="{Binding IsChanged}"
+                                                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,6">
+                                                        <Grid ColumnDefinitions="*,150,110,120,110,32">
+                                                            <Panel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                                <TextBlock Classes="value" Text="{Binding Description}" IsVisible="{Binding !DescriptionEditable}" />
+                                                                <TextBox Classes="form-input" Text="{Binding Description}" IsVisible="{Binding DescriptionEditable}"
+                                                                         PlaceholderText="{loc:Loc 'Description'}" />
+                                                            </Panel>
+                                                            <TextBlock Grid.Column="1" Classes="value" Text="{Binding OnInvoice}" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="2" Classes="form-input" Margin="0,0,8,0" Text="{Binding QuantityText}"
+                                                                     IsEnabled="{Binding AmountsEditable}" HorizontalContentAlignment="Right" />
+                                                            <TextBox Grid.Column="3" Classes="form-input" Margin="0,0,8,0" Text="{Binding PriceText}"
+                                                                     IsEnabled="{Binding AmountsEditable}" HorizontalContentAlignment="Right" />
+                                                            <TextBlock Grid.Column="4" Classes="value difference" Classes.lower="{Binding IsLower}"
+                                                                       Text="{Binding DifferenceText}" FontWeight="Medium"
+                                                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                            <Button Grid.Column="5" Classes="icon-button" IsVisible="{Binding IsNew}"
+                                                                    ToolTip.Tip="{loc:Loc 'Remove'}" AutomationProperties.Name="{loc:Loc 'Remove'}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:EInvoiceCorrectionModalViewModel)DataContext).RemoveLineCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <PathIcon Data="{x:Static icons:Icons.Close}" Width="12" Height="12" />
+                                                            </Button>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,8" IsVisible="{Binding CanAddLine}">
+                                            <Button Classes="link" Content="{loc:Loc 'Add a line'}" Command="{Binding AddLineCommand}" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Saudi Arabia and the UAE: the reason from the tax authority's list -->
+                                <Grid ColumnDefinitions="*,20,*" IsVisible="{Binding ShowsReasonChoice}">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="label" Text="{Binding ReasonChoiceLabel}" />
+                                        <ComboBox Classes="form-combobox" ItemsSource="{Binding GulfReasons}" SelectedItem="{Binding GulfReason}" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <Grid Grid.Column="2" ColumnDefinitions="Auto,*" VerticalAlignment="Bottom" Margin="0,0,0,4">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                  Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding ReasonChoiceHelp}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                </Grid>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="label" Text="{Binding ReasonLabel}" />
+                                    <TextBox Classes="form-input" Text="{Binding ReasonText}" MaxLength="256" />
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,*,*,*">
+                                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                                        <TextBlock Classes="label" Text="{loc:Loc 'Number'}" />
+                                        <TextBlock Classes="value" Text="{Binding NumberText}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2" Margin="0,0,12,0">
+                                        <TextBlock Classes="label" Text="{loc:Loc 'Document'}" />
+                                        <TextBlock Classes="value" Text="{Binding DocumentName}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="2" Margin="0,0,12,0">
+                                        <TextBlock Classes="label" Text="{loc:Loc 'Issue date'}" />
+                                        <TextBlock Classes="value" Text="{Binding IssueDateText}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Spacing="2">
+                                        <TextBlock Classes="label" Text="{loc:Loc 'Customer gets it by'}" />
+                                        <TextBlock Classes="value" Text="{Binding DeliveryText}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Before, after and the difference -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14,10">
+                                    <StackPanel Spacing="4">
+                                        <Grid ColumnDefinitions="*,140,140,140">
+                                            <TextBlock Grid.Column="1" Classes="label" Text="{loc:Loc 'Before'}" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="2" Classes="label" Text="{loc:Loc 'After'}" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="3" Classes="label" Text="{loc:Loc 'Difference'}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Totals}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CorrectionTotalRow">
+                                                    <Grid ColumnDefinitions="*,140,140,140" Margin="0,3">
+                                                        <TextBlock Grid.Column="0" Classes="value" Text="{Binding Label}" />
+                                                        <TextBlock Grid.Column="1" Classes="value" Text="{Binding Before}" HorizontalAlignment="Right" />
+                                                        <TextBlock Grid.Column="2" Classes="value" Text="{Binding After}" HorizontalAlignment="Right" />
+                                                        <TextBlock Grid.Column="3" Classes="value difference" Classes.lower="{Binding IsLower}"
+                                                                   Text="{Binding Difference}" HorizontalAlignment="Right" FontWeight="Medium" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.InfoOutline}" Width="14" Height="14"
+                                              Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding InfoLine}" TextWrapping="Wrap" FontSize="13"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Grid>
+
+                                <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource DangerIconBgBrush}"
+                                        BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                                    <ItemsControl ItemsSource="{Binding Problems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:EInvoiceProblemRow">
+                                                <StackPanel Spacing="4" Margin="0,0,0,8">
+                                                    <TextBlock Text="{Binding Meaning}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <ItemsControl ItemsSource="{Binding WhatToDo}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+
+                                <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" TextWrapping="Wrap" FontSize="13"
+                                           Foreground="{DynamicResource TagChipRedTextBrush}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Cancel'}" Command="{Binding CancelCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Save as draft'}" Command="{Binding SaveDraftCommand}" />
+                                <Button Classes="primary-button" Content="{Binding IssueButtonText}" Command="{Binding IssueAndSendCommand}"
+                                        IsEnabled="{Binding !IsBusy}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

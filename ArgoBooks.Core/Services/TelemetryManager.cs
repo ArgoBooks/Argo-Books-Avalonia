@@ -118,6 +118,8 @@ public class TelemetryManager : ITelemetryManager
     private static readonly TimeSpan IdleThreshold = TimeSpan.FromMinutes(5);
 
     private readonly SemaphoreSlim _initLock = new(1, 1);
+    private readonly SemaphoreSlim _switchLock = new(1, 1);
+    private volatile bool _enabled = true;
     private readonly object _activityLock = new();
     private DateTime _lastActivityUtc;
     private string? _currentPage;
@@ -148,6 +150,13 @@ public class TelemetryManager : ITelemetryManager
 
     /// <summary>Reads the app's display language for each session start, since the settings that hold it live in the app project.</summary>
     public Func<string?>? LanguageProvider { get; set; }
+
+    /// <summary>Whether usage data is collected. Set from the saved setting when the app starts, and changed afterwards only through <see cref="SetEnabledAsync"/>.</summary>
+    public bool IsEnabled
+    {
+        get => _enabled;
+        init => _enabled = value;
+    }
 
     /// <summary>
     /// Initializes a new instance of the TelemetryManager.
@@ -188,6 +197,13 @@ public class TelemetryManager : ITelemetryManager
         {
             if (_isInitialized)
                 return;
+
+            // Off, a launch removes whatever an earlier run or another open copy of the app left behind instead of starting a session.
+            if (!_enabled)
+            {
+                await DeleteStoredDataQuietlyAsync(cancellationToken);
+                return;
+            }
 
             _sessionStartTime = DateTime.UtcNow;
             _lastActivityUtc = _sessionStartTime;
@@ -237,7 +253,7 @@ public class TelemetryManager : ITelemetryManager
     /// <inheritdoc />
     public async Task EndSessionAsync(CancellationToken cancellationToken = default)
     {
-        if (!_isInitialized)
+        if (!_isInitialized || !_enabled)
             return;
 
         // One session files one SessionEnd, because applying an update ends it before the installer and closing the window ends it too.
@@ -304,7 +320,7 @@ public class TelemetryManager : ITelemetryManager
     /// <inheritdoc />
     public async Task ResumeSessionAsync(CancellationToken cancellationToken = default)
     {
-        if (!_isInitialized || Interlocked.CompareExchange(ref _sessionEnded, 0, 1) != 1)
+        if (!_isInitialized || !_enabled || Interlocked.CompareExchange(ref _sessionEnded, 0, 1) != 1)
             return;
 
         _sessionStartTime = DateTime.UtcNow;
@@ -428,7 +444,7 @@ public class TelemetryManager : ITelemetryManager
 
             // Skip rather than queue when a flush is still running. A slow or retrying
             // upload must not stack requests up behind it and burn the hourly allowance.
-            if (Interlocked.CompareExchange(ref _uploadInFlight, 1, 0) != 0)
+            if (!_enabled || Interlocked.CompareExchange(ref _uploadInFlight, 1, 0) != 0)
             {
                 return;
             }
@@ -455,11 +471,19 @@ public class TelemetryManager : ITelemetryManager
         }
     }
 
+    /// <summary>Raised for every feature tracked, so the app can keep its own counts from the same calls.</summary>
+    public event EventHandler<FeatureName>? FeatureTracked;
+
     /// <inheritdoc />
     public async Task TrackFeatureAsync(FeatureName featureName, string? context = null, long? durationMs = null, CancellationToken cancellationToken = default)
     {
         try
         {
+            // Raised even with usage data off, since the Premium trial's own counts on this computer come from it.
+            FeatureTracked?.Invoke(this, featureName);
+            if (!_enabled)
+                return;
+
             var featureEvent = await CreateEventAsync<FeatureUsageEvent>(cancellationToken);
             featureEvent.FeatureName = featureName;
             featureEvent.Context = context;
@@ -475,6 +499,9 @@ public class TelemetryManager : ITelemetryManager
     /// <inheritdoc />
     public async Task TrackPageViewAsync(string pageName, long activeSeconds, long durationSeconds, CancellationToken cancellationToken = default)
     {
+        if (!_enabled)
+            return;
+
         try
         {
             var pageEvent = await CreateEventAsync<PageViewEvent>(cancellationToken);
@@ -492,6 +519,9 @@ public class TelemetryManager : ITelemetryManager
     /// <inheritdoc />
     public async Task TrackCompanyScaleAsync(CompanyScaleCounts counts, CancellationToken cancellationToken = default)
     {
+        if (!_enabled)
+            return;
+
         try
         {
             // Keyed on the counts themselves rather than the company, so the row is written again only when the file has actually changed size. Repeated saves that add nothing record nothing.
@@ -533,6 +563,9 @@ public class TelemetryManager : ITelemetryManager
         string? language,
         CancellationToken cancellationToken = default)
     {
+        if (!_enabled)
+            return;
+
         try
         {
             // One row per company per session, because callers fire this from the company-opened path, which also runs on every save.
@@ -572,6 +605,9 @@ public class TelemetryManager : ITelemetryManager
         bool coldStart,
         CancellationToken cancellationToken = default)
     {
+        if (!_enabled)
+            return;
+
         try
         {
             var startupEvent = await CreateEventAsync<StartupEvent>(cancellationToken);
@@ -594,6 +630,9 @@ public class TelemetryManager : ITelemetryManager
     /// <inheritdoc />
     public async Task TrackExportAsync(ExportType exportType, long durationMs, long fileSize, CancellationToken cancellationToken = default)
     {
+        if (!_enabled)
+            return;
+
         try
         {
             var exportEvent = await CreateEventAsync<ExportEvent>(cancellationToken);
@@ -611,6 +650,9 @@ public class TelemetryManager : ITelemetryManager
     /// <inheritdoc />
     public async Task TrackApiCallAsync(ApiName apiName, long durationMs, bool success, string? model = null, int? tokensUsed = null, CancellationToken cancellationToken = default)
     {
+        if (!_enabled)
+            return;
+
         try
         {
             var apiEvent = await CreateEventAsync<ApiUsageEvent>(cancellationToken);
@@ -630,6 +672,9 @@ public class TelemetryManager : ITelemetryManager
     /// <inheritdoc />
     public async Task TrackErrorAsync(ErrorLogEntry errorEntry, CancellationToken cancellationToken = default)
     {
+        if (!_enabled)
+            return;
+
         try
         {
             var errorEvent = await CreateEventAsync<ErrorEvent>(cancellationToken);
@@ -654,6 +699,9 @@ public class TelemetryManager : ITelemetryManager
     /// <inheritdoc />
     public async Task<TelemetryUploadResult> UploadPendingDataAsync(CancellationToken cancellationToken = default)
     {
+        if (!_enabled)
+            return new TelemetryUploadResult { Success = false, ErrorMessage = "Usage data is turned off" };
+
         return await _uploadService.UploadPendingDataAsync(cancellationToken);
     }
 
@@ -661,7 +709,101 @@ public class TelemetryManager : ITelemetryManager
     public Task ClearAllDataAsync(CancellationToken cancellationToken = default)
     {
         _errorLogger.LogInfo("User requested to clear all telemetry data");
-        return _storageService.ClearAllDataAsync(cancellationToken);
+        return DeleteStoredDataAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
+    {
+        await _switchLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_enabled == enabled)
+                return;
+
+            _enabled = enabled;
+
+            if (!enabled)
+            {
+                await StopAndDeleteAsync(cancellationToken);
+                return;
+            }
+
+            // The page on screen is timed from now, so no time spent with usage data off is counted.
+            string? page;
+            lock (_activityLock)
+            {
+                page = _currentPage;
+                _currentPage = null;
+            }
+
+            if (_isInitialized)
+            {
+                _pageAtSessionEnd = page;
+                await ResumeSessionAsync(cancellationToken);
+            }
+            else
+            {
+                await InitializeAsync(cancellationToken);
+                NoteCurrentPage(page);
+            }
+        }
+        finally
+        {
+            _switchLock.Release();
+        }
+    }
+
+    /// <summary>Ends the session without recording its end, and deletes everything stored so far.</summary>
+    private async Task StopAndDeleteAsync(CancellationToken cancellationToken)
+    {
+        // Held so a launch still starting its first session either finishes before this stops it, or sees the setting off and never starts.
+        await _initLock.WaitAsync(cancellationToken);
+        try
+        {
+            StopHeartbeat();
+
+            // Marked ended so closing the app records nothing, and so turning usage data back on can start a new session.
+            if (_isInitialized)
+                Interlocked.Exchange(ref _sessionEnded, 1);
+
+            _sentinel?.Complete();
+            _sentinel = null;
+            _cachedGeoLocation = null;
+
+            // Forgotten so the open company is recorded again if usage data is turned back on, since what was recorded is about to be deleted.
+            lock (_profileGate)
+            {
+                _reportedCompanyProfiles.Clear();
+                _reportedCompanyScales.Clear();
+            }
+
+            await DeleteStoredDataQuietlyAsync(cancellationToken);
+        }
+        finally
+        {
+            _initLock.Release();
+        }
+    }
+
+    /// <summary>Deletes the events waiting to be sent, the copies kept after failed uploads, and the records of earlier runs that closed without ending their session.</summary>
+    private async Task DeleteStoredDataAsync(CancellationToken cancellationToken)
+    {
+        await _storageService.ClearAllDataAsync(cancellationToken);
+        SessionSentinel.DeleteOrphans(_platformService);
+    }
+
+    private async Task DeleteStoredDataQuietlyAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await DeleteStoredDataAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            // Nothing is sent while usage data is off, and the next launch deletes what is left.
+            _errorLogger.LogWarning($"Could not delete the usage data on this computer: {ex.Message}", "Telemetry");
+        }
     }
 
     /// <inheritdoc />

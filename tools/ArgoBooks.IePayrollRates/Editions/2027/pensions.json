@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "covers": "Age-related ceilings on employee contributions: 15% under 30, 20% at 30 to 39, 25% at 40 to 49, 30% at 50 to 54, 35% at 55 to 59, 40% at 60 and over; earnings ceiling 115,000; the employer PRSA limit of 100% of the year's emoluments; Permanent Health Benefit relief up to 10% of total income (3.2)",
+      "url": "https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-42/42-04-35a.pdf",
+      "checked": "2026-12-31"
+    }
+  ],
+  "ageLimits": [
+    { "fromAge": 0, "percent": 15 },
+    { "fromAge": 30, "percent": 20 },
+    { "fromAge": 40, "percent": 25 },
+    { "fromAge": 50, "percent": 30 },
+    { "fromAge": 55, "percent": 35 },
+    { "fromAge": 60, "percent": 40 }
+  ],
+  "earningsCap": 115000,
+  "incomeContinuancePercent": 10,
+  "employerPrsaLimitPercent": 100
+}

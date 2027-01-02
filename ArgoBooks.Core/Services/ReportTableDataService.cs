@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Models;
 
 namespace ArgoBooks.Core.Services;
 
@@ -15,7 +16,7 @@ public class ReportTableDataService(CompanyData? companyData, ReportFilters filt
     /// <summary>
     /// Gets the date range based on filters (delegates to shared ReportFilters.GetDateRange).
     /// </summary>
-    private (DateTime Start, DateTime End) GetDateRange() => filters.GetDateRange(companyData?.GetEarliestDate());
+    private (DateTime Start, DateTime End) GetDateRange() => filters.GetDateRange(companyData?.GetEarliestDate(), FinancialYear.For(companyData));
 
     #region Sales Data
 

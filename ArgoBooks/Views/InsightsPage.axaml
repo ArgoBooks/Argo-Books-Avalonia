@@ -247,7 +247,7 @@
                                             ToolTip.Tip="{loc:Loc 'View past predictions and their accuracy'}">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
                                             <TextBlock Text="{loc:Loc 'View Details'}"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        Foreground="{DynamicResource PrimaryBrush}"
                                                        TextDecorations="Underline"
                                                        VerticalAlignment="Center" />

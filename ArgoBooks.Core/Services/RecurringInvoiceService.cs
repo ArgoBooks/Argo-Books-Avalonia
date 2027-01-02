@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -101,7 +102,7 @@ public static class RecurringInvoiceService
     /// schedule once it passes its end date. Idempotent. Returns the invoices generated across all
     /// schedules (possibly empty).
     /// </summary>
-    public static IReadOnlyList<Invoice> GenerateDueInvoices(CompanyData data, DateTime today)
+    public static IReadOnlyList<Invoice> GenerateDueInvoices(CompanyData data, DateTime today, SalesTaxRulesService? rules = null)
     {
         var generated = new List<Invoice>();
 
@@ -125,7 +126,7 @@ public static class RecurringInvoiceService
                 }
 
                 var occurrenceDate = schedule.NextInvoiceDate.Date;
-                var invoice = CloneInvoiceFrom(schedule, occurrenceDate, data, idGenerator);
+                var invoice = CloneInvoiceFrom(schedule, occurrenceDate, data, idGenerator, rules);
                 data.Invoices.Add(invoice);
                 generated.Add(invoice);
 
@@ -148,12 +149,14 @@ public static class RecurringInvoiceService
         return generated;
     }
 
-    /// <summary>Clones a schedule's template into a concrete draft invoice for one occurrence.</summary>
-    public static Invoice CloneInvoiceFrom(RecurringInvoice schedule, DateTime occurrenceDate, CompanyData data, IdGenerator idGenerator)
+    /// <summary>Clones a schedule's template into a concrete draft invoice for one occurrence, its lines keeping their codes and its tax worked out at the occurrence's rates unless the template's tax was typed.</summary>
+    public static Invoice CloneInvoiceFrom(RecurringInvoice schedule, DateTime occurrenceDate, CompanyData data, IdGenerator idGenerator,
+        SalesTaxRulesService? rules = null)
     {
         var invoice = JsonClone.Of(schedule.Template!);
-        invoice.Id = idGenerator.NextInvoiceId();
+        invoice.Id = idGenerator.NextInvoiceId(issueDate: occurrenceDate);
         invoice.InvoiceNumber = idGenerator.NextInvoiceNumber();
+        invoice.Series = idGenerator.LastInvoiceSeries;
         invoice.IssueDate = occurrenceDate;
         invoice.DueDate = occurrenceDate.AddDays(PaymentTermsDays(schedule.PaymentTerms));
         invoice.Status = InvoiceStatus.Draft;
@@ -179,6 +182,9 @@ public static class RecurringInvoiceService
             line.RentalRecordId = null;
             line.RevenueRecordId = null;
         }
+
+        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(data, rules), schedule.Template!.IssueDate);
+        India.SalesTcs.Apply(data, invoice, rules);
 
         // Totals stay in sync; with no matching payments this keeps Balance == Total and leaves
         // the lifecycle status (Draft) untouched.

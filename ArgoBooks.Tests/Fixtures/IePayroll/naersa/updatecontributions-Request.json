@@ -1,0 +1,240 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Created by TCS NON_BaNCS",
+    "type": "object",
+    "properties": {
+        "data": {
+            "type": "object",
+            "properties": {
+                "requestType": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 10
+                },
+                "taxYear": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 2025,
+                    "maximum": 2500,
+                    "multipleOf": 1
+                },
+                "employerReg": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 10,
+                    "pattern": "[0-9]{7,8}[A-Wa-w][A-ITWXZa-itwxz ]?"
+                },
+                "payrollRunReference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50,
+                    "pattern": "[A-Za-z0-9_\\-]*"
+                },
+                "submissionID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 50,
+                    "pattern": "[A-Za-z0-9_\\-]*"
+                },
+                "softwareUsed": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "[A-Za-z0-9áéíóúÁÉÍÓÚ =’_^,~!\/'@:;£€$#%&'<>\\\\.\\*\\(\\)\\[\\]\\{\\}\\+\\-\\?\\|]*"
+                },
+                "softwareVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "[A-Za-z0-9áéíóúÁÉÍÓÚ =’_^,~!\/'@:;£€$#%&'<>\\\\.\\*\\(\\)\\[\\]\\{\\}\\+\\-\\?\\|]*"
+                },
+                "agentTAIN": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 6,
+                    "pattern": "[0-9]{5}[A-Wa-w]"
+                },
+                "fileDate": {
+                    "type": "string",
+                    "format": "date",
+                    "minimum": 10,
+                    "maximum": 10,
+                    "pattern": "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+                },
+                "contributionRequestBody": {
+                    "type": "object",
+                    "properties": {
+                        "contributionDataset": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "lineItemID": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50,
+                                        "pattern": "[A-Za-z0-9_\\-]*"
+                                    },
+                                    "previousLineItemID": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50,
+                                        "pattern": "[A-Za-z0-9_\\-]*"
+                                    },
+                                    "employeePPSN": {
+                                        "type": "string",
+                                        "minLength": 8,
+                                        "maxLength": 10,
+                                        "pattern": "[0-9]{7,8}[A-Wa-w][A-ITWXZa-itwxz ]?"
+                                    },
+                                    "employmentID": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 20,
+                                        "pattern": "[A-Za-z0-9_\\-]*"
+                                    },
+                                    "employeeFirstName": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50
+                                    },
+                                    "employeeFamilyName": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50
+                                    },
+                                    "aepnNumber": {
+                                        "type": "integer",
+                                        "format": "int32",
+                                        "minimum": 1,
+                                        "maximum": 9999,
+                                        "multipleOf": 1
+                                    },
+                                    "aepnDownloadDateTime": {
+                                        "type": "string",
+                                        "pattern":"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}"
+                                    },
+                                    "payDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "minimum": 10,
+                                        "maximum": 10,
+                                        "pattern": "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+                                    },
+                                    "frequency": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50,
+                                        "enum": [
+                                            "Weekly",
+                                            "Fortnightly",
+                                            "Monthly",
+                                            "Four-Weekly",
+                                            "Twice-Monthly",
+                                            "Quarterly",
+                                            "Bi-Annual",
+                                            "Week-based Monthly",
+                                            "Annual",
+                                            "Other"
+                                        ]
+                                    },
+                                    "grossPay": {
+                                        "type": "number",
+                                        "minimum": -999999999.00,
+                                        "maximum": 999999999.99,
+                                        "multipleOf": 0.01
+                                    },
+                                    "erContribution": {
+                                        "type": "number",
+                                        "minimum": 0.00,
+                                        "maximum": 999999999.99,
+                                        "multipleOf": 0.01
+                                    },
+                                    "eeContribution": {
+                                        "type": "number",
+                                        "minimum": 0.00,
+                                        "maximum": 999999999.99,
+                                        "multipleOf": 0.01
+                                    },
+                                    "payReason": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 12,
+                                        "enum": [
+                                            "INPA",
+                                            "PAADJ",
+                                            "ROEED"
+                                        ]
+                                    },
+                                    "linktaxYear": {
+                                        "type": "integer",
+                                        "format": "int32",
+                                        "minimum": 2025,
+                                        "maximum": 2500,
+                                        "multipleOf": 1
+                                    },
+                                    "linkpayrollRunReference": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50,
+                                        "pattern": "[A-Za-z0-9_\\-]*"
+                                    },
+                                    "linklineItemID": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 50,
+                                        "pattern": "[A-Za-z0-9_\\-]*"
+                                    },
+                                    "exitDate": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "minimum": 10,
+                                        "maximum": 10,
+                                        "pattern": "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+                                    }
+                                },
+                                "required": [
+                                    "lineItemID",
+                                    "employeePPSN",
+                                    "employmentID",
+                                    "employeeFirstName",
+                                    "employeeFamilyName",
+                                    "aepnNumber",
+                                    "aepnDownloadDateTime",
+                                    "payDate",
+                                    "frequency",
+                                    "grossPay",
+                                    "erContribution",
+                                    "eeContribution"
+                                ]
+                            }
+                        },
+                        "lineItemIDsToDelete": {
+                                        "type": "array",
+                                        "maxItems": 12000,
+                                        "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 50,
+                                            "pattern": "[A-Za-z0-9_\\-]*"
+                                    }
+                         }
+                    }
+                }
+            },
+            "required": [
+                "requestType",
+                "taxYear",
+                "employerReg",
+                "payrollRunReference",
+                "submissionID",
+                "softwareUsed",
+                "softwareVersion",
+                "contributionRequestBody"
+            ]
+        }
+    },
+    "required": [
+        "data"
+    ]
+}

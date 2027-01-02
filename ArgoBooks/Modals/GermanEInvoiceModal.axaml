@@ -1,0 +1,200 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="900"
+             x:Class="ArgoBooks.Modals.GermanEInvoiceModal"
+             x:DataType="vm:GermanEInvoiceModalViewModel">
+
+    <Design.DataContext>
+        <vm:GermanEInvoiceModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Button.format-option">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.format-option /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        </Style>
+        <Style Selector="Button.format-option:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        </Style>
+        <Style Selector="Button.format-option.selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="Button.format-option:disabled">
+            <Setter Property="Opacity" Value="0.6" />
+        </Style>
+        <Style Selector="Button.format-option.selected:disabled">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Border.format-badge">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="560" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Save as e-invoice'}"
+                                              Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="18">
+
+                                <!-- Format for this customer -->
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Format for this customer'}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding Formats}" IsEnabled="{Binding CanChangeFormat}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:GermanFormatOption">
+                                                <Button Classes="format-option" Classes.selected="{Binding IsSelected}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:GermanEInvoiceModalViewModel)DataContext).ChooseCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                                        <RadioButton Grid.Column="0" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                     IsHitTestVisible="False" Focusable="False"
+                                                                     VerticalAlignment="Top" Margin="0,0,4,0" />
+                                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Text="{Binding Description}" FontSize="13" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" Spacing="6" Margin="12,0,0,0" VerticalAlignment="Top">
+                                                            <Border Classes="format-badge" IsVisible="{Binding IsDefault}">
+                                                                <TextBlock Text="{loc:Loc Default}" FontSize="12"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            </Border>
+                                                            <Border Classes="format-badge" IsVisible="{Binding IsNotEInvoice}">
+                                                                <TextBlock Text="{loc:Loc 'Not an e-invoice'}" FontSize="12"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding FormatNote}" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding FormatNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <Border Background="{DynamicResource ErrorLightBrush}" CornerRadius="8" Padding="12,10"
+                                            IsVisible="{Binding ProblemsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                        <TextBlock Text="{Binding ProblemsText}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource ErrorTextBrush}" />
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Saved panel -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" ClipToBounds="True"
+                                        IsVisible="{Binding IsSaved}">
+                                    <Grid ColumnDefinitions="4,*">
+                                        <Border Grid.Column="0" Background="{DynamicResource SuccessBrush}" />
+                                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" Margin="16,14">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.FilePdf}" Width="22" Height="22"
+                                                      Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,2,12,0" />
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{Binding SavedTitle}" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding SavedFile}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <Grid ColumnDefinitions="*,*,*" Margin="0,6,0,0">
+                                                    <StackPanel Grid.Column="0" Spacing="1">
+                                                        <TextBlock Text="{loc:Loc Profile}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Text="{Binding ProfileText}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="1">
+                                                        <TextBlock Text="{Binding DataLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Text="{Binding DataText}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="1">
+                                                        <TextBlock Text="{loc:Loc Size}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Text="{Binding SizeText}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Checked before saving -->
+                                <StackPanel Spacing="8" IsVisible="{Binding IsSaved}">
+                                    <TextBlock Text="{loc:Loc 'Checked before saving'}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding Checks}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="6" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.CircleCheck}" Width="16" Height="16"
+                                                              Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Top" Margin="0,1,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- What the file is -->
+                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="14,12">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
+                                                  Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,1,10,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding InfoText}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Show in folder'}"
+                                        Command="{Binding ShowInFolderCommand}" IsVisible="{Binding IsSaved}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Open the PDF'}"
+                                        Command="{Binding OpenPdfCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Email to customer'}"
+                                        Command="{Binding EmailCommand}" IsVisible="{Binding IsSaved}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Done}"
+                                        Command="{Binding CloseCommand}" IsVisible="{Binding !IsSaved}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

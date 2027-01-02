@@ -1,0 +1,129 @@
+{
+  "agencies": [
+    {
+      "id": "us-nv",
+      "name": "Nevada Department of Taxation",
+      "region": "NV",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-nv-state",
+      "name": "Nevada sales tax",
+      "agencyId": "us-nv",
+      "rates": [
+        {
+          "from": "2009-07-01",
+          "percent": 6.85
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "nv",
+      "name": "Nevada {rate}",
+      "treatment": "Standard",
+      "region": "NV",
+      "parts": [
+        {
+          "partId": "us-nv-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "nv-groceries",
+      "name": "Nevada exempt groceries",
+      "treatment": "Exempt",
+      "region": "NV",
+      "productKind": "groceries"
+    },
+    {
+      "id": "nv-medicine",
+      "name": "Nevada exempt medicine",
+      "treatment": "Exempt",
+      "region": "NV",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-nv",
+      "region": "NV",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Nevada asks remote sellers to register once sales into Nevada exceed US$100,000.00, or reach more than 200 separate transactions, in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Nevada Department of Taxation: Sales Tax & Use Tax (base rate 6.85%, filing frequencies, rate sheets effective 7/1/2009)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.nv.gov/tax-types/sales-tax-use-tax/",
+      "file": "US/NV/nv-tax-sales-tax-use-tax-2026-12-25.html"
+    },
+    {
+      "title": "Nevada Department of Taxation: Components of Sales and Use Tax Rates (6.85% minimum statewide rate)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.nv.gov/wp-content/uploads/2024/12/Components-of-Sales-Tax.pdf",
+      "file": "US/NV/nv-tax-components-of-sales-tax.pdf"
+    },
+    {
+      "title": "Nevada Department of Taxation: Nevada Revises Sales and Use Tax Deadlines Under AB 594 (20th of the following month from the January 2026 period)",
+      "edition": "Press release January 23, 2026; read 2026-12-25",
+      "url": "https://tax.nv.gov/wp-content/uploads/2026/01/Department-of-Taxation-New-Sales-Tax-filing-date.pdf",
+      "file": "US/NV/nv-tax-new-sales-tax-filing-date-2026-01-23.pdf"
+    },
+    {
+      "title": "Nevada Department of Taxation: Sales & Use Tax General Information (due the 20th day of the month following the report period; clothing taxable)",
+      "edition": "V2026.1; read 2026-12-25",
+      "url": "https://tax.nv.gov/wp-content/uploads/2024/05/Sales-and-Use-Tax-GeneraI-Info-1.pdf",
+      "file": "US/NV/nv-tax-sales-use-tax-general-info-v2026.1.pdf"
+    },
+    {
+      "title": "Nevada Department of Taxation: Adopted Regulation R056-18A (food for human consumption exempt, NRS 372.284 and 374.289)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.nv.gov/wp-content/uploads/2024/07/R056-18A.pdf",
+      "file": "US/NV/nv-tax-R056-18A-food-regulation.pdf"
+    },
+    {
+      "title": "Nevada Department of Taxation: Marketplace Facilitator/Seller FAQs ($100,000 or 200 transactions)",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://tax.nv.gov/faqs/marketplace-facilitator-seller-faqs/",
+      "file": "US/NV/nv-tax-marketplace-facilitator-seller-faqs.txt"
+    }
+  ]
+}

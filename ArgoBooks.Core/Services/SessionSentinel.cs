@@ -284,6 +284,28 @@ public sealed class SessionSentinel : IDisposable
             .ToList();
     }
 
+    /// <summary>Deletes the sentinels of earlier runs without reporting them, leaving the ones a running copy of the app still holds.</summary>
+    public static void DeleteOrphans(IPlatformService platformService)
+    {
+        try
+        {
+            var directory = GetSessionsDirectory(platformService);
+            if (!Directory.Exists(directory))
+            {
+                return;
+            }
+
+            foreach (var path in Directory.GetFiles(directory, "*.json"))
+            {
+                TryClaimAndRead(path);
+            }
+        }
+        catch (Exception)
+        {
+            // A sentinel left behind is never reported while usage data is off, and the next launch tries again.
+        }
+    }
+
     /// <summary>
     /// Takes the sentinel exclusively (proving no process holds it), reads it, and deletes
     /// it on close. Returns null when a live instance holds the file, when it is corrupt,

@@ -42,6 +42,9 @@ public static class ReportTemplateFactory
         public const string OpenInvoices = "Open Invoices";
         public const string UnpaidBills = "Unpaid Bills";
         public const string SalesTaxLiability = "Sales Tax Liability";
+        // The nonprofit statements have keys rather than names, so a template someone saved as Statement of Activities still opens as theirs.
+        public const string StatementOfActivities = "nonprofit:statement";
+        public const string FunctionalExpenses = "nonprofit:functional-expenses";
     }
 
     /// <summary>
@@ -80,7 +83,9 @@ public static class ReportTemplateFactory
                templateName == TemplateNames.InventoryValuation ||
                templateName == TemplateNames.OpenInvoices ||
                templateName == TemplateNames.UnpaidBills ||
-               templateName == TemplateNames.SalesTaxLiability;
+               templateName == TemplateNames.SalesTaxLiability ||
+               templateName == TemplateNames.StatementOfActivities ||
+               templateName == TemplateNames.FunctionalExpenses;
     }
 
     /// <summary>
@@ -104,7 +109,7 @@ public static class ReportTemplateFactory
             TemplateNames.GeneralLedger => CreateAccountingTemplate(AccountingReportType.GeneralLedger, "General Ledger", DatePresetNames.ThisMonth),
             TemplateNames.ARaging => CreateAccountingTemplate(AccountingReportType.AccountsReceivableAging, "Accounts Receivable Aging", DatePresetNames.AllTime),
             TemplateNames.APaging => CreateAccountingTemplate(AccountingReportType.AccountsPayableAging, "Accounts Payable Aging", DatePresetNames.AllTime),
-            TemplateNames.TaxSummary => CreateAccountingTemplate(AccountingReportType.TaxSummary, "Tax Summary", DatePresetNames.YearToDate),
+            TemplateNames.TaxSummary => CreateAccountingTemplate(AccountingReportType.TaxSummary, "Sales Tax Summary", DatePresetNames.YearToDate),
             TemplateNames.ProductSales => CreateAccountingTemplate(AccountingReportType.ProductSales, "Sales by Product", DatePresetNames.YearToDate),
             TemplateNames.PayrollRemittance => CreateAccountingTemplate(AccountingReportType.PayrollRemittance, "Payroll Remittance", DatePresetNames.ThisMonth),
             TemplateNames.CustomerStatement => CreateAccountingTemplate(AccountingReportType.CustomerStatement, "Customer Statement", DatePresetNames.LastMonth),
@@ -118,6 +123,8 @@ public static class ReportTemplateFactory
             TemplateNames.OpenInvoices => CreateAccountingTemplate(AccountingReportType.OpenInvoices, "Open Invoices", DatePresetNames.AllTime),
             TemplateNames.UnpaidBills => CreateAccountingTemplate(AccountingReportType.UnpaidBills, "Unpaid Bills", DatePresetNames.AllTime),
             TemplateNames.SalesTaxLiability => CreateAccountingTemplate(AccountingReportType.SalesTaxLiability, "Sales Tax Liability", DatePresetNames.YearToDate),
+            TemplateNames.StatementOfActivities => CreateAccountingTemplate(AccountingReportType.StatementOfActivities, "Statement of Activities", DatePresetNames.LastYear),
+            TemplateNames.FunctionalExpenses => CreateAccountingTemplate(AccountingReportType.FunctionalExpenses, "Statement of Functional Expenses", DatePresetNames.LastYear),
             _ => new ReportConfiguration()
         };
     }

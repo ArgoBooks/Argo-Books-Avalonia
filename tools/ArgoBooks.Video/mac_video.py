@@ -13,12 +13,14 @@ copy of the released app with its macOS chrome switched on (see README.md), and 
 import json
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 
 import catches_short as short
+import local_voice
 import mac_window as mw
 import make_video as mv
 import quickbooks_video as qv
@@ -81,13 +83,20 @@ def spoken(text):
 
 
 class Voice:
-    """The parts read one after another, with a longer pause before each section. Video 16 passes its own script."""
-    def __init__(self, parts=PARTS, sections=SECTIONS, work=WORK):
+    """The parts read one after another, with a longer pause before each section. Video 16 passes its own script. The local
+    voice (local_voice.py) gives each part's own words their times, which the cards and captions then use."""
+    def __init__(self, parts=PARTS, sections=SECTIONS, work=WORK, voice="azure"):
         work.mkdir(parents=True, exist_ok=True)
         pieces, self.spans, t = [np.zeros(int(0.3 * RATE), dtype=np.float32)], {}, 0.3
         keys = list(parts)
+        local = local_voice.lines([parts[key] for key in keys]) if voice == "local" else None
+        self.aligned = {}
         for n, key in enumerate(keys):
-            samples = mv.voice_line(spoken(parts[key]))
+            if local:
+                samples, timed = local[n]
+                self.aligned[key] = [{**w, "at": w["at"] + t, "end": w["end"] + t} for w in timed]
+            else:
+                samples = mv.voice_line(spoken(parts[key]))
             self.spans[key] = (t, t + len(samples) / RATE)
             pieces.append(samples)
             gap = SECTION_GAP if n + 1 < len(keys) and keys[n + 1] in sections else GAP
@@ -97,7 +106,7 @@ class Voice:
         self.length = t
         self.path = work / "voice.wav"
         r.write_mono(self.path, self.samples)
-        self.words = short.timed_words(self.path, work)
+        self.words = [w for key in keys for w in self.aligned[key]] if local else short.timed_words(self.path, work)
 
     def start(self, key):
         return self.spans[key][0]
@@ -106,9 +115,11 @@ class Voice:
         return self.spans[key][1]
 
     def at(self, key, word, nth=1):
-        """When a word of a part is said, matched without its punctuation, so "1,000" and "1000" are the same word."""
+        """When a word of a part is said, matched without its punctuation or accents, so "1,000" and "1000" are the same word,
+        and so are "café" and "cafe"."""
         def plain(text):
-            text = text.strip(".,?:;!$").replace(",", "").lower()
+            text = unicodedata.normalize("NFKD", text.strip(".,?:;!$").replace(",", "").lower())
+            text = "".join(c for c in text if not unicodedata.combining(c))
             return NUMBERS.get(text, text)
         first, last = self.spans[key]
         found = [w["at"] for w in self.words if first - 0.3 <= w["at"] <= last + 0.3 and plain(word) in map(plain, w["text"].split())]
@@ -406,8 +417,15 @@ def write_captions(path, v, parts=PARTS):
                 line = []
         if line:
             lines.append(" ".join(line))
-        done = 0
-        for caption in lines:
+        done, said = 0, 0
+        timed = getattr(v, "aligned", {}).get(key)
+        for n, caption in enumerate(lines):
+            if timed:
+                count = len(caption.split())
+                end = timed[said + count]["at"] if n + 1 < len(lines) else last
+                blocks.append((timed[said]["at"], end, caption))
+                said += count
+                continue
             start = first + (last - first) * done / len(text)
             done += len(caption) + 1
             blocks.append((start, first + (last - first) * min(1, done / len(text)), caption))

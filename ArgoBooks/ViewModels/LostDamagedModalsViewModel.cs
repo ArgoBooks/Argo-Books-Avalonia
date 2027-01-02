@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Tracking;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -249,10 +251,27 @@ public partial class LostDamagedModalsViewModel : ViewModelBase
             return;
         }
 
-        RemoveWithUndo(companyData, companyData.LostDamaged, lostDamagedRecord, $"Undo lost/damaged '{lostDamagedRecord.Id}'",
-            () => ItemUndone?.Invoke(this, EventArgs.Empty));
+        var history = App.EventLogService;
+        history?.SetPendingNote(string.IsNullOrWhiteSpace(UndoItemReason) ? null : $"Reason: {UndoItemReason.Trim()}");
+        var change = TransactionLosses.Remove(companyData, [lostDamagedRecord]);
+        companyData.MarkAsModified();
+        HistoryFields.Note(HistoryFields.Losses([lostDamagedRecord], added: false));
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            $"Undo lost/damaged '{lostDamagedRecord.Id}'",
+            () => Swap(change.PutBack),
+            () => Swap(change.TakeOut)));
+        ItemUndone?.Invoke(this, EventArgs.Empty);
+        // Nothing is recorded while Version History recording is off, and the note must not wait for the next change.
+        history?.SetPendingNote(null);
         App.CompanyManager?.MarkAsChanged();
         CloseUndoItemModal();
+
+        void Swap(Action<CompanyData> step)
+        {
+            step(companyData);
+            companyData.MarkAsModified();
+            ItemUndone?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     #endregion

@@ -24,18 +24,30 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>Contractor slips: T4A slips and the CRA file in Canada, 1099-NEC copies and the IRIS figures in the US.</summary>
+/// <summary>Contractor slips: T4A slips and the CRA file in Canada, 1099-NEC copies and the IRIS figures in the US, and the taxable payments annual report in Australia.</summary>
 public partial class ContractorSlipsModalViewModel : ViewModelBase
 {
     private T4AReturn? _canadaReturn;
     private Form1099NecReturn? _usReturn;
+    private TaxablePaymentsReport? _australiaReport;
 
     [ObservableProperty]
     private bool _isOpen;
 
     /// <summary>Whether the company files 1099-NEC forms with the IRS rather than T4A slips with CRA.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCanada))]
     private bool _isUnitedStates;
+
+    /// <summary>Whether the company reports its contractors to the ATO once a year instead of giving them slips.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCanada))]
+    [NotifyPropertyChangedFor(nameof(IsReportWaitingOnRates))]
+    [NotifyPropertyChangedFor(nameof(ShowsReportLodgeNote))]
+    private bool _isAustralia;
+
+    /// <summary>The window opens only for Canadian, US and Australian companies, so neither of the others means Canada.</summary>
+    public bool IsCanada => !IsUnitedStates && !IsAustralia;
 
     /// <summary>Nullable because the year list pushes null back while it is being refilled.</summary>
     [ObservableProperty]
@@ -175,6 +187,16 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
             ? "Nine digits, such as 12-3456789.".Translate()
             : FieldProblem(T4ProblemField.Ein);
 
+    /// <summary>The company's ABN as typed; it is stored as digits only.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AbnError))]
+    private string _abn = string.Empty;
+
+    public string AbnError =>
+        !string.IsNullOrWhiteSpace(Abn) && !ContractorDetails.IsAbn(ContractorDetails.NormalizeAbn(Abn))
+            ? "This isn't a valid ABN. Check the 11 digits.".Translate()
+            : FieldProblem(T4ProblemField.Abn);
+
     /// <summary>What validation said about one box, held back until a button that needs it has been pressed.</summary>
     private string FieldProblem(T4ProblemField field) =>
         _fileAttempted && _fieldProblems.TryGetValue(field, out string? message) ? message : string.Empty;
@@ -193,6 +215,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(ContactPhoneError));
         OnPropertyChanged(nameof(ContactEmailError));
         OnPropertyChanged(nameof(EinError));
+        OnPropertyChanged(nameof(AbnError));
     }
 
     /// <summary>Stops the setters writing back while Open is filling them in.</summary>
@@ -208,6 +231,8 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
     partial void OnEinChanged(string value) => SaveDetails();
 
+    partial void OnAbnChanged(string value) => SaveDetails();
+
     /// <summary>Written straight through as they are typed, so the problem list updates live.</summary>
     private void SaveDetails()
     {
@@ -218,7 +243,13 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
         CompanyInfo company = data.Settings.Company;
 
-        if (IsUnitedStates)
+        if (IsAustralia)
+        {
+            company.Abn = ContractorDetails.NormalizeAbn(Abn);
+            company.PayrollContactName = ContactName.Trim();
+            company.PayrollContactPhone = ContactPhone.Trim();
+        }
+        else if (IsUnitedStates)
         {
             company.Ein = new string(Ein.Where(char.IsAsciiDigit).ToArray());
             company.PayrollContactPhone = ContactPhone.Trim();
@@ -238,8 +269,14 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
     #endregion
 
+    /// <summary>The US heading, with the amount a contractor has to be paid in the chosen year to need a form.</summary>
+    public string UsHeading =>
+        "1099-NEC copies for contractors you paid {0} or more, and the figures to enter in IRIS.".TranslateFormat(
+            CurrencyInfo.GetByCode("USD").Format(Form1099NecService.Threshold(SlipYear)));
+
     partial void OnSelectedYearChanged(int? value)
     {
+        OnPropertyChanged(nameof(UsHeading));
         // Ignore the transient null the ComboBox reports while the year list is being refilled.
         if (value.HasValue && !_refillingYears)
         {
@@ -286,6 +323,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         CompanyInfo? company = data?.Settings.Company;
 
         IsUnitedStates = CraFormat.IsUnitedStates(company?.Country);
+        IsAustralia = CraFormat.IsAustralia(company?.Country);
         Rows.Clear();
         StatusMessage = string.Empty;
         _fileAttempted = false;
@@ -293,6 +331,23 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         // This view model is a shell singleton, so an amendment chosen earlier in the session would otherwise still be selected.
         FilingType = T4ReportType.Original;
         AmendmentNote = string.Empty;
+
+        _loading = true;
+        AccountNumber = company?.PayrollAccountNumber ?? string.Empty;
+        ContactName = company?.PayrollContactName ?? string.Empty;
+        ContactPhone = company?.PayrollContactPhone ?? company?.Phone ?? string.Empty;
+        ContactEmail = company?.PayrollContactEmail ?? company?.Email ?? string.Empty;
+        Ein = ContractorDetails.Format(company?.Ein ?? string.Empty, ContractorKind.Business, unitedStates: true);
+        Abn = data == null ? string.Empty : ContractorDetails.FormatAbn(TaxablePaymentsService.PayerAbn(data));
+        _loading = false;
+
+        _stateOnOpen = data == null ? null : StoredState(data);
+
+        if (IsAustralia)
+        {
+            OpenReport(data);
+            return;
+        }
 
         _refillingYears = true;
         AvailableYears.Clear();
@@ -308,16 +363,6 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         {
             AvailableYears.Add(DateTime.Today.Year);
         }
-
-        _loading = true;
-        AccountNumber = company?.PayrollAccountNumber ?? string.Empty;
-        ContactName = company?.PayrollContactName ?? string.Empty;
-        ContactPhone = company?.PayrollContactPhone ?? company?.Phone ?? string.Empty;
-        ContactEmail = company?.PayrollContactEmail ?? company?.Email ?? string.Empty;
-        Ein = ContractorDetails.Format(company?.Ein ?? string.Empty, ContractorKind.Business, unitedStates: true);
-        _loading = false;
-
-        _stateOnOpen = data == null ? null : StoredState(data);
 
         // Reselect before lifting the guard, so the refill produces one rebuild here rather than one from the setter as well.
         SelectedYear = null;
@@ -340,12 +385,12 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
     /// <summary>The filing details and saved slip amounts as stored, for comparing what a visit to this window changed.</summary>
     private sealed record StoredDetails(
-        string? AccountNumber, string? ContactName, string? ContactPhone, string? ContactEmail, string? Ein,
+        string? AccountNumber, string? ContactName, string? ContactPhone, string? ContactEmail, string? Ein, string? Abn,
         List<(string SupplierId, int TaxYear, decimal Amount)> Amounts)
     {
         public bool SameAs(StoredDetails other) =>
             AccountNumber == other.AccountNumber && ContactName == other.ContactName
-            && ContactPhone == other.ContactPhone && ContactEmail == other.ContactEmail && Ein == other.Ein
+            && ContactPhone == other.ContactPhone && ContactEmail == other.ContactEmail && Ein == other.Ein && Abn == other.Abn
             && Amounts.Count == other.Amounts.Count && Amounts.ToHashSet().SetEquals(other.Amounts);
     }
 
@@ -356,7 +401,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         CompanyInfo company = data.Settings.Company;
         return new StoredDetails(
             company.PayrollAccountNumber, company.PayrollContactName, company.PayrollContactPhone,
-            company.PayrollContactEmail, company.Ein,
+            company.PayrollContactEmail, company.Ein, company.Abn,
             data.ContractorSlipAmounts.Select(a => (a.SupplierId, a.TaxYear, a.Amount)).ToList());
     }
 
@@ -384,6 +429,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
             company.PayrollContactPhone = state.ContactPhone;
             company.PayrollContactEmail = state.ContactEmail;
             company.Ein = state.Ein;
+            company.Abn = state.Abn;
 
             data.ContractorSlipAmounts.Clear();
             data.ContractorSlipAmounts.AddRange(state.Amounts.Select(a => new ContractorSlipAmount
@@ -396,6 +442,15 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
             App.CompanyManager?.MarkAsChanged();
         }
 
+        var changes = new Dictionary<string, FieldChange>();
+        HistoryFields.Concealed(changes, "Payroll account number", before.AccountNumber, after.AccountNumber);
+        HistoryFields.AddIfDifferent(changes, "Contact name", before.ContactName, after.ContactName);
+        HistoryFields.AddIfDifferent(changes, "Contact phone", before.ContactPhone, after.ContactPhone);
+        HistoryFields.AddIfDifferent(changes, "Contact email", before.ContactEmail, after.ContactEmail);
+        HistoryFields.Concealed(changes, "EIN", before.Ein, after.Ein);
+        HistoryFields.AddIfDifferent(changes, "Your ABN", before.Abn, after.Abn);
+        HistoryFields.SlipAmounts(changes, before.Amounts, after.Amounts, IsUnitedStates ? "USD" : IsAustralia ? "AUD" : "CAD");
+        HistoryFields.Note(changes);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Edit contractor slips",
             () => Apply(before),
@@ -407,13 +462,21 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
     #region Rows
 
     private bool NeedsSlip(decimal amount) =>
-        IsUnitedStates ? Form1099NecService.NeedsForm(amount) : T4AService.NeedsSlip(amount);
+        IsUnitedStates ? Form1099NecService.NeedsForm(amount, SlipYear) : T4AService.NeedsSlip(amount);
+
+    private int SlipYear => SelectedYear ?? DateTime.Today.Year;
 
     /// <summary>Canadian slips are in Canadian dollars and US forms in US dollars, whatever currency the books are shown in.</summary>
     private string Money(decimal amount) => CurrencyInfo.GetByCode(IsUnitedStates ? "USD" : "CAD").Format(amount);
 
     private void Rebuild()
     {
+        if (IsAustralia)
+        {
+            RebuildReport();
+            return;
+        }
+
         StatusMessage = string.Empty;
 
         CompanyData? data = App.CompanyManager?.CompanyData;
@@ -490,7 +553,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         row.UseWorkedText = "Use {0}".TranslateFormat(Money(worked));
         row.UnderThreshold = NeedsSlip(amount)
             ? string.Empty
-            : IsUnitedStates ? "under $2,000".Translate() : "$500 or less".Translate();
+            : IsUnitedStates ? "under {0}".TranslateFormat(CurrencyInfo.GetByCode("USD").Format(Form1099NecService.Threshold(SlipYear))) : "$500 or less".Translate();
         row.Pending = pending switch
         {
             0 => string.Empty,
@@ -838,6 +901,283 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
     }
 
     #endregion
+
+    #region Australia
+
+    /// <summary>The financial years to choose from, newest first, named the way the ATO names them.</summary>
+    public ObservableCollection<TaxablePaymentsYearOption> ReportYears { get; } = [];
+
+    /// <summary>Nullable because the year list pushes null back while it is being refilled.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReportEmptyTitle))]
+    private TaxablePaymentsYearOption? _selectedReportYear;
+
+    /// <summary>One line per contractor paid in the financial year, as it goes on the report.</summary>
+    public ObservableCollection<TaxablePaymentRowViewModel> ReportRows { get; } = [];
+
+    public bool HasReportRows => ReportRows.Count > 0;
+
+    /// <summary>Details the ATO asks for that are missing on a supplier's form, and contractors left off because they refunded more than they were paid.</summary>
+    public ObservableCollection<string> ReportFlags { get; } = [];
+
+    public bool HasReportFlags => ReportFlags.Count > 0;
+
+    /// <summary>Whether a payment in the year waits on an exchange rate, which a saved report would leave out.</summary>
+    public bool IsReportWaitingOnRates => IsAustralia && _australiaReport is { IsWaitingOnRates: true };
+
+    public bool CanDownloadReport => HasReportRows && !IsReportWaitingOnRates;
+
+    /// <summary>The footer's note on lodging, which gives way to the line about exchange rates.</summary>
+    public bool ShowsReportLodgeNote => IsAustralia && !IsReportWaitingOnRates;
+
+    /// <summary>How many fetches of the year's missing rates are running, so the footer says the rates are coming rather than that they could not be got.</summary>
+    private int _reportRateFetches;
+
+    public string ReportWaitingText
+    {
+        get
+        {
+            string year = SelectedReportYear?.Label ?? string.Empty;
+            return _reportRateFetches > 0
+                ? "Getting exchange rates for {0}...".TranslateFormat(year)
+                : "Could not get the exchange rates for {0}. Check your internet connection, then open this window again.".TranslateFormat(year);
+        }
+    }
+
+    [ObservableProperty]
+    private string _reportTotalGross = string.Empty;
+
+    [ObservableProperty]
+    private string _reportTotalGst = string.Empty;
+
+    [ObservableProperty]
+    private string _reportTotalWithheld = string.Empty;
+
+    public string ReportEmptyTitle => SelectedReportYear is { } year
+        ? "No contractors to report for {0}".TranslateFormat(year.Label)
+        : "No contractors to file".Translate();
+
+    partial void OnSelectedReportYearChanged(TaxablePaymentsYearOption? value)
+    {
+        if (value != null && !_refillingYears)
+        {
+            RebuildReport();
+            _ = FetchReportRatesAsync();
+        }
+    }
+
+    /// <summary>Opens on the newest financial year that has ended, since that is the one due to be lodged.</summary>
+    private void OpenReport(CompanyData? data)
+    {
+        _canadaReturn = null;
+        _usReturn = null;
+        Problems.Clear();
+        Warnings.Clear();
+
+        int current = TaxablePaymentsService.YearEndingOf(DateTime.Today);
+        List<int> years = data == null ? [] : TaxablePaymentsService.Years(data);
+        if (years.Count == 0)
+        {
+            years.Add(current - 1);
+        }
+
+        _refillingYears = true;
+        SelectedReportYear = null;
+        ReportYears.Clear();
+        foreach (int year in years)
+        {
+            ReportYears.Add(new TaxablePaymentsYearOption(year, TaxablePaymentsService.YearLabel(year)));
+        }
+
+        SelectedReportYear = ReportYears.FirstOrDefault(y => y.YearEnding < current) ?? ReportYears[0];
+        _refillingYears = false;
+
+        RebuildReport();
+        IsOpen = true;
+        _ = FetchReportRatesAsync();
+    }
+
+    private static string Dollars(decimal amount) => MoneyFormat.Format(amount, "$", 0);
+
+    private void RebuildReport()
+    {
+        StatusMessage = string.Empty;
+        ReportRows.Clear();
+        ReportFlags.Clear();
+        _fieldProblems.Clear();
+
+        CompanyData? data = App.CompanyManager?.CompanyData;
+        _australiaReport = data == null || SelectedReportYear is not { } year
+            ? null
+            : TaxablePaymentsService.Build(data, year.YearEnding);
+
+        if (_australiaReport is { } report)
+        {
+            foreach (TaxablePaymentsPayee payee in report.Payees)
+            {
+                ReportRows.Add(ReportRow(payee));
+            }
+
+            foreach (TaxablePaymentsPayee payee in report.RefundedMoreThanPaid)
+            {
+                ReportFlags.Add("{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them."
+                    .TranslateFormat(payee.DisplayName));
+            }
+
+            if (!ContractorDetails.IsAbn(report.PayerAbn))
+            {
+                _fieldProblems[T4ProblemField.Abn] = "Add your ABN. It goes at the top of the report.".Translate();
+            }
+
+            ReportTotalGross = Dollars(report.TotalGrossPaid);
+            ReportTotalGst = Dollars(report.TotalGst);
+            ReportTotalWithheld = Dollars(report.TotalTaxWithheld);
+        }
+
+        RefreshFieldErrors();
+        OnPropertyChanged(nameof(HasReportRows));
+        OnPropertyChanged(nameof(HasReportFlags));
+        OnPropertyChanged(nameof(IsReportWaitingOnRates));
+        OnPropertyChanged(nameof(CanDownloadReport));
+        OnPropertyChanged(nameof(ShowsReportLodgeNote));
+        OnPropertyChanged(nameof(ReportWaitingText));
+    }
+
+    private TaxablePaymentRowViewModel ReportRow(TaxablePaymentsPayee payee)
+    {
+        List<TaxablePaymentsFlag> flags = TaxablePaymentsService.Flags(payee);
+        string name = payee.DisplayName;
+
+        foreach (TaxablePaymentsFlag flag in flags)
+        {
+            ReportFlags.Add(flag switch
+            {
+                TaxablePaymentsFlag.NoAbn => "{0}: add their ABN on the supplier form.".TranslateFormat(name),
+                TaxablePaymentsFlag.BadAbn => "{0}: the ABN doesn't look right. Check the 11 digits on the supplier form.".TranslateFormat(name),
+                TaxablePaymentsFlag.NoAddress => "{0}: add their full address on the supplier form.".TranslateFormat(name),
+                _ => "{0}: add their last name in the Contractor section of the supplier form.".TranslateFormat(name),
+            });
+        }
+
+        bool noAddress = flags.Contains(TaxablePaymentsFlag.NoAddress);
+        string address = string.Join(", ", new[] { payee.Address.Street, payee.Address.City, payee.Address.State, payee.Address.ZipCode }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+        return new TaxablePaymentRowViewModel
+        {
+            Name = name,
+            Abn = payee.Abn.Length == 0 ? "missing".Translate() : ContractorDetails.FormatAbn(payee.Abn),
+            AbnNeedsFixing = flags.Contains(TaxablePaymentsFlag.NoAbn) || flags.Contains(TaxablePaymentsFlag.BadAbn),
+            Address = noAddress && address.Length == 0 ? "No address".Translate() : address,
+            AddressNeedsFixing = noAddress,
+            Phone = TaxablePaymentsService.LocalPhone(payee.Phone),
+            GrossPaid = Dollars(payee.GrossPaid),
+            Gst = Dollars(payee.Gst),
+            TaxWithheld = Dollars(payee.TaxWithheld),
+            Pending = payee.PendingPayments switch
+            {
+                0 => string.Empty,
+                1 => "1 payment is waiting for an exchange rate".Translate(),
+                _ => "{0} payments are waiting for an exchange rate".TranslateFormat(payee.PendingPayments)
+            },
+        };
+    }
+
+    /// <summary>Fetches the rates foreign contractor payments are waiting on, then shows the totals again.</summary>
+    private async Task FetchReportRatesAsync()
+    {
+        try
+        {
+            if (App.CompanyManager?.CompanyData is not { } data || SelectedReportYear is not { } year
+                || ExchangeRateService.Instance is not { } rates)
+                return;
+
+            List<DateTime> dates = TaxablePaymentsService.PendingDates(data, year.YearEnding);
+            if (dates.Count == 0)
+                return;
+
+            _reportRateFetches++;
+            OnPropertyChanged(nameof(ReportWaitingText));
+            try
+            {
+                await new RateReadinessService(rates, new ConnectivityService(), App.ErrorLogger).EnsureRatesAsync(dates);
+            }
+            finally
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    _reportRateFetches--;
+                    OnPropertyChanged(nameof(ReportWaitingText));
+                    if (IsOpen && IsAustralia && SelectedReportYear == year)
+                        RebuildReport();
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogWarning($"Could not fetch exchange rates for contractor payments: {ex.Message}", "ExchangeRate");
+        }
+    }
+
+    /// <summary>The report to save, once the company's ABN is in, since it heads the report, and every payment has its exchange rate.</summary>
+    private TaxablePaymentsReport? ReportToSave()
+    {
+        _fileAttempted = true;
+        RefreshFieldErrors();
+
+        return _fieldProblems.Count > 0 || IsReportWaitingOnRates || _australiaReport is not { Payees.Count: > 0 } report ? null : report;
+    }
+
+    /// <summary>Saves the report laid out like the ATO's, to type into Online services for business or hand to an agent.</summary>
+    [RelayCommand]
+    private Task DownloadReportPdfAsync() => SaveReportAsync("pdf", "PDF",
+        report => TaxablePaymentsPdfRenderer.Render(report), "Contractors.TaxablePaymentsPdf");
+
+    /// <summary>Saves the report's lines as a spreadsheet for a tax or BAS agent.</summary>
+    [RelayCommand]
+    private Task DownloadReportCsvAsync() => SaveReportAsync("csv", "CSV",
+        report => Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(TaxablePaymentsService.Csv(report))).ToArray(),
+        "Contractors.TaxablePaymentsCsv");
+
+    private async Task SaveReportAsync(string extension, string kind, Func<TaxablePaymentsReport, byte[]> render, string logSource)
+    {
+        var topLevel = App.DesktopMainWindow;
+
+        if (ReportToSave() is not { } report || topLevel?.StorageProvider == null)
+        {
+            return;
+        }
+
+        try
+        {
+            IStorageFile? file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Save the taxable payments report".Translate(),
+                SuggestedFileName = TaxablePaymentsService.FileName(report.YearEnding, extension),
+                DefaultExtension = extension,
+                FileTypeChoices = [new FilePickerFileType(kind) { Patterns = [$"*.{extension}"] }],
+            });
+
+            if (file == null)
+            {
+                return;
+            }
+
+            byte[] bytes = await Task.Run(() => render(report));
+            await File.WriteAllBytesAsync(file.Path.LocalPath, bytes);
+
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ContractorSlipsGenerated);
+
+            StatusMessage = "Saved {0}.".TranslateFormat(file.Name);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, logSource);
+            StatusMessage = "Could not save the file: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+    }
+
+    #endregion
 }
 
 /// <summary>One contractor's line in the contractor slips window.</summary>
@@ -921,4 +1261,32 @@ public partial class ContractorSlipRowViewModel : ObservableObject
 
     [RelayCommand]
     private void UseWorkedAmount() => _useWorkedAmount?.Invoke(this);
+}
+
+/// <summary>A financial year in the year list, such as 2025-26 for the year ending 30 June 2026.</summary>
+public sealed record TaxablePaymentsYearOption(int YearEnding, string Label);
+
+/// <summary>One contractor's line in the taxable payments annual report.</summary>
+public class TaxablePaymentRowViewModel
+{
+    public string Name { get; init; } = string.Empty;
+
+    public string Abn { get; init; } = string.Empty;
+
+    /// <summary>True when the ABN is missing or fails the ATO's check, so it shows in the warning colour.</summary>
+    public bool AbnNeedsFixing { get; init; }
+
+    public string Address { get; init; } = string.Empty;
+
+    public bool AddressNeedsFixing { get; init; }
+
+    public string Phone { get; init; } = string.Empty;
+
+    public string GrossPaid { get; init; } = string.Empty;
+
+    public string Gst { get; init; } = string.Empty;
+
+    public string TaxWithheld { get; init; } = string.Empty;
+
+    public string Pending { get; init; } = string.Empty;
 }

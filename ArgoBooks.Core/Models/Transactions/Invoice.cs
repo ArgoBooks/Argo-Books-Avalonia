@@ -1,5 +1,6 @@
 ﻿using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ArgoBooks.Core.Services;
 
@@ -29,6 +30,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("invoiceNumber")]
     public string InvoiceNumber { get; set; } = string.Empty;
 
+    /// <summary>Where the number sits in an Indian business's document series, or null for an invoice not numbered from one.</summary>
+    [JsonPropertyName("series")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Invoices.SeriesNumber? Series { get; set; }
+
     /// <summary>
     /// Customer ID.
     /// </summary>
@@ -46,6 +52,11 @@ public partial class Invoice : ObservableObject, IRecord
     /// </summary>
     [JsonPropertyName("dueDate")]
     public DateTime DueDate { get; set; }
+
+    /// <summary>The day the goods were delivered or the work was done, when it is not the issue date; the invoice prints it only then.</summary>
+    [JsonPropertyName("supplyDate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? SupplyDate { get; set; }
 
     /// <summary>
     /// Line items on the invoice.
@@ -71,6 +82,54 @@ public partial class Invoice : ObservableObject, IRecord
     /// </summary>
     [JsonPropertyName("taxAmount")]
     public decimal TaxAmount { get; set; }
+
+    /// <summary>The tax owed to each agency, worked out from the lines' tax codes.</summary>
+    [JsonPropertyName("taxParts")]
+    public List<RecordedTaxPart> TaxParts { get; set; } = [];
+
+    /// <summary>True when the line prices already include the tax.</summary>
+    [JsonPropertyName("pricesIncludeTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PricesIncludeTax { get; set; }
+
+    /// <summary>Where the sale is taxed, or null when none was worked out.</summary>
+    [JsonPropertyName("supplyPlace")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SupplyPlace? SupplyPlace { get; set; }
+
+    /// <summary>An Indian company's document kind, place of supply, reverse charge and transport, or null for any other company.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Invoices.InvoiceIndia? India { get; set; }
+
+    /// <summary>The IRPF a Spanish professional's customer withholds from the invoice, or null when none is withheld.</summary>
+    [JsonPropertyName("spain")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spain.InvoiceSpain? Spain { get; set; }
+
+    /// <summary>The creditable tax a Philippine company's customer withholds from the invoice, fixed when it was saved, or null when none is withheld.</summary>
+    [JsonPropertyName("birCwt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.BirSaleWithholding? BirCwt { get; set; }
+
+    /// <summary>A Brazilian company's NFS-e facts: the service code, where ISS is due and what the customer withholds. Null for any other company.</summary>
+    [JsonPropertyName("brazil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Brazil.InvoiceBrazil? Brazil { get; set; }
+    /// <summary>A Pakistani company's FBR facts: the sale type, whether the buyer is registered and where the goods go. Null for any other company.</summary>
+    [JsonPropertyName("pakistan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Pakistan.InvoicePakistan? Pakistan { get; set; }
+
+    /// <summary>Where the invoice stands with its country's e-invoicing system, or null for an invoice that doesn't go through one.</summary>
+    [JsonPropertyName("eInvoice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Records.EInvoiceRecord? EInvoice { get; set; }
+
+    /// <summary>The invoice's e-invoicing fields beyond what every invoice has, or null when none are set.</summary>
+    [JsonPropertyName("eInvoiceDetails")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Details.InvoiceEInvoiceDetails? EInvoiceDetails { get; set; }
 
     /// <summary>
     /// Security deposit amount.
@@ -244,11 +303,21 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("history")]
     public List<InvoiceHistoryEntry> History { get; set; } = [];
 
+    /// <summary>Where the customer views and pays the invoice on the payment portal, kept from its last publish so a WhatsApp message can carry it.</summary>
+    [JsonPropertyName("portalUrl")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PortalUrl { get; set; }
+
     /// <summary>
     /// When the record was created.
     /// </summary>
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>The phone's id for the op that added this record, so the op is never booked twice and the phone can find it in the books.</summary>
+    [JsonPropertyName("phoneUid")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PhoneUid { get; set; }
 
     /// <summary>
     /// When the record was last updated.
@@ -287,7 +356,9 @@ public partial class Invoice : ObservableObject, IRecord
         {
             if (Total <= 0) return false;
             var places = CurrencyInfo.GetByCode(OriginalCurrency).DecimalPlaces;
-            return Math.Round(AmountPaid + AmountCredited, places, MidpointRounding.AwayFromZero)
+            // Tax the customer withholds (Spanish IRPF, Brazilian ISS, Philippine creditable tax) is paid to the authority for the business, so it counts toward the invoice.
+            var withheld = (Spain?.Withheld ?? 0m) + (Brazil is { IssWithheld: true } brazil ? brazil.IssAmount : 0m) + (BirCwt?.Tax ?? 0m);
+            return Math.Round(AmountPaid + AmountCredited + withheld, places, MidpointRounding.AwayFromZero)
                    >= Math.Round(Total, places, MidpointRounding.AwayFromZero);
         }
     }

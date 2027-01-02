@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="scan" android:enabled="true" android:icon="@drawable/ic_shortcut_scan" android:shortcutShortLabel="@string/shortcut_scan_short" android:shortcutLongLabel="@string/shortcut_scan_long">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="com.argorobots.argobooks" android:targetClass="com.argorobots.argobooks.MainActivity" android:data="argobooks://capture/scan" />
+  </shortcut>
+  <shortcut android:shortcutId="expense" android:enabled="true" android:icon="@drawable/ic_shortcut_expense" android:shortcutShortLabel="@string/shortcut_expense_short" android:shortcutLongLabel="@string/shortcut_expense_long">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="com.argorobots.argobooks" android:targetClass="com.argorobots.argobooks.MainActivity" android:data="argobooks://transaction/new?kind=expense" />
+  </shortcut>
+  <shortcut android:shortcutId="invoice" android:enabled="true" android:icon="@drawable/ic_shortcut_invoice" android:shortcutShortLabel="@string/shortcut_invoice_short" android:shortcutLongLabel="@string/shortcut_invoice_long">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="com.argorobots.argobooks" android:targetClass="com.argorobots.argobooks.MainActivity" android:data="argobooks://invoice/new" />
+  </shortcut>
+</shortcuts>

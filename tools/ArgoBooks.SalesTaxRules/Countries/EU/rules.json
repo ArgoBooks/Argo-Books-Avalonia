@@ -1,0 +1,56 @@
+{
+  "formatVersion": 1,
+  "country": "EU",
+  "name": "European Union",
+  "revision": 2,
+  "currency": "EUR",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "bloc": {
+    "ossAgencyName": "One Stop Shop (Union scheme)",
+    "ossFrequencies": [ "Quarterly" ],
+    "ossDue": [
+      { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
+    ],
+    "distanceSalesThreshold": 10000,
+    "thresholdCurrency": "EUR",
+    "members": [ "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK" ]
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "sources": [
+    {
+      "title": "Guide to the VAT One Stop Shop, revised for the ViDA changes from 1 January 2027",
+      "edition": "July 2026",
+      "url": "https://vat-one-stop-shop.ec.europa.eu/document/download/55f4ec9d-83e6-4942-9e8d-11d44c243087_en?filename=OSS%20Guidelines_revised_1Jan2027_0.pdf",
+      "file": "oss-guide-revised-2027-01-01.pdf"
+    },
+    {
+      "title": "Explanatory notes on the VAT e-commerce rules, revised for the ViDA changes from 1 January 2027",
+      "edition": "1 January 2027 revision",
+      "url": "https://vat-one-stop-shop.ec.europa.eu/document/download/774b31ca-03c6-4fb1-8209-9e447aeeb1e9_en?filename=Explanatory%20Notes_revised_1Jan2027_0.pdf",
+      "file": "oss-explanatory-notes-revised-2027-01-01.pdf"
+    },
+    {
+      "title": "One Stop Shop: Declare and pay OSS",
+      "edition": "fetched 2026-12-21",
+      "url": "https://vat-one-stop-shop.ec.europa.eu/one-stop-shop/declare-and-pay-oss_en",
+      "file": "oss-declare-and-pay.html"
+    },
+    {
+      "title": "One Stop Shop overview",
+      "edition": "fetched 2026-12-21",
+      "url": "https://vat-one-stop-shop.ec.europa.eu/one-stop-shop_en",
+      "file": "oss-overview.html"
+    },
+    {
+      "title": "Your Europe: Cross-border VAT rates and rules",
+      "edition": "last checked 2026-07-13",
+      "url": "https://europa.eu/youreurope/business/taxation/vat/cross-border-vat/index_en.htm",
+      "file": "youreurope-cross-border-vat.html"
+    }
+  ]
+}

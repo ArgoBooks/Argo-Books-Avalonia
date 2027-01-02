@@ -1,0 +1,111 @@
+{
+  "agencies": [
+    {
+      "id": "us-mi",
+      "name": "Michigan Department of Treasury",
+      "region": "MI",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 2,
+          "day": 28
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-mi-state",
+      "name": "Michigan sales tax",
+      "agencyId": "us-mi",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "mi",
+      "name": "Michigan {rate}",
+      "treatment": "Standard",
+      "region": "MI",
+      "parts": [
+        {
+          "partId": "us-mi-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "mi-groceries",
+      "name": "Michigan exempt groceries",
+      "treatment": "Exempt",
+      "region": "MI",
+      "productKind": "groceries"
+    },
+    {
+      "id": "mi-medicine",
+      "name": "Michigan exempt medicine",
+      "treatment": "Exempt",
+      "region": "MI",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-mi",
+      "region": "MI",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Michigan asks remote sellers to register once sales into Michigan pass US$100,000.00 or exceed 200 transactions in the previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Michigan Department of Treasury: Sales and Use Taxes",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.michigan.gov/taxes/business-taxes/sales-use-tax",
+      "file": "US/MI/mi-treasury-sales-and-use-taxes.txt"
+    },
+    {
+      "title": "Michigan Department of Treasury: Sales and Use Tax Information for Remote Sellers",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.michigan.gov/taxes/business-taxes/sales-use-tax/resources/sales-and-use-tax-information-for-remote-sellers",
+      "file": "US/MI/mi-treasury-remote-sellers.txt"
+    },
+    {
+      "title": "Michigan Compiled Laws 205.54g: Sales exempt from tax (prescription drugs and food or food ingredients, except prepared food)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.legislature.mi.gov/Laws/MCL?objectName=mcl-205-54g",
+      "file": "US/MI/MI-MCL-205-54g.html"
+    }
+  ]
+}

@@ -414,6 +414,7 @@ public partial class YearEndModalViewModel : ViewModelBase
         _loading = false;
 
         _detailsOnOpen = CurrentDetails();
+        _historyOnOpen = data == null ? null : HistoryFields.CaFilingDetails.Capture(data.Settings.Company);
 
         // Reselect before lifting the guard, so the whole refill produces exactly one rebuild here rather than one from the setter and another from this call.
         SelectedYear = null;
@@ -440,6 +441,8 @@ public partial class YearEndModalViewModel : ViewModelBase
 
     private FilingDetails? _detailsOnOpen;
 
+    private HistoryValues? _historyOnOpen;
+
     private FilingDetails CurrentDetails() => new(
         AccountNumber, ContactName, ContactPhone, ContactEmail,
         QuebecIdentificationNumber, RemitterType);
@@ -457,7 +460,9 @@ public partial class YearEndModalViewModel : ViewModelBase
         }
 
         FilingDetails after = CurrentDetails();
+        HistoryValues? history = _historyOnOpen;
         _detailsOnOpen = null;
+        _historyOnOpen = null;
 
         if (after == before)
         {
@@ -474,6 +479,11 @@ public partial class YearEndModalViewModel : ViewModelBase
             company.QuebecIdentificationNumber = details.QuebecIdentificationNumber;
             company.RemitterType = details.RemitterType;
             App.CompanyManager?.MarkAsChanged();
+        }
+
+        if (history != null)
+        {
+            HistoryFields.CaFilingDetails.Note(history, data.Settings.Company);
         }
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
@@ -628,7 +638,9 @@ public partial class YearEndModalViewModel : ViewModelBase
 
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.T4SlipsGenerated);
 
-            StatusMessage = "Saved {0} slips and the summary.".TranslateFormat(t4.Slips.Count);
+            StatusMessage = t4.Slips.Count == 1
+                ? "Saved the slip and the summary.".Translate()
+                : "Saved {0} slips and the summary.".TranslateFormat(t4.Slips.Count);
         }
         catch (Exception ex)
         {
@@ -684,7 +696,9 @@ public partial class YearEndModalViewModel : ViewModelBase
             byte[] summary = await Task.Run(() => Rl1PdfRenderer.RenderSummary(rl1));
             await File.WriteAllBytesAsync(Path.Combine(directory, $"RL1-Summary-{rl1.TaxYear}.pdf"), summary);
 
-            StatusMessage = "Saved {0} RL-1 slips and the summary.".TranslateFormat(rl1.Slips.Count);
+            StatusMessage = rl1.Slips.Count == 1
+                ? "Saved the RL-1 slip and the summary.".Translate()
+                : "Saved {0} RL-1 slips and the summary.".TranslateFormat(rl1.Slips.Count);
         }
         catch (Exception ex)
         {
@@ -749,8 +763,10 @@ public partial class YearEndModalViewModel : ViewModelBase
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.T4XmlGenerated);
 
             StatusMessage = IsAmending
-                ? "Saved {0} slip(s). Upload it through CRA's Internet File Transfer. Send it on its own: CRA rejects a return that mixes amended and original slips."
-                    .TranslateFormat(filing.Slips.Count)
+                ? filing.Slips.Count == 1
+                    ? "Saved the slip. Upload it through CRA's Internet File Transfer. Send it on its own: CRA rejects a return that mixes amended and original slips.".Translate()
+                    : "Saved {0} slips. Upload them through CRA's Internet File Transfer. Send them on their own: CRA rejects a return that mixes amended and original slips."
+                        .TranslateFormat(filing.Slips.Count)
                 : "Saved. Upload it through CRA's Internet File Transfer, which will add the transmittal record."
                     .Translate();
         }

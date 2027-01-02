@@ -1,0 +1,111 @@
+{
+  "state": "KL",
+  "name": "Profession Tax",
+  "agencyName": "Kerala municipality or grama panchayat",
+  "shape": "HalfYearlyByLocalBody",
+  "bands": [
+    { "below": 12000, "amount": 0 },
+    { "below": 18000, "amount": 320 },
+    { "below": 30000, "amount": 450 },
+    { "below": 45000, "amount": 600 },
+    { "below": 100000, "amount": 750 },
+    { "below": 125000, "amount": 1000 },
+    { "amount": 1250 }
+  ],
+  "deductionMonths": [ 8, 2 ],
+  "leaverPaysFromFinalPay": true,
+  "wageExcludes": [ "HouseRentAllowance", "Conveyance", "Travelling" ],
+  "minimumDaysEmployed": 60,
+  "exemptionReasons": [ "Other" ],
+  "customBandsAllowed": true,
+  "localBodies": [
+    { "id": "thiruvananthapuram", "name": "Thiruvananthapuram Corporation", "payee": "Thiruvananthapuram Corporation" },
+    { "id": "kollam", "name": "Kollam Corporation", "payee": "Kollam Corporation" },
+    { "id": "kochi", "name": "Kochi Corporation", "payee": "Kochi Corporation" },
+    { "id": "thrissur", "name": "Thrissur Corporation", "payee": "Thrissur Corporation" },
+    { "id": "kozhikode", "name": "Kozhikode Corporation", "payee": "Kozhikode Corporation" },
+    { "id": "kannur", "name": "Kannur Corporation", "payee": "Kannur Corporation" },
+    { "id": "other", "name": "Another municipality" },
+    {
+      "id": "panchayat",
+      "name": "A grama panchayat",
+      "dues": [
+        {
+          "task": "Pay",
+          "periodEndMonths": [ 8, 2 ],
+          "daysAfterPayDate": 10,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Kerala Panchayat Raj (Profession Tax) Rules, rule 20(3): the amount deducted is remitted to the Secretary within 10 days with a statement of employees, Panchayat Wiki",
+              "url": "https://panchayatwiki.lsgkerala.gov.in/Panchayat:Repo18/Law_Manual_Page0528"
+            }
+          ]
+        },
+        {
+          "task": "File",
+          "form": "List of employees and certificate",
+          "periodEndMonths": [ 8, 2 ],
+          "monthsAfter": 0,
+          "day": 31,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Kerala Panchayat Raj Act, 1994, section 205F(2): before the end of August and February the employer recovers and pays the tax with a list of employees and a certificate, Panchayat Wiki",
+              "url": "https://panchayatwiki.lsgkerala.gov.in/Panchayat:Repo18/Law_Manual_Page0265"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "defaultLocalBody": "other",
+  "checked": true,
+  "sources": [
+    {
+      "title": "Government of Kerala, LSGD: G.O.(Rt) No. 1149/2024/LSGD, 27 June 2024, revised half-yearly profession tax table for panchayats and municipalities from 1 October 2024 (Malayalam)",
+      "url": "https://go.lsgkerala.gov.in/files/go20240627_37169.pdf"
+    },
+    {
+      "title": "Accountant General (Audit I), Kerala: Circular No. 37 of 7 August 2026, profession tax for the first half of 2026-27 from August 2026 pay (table, half-yearly income)",
+      "url": "https://cag.gov.in/uploads/ae_circulars_office_orders/CircularsOfficeOrders-06b23c47f23edd2-67466221.pdf"
+    },
+    {
+      "title": "Kerala Panchayat Raj Act, 1994, section 204 (half-yearly levy, 60 days in the half-year, income without house rent, conveyance and travelling allowances), Panchayat Wiki",
+      "url": "https://panchayatwiki.lsgkerala.gov.in/Panchayat:Repo18/Law_Manual_Page0258"
+    },
+    {
+      "title": "Kerala Panchayat Raj (Profession Tax) Rules, 1996, rule 3 (Schedule of maximum half-yearly tax; a panchayat may exempt a whole income class), Panchayat Wiki",
+      "url": "https://panchayatwiki.lsgkerala.gov.in/Panchayat:Repo18/Law_Manual_Page0522"
+    },
+    {
+      "title": "CAG Report on Kerala Local Bodies No. 3 of 2015, chapter 3, para 3.1.9 (Municipality Act section 245, 60 days, Rs 12,000 threshold)",
+      "url": "https://cag.gov.in/uploads/download_audit_report/2015/Kerala_Local_Bodies_Report_3_2015_Chapter%203.pdf"
+    },
+    {
+      "title": "LSGD Profession Tax Online Payment System, FAQ (six corporations and the municipalities collect online)",
+      "url": "https://professiontax.lsgkerala.gov.in/faq.php"
+    }
+  ],
+  "note": "Table from 1 October 2024 (G.O. 1149/2024); the 1996 Rules Schedule applied before and is not needed from 1 April 2025. Each local body may charge up to this table and none was found charging less; an employer whose local body demands another table types it in as custom bands. No exemption by age, sex, disability or armed service in the Acts or Rules; a panchayat may exempt a whole income class, ticked as Other. The municipalities' income exclusions and dues rest on an unofficial copy of the Municipality Act (sections 245 and 254), the same as the Panchayat Raj Act's. In a grama panchayat the deduction is paid within 10 days of it (Rule 20(3)), with the list and certificate by the end of August and February. Companies and the self-employed pay their own tax to the local body outside payroll.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "List of employees and certificate",
+      "periodEndMonths": [ 8, 2 ],
+      "monthsAfter": 0,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Kerala Panchayat Raj Act, 1994, section 205F(2): before the end of August and February the employer recovers and pays the tax with a list of employees and a certificate, Panchayat Wiki",
+          "url": "https://panchayatwiki.lsgkerala.gov.in/Panchayat:Repo18/Law_Manual_Page0265"
+        },
+        {
+          "title": "Kerala Municipality Act, 1994, section 254(2), the same for municipalities and corporations (IELRC copy)",
+          "url": "https://www.ielrc.org/content/e9418.pdf"
+        }
+      ]
+    }
+  ]
+}

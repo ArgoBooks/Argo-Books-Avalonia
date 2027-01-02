@@ -1,0 +1,4241 @@
+{
+  "areas": [
+    {
+      "id": "KY-239",
+      "state": "KY",
+      "name": "Adair County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.005,
+      "nonresidentRate": 0.005,
+      "collectorId": "KY-239",
+      "retired": false
+    },
+    {
+      "id": "KY-26",
+      "state": "KY",
+      "name": "Allen County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-26",
+      "retired": false
+    },
+    {
+      "id": "KY-BALLARD",
+      "state": "KY",
+      "name": "Ballard County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-BALLARD",
+      "retired": false
+    },
+    {
+      "id": "KY-BATH",
+      "state": "KY",
+      "name": "Bath County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "KY-BATH",
+      "retired": false
+    },
+    {
+      "id": "KY-16",
+      "state": "KY",
+      "name": "Boone County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.008,
+      "nonresidentRate": 0.008,
+      "collectorId": "KY-16",
+      "retired": false
+    },
+    {
+      "id": "KY-17",
+      "state": "KY",
+      "name": "Bourbon County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-17",
+      "retired": false
+    },
+    {
+      "id": "KY-19",
+      "state": "KY",
+      "name": "Boyd County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-19",
+      "retired": false
+    },
+    {
+      "id": "KY-20",
+      "state": "KY",
+      "name": "Boyle County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-20",
+      "retired": false
+    },
+    {
+      "id": "KY-190",
+      "state": "KY",
+      "name": "Breathitt County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "KY-190",
+      "retired": false
+    },
+    {
+      "id": "KY-24",
+      "state": "KY",
+      "name": "Butler County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-24",
+      "retired": false
+    },
+    {
+      "id": "KY-49",
+      "state": "KY",
+      "name": "Caldwell County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-49",
+      "retired": false
+    },
+    {
+      "id": "KY-28",
+      "state": "KY",
+      "name": "Campbell County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.009,
+      "nonresidentRate": 0.009,
+      "collectorId": "KY-28",
+      "retired": false
+    },
+    {
+      "id": "KY-33",
+      "state": "KY",
+      "name": "Carroll County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-33",
+      "retired": false
+    },
+    {
+      "id": "KY-232",
+      "state": "KY",
+      "name": "Carter County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-232",
+      "retired": false
+    },
+    {
+      "id": "KY-35",
+      "state": "KY",
+      "name": "Clark County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-35",
+      "retired": false
+    },
+    {
+      "id": "KY-177",
+      "state": "KY",
+      "name": "Clay County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-177",
+      "retired": false
+    },
+    {
+      "id": "KY-37",
+      "state": "KY",
+      "name": "Clinton County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-37",
+      "retired": false
+    },
+    {
+      "id": "KY-230",
+      "state": "KY",
+      "name": "Crittenden County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-230",
+      "retired": false
+    },
+    {
+      "id": "KY-41",
+      "state": "KY",
+      "name": "Cumberland County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-41",
+      "retired": false
+    },
+    {
+      "id": "KY-44",
+      "state": "KY",
+      "name": "Daviess County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-44",
+      "retired": false
+    },
+    {
+      "id": "KY-ELLIOTT",
+      "state": "KY",
+      "name": "Elliott County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-ELLIOTT",
+      "retired": false
+    },
+    {
+      "id": "KY-59",
+      "state": "KY",
+      "name": "Estill County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "KY-59",
+      "retired": false
+    },
+    {
+      "id": "KY-94",
+      "state": "KY",
+      "name": "Fayette County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0225,
+      "nonresidentRate": 0.0225,
+      "collectorId": "KY-94",
+      "retired": false
+    },
+    {
+      "id": "KY-65",
+      "state": "KY",
+      "name": "Franklin County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-65",
+      "retired": false
+    },
+    {
+      "id": "KY-66",
+      "state": "KY",
+      "name": "Gallatin County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-66",
+      "retired": false
+    },
+    {
+      "id": "KY-67",
+      "state": "KY",
+      "name": "Garrard County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "KY-67",
+      "retired": false
+    },
+    {
+      "id": "KY-240",
+      "state": "KY",
+      "name": "Grant County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.025,
+      "nonresidentRate": 0.025,
+      "collectorId": "KY-240",
+      "retired": false
+    },
+    {
+      "id": "KY-GRAVES",
+      "state": "KY",
+      "name": "Graves County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-GRAVES",
+      "retired": false
+    },
+    {
+      "id": "KY-72",
+      "state": "KY",
+      "name": "Grayson County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.005,
+      "nonresidentRate": 0.005,
+      "collectorId": "KY-72",
+      "retired": false
+    },
+    {
+      "id": "KY-186",
+      "state": "KY",
+      "name": "Hancock County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.016,
+      "nonresidentRate": 0.016,
+      "collectorId": "KY-186",
+      "retired": false
+    },
+    {
+      "id": "KY-HARDIN",
+      "state": "KY",
+      "name": "Hardin County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-HARDIN",
+      "retired": false
+    },
+    {
+      "id": "KY-7",
+      "state": "KY",
+      "name": "Harrison County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-7",
+      "retired": false
+    },
+    {
+      "id": "KY-74",
+      "state": "KY",
+      "name": "Hart County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.008,
+      "nonresidentRate": 0.008,
+      "collectorId": "KY-74",
+      "retired": false
+    },
+    {
+      "id": "KY-218",
+      "state": "KY",
+      "name": "Henderson County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-218",
+      "retired": false
+    },
+    {
+      "id": "KY-215",
+      "state": "KY",
+      "name": "Hickman County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-215",
+      "retired": false
+    },
+    {
+      "id": "KY-222",
+      "state": "KY",
+      "name": "Hopkins County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.005,
+      "nonresidentRate": 0.005,
+      "collectorId": "KY-222",
+      "retired": false
+    },
+    {
+      "id": "KY-83",
+      "state": "KY",
+      "name": "Jackson County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0185,
+      "nonresidentRate": 0.0185,
+      "collectorId": "KY-83",
+      "retired": false
+    },
+    {
+      "id": "KY-85",
+      "state": "KY",
+      "name": "Jessamine County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-85",
+      "retired": false
+    },
+    {
+      "id": "KY-86",
+      "state": "KY",
+      "name": "Johnson County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.005,
+      "nonresidentRate": 0.005,
+      "collectorId": "KY-86",
+      "retired": false
+    },
+    {
+      "id": "KY-87",
+      "state": "KY",
+      "name": "Kenton County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.007,
+      "nonresidentRate": 0.007,
+      "collectorId": "KY-87",
+      "retired": false
+    },
+    {
+      "id": "KY-88",
+      "state": "KY",
+      "name": "Knox County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-88",
+      "retired": false
+    },
+    {
+      "id": "KY-90",
+      "state": "KY",
+      "name": "Laurel County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-90",
+      "retired": false
+    },
+    {
+      "id": "KY-LESLIE",
+      "state": "KY",
+      "name": "Leslie County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-LESLIE",
+      "retired": false
+    },
+    {
+      "id": "KY-95",
+      "state": "KY",
+      "name": "Lincoln County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-95",
+      "retired": false
+    },
+    {
+      "id": "KY-99",
+      "state": "KY",
+      "name": "Livingston County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-99",
+      "retired": false
+    },
+    {
+      "id": "KY-100",
+      "state": "KY",
+      "name": "Logan County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0075,
+      "nonresidentRate": 0.0075,
+      "collectorId": "KY-100",
+      "retired": false
+    },
+    {
+      "id": "KY-102",
+      "state": "KY",
+      "name": "Madison County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-102",
+      "retired": false
+    },
+    {
+      "id": "KY-212",
+      "state": "KY",
+      "name": "Magoffin County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-212",
+      "retired": false
+    },
+    {
+      "id": "KY-105",
+      "state": "KY",
+      "name": "Marion County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-105",
+      "retired": false
+    },
+    {
+      "id": "KY-107",
+      "state": "KY",
+      "name": "Marshall County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-107",
+      "retired": false
+    },
+    {
+      "id": "KY-225",
+      "state": "KY",
+      "name": "Martin County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "KY-225",
+      "retired": false
+    },
+    {
+      "id": "KY-MASON",
+      "state": "KY",
+      "name": "Mason County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-MASON",
+      "retired": false
+    },
+    {
+      "id": "KY-110",
+      "state": "KY",
+      "name": "McCracken County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-110",
+      "retired": false
+    },
+    {
+      "id": "KY-111",
+      "state": "KY",
+      "name": "McCreary County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-111",
+      "retired": false
+    },
+    {
+      "id": "KY-113",
+      "state": "KY",
+      "name": "McLean County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-113",
+      "retired": false
+    },
+    {
+      "id": "KY-191",
+      "state": "KY",
+      "name": "Menifee County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-191",
+      "retired": false
+    },
+    {
+      "id": "KY-114",
+      "state": "KY",
+      "name": "Mercer County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-114",
+      "retired": false
+    },
+    {
+      "id": "KY-115",
+      "state": "KY",
+      "name": "Metcalfe County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-115",
+      "retired": false
+    },
+    {
+      "id": "KY-119",
+      "state": "KY",
+      "name": "Monroe County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-119",
+      "retired": false
+    },
+    {
+      "id": "KY-120",
+      "state": "KY",
+      "name": "Montgomery County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "KY-120",
+      "retired": false
+    },
+    {
+      "id": "KY-MORGAN",
+      "state": "KY",
+      "name": "Morgan County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-MORGAN",
+      "retired": false
+    },
+    {
+      "id": "KY-125",
+      "state": "KY",
+      "name": "Nelson County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.005,
+      "nonresidentRate": 0.005,
+      "collectorId": "KY-125",
+      "retired": false,
+      "parameters": {
+        "wageCap": 15000
+      }
+    },
+    {
+      "id": "KY-127",
+      "state": "KY",
+      "name": "Nicholas County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-127",
+      "retired": false
+    },
+    {
+      "id": "KY-130",
+      "state": "KY",
+      "name": "Ohio County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-130",
+      "retired": false
+    },
+    {
+      "id": "KY-PENDLETON",
+      "state": "KY",
+      "name": "Pendleton County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-PENDLETON",
+      "retired": false
+    },
+    {
+      "id": "KY-207",
+      "state": "KY",
+      "name": "Perry County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-207",
+      "retired": false
+    },
+    {
+      "id": "KY-196",
+      "state": "KY",
+      "name": "Pike County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-196",
+      "retired": false
+    },
+    {
+      "id": "KY-138",
+      "state": "KY",
+      "name": "Powell County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0175,
+      "nonresidentRate": 0.0175,
+      "collectorId": "KY-138",
+      "retired": false
+    },
+    {
+      "id": "KY-141",
+      "state": "KY",
+      "name": "Pulaski County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-141",
+      "retired": false
+    },
+    {
+      "id": "KY-144",
+      "state": "KY",
+      "name": "Robertson County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-144",
+      "retired": false
+    },
+    {
+      "id": "KY-145",
+      "state": "KY",
+      "name": "Rockcastle County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-145",
+      "retired": false
+    },
+    {
+      "id": "KY-146",
+      "state": "KY",
+      "name": "Rowan County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-146",
+      "retired": false
+    },
+    {
+      "id": "KY-149",
+      "state": "KY",
+      "name": "Russell County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-149",
+      "retired": false
+    },
+    {
+      "id": "KY-69",
+      "state": "KY",
+      "name": "Scott County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-69",
+      "retired": false
+    },
+    {
+      "id": "KY-153",
+      "state": "KY",
+      "name": "Shelby County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-153",
+      "retired": false
+    },
+    {
+      "id": "KY-SIMPSON",
+      "state": "KY",
+      "name": "Simpson County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-SIMPSON",
+      "retired": false
+    },
+    {
+      "id": "KY-SPENCER",
+      "state": "KY",
+      "name": "Spencer County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.008,
+      "nonresidentRate": 0.008,
+      "collectorId": "KY-SPENCER",
+      "retired": false
+    },
+    {
+      "id": "KY-160",
+      "state": "KY",
+      "name": "Taylor County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-160",
+      "retired": false
+    },
+    {
+      "id": "KY-162",
+      "state": "KY",
+      "name": "Todd County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-162",
+      "retired": false
+    },
+    {
+      "id": "KY-163",
+      "state": "KY",
+      "name": "Union County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.005,
+      "nonresidentRate": 0.005,
+      "collectorId": "KY-163",
+      "retired": false
+    },
+    {
+      "id": "KY-167",
+      "state": "KY",
+      "name": "Warren County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-167",
+      "retired": false
+    },
+    {
+      "id": "KY-169",
+      "state": "KY",
+      "name": "Washington County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0075,
+      "nonresidentRate": 0.0075,
+      "collectorId": "KY-169",
+      "retired": false
+    },
+    {
+      "id": "KY-WAYNE",
+      "state": "KY",
+      "name": "Wayne County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.009,
+      "nonresidentRate": 0.009,
+      "collectorId": "KY-WAYNE",
+      "retired": false
+    },
+    {
+      "id": "KY-172",
+      "state": "KY",
+      "name": "Whitley County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-172",
+      "retired": false
+    },
+    {
+      "id": "KY-WOLFE",
+      "state": "KY",
+      "name": "Wolfe County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-WOLFE",
+      "retired": false
+    },
+    {
+      "id": "KY-WOODFORD",
+      "state": "KY",
+      "name": "Woodford County",
+      "kind": "county",
+      "family": "ky-occupational",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "KY-WOODFORD",
+      "retired": false
+    },
+    {
+      "id": "KY-193",
+      "state": "KY",
+      "name": "Hartford",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-193",
+      "retired": false
+    },
+    {
+      "id": "KY-203",
+      "state": "KY",
+      "name": "Corbin",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-203",
+      "retired": false
+    },
+    {
+      "id": "KY-183",
+      "state": "KY",
+      "name": "Winchester",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "KY-183",
+      "retired": false
+    },
+    {
+      "id": "KY-229",
+      "state": "KY",
+      "name": "Vine Grove",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "KY-229",
+      "retired": false
+    },
+    {
+      "id": "KY-81",
+      "state": "KY",
+      "name": "Hopkinsville",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.0195,
+      "nonresidentRate": 0.0195,
+      "collectorId": "KY-81",
+      "retired": false
+    },
+    {
+      "id": "KY-245",
+      "state": "KY",
+      "name": "Salem",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "KY-245",
+      "retired": false
+    },
+    {
+      "id": "KY-43",
+      "state": "KY",
+      "name": "Danville",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "KY-43",
+      "retired": false
+    },
+    {
+      "id": "KY-108",
+      "state": "KY",
+      "name": "Mayfield",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.019,
+      "nonresidentRate": 0.019,
+      "collectorId": "KY-108",
+      "retired": false
+    },
+    {
+      "id": "KY-101",
+      "state": "KY",
+      "name": "Louisville Metro",
+      "kind": "city",
+      "family": "ky-occupational",
+      "residentRate": 0.022,
+      "nonresidentRate": 0.0145,
+      "collectorId": "KY-101",
+      "retired": false
+    }
+  ],
+  "collectors": [
+    {
+      "id": "KY-239",
+      "name": "Adair County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-26",
+      "name": "Allen County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-BALLARD",
+      "name": "Ballard County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-BATH",
+      "name": "Bath County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-16",
+      "name": "Boone County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-17",
+      "name": "Bourbon County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-19",
+      "name": "Boyd County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-20",
+      "name": "Boyle County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-190",
+      "name": "Breathitt County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-24",
+      "name": "Butler County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-49",
+      "name": "Caldwell County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-28",
+      "name": "Campbell County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-33",
+      "name": "Carroll County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-232",
+      "name": "Carter County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-35",
+      "name": "Clark County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-177",
+      "name": "Clay County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-37",
+      "name": "Clinton County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-230",
+      "name": "Crittenden County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-41",
+      "name": "Cumberland County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-44",
+      "name": "Daviess County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-ELLIOTT",
+      "name": "Elliott County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-59",
+      "name": "Estill County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-94",
+      "name": "Fayette County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-65",
+      "name": "Franklin County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-66",
+      "name": "Gallatin County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-67",
+      "name": "Garrard County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-240",
+      "name": "Grant County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-GRAVES",
+      "name": "Graves County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-72",
+      "name": "Grayson County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-186",
+      "name": "Hancock County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-HARDIN",
+      "name": "Hardin County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-7",
+      "name": "Harrison County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-74",
+      "name": "Hart County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-218",
+      "name": "Henderson County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-215",
+      "name": "Hickman County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-222",
+      "name": "Hopkins County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-83",
+      "name": "Jackson County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-85",
+      "name": "Jessamine County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-86",
+      "name": "Johnson County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-87",
+      "name": "Kenton County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-88",
+      "name": "Knox County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-90",
+      "name": "Laurel County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-LESLIE",
+      "name": "Leslie County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-95",
+      "name": "Lincoln County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-99",
+      "name": "Livingston County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-100",
+      "name": "Logan County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-102",
+      "name": "Madison County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-212",
+      "name": "Magoffin County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-105",
+      "name": "Marion County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-107",
+      "name": "Marshall County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-225",
+      "name": "Martin County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-MASON",
+      "name": "Mason County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-110",
+      "name": "McCracken County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-111",
+      "name": "McCreary County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-113",
+      "name": "McLean County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-191",
+      "name": "Menifee County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-114",
+      "name": "Mercer County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-115",
+      "name": "Metcalfe County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-119",
+      "name": "Monroe County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-120",
+      "name": "Montgomery County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-MORGAN",
+      "name": "Morgan County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-125",
+      "name": "Nelson County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-127",
+      "name": "Nicholas County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-130",
+      "name": "Ohio County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-PENDLETON",
+      "name": "Pendleton County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-207",
+      "name": "Perry County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-196",
+      "name": "Pike County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-138",
+      "name": "Powell County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-141",
+      "name": "Pulaski County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-144",
+      "name": "Robertson County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-145",
+      "name": "Rockcastle County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-146",
+      "name": "Rowan County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-149",
+      "name": "Russell County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-69",
+      "name": "Scott County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-153",
+      "name": "Shelby County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-SIMPSON",
+      "name": "Simpson County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-SPENCER",
+      "name": "Spencer County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-160",
+      "name": "Taylor County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-162",
+      "name": "Todd County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-163",
+      "name": "Union County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-167",
+      "name": "Warren County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-169",
+      "name": "Washington County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-WAYNE",
+      "name": "Wayne County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-172",
+      "name": "Whitley County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-WOLFE",
+      "name": "Wolfe County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-WOODFORD",
+      "name": "Woodford County occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-193",
+      "name": "Hartford occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-203",
+      "name": "Corbin occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-183",
+      "name": "Winchester occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-229",
+      "name": "Vine Grove occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-81",
+      "name": "Hopkinsville occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-245",
+      "name": "Salem occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-43",
+      "name": "Danville occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-108",
+      "name": "Mayfield occupational tax district",
+      "deposits": []
+    },
+    {
+      "id": "KY-101",
+      "name": "Louisville Metro occupational tax district",
+      "deposits": []
+    }
+  ],
+  "zips": {
+    "38549": [
+      "KY-37"
+    ],
+    "40003": [
+      "KY-153",
+      "KY-65"
+    ],
+    "40004": [
+      "KY-125"
+    ],
+    "40006": [
+      "KY-33"
+    ],
+    "40008": [
+      "KY-125",
+      "KY-SPENCER"
+    ],
+    "40009": [
+      "KY-105",
+      "KY-160"
+    ],
+    "40011": [
+      "KY-33"
+    ],
+    "40012": [
+      "KY-125"
+    ],
+    "40013": [
+      "KY-125",
+      "KY-SPENCER"
+    ],
+    "40019": [
+      "KY-153"
+    ],
+    "40020": [
+      "KY-125"
+    ],
+    "40022": [
+      "KY-153"
+    ],
+    "40023": [
+      "KY-101",
+      "KY-153",
+      "KY-SPENCER"
+    ],
+    "40025": [
+      "KY-101"
+    ],
+    "40033": [
+      "KY-105",
+      "KY-169"
+    ],
+    "40037": [
+      "KY-105",
+      "KY-125"
+    ],
+    "40040": [
+      "KY-169"
+    ],
+    "40041": [
+      "KY-101"
+    ],
+    "40045": [
+      "KY-33"
+    ],
+    "40046": [
+      "KY-153",
+      "KY-SPENCER"
+    ],
+    "40047": [
+      "KY-SPENCER"
+    ],
+    "40049": [
+      "KY-105"
+    ],
+    "40051": [
+      "KY-125",
+      "KY-HARDIN"
+    ],
+    "40052": [
+      "KY-105",
+      "KY-125"
+    ],
+    "40057": [
+      "KY-153"
+    ],
+    "40059": [
+      "KY-101"
+    ],
+    "40060": [
+      "KY-105"
+    ],
+    "40061": [
+      "KY-169"
+    ],
+    "40062": [
+      "KY-105"
+    ],
+    "40063": [
+      "KY-105"
+    ],
+    "40065": [
+      "KY-153"
+    ],
+    "40067": [
+      "KY-153"
+    ],
+    "40068": [
+      "KY-153"
+    ],
+    "40069": [
+      "KY-105",
+      "KY-169"
+    ],
+    "40071": [
+      "KY-153",
+      "KY-SPENCER"
+    ],
+    "40075": [
+      "KY-33"
+    ],
+    "40076": [
+      "KY-153",
+      "KY-65"
+    ],
+    "40078": [
+      "KY-169"
+    ],
+    "40107": [
+      "KY-125"
+    ],
+    "40109": [
+      "KY-101"
+    ],
+    "40118": [
+      "KY-101"
+    ],
+    "40119": [
+      "KY-130",
+      "KY-72"
+    ],
+    "40121": [
+      "KY-HARDIN"
+    ],
+    "40140": [
+      "KY-HARDIN"
+    ],
+    "40150": [
+      "KY-HARDIN"
+    ],
+    "40160": [
+      "KY-229",
+      "KY-HARDIN"
+    ],
+    "40162": [
+      "KY-HARDIN"
+    ],
+    "40175": [
+      "KY-229",
+      "KY-HARDIN"
+    ],
+    "40177": [
+      "KY-101",
+      "KY-HARDIN"
+    ],
+    "40202": [
+      "KY-101"
+    ],
+    "40203": [
+      "KY-101"
+    ],
+    "40204": [
+      "KY-101"
+    ],
+    "40205": [
+      "KY-101"
+    ],
+    "40206": [
+      "KY-101"
+    ],
+    "40207": [
+      "KY-101"
+    ],
+    "40208": [
+      "KY-101"
+    ],
+    "40209": [
+      "KY-101"
+    ],
+    "40210": [
+      "KY-101"
+    ],
+    "40211": [
+      "KY-101"
+    ],
+    "40212": [
+      "KY-101"
+    ],
+    "40213": [
+      "KY-101"
+    ],
+    "40214": [
+      "KY-101"
+    ],
+    "40215": [
+      "KY-101"
+    ],
+    "40216": [
+      "KY-101"
+    ],
+    "40217": [
+      "KY-101"
+    ],
+    "40218": [
+      "KY-101"
+    ],
+    "40219": [
+      "KY-101"
+    ],
+    "40220": [
+      "KY-101"
+    ],
+    "40221": [
+      "KY-101"
+    ],
+    "40222": [
+      "KY-101"
+    ],
+    "40223": [
+      "KY-101"
+    ],
+    "40228": [
+      "KY-101"
+    ],
+    "40229": [
+      "KY-101"
+    ],
+    "40231": [
+      "KY-101"
+    ],
+    "40241": [
+      "KY-101"
+    ],
+    "40242": [
+      "KY-101"
+    ],
+    "40243": [
+      "KY-101"
+    ],
+    "40245": [
+      "KY-101",
+      "KY-153"
+    ],
+    "40258": [
+      "KY-101"
+    ],
+    "40272": [
+      "KY-101"
+    ],
+    "40280": [
+      "KY-101"
+    ],
+    "40291": [
+      "KY-101"
+    ],
+    "40299": [
+      "KY-101"
+    ],
+    "40310": [
+      "KY-114"
+    ],
+    "40311": [
+      "KY-127",
+      "KY-17"
+    ],
+    "40312": [
+      "KY-138"
+    ],
+    "40313": [
+      "KY-146"
+    ],
+    "40316": [
+      "KY-191"
+    ],
+    "40322": [
+      "KY-191"
+    ],
+    "40324": [
+      "KY-17",
+      "KY-69",
+      "KY-94"
+    ],
+    "40328": [
+      "KY-105",
+      "KY-20"
+    ],
+    "40330": [
+      "KY-114",
+      "KY-169"
+    ],
+    "40334": [
+      "KY-BATH"
+    ],
+    "40336": [
+      "KY-59",
+      "KY-83"
+    ],
+    "40337": [
+      "KY-120"
+    ],
+    "40339": [
+      "KY-85"
+    ],
+    "40346": [
+      "KY-120",
+      "KY-191",
+      "KY-BATH"
+    ],
+    "40347": [
+      "KY-65",
+      "KY-69",
+      "KY-WOODFORD"
+    ],
+    "40348": [
+      "KY-17"
+    ],
+    "40350": [
+      "KY-127"
+    ],
+    "40351": [
+      "KY-146",
+      "KY-ELLIOTT"
+    ],
+    "40353": [
+      "KY-120",
+      "KY-35"
+    ],
+    "40356": [
+      "KY-85"
+    ],
+    "40357": [
+      "KY-17"
+    ],
+    "40358": [
+      "KY-BATH"
+    ],
+    "40360": [
+      "KY-120",
+      "KY-BATH"
+    ],
+    "40361": [
+      "KY-17",
+      "KY-7"
+    ],
+    "40370": [
+      "KY-69",
+      "KY-7"
+    ],
+    "40371": [
+      "KY-191",
+      "KY-BATH"
+    ],
+    "40372": [
+      "KY-114"
+    ],
+    "40374": [
+      "KY-127",
+      "KY-17",
+      "KY-BATH"
+    ],
+    "40376": [
+      "KY-138"
+    ],
+    "40379": [
+      "KY-65",
+      "KY-69"
+    ],
+    "40380": [
+      "KY-138",
+      "KY-59"
+    ],
+    "40383": [
+      "KY-85",
+      "KY-WOODFORD"
+    ],
+    "40385": [
+      "KY-102"
+    ],
+    "40387": [
+      "KY-191",
+      "KY-MORGAN"
+    ],
+    "40390": [
+      "KY-85"
+    ],
+    "40391": [
+      "KY-183",
+      "KY-35"
+    ],
+    "40402": [
+      "KY-83"
+    ],
+    "40403": [
+      "KY-102",
+      "KY-145",
+      "KY-67"
+    ],
+    "40404": [
+      "KY-102"
+    ],
+    "40409": [
+      "KY-141",
+      "KY-145",
+      "KY-95"
+    ],
+    "40419": [
+      "KY-141",
+      "KY-145",
+      "KY-67",
+      "KY-95"
+    ],
+    "40422": [
+      "KY-20",
+      "KY-43",
+      "KY-95"
+    ],
+    "40434": [
+      "KY-83"
+    ],
+    "40437": [
+      "KY-95"
+    ],
+    "40440": [
+      "KY-20"
+    ],
+    "40442": [
+      "KY-95"
+    ],
+    "40444": [
+      "KY-67",
+      "KY-95"
+    ],
+    "40445": [
+      "KY-145"
+    ],
+    "40447": [
+      "KY-83"
+    ],
+    "40448": [
+      "KY-95"
+    ],
+    "40456": [
+      "KY-145"
+    ],
+    "40460": [
+      "KY-145"
+    ],
+    "40461": [
+      "KY-102",
+      "KY-67"
+    ],
+    "40464": [
+      "KY-20"
+    ],
+    "40468": [
+      "KY-114",
+      "KY-169",
+      "KY-20"
+    ],
+    "40472": [
+      "KY-59"
+    ],
+    "40475": [
+      "KY-102"
+    ],
+    "40481": [
+      "KY-83"
+    ],
+    "40484": [
+      "KY-67",
+      "KY-95"
+    ],
+    "40486": [
+      "KY-177",
+      "KY-83"
+    ],
+    "40489": [
+      "KY-95"
+    ],
+    "40502": [
+      "KY-94"
+    ],
+    "40503": [
+      "KY-94"
+    ],
+    "40504": [
+      "KY-94"
+    ],
+    "40505": [
+      "KY-94"
+    ],
+    "40507": [
+      "KY-94"
+    ],
+    "40508": [
+      "KY-94"
+    ],
+    "40509": [
+      "KY-35",
+      "KY-94"
+    ],
+    "40510": [
+      "KY-94"
+    ],
+    "40511": [
+      "KY-17",
+      "KY-69",
+      "KY-94"
+    ],
+    "40513": [
+      "KY-94"
+    ],
+    "40514": [
+      "KY-94"
+    ],
+    "40515": [
+      "KY-35",
+      "KY-85",
+      "KY-94"
+    ],
+    "40516": [
+      "KY-17",
+      "KY-94"
+    ],
+    "40517": [
+      "KY-94"
+    ],
+    "40526": [
+      "KY-94"
+    ],
+    "40536": [
+      "KY-94"
+    ],
+    "40601": [
+      "KY-153",
+      "KY-65",
+      "KY-WOODFORD"
+    ],
+    "40701": [
+      "KY-172",
+      "KY-203",
+      "KY-88",
+      "KY-90"
+    ],
+    "40729": [
+      "KY-90"
+    ],
+    "40734": [
+      "KY-88",
+      "KY-90"
+    ],
+    "40737": [
+      "KY-90"
+    ],
+    "40740": [
+      "KY-90"
+    ],
+    "40741": [
+      "KY-177",
+      "KY-90"
+    ],
+    "40744": [
+      "KY-177",
+      "KY-90"
+    ],
+    "40759": [
+      "KY-172",
+      "KY-88"
+    ],
+    "40763": [
+      "KY-172",
+      "KY-88"
+    ],
+    "40769": [
+      "KY-111",
+      "KY-172"
+    ],
+    "40771": [
+      "KY-172",
+      "KY-88"
+    ],
+    "40803": [
+      "KY-LESLIE"
+    ],
+    "40808": [
+      "KY-LESLIE"
+    ],
+    "40810": [
+      "KY-LESLIE"
+    ],
+    "40816": [
+      "KY-LESLIE"
+    ],
+    "40827": [
+      "KY-LESLIE"
+    ],
+    "40840": [
+      "KY-LESLIE"
+    ],
+    "40844": [
+      "KY-LESLIE"
+    ],
+    "40858": [
+      "KY-LESLIE"
+    ],
+    "40868": [
+      "KY-LESLIE"
+    ],
+    "40874": [
+      "KY-177",
+      "KY-LESLIE"
+    ],
+    "40903": [
+      "KY-88"
+    ],
+    "40906": [
+      "KY-172",
+      "KY-88"
+    ],
+    "40913": [
+      "KY-177"
+    ],
+    "40914": [
+      "KY-177",
+      "KY-LESLIE"
+    ],
+    "40915": [
+      "KY-88"
+    ],
+    "40921": [
+      "KY-88"
+    ],
+    "40923": [
+      "KY-88"
+    ],
+    "40935": [
+      "KY-88"
+    ],
+    "40940": [
+      "KY-172"
+    ],
+    "40941": [
+      "KY-177"
+    ],
+    "40943": [
+      "KY-88"
+    ],
+    "40946": [
+      "KY-88"
+    ],
+    "40949": [
+      "KY-88"
+    ],
+    "40953": [
+      "KY-88"
+    ],
+    "40962": [
+      "KY-177"
+    ],
+    "40972": [
+      "KY-177",
+      "KY-LESLIE"
+    ],
+    "40979": [
+      "KY-LESLIE"
+    ],
+    "40981": [
+      "KY-207"
+    ],
+    "40982": [
+      "KY-88"
+    ],
+    "40983": [
+      "KY-177"
+    ],
+    "40995": [
+      "KY-88"
+    ],
+    "40997": [
+      "KY-88"
+    ],
+    "41001": [
+      "KY-28"
+    ],
+    "41003": [
+      "KY-240",
+      "KY-7",
+      "KY-PENDLETON"
+    ],
+    "41004": [
+      "KY-144"
+    ],
+    "41005": [
+      "KY-16"
+    ],
+    "41006": [
+      "KY-28",
+      "KY-PENDLETON"
+    ],
+    "41007": [
+      "KY-28",
+      "KY-PENDLETON"
+    ],
+    "41008": [
+      "KY-33"
+    ],
+    "41010": [
+      "KY-240",
+      "KY-69",
+      "KY-7"
+    ],
+    "41011": [
+      "KY-87"
+    ],
+    "41014": [
+      "KY-87"
+    ],
+    "41015": [
+      "KY-87"
+    ],
+    "41016": [
+      "KY-87"
+    ],
+    "41017": [
+      "KY-87"
+    ],
+    "41018": [
+      "KY-16",
+      "KY-87"
+    ],
+    "41030": [
+      "KY-16",
+      "KY-240",
+      "KY-87"
+    ],
+    "41031": [
+      "KY-127",
+      "KY-17",
+      "KY-7"
+    ],
+    "41033": [
+      "KY-87",
+      "KY-PENDLETON"
+    ],
+    "41034": [
+      "KY-MASON"
+    ],
+    "41035": [
+      "KY-240",
+      "KY-PENDLETON"
+    ],
+    "41039": [
+      "KY-127",
+      "KY-144",
+      "KY-MASON"
+    ],
+    "41040": [
+      "KY-PENDLETON"
+    ],
+    "41042": [
+      "KY-16",
+      "KY-87"
+    ],
+    "41043": [
+      "KY-PENDLETON"
+    ],
+    "41044": [
+      "KY-144",
+      "KY-MASON"
+    ],
+    "41045": [
+      "KY-33",
+      "KY-66"
+    ],
+    "41046": [
+      "KY-240",
+      "KY-66"
+    ],
+    "41048": [
+      "KY-16"
+    ],
+    "41051": [
+      "KY-87"
+    ],
+    "41052": [
+      "KY-240"
+    ],
+    "41055": [
+      "KY-144",
+      "KY-MASON"
+    ],
+    "41056": [
+      "KY-MASON"
+    ],
+    "41059": [
+      "KY-28"
+    ],
+    "41063": [
+      "KY-87"
+    ],
+    "41064": [
+      "KY-144"
+    ],
+    "41071": [
+      "KY-28"
+    ],
+    "41073": [
+      "KY-28"
+    ],
+    "41074": [
+      "KY-28"
+    ],
+    "41075": [
+      "KY-28"
+    ],
+    "41076": [
+      "KY-28"
+    ],
+    "41080": [
+      "KY-16"
+    ],
+    "41083": [
+      "KY-33",
+      "KY-66"
+    ],
+    "41085": [
+      "KY-28"
+    ],
+    "41086": [
+      "KY-66"
+    ],
+    "41091": [
+      "KY-16"
+    ],
+    "41092": [
+      "KY-16",
+      "KY-240",
+      "KY-66"
+    ],
+    "41094": [
+      "KY-16",
+      "KY-87"
+    ],
+    "41095": [
+      "KY-66"
+    ],
+    "41097": [
+      "KY-240",
+      "KY-PENDLETON"
+    ],
+    "41098": [
+      "KY-33"
+    ],
+    "41101": [
+      "KY-19"
+    ],
+    "41102": [
+      "KY-19",
+      "KY-232"
+    ],
+    "41129": [
+      "KY-19"
+    ],
+    "41132": [
+      "KY-232"
+    ],
+    "41142": [
+      "KY-232"
+    ],
+    "41143": [
+      "KY-232"
+    ],
+    "41146": [
+      "KY-232"
+    ],
+    "41149": [
+      "KY-ELLIOTT"
+    ],
+    "41164": [
+      "KY-232",
+      "KY-ELLIOTT"
+    ],
+    "41168": [
+      "KY-19",
+      "KY-232"
+    ],
+    "41171": [
+      "KY-ELLIOTT"
+    ],
+    "41180": [
+      "KY-232",
+      "KY-ELLIOTT"
+    ],
+    "41181": [
+      "KY-232"
+    ],
+    "41203": [
+      "KY-225"
+    ],
+    "41204": [
+      "KY-86"
+    ],
+    "41214": [
+      "KY-225"
+    ],
+    "41216": [
+      "KY-86"
+    ],
+    "41219": [
+      "KY-86",
+      "KY-MORGAN"
+    ],
+    "41222": [
+      "KY-86"
+    ],
+    "41224": [
+      "KY-225"
+    ],
+    "41226": [
+      "KY-86"
+    ],
+    "41230": [
+      "KY-225"
+    ],
+    "41231": [
+      "KY-225"
+    ],
+    "41232": [
+      "KY-86"
+    ],
+    "41234": [
+      "KY-86"
+    ],
+    "41238": [
+      "KY-86"
+    ],
+    "41240": [
+      "KY-86"
+    ],
+    "41250": [
+      "KY-225"
+    ],
+    "41254": [
+      "KY-86"
+    ],
+    "41255": [
+      "KY-86"
+    ],
+    "41256": [
+      "KY-86"
+    ],
+    "41257": [
+      "KY-86"
+    ],
+    "41260": [
+      "KY-86"
+    ],
+    "41262": [
+      "KY-225"
+    ],
+    "41263": [
+      "KY-86"
+    ],
+    "41265": [
+      "KY-86"
+    ],
+    "41267": [
+      "KY-225"
+    ],
+    "41268": [
+      "KY-86"
+    ],
+    "41271": [
+      "KY-86"
+    ],
+    "41274": [
+      "KY-86"
+    ],
+    "41301": [
+      "KY-190",
+      "KY-WOLFE"
+    ],
+    "41310": [
+      "KY-190"
+    ],
+    "41314": [
+      "KY-190"
+    ],
+    "41317": [
+      "KY-190"
+    ],
+    "41332": [
+      "KY-MORGAN",
+      "KY-WOLFE"
+    ],
+    "41339": [
+      "KY-190"
+    ],
+    "41348": [
+      "KY-190"
+    ],
+    "41352": [
+      "KY-MORGAN"
+    ],
+    "41360": [
+      "KY-138",
+      "KY-WOLFE"
+    ],
+    "41365": [
+      "KY-WOLFE"
+    ],
+    "41366": [
+      "KY-190"
+    ],
+    "41367": [
+      "KY-207"
+    ],
+    "41385": [
+      "KY-190"
+    ],
+    "41390": [
+      "KY-190"
+    ],
+    "41408": [
+      "KY-MORGAN"
+    ],
+    "41421": [
+      "KY-MORGAN"
+    ],
+    "41425": [
+      "KY-MORGAN",
+      "KY-WOLFE"
+    ],
+    "41464": [
+      "KY-212"
+    ],
+    "41465": [
+      "KY-212"
+    ],
+    "41472": [
+      "KY-MORGAN"
+    ],
+    "41501": [
+      "KY-196"
+    ],
+    "41503": [
+      "KY-196"
+    ],
+    "41512": [
+      "KY-196"
+    ],
+    "41513": [
+      "KY-196"
+    ],
+    "41514": [
+      "KY-196",
+      "KY-225"
+    ],
+    "41519": [
+      "KY-196"
+    ],
+    "41522": [
+      "KY-196"
+    ],
+    "41524": [
+      "KY-196"
+    ],
+    "41526": [
+      "KY-196"
+    ],
+    "41527": [
+      "KY-196"
+    ],
+    "41528": [
+      "KY-196"
+    ],
+    "41531": [
+      "KY-196"
+    ],
+    "41534": [
+      "KY-196"
+    ],
+    "41535": [
+      "KY-196"
+    ],
+    "41537": [
+      "KY-196"
+    ],
+    "41538": [
+      "KY-196"
+    ],
+    "41539": [
+      "KY-196"
+    ],
+    "41540": [
+      "KY-196"
+    ],
+    "41543": [
+      "KY-196"
+    ],
+    "41544": [
+      "KY-196"
+    ],
+    "41547": [
+      "KY-196"
+    ],
+    "41548": [
+      "KY-196"
+    ],
+    "41553": [
+      "KY-196"
+    ],
+    "41554": [
+      "KY-196"
+    ],
+    "41555": [
+      "KY-196"
+    ],
+    "41557": [
+      "KY-196"
+    ],
+    "41558": [
+      "KY-196"
+    ],
+    "41559": [
+      "KY-196"
+    ],
+    "41560": [
+      "KY-196"
+    ],
+    "41562": [
+      "KY-196"
+    ],
+    "41563": [
+      "KY-196"
+    ],
+    "41564": [
+      "KY-196"
+    ],
+    "41566": [
+      "KY-196"
+    ],
+    "41567": [
+      "KY-196"
+    ],
+    "41568": [
+      "KY-196"
+    ],
+    "41571": [
+      "KY-196"
+    ],
+    "41572": [
+      "KY-196"
+    ],
+    "41605": [
+      "KY-196"
+    ],
+    "41632": [
+      "KY-212"
+    ],
+    "41640": [
+      "KY-212"
+    ],
+    "41659": [
+      "KY-196"
+    ],
+    "41701": [
+      "KY-207"
+    ],
+    "41712": [
+      "KY-207"
+    ],
+    "41713": [
+      "KY-207"
+    ],
+    "41714": [
+      "KY-LESLIE"
+    ],
+    "41719": [
+      "KY-207"
+    ],
+    "41721": [
+      "KY-190",
+      "KY-207"
+    ],
+    "41722": [
+      "KY-207"
+    ],
+    "41723": [
+      "KY-207",
+      "KY-LESLIE"
+    ],
+    "41727": [
+      "KY-207"
+    ],
+    "41729": [
+      "KY-207"
+    ],
+    "41731": [
+      "KY-207"
+    ],
+    "41735": [
+      "KY-207"
+    ],
+    "41739": [
+      "KY-207"
+    ],
+    "41745": [
+      "KY-190",
+      "KY-207"
+    ],
+    "41746": [
+      "KY-207"
+    ],
+    "41749": [
+      "KY-LESLIE"
+    ],
+    "41751": [
+      "KY-207"
+    ],
+    "41754": [
+      "KY-207",
+      "KY-LESLIE"
+    ],
+    "41760": [
+      "KY-207"
+    ],
+    "41762": [
+      "KY-LESLIE"
+    ],
+    "41763": [
+      "KY-207"
+    ],
+    "41764": [
+      "KY-LESLIE"
+    ],
+    "41766": [
+      "KY-LESLIE"
+    ],
+    "41773": [
+      "KY-207"
+    ],
+    "41774": [
+      "KY-207"
+    ],
+    "41775": [
+      "KY-LESLIE"
+    ],
+    "41776": [
+      "KY-LESLIE"
+    ],
+    "41777": [
+      "KY-LESLIE"
+    ],
+    "41778": [
+      "KY-207"
+    ],
+    "42001": [
+      "KY-110"
+    ],
+    "42003": [
+      "KY-110"
+    ],
+    "42021": [
+      "KY-215"
+    ],
+    "42022": [
+      "KY-BALLARD"
+    ],
+    "42024": [
+      "KY-BALLARD"
+    ],
+    "42025": [
+      "KY-107",
+      "KY-GRAVES"
+    ],
+    "42027": [
+      "KY-110",
+      "KY-GRAVES"
+    ],
+    "42028": [
+      "KY-99"
+    ],
+    "42029": [
+      "KY-107"
+    ],
+    "42031": [
+      "KY-215"
+    ],
+    "42032": [
+      "KY-215"
+    ],
+    "42035": [
+      "KY-GRAVES"
+    ],
+    "42036": [
+      "KY-107"
+    ],
+    "42037": [
+      "KY-230"
+    ],
+    "42038": [
+      "KY-49"
+    ],
+    "42039": [
+      "KY-215",
+      "KY-GRAVES"
+    ],
+    "42040": [
+      "KY-GRAVES"
+    ],
+    "42041": [
+      "KY-215",
+      "KY-GRAVES"
+    ],
+    "42044": [
+      "KY-107"
+    ],
+    "42045": [
+      "KY-99"
+    ],
+    "42047": [
+      "KY-99"
+    ],
+    "42048": [
+      "KY-107"
+    ],
+    "42051": [
+      "KY-GRAVES"
+    ],
+    "42053": [
+      "KY-110",
+      "KY-BALLARD"
+    ],
+    "42054": [
+      "KY-107",
+      "KY-GRAVES"
+    ],
+    "42056": [
+      "KY-BALLARD"
+    ],
+    "42058": [
+      "KY-99"
+    ],
+    "42060": [
+      "KY-BALLARD"
+    ],
+    "42061": [
+      "KY-GRAVES"
+    ],
+    "42064": [
+      "KY-230",
+      "KY-49"
+    ],
+    "42066": [
+      "KY-107",
+      "KY-108",
+      "KY-GRAVES"
+    ],
+    "42069": [
+      "KY-110",
+      "KY-GRAVES"
+    ],
+    "42078": [
+      "KY-230",
+      "KY-245",
+      "KY-99"
+    ],
+    "42079": [
+      "KY-GRAVES"
+    ],
+    "42081": [
+      "KY-99"
+    ],
+    "42082": [
+      "KY-107",
+      "KY-110",
+      "KY-GRAVES"
+    ],
+    "42083": [
+      "KY-99"
+    ],
+    "42085": [
+      "KY-215",
+      "KY-GRAVES"
+    ],
+    "42086": [
+      "KY-110"
+    ],
+    "42087": [
+      "KY-BALLARD"
+    ],
+    "42088": [
+      "KY-215",
+      "KY-GRAVES"
+    ],
+    "42101": [
+      "KY-167",
+      "KY-24"
+    ],
+    "42103": [
+      "KY-167"
+    ],
+    "42104": [
+      "KY-167",
+      "KY-SIMPSON"
+    ],
+    "42120": [
+      "KY-26"
+    ],
+    "42122": [
+      "KY-167",
+      "KY-26"
+    ],
+    "42124": [
+      "KY-115"
+    ],
+    "42127": [
+      "KY-74"
+    ],
+    "42129": [
+      "KY-115",
+      "KY-239"
+    ],
+    "42133": [
+      "KY-119",
+      "KY-26"
+    ],
+    "42134": [
+      "KY-26",
+      "KY-SIMPSON"
+    ],
+    "42140": [
+      "KY-119"
+    ],
+    "42151": [
+      "KY-119"
+    ],
+    "42153": [
+      "KY-26"
+    ],
+    "42154": [
+      "KY-115"
+    ],
+    "42157": [
+      "KY-119"
+    ],
+    "42159": [
+      "KY-167"
+    ],
+    "42164": [
+      "KY-26"
+    ],
+    "42166": [
+      "KY-115",
+      "KY-119"
+    ],
+    "42167": [
+      "KY-119",
+      "KY-41"
+    ],
+    "42170": [
+      "KY-167",
+      "KY-SIMPSON"
+    ],
+    "42171": [
+      "KY-167"
+    ],
+    "42202": [
+      "KY-100",
+      "KY-SIMPSON"
+    ],
+    "42204": [
+      "KY-100",
+      "KY-162"
+    ],
+    "42206": [
+      "KY-100",
+      "KY-167",
+      "KY-SIMPSON"
+    ],
+    "42207": [
+      "KY-72"
+    ],
+    "42214": [
+      "KY-115"
+    ],
+    "42220": [
+      "KY-162"
+    ],
+    "42234": [
+      "KY-162"
+    ],
+    "42240": [
+      "KY-81"
+    ],
+    "42252": [
+      "KY-24"
+    ],
+    "42256": [
+      "KY-100",
+      "KY-162",
+      "KY-24"
+    ],
+    "42261": [
+      "KY-24"
+    ],
+    "42262": [
+      "KY-81"
+    ],
+    "42265": [
+      "KY-100",
+      "KY-162"
+    ],
+    "42266": [
+      "KY-162"
+    ],
+    "42273": [
+      "KY-24"
+    ],
+    "42274": [
+      "KY-100",
+      "KY-167"
+    ],
+    "42275": [
+      "KY-24"
+    ],
+    "42276": [
+      "KY-100"
+    ],
+    "42280": [
+      "KY-162"
+    ],
+    "42286": [
+      "KY-162"
+    ],
+    "42301": [
+      "KY-218",
+      "KY-44"
+    ],
+    "42303": [
+      "KY-44"
+    ],
+    "42320": [
+      "KY-130",
+      "KY-24"
+    ],
+    "42322": [
+      "KY-113"
+    ],
+    "42327": [
+      "KY-113"
+    ],
+    "42328": [
+      "KY-130"
+    ],
+    "42333": [
+      "KY-130",
+      "KY-24"
+    ],
+    "42338": [
+      "KY-130"
+    ],
+    "42339": [
+      "KY-24"
+    ],
+    "42343": [
+      "KY-130",
+      "KY-186"
+    ],
+    "42347": [
+      "KY-130",
+      "KY-193"
+    ],
+    "42348": [
+      "KY-186",
+      "KY-44"
+    ],
+    "42349": [
+      "KY-130",
+      "KY-72"
+    ],
+    "42350": [
+      "KY-113"
+    ],
+    "42351": [
+      "KY-186",
+      "KY-44"
+    ],
+    "42352": [
+      "KY-113",
+      "KY-130"
+    ],
+    "42354": [
+      "KY-130"
+    ],
+    "42355": [
+      "KY-44"
+    ],
+    "42356": [
+      "KY-44"
+    ],
+    "42361": [
+      "KY-130",
+      "KY-72"
+    ],
+    "42366": [
+      "KY-130",
+      "KY-186",
+      "KY-44"
+    ],
+    "42368": [
+      "KY-130",
+      "KY-186"
+    ],
+    "42369": [
+      "KY-130"
+    ],
+    "42370": [
+      "KY-130"
+    ],
+    "42371": [
+      "KY-113"
+    ],
+    "42372": [
+      "KY-113"
+    ],
+    "42376": [
+      "KY-113",
+      "KY-130",
+      "KY-44"
+    ],
+    "42378": [
+      "KY-130",
+      "KY-44"
+    ],
+    "42404": [
+      "KY-163"
+    ],
+    "42406": [
+      "KY-218"
+    ],
+    "42408": [
+      "KY-222",
+      "KY-49"
+    ],
+    "42410": [
+      "KY-222"
+    ],
+    "42411": [
+      "KY-230",
+      "KY-49"
+    ],
+    "42413": [
+      "KY-222"
+    ],
+    "42420": [
+      "KY-218"
+    ],
+    "42431": [
+      "KY-222"
+    ],
+    "42436": [
+      "KY-222"
+    ],
+    "42437": [
+      "KY-163"
+    ],
+    "42440": [
+      "KY-222"
+    ],
+    "42441": [
+      "KY-222"
+    ],
+    "42442": [
+      "KY-222"
+    ],
+    "42445": [
+      "KY-222",
+      "KY-49"
+    ],
+    "42450": [
+      "KY-222",
+      "KY-230"
+    ],
+    "42451": [
+      "KY-218"
+    ],
+    "42452": [
+      "KY-218"
+    ],
+    "42453": [
+      "KY-222"
+    ],
+    "42456": [
+      "KY-222"
+    ],
+    "42458": [
+      "KY-218"
+    ],
+    "42459": [
+      "KY-163",
+      "KY-230"
+    ],
+    "42461": [
+      "KY-163",
+      "KY-218"
+    ],
+    "42462": [
+      "KY-163",
+      "KY-218"
+    ],
+    "42464": [
+      "KY-222"
+    ],
+    "42501": [
+      "KY-141"
+    ],
+    "42503": [
+      "KY-141"
+    ],
+    "42518": [
+      "KY-141",
+      "KY-WAYNE"
+    ],
+    "42519": [
+      "KY-141"
+    ],
+    "42528": [
+      "KY-149",
+      "KY-239"
+    ],
+    "42533": [
+      "KY-141"
+    ],
+    "42539": [
+      "KY-239"
+    ],
+    "42544": [
+      "KY-141",
+      "KY-149",
+      "KY-WAYNE"
+    ],
+    "42553": [
+      "KY-141"
+    ],
+    "42567": [
+      "KY-141",
+      "KY-95"
+    ],
+    "42602": [
+      "KY-149",
+      "KY-37"
+    ],
+    "42603": [
+      "KY-37",
+      "KY-WAYNE"
+    ],
+    "42629": [
+      "KY-149"
+    ],
+    "42631": [
+      "KY-111"
+    ],
+    "42633": [
+      "KY-WAYNE"
+    ],
+    "42634": [
+      "KY-111"
+    ],
+    "42635": [
+      "KY-111"
+    ],
+    "42638": [
+      "KY-111"
+    ],
+    "42642": [
+      "KY-141",
+      "KY-149",
+      "KY-239"
+    ],
+    "42647": [
+      "KY-111"
+    ],
+    "42649": [
+      "KY-111"
+    ],
+    "42653": [
+      "KY-111"
+    ],
+    "42701": [
+      "KY-HARDIN"
+    ],
+    "42712": [
+      "KY-72",
+      "KY-HARDIN"
+    ],
+    "42713": [
+      "KY-74"
+    ],
+    "42715": [
+      "KY-115",
+      "KY-239",
+      "KY-41"
+    ],
+    "42716": [
+      "KY-160"
+    ],
+    "42717": [
+      "KY-37",
+      "KY-41"
+    ],
+    "42718": [
+      "KY-105",
+      "KY-160"
+    ],
+    "42721": [
+      "KY-24",
+      "KY-72"
+    ],
+    "42722": [
+      "KY-74"
+    ],
+    "42724": [
+      "KY-HARDIN"
+    ],
+    "42726": [
+      "KY-72"
+    ],
+    "42728": [
+      "KY-160",
+      "KY-239"
+    ],
+    "42729": [
+      "KY-74"
+    ],
+    "42732": [
+      "KY-HARDIN"
+    ],
+    "42733": [
+      "KY-160",
+      "KY-239"
+    ],
+    "42740": [
+      "KY-HARDIN"
+    ],
+    "42741": [
+      "KY-149",
+      "KY-239"
+    ],
+    "42742": [
+      "KY-239"
+    ],
+    "42743": [
+      "KY-239"
+    ],
+    "42746": [
+      "KY-115",
+      "KY-74"
+    ],
+    "42749": [
+      "KY-115",
+      "KY-74"
+    ],
+    "42753": [
+      "KY-239"
+    ],
+    "42754": [
+      "KY-72"
+    ],
+    "42757": [
+      "KY-74"
+    ],
+    "42758": [
+      "KY-160"
+    ],
+    "42759": [
+      "KY-41"
+    ],
+    "42762": [
+      "KY-72"
+    ],
+    "42765": [
+      "KY-74"
+    ],
+    "42776": [
+      "KY-HARDIN"
+    ],
+    "42782": [
+      "KY-74"
+    ],
+    "42784": [
+      "KY-74",
+      "KY-HARDIN"
+    ],
+    "42788": [
+      "KY-HARDIN"
+    ]
+  },
+  "census": {
+    "county:21001": [
+      "KY-239"
+    ],
+    "county:21003": [
+      "KY-26"
+    ],
+    "county:21007": [
+      "KY-BALLARD"
+    ],
+    "county:21011": [
+      "KY-BATH"
+    ],
+    "county:21015": [
+      "KY-16"
+    ],
+    "county:21017": [
+      "KY-17"
+    ],
+    "county:21019": [
+      "KY-19"
+    ],
+    "county:21021": [
+      "KY-20"
+    ],
+    "county:21025": [
+      "KY-190"
+    ],
+    "county:21031": [
+      "KY-24"
+    ],
+    "county:21033": [
+      "KY-49"
+    ],
+    "county:21037": [
+      "KY-28"
+    ],
+    "county:21041": [
+      "KY-33"
+    ],
+    "county:21043": [
+      "KY-232"
+    ],
+    "county:21049": [
+      "KY-35"
+    ],
+    "county:21051": [
+      "KY-177"
+    ],
+    "county:21053": [
+      "KY-37"
+    ],
+    "county:21055": [
+      "KY-230"
+    ],
+    "county:21057": [
+      "KY-41"
+    ],
+    "county:21059": [
+      "KY-44"
+    ],
+    "county:21063": [
+      "KY-ELLIOTT"
+    ],
+    "county:21065": [
+      "KY-59"
+    ],
+    "county:21067": [
+      "KY-94"
+    ],
+    "county:21073": [
+      "KY-65"
+    ],
+    "county:21077": [
+      "KY-66"
+    ],
+    "county:21079": [
+      "KY-67"
+    ],
+    "county:21081": [
+      "KY-240"
+    ],
+    "county:21083": [
+      "KY-GRAVES"
+    ],
+    "county:21085": [
+      "KY-72"
+    ],
+    "county:21091": [
+      "KY-186"
+    ],
+    "county:21093": [
+      "KY-HARDIN"
+    ],
+    "county:21097": [
+      "KY-7"
+    ],
+    "county:21099": [
+      "KY-74"
+    ],
+    "county:21101": [
+      "KY-218"
+    ],
+    "county:21105": [
+      "KY-215"
+    ],
+    "county:21107": [
+      "KY-222"
+    ],
+    "county:21109": [
+      "KY-83"
+    ],
+    "county:21111": [
+      "KY-101"
+    ],
+    "county:21113": [
+      "KY-85"
+    ],
+    "county:21115": [
+      "KY-86"
+    ],
+    "county:21117": [
+      "KY-87"
+    ],
+    "county:21121": [
+      "KY-88"
+    ],
+    "county:21125": [
+      "KY-90"
+    ],
+    "county:21131": [
+      "KY-LESLIE"
+    ],
+    "county:21137": [
+      "KY-95"
+    ],
+    "county:21139": [
+      "KY-99"
+    ],
+    "county:21141": [
+      "KY-100"
+    ],
+    "county:21145": [
+      "KY-110"
+    ],
+    "county:21147": [
+      "KY-111"
+    ],
+    "county:21149": [
+      "KY-113"
+    ],
+    "county:21151": [
+      "KY-102"
+    ],
+    "county:21153": [
+      "KY-212"
+    ],
+    "county:21155": [
+      "KY-105"
+    ],
+    "county:21157": [
+      "KY-107"
+    ],
+    "county:21159": [
+      "KY-225"
+    ],
+    "county:21161": [
+      "KY-MASON"
+    ],
+    "county:21165": [
+      "KY-191"
+    ],
+    "county:21167": [
+      "KY-114"
+    ],
+    "county:21169": [
+      "KY-115"
+    ],
+    "county:21171": [
+      "KY-119"
+    ],
+    "county:21173": [
+      "KY-120"
+    ],
+    "county:21175": [
+      "KY-MORGAN"
+    ],
+    "county:21179": [
+      "KY-125"
+    ],
+    "county:21181": [
+      "KY-127"
+    ],
+    "county:21183": [
+      "KY-130"
+    ],
+    "county:21191": [
+      "KY-PENDLETON"
+    ],
+    "county:21193": [
+      "KY-207"
+    ],
+    "county:21195": [
+      "KY-196"
+    ],
+    "county:21197": [
+      "KY-138"
+    ],
+    "county:21199": [
+      "KY-141"
+    ],
+    "county:21201": [
+      "KY-144"
+    ],
+    "county:21203": [
+      "KY-145"
+    ],
+    "county:21205": [
+      "KY-146"
+    ],
+    "county:21207": [
+      "KY-149"
+    ],
+    "county:21209": [
+      "KY-69"
+    ],
+    "county:21211": [
+      "KY-153"
+    ],
+    "county:21213": [
+      "KY-SIMPSON"
+    ],
+    "county:21215": [
+      "KY-SPENCER"
+    ],
+    "county:21217": [
+      "KY-160"
+    ],
+    "county:21219": [
+      "KY-162"
+    ],
+    "county:21225": [
+      "KY-163"
+    ],
+    "county:21227": [
+      "KY-167"
+    ],
+    "county:21229": [
+      "KY-169"
+    ],
+    "county:21231": [
+      "KY-WAYNE"
+    ],
+    "county:21235": [
+      "KY-172"
+    ],
+    "county:21237": [
+      "KY-WOLFE"
+    ],
+    "county:21239": [
+      "KY-WOODFORD"
+    ],
+    "place:2117362": [
+      "KY-203"
+    ],
+    "place:2119882": [
+      "KY-43"
+    ],
+    "place:2135020": [
+      "KY-193"
+    ],
+    "place:2137918": [
+      "KY-81"
+    ],
+    "place:2148000": [
+      "KY-101"
+    ],
+    "place:2148006": [
+      "KY-101"
+    ],
+    "place:2150898": [
+      "KY-108"
+    ],
+    "place:2168052": [
+      "KY-245"
+    ],
+    "place:2179734": [
+      "KY-229"
+    ],
+    "place:2183676": [
+      "KY-183"
+    ]
+  },
+  "zipMajority": {
+    "40003": ["KY-153"],
+    "40004": ["KY-125"],
+    "40008": ["KY-125"],
+    "40009": ["KY-105"],
+    "40012": ["KY-125"],
+    "40013": ["KY-125"],
+    "40020": ["KY-125"],
+    "40022": ["KY-153"],
+    "40023": ["KY-101"],
+    "40025": ["KY-101"],
+    "40033": ["KY-105"],
+    "40037": ["KY-105"],
+    "40040": ["KY-169"],
+    "40041": ["KY-101"],
+    "40046": ["KY-SPENCER"],
+    "40049": ["KY-105"],
+    "40051": ["KY-125"],
+    "40060": ["KY-105"],
+    "40061": ["KY-169"],
+    "40062": ["KY-105"],
+    "40063": ["KY-105"],
+    "40065": ["KY-153"],
+    "40067": ["KY-153"],
+    "40069": ["KY-169"],
+    "40071": ["KY-SPENCER"],
+    "40076": ["KY-153"],
+    "40078": ["KY-169"],
+    "40107": ["KY-125"],
+    "40118": ["KY-101"],
+    "40121": ["KY-HARDIN"],
+    "40160": ["KY-HARDIN"],
+    "40162": ["KY-HARDIN"],
+    "40202": ["KY-101"],
+    "40203": ["KY-101"],
+    "40204": ["KY-101"],
+    "40205": ["KY-101"],
+    "40206": ["KY-101"],
+    "40207": ["KY-101"],
+    "40208": ["KY-101"],
+    "40209": ["KY-101"],
+    "40210": ["KY-101"],
+    "40211": ["KY-101"],
+    "40212": ["KY-101"],
+    "40213": ["KY-101"],
+    "40214": ["KY-101"],
+    "40215": ["KY-101"],
+    "40216": ["KY-101"],
+    "40217": ["KY-101"],
+    "40218": ["KY-101"],
+    "40219": ["KY-101"],
+    "40220": ["KY-101"],
+    "40221": ["KY-101"],
+    "40222": ["KY-101"],
+    "40223": ["KY-101"],
+    "40228": ["KY-101"],
+    "40229": ["KY-101"],
+    "40231": ["KY-101"],
+    "40241": ["KY-101"],
+    "40242": ["KY-101"],
+    "40243": ["KY-101"],
+    "40245": ["KY-101"],
+    "40258": ["KY-101"],
+    "40272": ["KY-101"],
+    "40280": ["KY-101"],
+    "40291": ["KY-101"],
+    "40299": ["KY-101"],
+    "40310": ["KY-114"],
+    "40311": ["KY-127"],
+    "40312": ["KY-138"],
+    "40313": ["KY-146"],
+    "40316": ["KY-191"],
+    "40322": ["KY-191"],
+    "40324": ["KY-69"],
+    "40330": ["KY-114"],
+    "40334": ["KY-BATH"],
+    "40336": ["KY-59"],
+    "40337": ["KY-120"],
+    "40339": ["KY-85"],
+    "40346": ["KY-191"],
+    "40347": ["KY-WOODFORD"],
+    "40348": ["KY-17"],
+    "40350": ["KY-127"],
+    "40351": ["KY-146"],
+    "40353": ["KY-120"],
+    "40356": ["KY-85"],
+    "40357": ["KY-17"],
+    "40358": ["KY-BATH"],
+    "40360": ["KY-BATH"],
+    "40361": ["KY-17"],
+    "40370": ["KY-69"],
+    "40371": ["KY-BATH"],
+    "40372": ["KY-114"],
+    "40374": ["KY-BATH"],
+    "40376": ["KY-138"],
+    "40379": ["KY-69"],
+    "40380": ["KY-138"],
+    "40383": ["KY-WOODFORD"],
+    "40385": ["KY-102"],
+    "40387": ["KY-191"],
+    "40390": ["KY-85"],
+    "40391": ["KY-35"],
+    "40402": ["KY-83"],
+    "40403": ["KY-102"],
+    "40404": ["KY-102"],
+    "40409": ["KY-145"],
+    "40419": ["KY-95"],
+    "40422": ["KY-20"],
+    "40434": ["KY-83"],
+    "40440": ["KY-20"],
+    "40442": ["KY-95"],
+    "40444": ["KY-67"],
+    "40445": ["KY-145"],
+    "40447": ["KY-83"],
+    "40448": ["KY-95"],
+    "40456": ["KY-145"],
+    "40460": ["KY-145"],
+    "40461": ["KY-67"],
+    "40464": ["KY-20"],
+    "40468": ["KY-20"],
+    "40472": ["KY-59"],
+    "40475": ["KY-102"],
+    "40481": ["KY-83"],
+    "40484": ["KY-95"],
+    "40486": ["KY-83"],
+    "40489": ["KY-95"],
+    "40502": ["KY-94"],
+    "40503": ["KY-94"],
+    "40504": ["KY-94"],
+    "40505": ["KY-94"],
+    "40507": ["KY-94"],
+    "40508": ["KY-94"],
+    "40509": ["KY-94"],
+    "40510": ["KY-94"],
+    "40511": ["KY-94"],
+    "40513": ["KY-94"],
+    "40514": ["KY-94"],
+    "40515": ["KY-94"],
+    "40516": ["KY-94"],
+    "40517": ["KY-94"],
+    "40526": ["KY-94"],
+    "40536": ["KY-94"],
+    "40601": ["KY-65"],
+    "40701": ["KY-172"],
+    "40729": ["KY-90"],
+    "40734": ["KY-88"],
+    "40737": ["KY-90"],
+    "40740": ["KY-90"],
+    "40741": ["KY-90"],
+    "40744": ["KY-90"],
+    "40759": ["KY-172"],
+    "40763": ["KY-172"],
+    "40769": ["KY-172"],
+    "40771": ["KY-88"],
+    "40803": ["KY-LESLIE"],
+    "40808": ["KY-LESLIE"],
+    "40816": ["KY-LESLIE"],
+    "40827": ["KY-LESLIE"],
+    "40840": ["KY-LESLIE"],
+    "40844": ["KY-LESLIE"],
+    "40858": ["KY-LESLIE"],
+    "40868": ["KY-LESLIE"],
+    "40874": ["KY-LESLIE"],
+    "40903": ["KY-88"],
+    "40906": ["KY-88"],
+    "40914": ["KY-177"],
+    "40915": ["KY-88"],
+    "40921": ["KY-88"],
+    "40923": ["KY-88"],
+    "40935": ["KY-88"],
+    "40941": ["KY-177"],
+    "40943": ["KY-88"],
+    "40946": ["KY-88"],
+    "40949": ["KY-88"],
+    "40953": ["KY-88"],
+    "40962": ["KY-177"],
+    "40972": ["KY-177"],
+    "40979": ["KY-LESLIE"],
+    "40981": ["KY-207"],
+    "40982": ["KY-88"],
+    "40995": ["KY-88"],
+    "40997": ["KY-88"],
+    "41001": ["KY-28"],
+    "41003": ["KY-7"],
+    "41005": ["KY-16"],
+    "41006": ["KY-PENDLETON"],
+    "41007": ["KY-28"],
+    "41008": ["KY-33"],
+    "41011": ["KY-87"],
+    "41014": ["KY-87"],
+    "41015": ["KY-87"],
+    "41016": ["KY-87"],
+    "41017": ["KY-87"],
+    "41018": ["KY-87"],
+    "41030": ["KY-240"],
+    "41031": ["KY-7"],
+    "41033": ["KY-PENDLETON"],
+    "41034": ["KY-MASON"],
+    "41035": ["KY-240"],
+    "41040": ["KY-PENDLETON"],
+    "41042": ["KY-16"],
+    "41045": ["KY-33"],
+    "41048": ["KY-16"],
+    "41051": ["KY-87"],
+    "41052": ["KY-240"],
+    "41055": ["KY-MASON"],
+    "41056": ["KY-MASON"],
+    "41059": ["KY-28"],
+    "41063": ["KY-87"],
+    "41064": ["KY-144"],
+    "41071": ["KY-28"],
+    "41073": ["KY-28"],
+    "41074": ["KY-28"],
+    "41075": ["KY-28"],
+    "41076": ["KY-28"],
+    "41080": ["KY-16"],
+    "41083": ["KY-33"],
+    "41085": ["KY-28"],
+    "41086": ["KY-66"],
+    "41091": ["KY-16"],
+    "41092": ["KY-16"],
+    "41094": ["KY-16"],
+    "41095": ["KY-66"],
+    "41097": ["KY-240"],
+    "41101": ["KY-19"],
+    "41102": ["KY-19"],
+    "41129": ["KY-19"],
+    "41132": ["KY-232"],
+    "41142": ["KY-232"],
+    "41143": ["KY-232"],
+    "41146": ["KY-232"],
+    "41149": ["KY-ELLIOTT"],
+    "41164": ["KY-232"],
+    "41168": ["KY-19"],
+    "41171": ["KY-ELLIOTT"],
+    "41181": ["KY-232"],
+    "41203": ["KY-225"],
+    "41204": ["KY-86"],
+    "41214": ["KY-225"],
+    "41219": ["KY-86"],
+    "41222": ["KY-86"],
+    "41224": ["KY-225"],
+    "41226": ["KY-86"],
+    "41231": ["KY-225"],
+    "41234": ["KY-86"],
+    "41238": ["KY-86"],
+    "41240": ["KY-86"],
+    "41250": ["KY-225"],
+    "41254": ["KY-86"],
+    "41255": ["KY-86"],
+    "41256": ["KY-86"],
+    "41257": ["KY-86"],
+    "41260": ["KY-86"],
+    "41262": ["KY-225"],
+    "41263": ["KY-86"],
+    "41265": ["KY-86"],
+    "41267": ["KY-225"],
+    "41268": ["KY-86"],
+    "41271": ["KY-86"],
+    "41274": ["KY-86"],
+    "41301": ["KY-WOLFE"],
+    "41310": ["KY-190"],
+    "41317": ["KY-190"],
+    "41332": ["KY-MORGAN"],
+    "41339": ["KY-190"],
+    "41348": ["KY-190"],
+    "41352": ["KY-MORGAN"],
+    "41360": ["KY-WOLFE"],
+    "41365": ["KY-WOLFE"],
+    "41366": ["KY-190"],
+    "41367": ["KY-207"],
+    "41385": ["KY-190"],
+    "41390": ["KY-190"],
+    "41408": ["KY-MORGAN"],
+    "41421": ["KY-MORGAN"],
+    "41425": ["KY-MORGAN"],
+    "41464": ["KY-212"],
+    "41465": ["KY-212"],
+    "41472": ["KY-MORGAN"],
+    "41501": ["KY-196"],
+    "41503": ["KY-196"],
+    "41512": ["KY-196"],
+    "41513": ["KY-196"],
+    "41514": ["KY-196"],
+    "41519": ["KY-196"],
+    "41522": ["KY-196"],
+    "41524": ["KY-196"],
+    "41526": ["KY-196"],
+    "41527": ["KY-196"],
+    "41528": ["KY-196"],
+    "41531": ["KY-196"],
+    "41534": ["KY-196"],
+    "41535": ["KY-196"],
+    "41538": ["KY-196"],
+    "41539": ["KY-196"],
+    "41540": ["KY-196"],
+    "41543": ["KY-196"],
+    "41544": ["KY-196"],
+    "41547": ["KY-196"],
+    "41548": ["KY-196"],
+    "41553": ["KY-196"],
+    "41554": ["KY-196"],
+    "41555": ["KY-196"],
+    "41557": ["KY-196"],
+    "41558": ["KY-196"],
+    "41559": ["KY-196"],
+    "41560": ["KY-196"],
+    "41562": ["KY-196"],
+    "41563": ["KY-196"],
+    "41564": ["KY-196"],
+    "41566": ["KY-196"],
+    "41567": ["KY-196"],
+    "41568": ["KY-196"],
+    "41571": ["KY-196"],
+    "41572": ["KY-196"],
+    "41632": ["KY-212"],
+    "41659": ["KY-196"],
+    "41701": ["KY-207"],
+    "41712": ["KY-207"],
+    "41713": ["KY-207"],
+    "41714": ["KY-LESLIE"],
+    "41719": ["KY-207"],
+    "41721": ["KY-207"],
+    "41723": ["KY-207"],
+    "41727": ["KY-207"],
+    "41729": ["KY-207"],
+    "41731": ["KY-207"],
+    "41735": ["KY-207"],
+    "41739": ["KY-207"],
+    "41745": ["KY-207"],
+    "41746": ["KY-207"],
+    "41749": ["KY-LESLIE"],
+    "41751": ["KY-207"],
+    "41754": ["KY-207"],
+    "41760": ["KY-207"],
+    "41762": ["KY-LESLIE"],
+    "41763": ["KY-207"],
+    "41764": ["KY-LESLIE"],
+    "41766": ["KY-LESLIE"],
+    "41774": ["KY-207"],
+    "41775": ["KY-LESLIE"],
+    "41776": ["KY-LESLIE"],
+    "41777": ["KY-LESLIE"],
+    "41778": ["KY-207"],
+    "42001": ["KY-110"],
+    "42003": ["KY-110"],
+    "42022": ["KY-BALLARD"],
+    "42024": ["KY-BALLARD"],
+    "42025": ["KY-107"],
+    "42027": ["KY-GRAVES"],
+    "42028": ["KY-99"],
+    "42029": ["KY-107"],
+    "42031": ["KY-215"],
+    "42032": ["KY-215"],
+    "42037": ["KY-230"],
+    "42040": ["KY-GRAVES"],
+    "42044": ["KY-107"],
+    "42045": ["KY-99"],
+    "42047": ["KY-99"],
+    "42048": ["KY-107"],
+    "42051": ["KY-GRAVES"],
+    "42053": ["KY-BALLARD"],
+    "42056": ["KY-BALLARD"],
+    "42058": ["KY-99"],
+    "42060": ["KY-BALLARD"],
+    "42061": ["KY-GRAVES"],
+    "42064": ["KY-230"],
+    "42066": ["KY-GRAVES"],
+    "42069": ["KY-GRAVES"],
+    "42078": ["KY-99"],
+    "42079": ["KY-GRAVES"],
+    "42081": ["KY-99"],
+    "42082": ["KY-GRAVES"],
+    "42083": ["KY-99"],
+    "42085": ["KY-GRAVES"],
+    "42086": ["KY-110"],
+    "42087": ["KY-BALLARD"],
+    "42088": ["KY-GRAVES"],
+    "42101": ["KY-167"],
+    "42103": ["KY-167"],
+    "42104": ["KY-167"],
+    "42120": ["KY-26"],
+    "42122": ["KY-167"],
+    "42124": ["KY-115"],
+    "42129": ["KY-115"],
+    "42134": ["KY-SIMPSON"],
+    "42140": ["KY-119"],
+    "42151": ["KY-119"],
+    "42153": ["KY-26"],
+    "42154": ["KY-115"],
+    "42157": ["KY-119"],
+    "42159": ["KY-167"],
+    "42164": ["KY-26"],
+    "42166": ["KY-115"],
+    "42167": ["KY-119"],
+    "42170": ["KY-167"],
+    "42202": ["KY-100"],
+    "42204": ["KY-162"],
+    "42206": ["KY-100"],
+    "42214": ["KY-115"],
+    "42220": ["KY-162"],
+    "42234": ["KY-162"],
+    "42252": ["KY-24"],
+    "42256": ["KY-100"],
+    "42261": ["KY-24"],
+    "42265": ["KY-100"],
+    "42273": ["KY-24"],
+    "42274": ["KY-167"],
+    "42275": ["KY-24"],
+    "42276": ["KY-100"],
+    "42280": ["KY-162"],
+    "42286": ["KY-162"],
+    "42301": ["KY-44"],
+    "42303": ["KY-44"],
+    "42320": ["KY-130"],
+    "42322": ["KY-113"],
+    "42327": ["KY-113"],
+    "42328": ["KY-130"],
+    "42333": ["KY-130"],
+    "42338": ["KY-130"],
+    "42343": ["KY-130"],
+    "42347": ["KY-130"],
+    "42348": ["KY-186"],
+    "42349": ["KY-130"],
+    "42350": ["KY-113"],
+    "42351": ["KY-186"],
+    "42352": ["KY-113"],
+    "42354": ["KY-130"],
+    "42355": ["KY-44"],
+    "42356": ["KY-44"],
+    "42361": ["KY-130"],
+    "42366": ["KY-44"],
+    "42368": ["KY-186"],
+    "42369": ["KY-130"],
+    "42370": ["KY-130"],
+    "42371": ["KY-113"],
+    "42372": ["KY-113"],
+    "42376": ["KY-44"],
+    "42378": ["KY-130"],
+    "42406": ["KY-218"],
+    "42408": ["KY-222"],
+    "42410": ["KY-222"],
+    "42411": ["KY-49"],
+    "42413": ["KY-222"],
+    "42420": ["KY-218"],
+    "42431": ["KY-222"],
+    "42436": ["KY-222"],
+    "42437": ["KY-163"],
+    "42440": ["KY-222"],
+    "42441": ["KY-222"],
+    "42442": ["KY-222"],
+    "42445": ["KY-49"],
+    "42451": ["KY-218"],
+    "42452": ["KY-218"],
+    "42453": ["KY-222"],
+    "42458": ["KY-218"],
+    "42459": ["KY-163"],
+    "42461": ["KY-163"],
+    "42462": ["KY-163"],
+    "42464": ["KY-222"],
+    "42501": ["KY-141"],
+    "42503": ["KY-141"],
+    "42518": ["KY-WAYNE"],
+    "42519": ["KY-141"],
+    "42533": ["KY-141"],
+    "42544": ["KY-141"],
+    "42553": ["KY-141"],
+    "42567": ["KY-141"],
+    "42602": ["KY-37"],
+    "42603": ["KY-WAYNE"],
+    "42629": ["KY-149"],
+    "42631": ["KY-111"],
+    "42633": ["KY-WAYNE"],
+    "42634": ["KY-111"],
+    "42635": ["KY-111"],
+    "42638": ["KY-111"],
+    "42642": ["KY-149"],
+    "42647": ["KY-111"],
+    "42649": ["KY-111"],
+    "42653": ["KY-111"],
+    "42701": ["KY-HARDIN"],
+    "42712": ["KY-HARDIN"],
+    "42713": ["KY-74"],
+    "42715": ["KY-239"],
+    "42717": ["KY-41"],
+    "42718": ["KY-160"],
+    "42721": ["KY-72"],
+    "42722": ["KY-74"],
+    "42724": ["KY-HARDIN"],
+    "42726": ["KY-72"],
+    "42728": ["KY-239"],
+    "42729": ["KY-74"],
+    "42732": ["KY-HARDIN"],
+    "42733": ["KY-160"],
+    "42740": ["KY-HARDIN"],
+    "42741": ["KY-239"],
+    "42742": ["KY-239"],
+    "42746": ["KY-74"],
+    "42749": ["KY-74"],
+    "42753": ["KY-239"],
+    "42754": ["KY-72"],
+    "42757": ["KY-74"],
+    "42758": ["KY-160"],
+    "42759": ["KY-41"],
+    "42762": ["KY-72"],
+    "42765": ["KY-74"],
+    "42776": ["KY-HARDIN"],
+    "42788": ["KY-HARDIN"]
+  }
+}

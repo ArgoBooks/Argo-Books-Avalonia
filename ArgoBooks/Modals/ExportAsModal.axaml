@@ -130,7 +130,7 @@
                                                                 </CheckBox>
                                                                 <TextBlock Grid.Column="1"
                                                                            Text="{Binding RecordCount, StringFormat='({0:N0} records)'}"
-                                                                           FontSize="11"
+                                                                           FontSize="12"
                                                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                                                            VerticalAlignment="Center" />
                                                             </Grid>

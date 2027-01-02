@@ -1,0 +1,20 @@
+<resources>
+  <string name="app_name">Argo Books</string>
+  <string name="shortcut_scan_short">Scan receipt</string>
+  <string name="shortcut_scan_long">Scan a receipt</string>
+  <string name="shortcut_expense_short">Add expense</string>
+  <string name="shortcut_expense_long">Add an expense</string>
+  <string name="shortcut_invoice_short">New invoice</string>
+  <string name="shortcut_invoice_long">Start a new invoice</string>
+  <string name="tile_scan">Scan receipt</string>
+  <string name="widget_glance_label">Argo Books summary</string>
+  <string name="widget_glance_description">What customers owe you and the money in this month, from the books on this phone.</string>
+  <string name="widget_actions_label">Argo Books quick actions</string>
+  <string name="widget_actions_description">Scan a receipt, add an expense or revenue, or start an invoice.</string>
+  <string name="widget_owed">Owed to you</string>
+  <string name="widget_money_in">Money in this month</string>
+  <string name="widget_scan">Scan</string>
+  <string name="widget_expense">Expense</string>
+  <string name="widget_revenue">Revenue</string>
+  <string name="widget_invoice">Invoice</string>
+</resources>

@@ -1,0 +1,102 @@
+{
+  "agencies": [
+    {
+      "id": "us-wy",
+      "name": "Wyoming Department of Revenue Excise Tax Division",
+      "region": "WY",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-wy-state",
+      "name": "Wyoming state sales and use tax",
+      "agencyId": "us-wy",
+      "rates": [
+        {
+          "from": "1993-07-01",
+          "percent": 4
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "wy",
+      "name": "Wyoming {rate}",
+      "treatment": "Standard",
+      "region": "WY",
+      "parts": [
+        {
+          "partId": "us-wy-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "wy-groceries",
+      "name": "Wyoming exempt groceries",
+      "treatment": "Exempt",
+      "region": "WY",
+      "productKind": "groceries"
+    },
+    {
+      "id": "wy-medicine",
+      "name": "Wyoming exempt medicine",
+      "treatment": "Exempt",
+      "region": "WY",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-wy",
+      "region": "WY",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Wyoming asks remote sellers to register once sales into Wyoming pass US$100,000.00 in the current or preceding calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Wyoming Statutes Title 39 Taxation and Revenue",
+      "edition": "Read 2026-12-22",
+      "url": "https://wyoleg.gov/statutes/compress/title39.pdf",
+      "file": "US/WY/wy-statutes-title39.pdf"
+    },
+    {
+      "title": "Wyoming Department of Revenue Excise Tax Division: Excise Tax FAQs",
+      "edition": "Read 2026-12-22",
+      "url": "https://excise-tax-div.wyo.gov/general-administrative/excise-tax-faqs",
+      "file": "US/WY/wy-general-administrative-excise-tax-faqs.html"
+    }
+  ]
+}

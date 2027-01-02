@@ -6,4 +6,5 @@ public static class PaymentProviders
     public const string Stripe = "stripe";
     public const string PayPal = "paypal";
     public const string Square = "square";
+    public const string Razorpay = "razorpay";
 }

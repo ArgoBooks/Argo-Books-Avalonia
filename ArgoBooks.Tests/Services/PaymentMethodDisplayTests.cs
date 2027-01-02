@@ -80,4 +80,29 @@ public class PaymentMethodDisplayTests
     {
         Assert.Equal(PaymentMethod.BankTransfer, PaymentMethodExtensions.ParseDisplayName(value));
     }
+
+    /// <summary>UPI is how most Indian customers pay, and means nothing elsewhere, so only an Indian company's forms offer it.</summary>
+    [Fact]
+    public void UpiIsOfferedOnlyWhereItIsAsked()
+    {
+        Assert.Equal("UPI", PaymentMethod.Upi.GetDisplayName());
+        Assert.Contains("UPI", PaymentMethodExtensions.GetCommonOptions(upi: true));
+        Assert.DoesNotContain("UPI", PaymentMethodExtensions.GetCommonOptions());
+    }
+
+    /// <summary>The forms keep one list for every company, so opening a form for an Indian company adds UPI and opening one for another company takes it away.</summary>
+    [Fact]
+    public void ListWithAddsAndRemovesUpiWithoutMovingTheChosenMethod()
+    {
+        var options = new List<string>(PaymentMethodExtensions.GetCommonOptions());
+
+        PaymentMethodExtensions.ListWith(options, "Cash", upi: true);
+        Assert.Equal(PaymentMethodExtensions.GetCommonOptions(upi: true), options);
+
+        PaymentMethodExtensions.ListWith(options, "Cash");
+        Assert.Equal(PaymentMethodExtensions.GetCommonOptions(), options);
+
+        PaymentMethodExtensions.ListWith(options, "UPI");
+        Assert.Equal([.. PaymentMethodExtensions.GetCommonOptions(), "UPI"], options);
+    }
 }

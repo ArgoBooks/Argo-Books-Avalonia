@@ -1,0 +1,150 @@
+{
+  "state": "HI",
+  "name": "Hawaii",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "withholdingAgency": { "id": "state:HI", "name": "Hawaii Department of Taxation" },
+  "unemploymentAgency": { "id": "sui:HI", "name": "Hawaii Department of Labor and Industrial Relations" },
+  "newHire": { "url": "https://ag.hawaii.gov/csea/employer-information/", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "dayOfMonthAfterQuarter", "day": 15 } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } }
+  ],
+  "unemployment": {
+    "wageBase": 64500,
+    "newEmployerRate": 0.0241,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "TDI",
+      "name": "Hawaii temporary disability insurance",
+      "agency": { "id": "program:HI:TDI", "name": "Hawaii TDI insurer" },
+      "employeeRate": 0.005,
+      "employerRate": 0,
+      "weeklyWageCap": 1564.18
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "allowanceAnnual": 1144,
+    "extraAllowanceAnnual": 4350,
+    "minimumWithheld": 0.10,
+    "single": [
+        { "over": 0, "taxBase": 0, "rate": 0.014 },
+        { "over": 9600, "taxBase": 134, "rate": 0.032 },
+        { "over": 14400, "taxBase": 288, "rate": 0.055 },
+        { "over": 19200, "taxBase": 552, "rate": 0.064 },
+        { "over": 24000, "taxBase": 859, "rate": 0.068 },
+        { "over": 36000, "taxBase": 1675, "rate": 0.072 },
+        { "over": 48000, "taxBase": 2539, "rate": 0.076 },
+        { "over": 125000, "taxBase": 8391, "rate": 0.079 }
+      ],
+    "married": [
+        { "over": 0, "taxBase": 0, "rate": 0.014 },
+        { "over": 19200, "taxBase": 269, "rate": 0.032 },
+        { "over": 28800, "taxBase": 576, "rate": 0.055 },
+        { "over": 38400, "taxBase": 1104, "rate": 0.064 },
+        { "over": 48000, "taxBase": 1718, "rate": 0.068 },
+        { "over": 72000, "taxBase": 3350, "rate": 0.072 },
+        { "over": 96000, "taxBase": 5078, "rate": 0.076 },
+        { "over": 250000, "taxBase": 16782, "rate": 0.079 }
+      ]
+  },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 8000,
+    "personalExemption": 1144,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.014
+      },
+      {
+        "over": 14400,
+        "rate": 0.025
+      },
+      {
+        "over": 19200,
+        "rate": 0.05
+      },
+      {
+        "over": 24000,
+        "rate": 0.064
+      },
+      {
+        "over": 36000,
+        "rate": 0.068
+      },
+      {
+        "over": 48000,
+        "rate": 0.072
+      },
+      {
+        "over": 125000,
+        "rate": 0.076
+      },
+      {
+        "over": 175000,
+        "rate": 0.0825
+      },
+      {
+        "over": 225000,
+        "rate": 0.09
+      },
+      {
+        "over": 275000,
+        "rate": 0.1
+      },
+      {
+        "over": 325000,
+        "rate": 0.11
+      },
+      {
+        "over": 500000,
+        "rate": 0.13
+      }
+    ],
+    "sources": [
+      {
+        "title": "Act 24, SLH 2026 (SB 3125 CD2), HRS 235-51(c) unmarried individuals: schedule for taxable years beginning after December 31, 2026 (2.5% and 5% second and third brackets, 7.9% band removed, 13% over 500,000)",
+        "edition": "2026",
+        "url": "https://data.capitol.hawaii.gov/sessions/sessionlaws/Years/SLH2026/SLH2026_Act24.pdf"
+      },
+      {
+        "title": "Hawaii Department of Taxation Announcement 2026-06, Tax Law Changes from the 2026 Regular Session (Act 24 brackets for 2027 and 2029; Act 35 IRC conformity as of 2025-12-31)",
+        "edition": "2026-07-31",
+        "url": "https://files.hawaii.gov/tax/news/announce/ann26-06.pdf"
+      },
+      {
+        "title": "Hawaii Department of Taxation Announcement 2024-03, Act 46 SLH 2024 (single standard deduction 8,000 for 2026 and 2027; single brackets effective 2025, unchanged for 2026)",
+        "edition": "2024-06-03",
+        "url": "https://files.hawaii.gov/tax/news/announce/ann24-03.pdf"
+      },
+      {
+        "title": "Hawaii 2025 Form N-11 instructions (personal exemption 1,144; Tax Table required for taxable income under 100,000)",
+        "edition": "2025",
+        "url": "https://files.hawaii.gov/tax/forms/2025/n11ins.pdf"
+      }
+    ]
+  },
+  "sources": [
+    { "title": "No 2027 Booklet A withholding tables and no 2027 DLIR unemployment wage base are published yet (the Department of Taxation's payroll update page and the DLIR rate page list 2026 only); the 2026 withholding tables and unemployment figures are repeated", "edition": "checked 2026-12-23", "url": "https://tax.hawaii.gov/payrollupdate/" },
+    { "title": "Hawaii Booklet A, Employer's Tax Guide (Rev. 2025), Appendix Parts 1 and 2 (tables effective January 1, 2026)", "edition": "2026", "url": "https://files.hawaii.gov/tax/news/pubs/25BkltA.pdf" },
+    { "title": "Form HW-4, Employee's Withholding Allowance and Status Certificate (Rev. 2022)", "edition": "2022", "url": "https://files.hawaii.gov/tax/forms/2022/hw4_i.pdf" },
+    { "title": "Hawaii Department of Taxation, Introduction to Employer Requirements for Withholding State Income Tax (Rev. June 2026)", "edition": "2026", "url": "https://files.hawaii.gov/tax/legal/brochures/WH_brochure-26.pdf" },
+    { "title": "Hawaii Department of Taxation, 2026 Employer Payroll Updates", "edition": "2026", "url": "https://tax.hawaii.gov/payrollupdate/" },
+    { "title": "Hawaii DLIR Unemployment Insurance, Tax Rates and Weekly Benefit Amount (2026 wage base 64,500, new employer rate 2.40%, E&T 0.01%)", "edition": "2026", "url": "https://labor.hawaii.gov/ui/tax-rate-schedule-and-weekly-benefit-amount/" },
+    { "title": "Hawaii Department of Taxation, Outline of the Hawaii Tax System as of July 1, 2026 (UC-B6 due last day of month after quarter)", "edition": "2026", "url": "https://files.hawaii.gov/tax/news/pubs/26outline.pdf" },
+    { "title": "Hawaii Child Support Enforcement Agency, Information for Employers", "edition": "2026", "url": "https://ag.hawaii.gov/csea/employer-information/" },
+    { "title": "Hawaii DLIR Disability Compensation Division, 2027 Maximum Weekly Wage Base and Maximum Weekly Benefit Amount (Dec. 2, 2026)", "edition": "2027", "url": "https://labor.hawaii.gov/dcd/files/2026/12/2027-Maximum-Weekly-Wage-Base-Weekly-Benefit-Amount.pdf" }
+  ]
+}

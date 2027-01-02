@@ -5,6 +5,7 @@
              xmlns:vm="using:ArgoBooks.ViewModels"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:modals="using:ArgoBooks.Modals"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
              x:Class="ArgoBooks.Modals.SalesTaxModals"
              x:DataType="vm:SalesTaxModalsViewModel">
@@ -30,18 +31,21 @@
                                     CornerRadius="8"
                                     Padding="16">
                                 <StackPanel Spacing="8">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Tax collected on sales'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding CollectedText}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    </Grid>
-                                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasRefunds}">
-                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Less tax on refunds'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding RefundedText}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    </Grid>
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Less tax paid on purchases'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding ClaimedBackText}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SalesTaxFileLine">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13" TextWrapping="Wrap" Margin="0,0,12,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4" />
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Grid.Column="0" Text="{Binding NetLabel}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -109,5 +113,10 @@
                 </Border>
             </controls:ModalOverlay.ModalContent>
         </controls:ModalOverlay>
+
+        <modals:BirVoidModal DataContext="{Binding BirVoid}" />
+        <modals:SalesTaxFormModal DataContext="{Binding FormModal}" />
+        <modals:FbrAnnexCModal DataContext="{Binding AnnexCModal}" />
+        <modals:BirCasModal DataContext="{Binding Bir}" />
     </Panel>
 </UserControl>

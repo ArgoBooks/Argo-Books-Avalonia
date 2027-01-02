@@ -1,0 +1,21 @@
+{
+  "state": "HP",
+  "cases": [
+    {
+      "name": "Shimla office's year: tax repealed in 2005, no welfare fund",
+      "source": "Himachal Pradesh research; H.P. Act 1 of 2006 (repeal from 1 November 2005)",
+      "company": {"staff": 25},
+      "employees": [
+        {"name": "Shop helper", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Accountant", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Director", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] }
+      ]
+    }
+  ]
+}

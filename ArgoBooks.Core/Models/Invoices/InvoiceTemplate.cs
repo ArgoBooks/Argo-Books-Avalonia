@@ -152,7 +152,7 @@ public class InvoiceTemplate : IRecord
     public bool ShowCompanyCountry { get; set; } = true;
 
     /// <summary>
-    /// Whether to show the tax breakdown.
+    /// Whether to show the tax lines: one per tax part on a document with parts, otherwise one for the whole tax.
     /// </summary>
     [JsonPropertyName("showTaxBreakdown")]
     public bool ShowTaxBreakdown { get; set; } = true;
@@ -176,6 +176,42 @@ public class InvoiceTemplate : IRecord
     /// </summary>
     [JsonPropertyName("showDueDateProminent")]
     public bool ShowDueDateProminent { get; set; } = true;
+
+    /// <summary>
+    /// Which copy labels an Indian invoice prints.
+    /// </summary>
+    [JsonPropertyName("copyLabel")]
+    public IndiaCopyLabel CopyLabel { get; set; } = IndiaCopyLabel.OriginalForRecipient;
+
+    /// <summary>
+    /// Whether an Indian invoice rounds its total to whole rupees, with a "Round off" row when that changes it.
+    /// </summary>
+    [JsonPropertyName("roundToWholeRupees")]
+    public bool RoundToWholeRupees { get; set; } = true;
+
+    /// <summary>
+    /// Whether an Indian invoice prints a UPI QR code for what is still owed.
+    /// </summary>
+    [JsonPropertyName("showUpiQr")]
+    public bool ShowUpiQr { get; set; } = true;
+
+    /// <summary>
+    /// Whether a Czech invoice in crowns prints a QR Platba code for what is still owed.
+    /// </summary>
+    [JsonPropertyName("showQrPlatba")]
+    public bool ShowQrPlatba { get; set; } = true;
+
+    /// <summary>
+    /// Whether a Czech company's invoices and quotes print their labels, amounts and dates in Czech rather than English.
+    /// </summary>
+    [JsonPropertyName("printInCzech")]
+    public bool PrintInCzech { get; set; } = true;
+
+    /// <summary>
+    /// A picture of the signature printed above "Authorised Signatory", as base64 PNG.
+    /// </summary>
+    [JsonPropertyName("signatureBase64")]
+    public string? SignatureBase64 { get; set; }
 
     /// <summary>
     /// When this template was created.
@@ -230,6 +266,12 @@ public class InvoiceTemplate : IRecord
             ShowItemDescriptions = ShowItemDescriptions,
             ShowPaymentInstructions = ShowPaymentInstructions,
             ShowDueDateProminent = ShowDueDateProminent,
+            CopyLabel = CopyLabel,
+            RoundToWholeRupees = RoundToWholeRupees,
+            ShowUpiQr = ShowUpiQr,
+            ShowQrPlatba = ShowQrPlatba,
+            PrintInCzech = PrintInCzech,
+            SignatureBase64 = SignatureBase64,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
             ThumbnailBase64 = ThumbnailBase64

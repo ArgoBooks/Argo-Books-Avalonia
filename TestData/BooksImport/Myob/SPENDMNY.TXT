@@ -1,0 +1,9 @@
+{}
+Cheque Account	Cheque No.	Date	Inclusive	Co./Last Name	First Name	Addr 1 - Line 1	- Line 2	- Line 3	- Line 4	Memo	Allocation Account No.	Amount	Job No.	Tax Code	Tax Amount	Printed	Currency Code	Statement Text	Allocation Memo	Category	Card ID	Record ID	Is Year-End Adjustment
+1-1110	1001	14/11/2026	X	AGL Energy						Electricity October	6-4000	$264.00		GS1	$24.00						SUP0004		N
+
+1-1110	1002	30/11/2026								Bank fees November	6-3000	$12.50		FRE	$0.00								N
+
+1-1110	1003	15/12/2026								Owner drawings	3-2000	$500.00		N-T	$0.00								N
+
+1-1110	1004	20/12/2026								GST payment to the ATO	2-1310	$210.00		N-T	$0.00								N

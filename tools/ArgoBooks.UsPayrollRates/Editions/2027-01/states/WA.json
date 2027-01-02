@@ -1,0 +1,49 @@
+{
+  "state": "WA",
+  "name": "Washington",
+  "hasIncomeTax": false,
+  "implemented": true,
+  "unemploymentAgency": { "id": "sui:WA", "name": "Washington Employment Security Department" },
+  "newHire": { "url": "https://www.dshs.wa.gov/esa/division-child-support/new-hire-reporting", "days": 20 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } }
+  ],
+  "unemployment": {
+    "wageBase": 82000,
+    "newEmployerRate": 0.015295,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Washington Paid Family and Medical Leave",
+      "agency": { "id": "state:WA", "name": "Washington Employment Security Department" },
+      "employeeRate": 0.008484,
+      "employerRate": 0.003516,
+      "excludesTips": true,
+      "wageBase": 192300,
+      "employerExemptUnder": 50
+    },
+    {
+      "code": "WACARES",
+      "name": "Washington Cares Fund",
+      "employeeExemption": true,
+      "agency": { "id": "state:WA", "name": "Washington Employment Security Department" },
+      "employeeRate": 0.0058,
+      "employerRate": 0,
+      "excludesTips": true
+    }
+  ],
+  "sources": [
+    { "title": "Washington Paid Leave, Updates (2027 premium 1.2%, employee 70.7%, employer 29.3%, up to the Social Security cap)", "edition": "2027", "url": "https://paidleave.wa.gov/updates/" },
+    { "title": "Washington ESD news release, New average annual wage estimates (2027 taxable wage base $82,000), June 10, 2026", "edition": "2027", "url": "https://esd.wa.gov/about-us/news-release/2026/new-average-annual-wage-estimates-adjust-unemployment-insurance-and-paid-leave-benefits" },
+    { "title": "Washington ESD, How we determine tax rates (2026 taxable wage base $78,200, new employer rate 115% of industry average, FUTA 0.6% on $7,000)", "edition": "2026", "url": "https://esd.wa.gov/employer-requirements/unemployment-taxes/how-we-determine-tax-rates" },
+    { "title": "Washington ESD, Reporting new and rehired employees (20 days)", "edition": "2026", "url": "https://esd.wa.gov/employer-requirements/reporting-new-and-rehired-employees" },
+    { "title": "Washington Paid Leave, Employer roles and responsibilities (WA Cares 0.58%, no cap; Paid Leave premium split)", "edition": "2026", "url": "https://paidleave.wa.gov/employer-roles-responsibilities/" },
+    { "title": "Washington ESD, Employer Tax Handbook (quarterly reports due the last day of the month after the quarter)", "edition": "2026-04-24", "url": "https://esd.wa.gov/media/pdf/4583/employertaxhandbook-260424pdf/download?inline=" },
+    { "title": "RCW 50A.05.010 (Paid Leave remuneration does not include the payment of tips)", "edition": "checked 2026-12-24", "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=50A.05.010" },
+    { "title": "RCW 50B.04.010 (WA Cares uses the Paid Leave meaning of remuneration)", "edition": "checked 2026-12-24", "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=50B.04.010" }
+  ]
+}

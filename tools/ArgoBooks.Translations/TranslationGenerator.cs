@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ArgoBooks.Data;
@@ -28,7 +28,7 @@ public partial class TranslationGenerator
     private static partial Regex LineCommentRegex();
 
     // Pattern for Tr("text") calls (local helper method used in ReportRenderer, etc.)
-    [GeneratedRegex(@"\bTr\s*\(\s*""([^""]+)""")]
+    [GeneratedRegex(@"\bTr\s*\(\s*""((?:[^""\\\r\n]|\\.)+)""")]
     private static partial Regex LocalTrCallRegex();
 
     // Pattern for CreateItem("Label", ...) calls in sidebar/menu
@@ -39,6 +39,14 @@ public partial class TranslationGenerator
     [GeneratedRegex(@"new\s+QuickActionItem\s*\(\s*""([^""]+)""\s*,\s*""([^""]+)""")]
     private static partial Regex QuickActionItemRegex();
 
+    // Pattern for the label of a US state or local certificate field or option, whose key is a literal or a constant: new UsStateFormField("key", "Label" and new UsStateFormOption(Keys.Status, "Label"
+    [GeneratedRegex(@"new\s+UsStateForm(?:Field|Option)\s*\(\s*(?:""[^""]*""|[\w.]+)\s*,\s*""([^""]+)""")]
+    private static partial Regex UsStateFormLabelRegex();
+
+    // Pattern for the named Help: "..." argument of a US certificate field, searched within the same statement
+    [GeneratedRegex(@"new\s+UsStateFormField\s*\([^;]*?\bHelp\s*:\s*""([^""]+)""")]
+    private static partial Regex UsStateFormHelpRegex();
+
     // Pattern for public const string = "value" (e.g., DatePresetNames). Only a single literal:
     // one built by concatenation would be caught only up to its first "+".
     [GeneratedRegex(@"public\s+const\s+string\s+\w+\s*=\s*""([^""]+)""\s*;")]
@@ -48,15 +56,24 @@ public partial class TranslationGenerator
     [GeneratedRegex(@"static\s+readonly\s+string\s*\[\s*\]\s+\w+\s*=\s*\[([^\]]+)\]")]
     private static partial Regex StaticStringArrayRegex();
 
-    [GeneratedRegex(@"""([^""]+)""\s*\.Translate")]
+    // The literal patterns step over escaped quotes, so a label such as the head "Salaries" is read whole.
+    [GeneratedRegex(@"""((?:[^""\\\r\n]|\\.)+)""\s*\.Translate")]
     private static partial Regex StringTranslateRegex();
 
-    [GeneratedRegex(@"""([^""]+)""\s*\.TranslateFormat")]
+    [GeneratedRegex(@"""((?:[^""\\\r\n]|\\.)+)""\s*\.TranslateFormat")]
     private static partial Regex StringTranslateFormatRegex();
 
     // Pattern for LanguageService.Instance.Translate("text") and .Translate("text") calls
-    [GeneratedRegex(@"\.Translate\s*\(\s*""([^""]+)""")]
+    [GeneratedRegex(@"\.Translate\s*\(\s*""((?:[^""\\\r\n]|\\.)+)""")]
     private static partial Regex TranslateWithArgRegex();
+
+    // The words of a due date or a return's problem or note, which the window showing them translates.
+    [GeneratedRegex(@"\bnew\s+DueText\s*\(\s*""((?:[^""\\\r\n]|\\.)+)""(?=\s*[,)])")]
+    private static partial Regex DueTextRegex();
+
+    // The label of a GST return line, after a key that is a literal or a constant, which the return windows translate.
+    [GeneratedRegex(@"\bnew\s+GstReturnLine\s*\(\s*(?:""[^""]*""|[\w.]+)\s*,\s*""((?:[^""\\\r\n]|\\.)+)""(?=\s*[,)])")]
+    private static partial Regex GstReturnLineLabelRegex();
 
     // Pattern for switch expression display strings: => "Some Display Text"
     [GeneratedRegex(@"=>\s*""([^""]+)""")]
@@ -114,6 +131,15 @@ public partial class TranslationGenerator
     /// Per-language counts of strings Azure returned unchanged from English (excluding allowlisted entries).
     /// </summary>
     public Dictionary<string, List<string>> SuspiciousNoOps { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Translations written knowing where each label appears, by language and English text, which win over Azure's.</summary>
+    public Dictionary<string, Dictionary<string, string>> Overrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Applies overrides and removes stale keys without calling Azure, leaving new strings untranslated.</summary>
+    public bool SkipAzure { get; set; }
+
+    /// <summary>The number of saved translations an override replaced or added, across all languages.</summary>
+    public int OverridesApplied { get; private set; }
 
     /// <summary>
     /// Distinct English source strings that produce the same key after GetStringKey normalization
@@ -174,6 +200,59 @@ public partial class TranslationGenerator
                 if (DataOnlyFiles.Contains(Path.GetFileName(file))) continue;
                 CollectFromCsFile(file, strings);
             }
+
+            var incomeTaxDirectory = Path.Combine(coreDirectory, "Resources", "IncomeTax");
+            if (Directory.Exists(incomeTaxDirectory))
+            {
+                foreach (var file in Directory.GetFiles(incomeTaxDirectory, "*.json"))
+                {
+                    try
+                    {
+                        CollectFromIncomeTaxRules(File.ReadAllText(file), strings);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.ErrorLogger?.LogWarning($"Error scanning {file}: {ex.Message}");
+                    }
+                }
+            }
+        }
+
+        var payrollEditionsDirectory = Path.Combine(Path.GetDirectoryName(sourceDirectory) ?? sourceDirectory, "tools", "ArgoBooks.IndiaPayrollRates", "Editions");
+        if (Directory.Exists(payrollEditionsDirectory))
+        {
+            foreach (var file in Directory.GetFiles(payrollEditionsDirectory, "*.json", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    CollectFromPayrollRates(File.ReadAllText(file), strings);
+                }
+                catch (Exception ex)
+                {
+                    App.ErrorLogger?.LogWarning($"Error scanning {file}: {ex.Message}");
+                }
+            }
+        }
+
+        // The phone app asks for every label it translates by name, so only those calls are read there.
+        var phoneDirectory = Path.Combine(Path.GetDirectoryName(sourceDirectory) ?? sourceDirectory, "ArgoBooks.Mobile.UI");
+        if (Directory.Exists(phoneDirectory))
+        {
+            ReportProgress("Scanning ArgoBooks.Mobile.UI...", 0, 0);
+            foreach (var file in Directory.GetFiles(phoneDirectory, "*.axaml", SearchOption.AllDirectories))
+                CollectFromAxamlFile(file, PhoneStrings);
+            foreach (var file in Directory.GetFiles(phoneDirectory, "*.cs", SearchOption.AllDirectories))
+                CollectRequestedFromCsFile(file, PhoneStrings);
+
+            // The phone engine's messages, which the phone shows, live in ArgoBooks.Shared.
+            var sharedDirectory = Path.Combine(Path.GetDirectoryName(sourceDirectory) ?? sourceDirectory, "ArgoBooks.Shared");
+            if (Directory.Exists(sharedDirectory))
+            {
+                foreach (var file in Directory.GetFiles(sharedDirectory, "*.cs", SearchOption.AllDirectories))
+                    CollectRequestedFromCsFile(file, PhoneStrings);
+            }
+            foreach (var (key, text) in PhoneStrings)
+                AddString(strings, text);
         }
 
         // Fetch plan feature strings from the pricing API so they get translated
@@ -255,6 +334,9 @@ public partial class TranslationGenerator
                     text = text[1..^1];
                 }
 
+                // A label with an apostrophe is written in parts, as 'Won','t fit', which LocExtension joins with the apostrophe.
+                text = text.Replace("','", "'");
+
                 // Decode XML entities so AXAML "&amp;" matches C# "&" (otherwise both forms collide)
                 text = text
                     .Replace("&amp;", "&")
@@ -263,12 +345,30 @@ public partial class TranslationGenerator
                     .Replace("&quot;", "\"")
                     .Replace("&apos;", "'");
 
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    var key = LanguageService.GetStringKey(text);
-                    strings.TryAdd(key, text);
-                }
+                AddString(strings, text);
             }
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogWarning($"Error scanning {filePath}: {ex.Message}");
+        }
+    }
+
+    /// <summary>The phone app's labels by key, a part of the strings collected, which the phone's own language files hold.</summary>
+    public Dictionary<string, string> PhoneStrings { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Collects only the strings a C# file hands to Translate or TranslateFormat.</summary>
+    private void CollectRequestedFromCsFile(string filePath, Dictionary<string, string> strings)
+    {
+        try
+        {
+            var content = LineCommentRegex().Replace(File.ReadAllText(filePath), "");
+            foreach (Match match in StringTranslateRegex().Matches(content))
+                AddString(strings, match.Groups[1].Value);
+            foreach (Match match in StringTranslateFormatRegex().Matches(content))
+                AddString(strings, match.Groups[1].Value);
+            foreach (Match match in TranslateWithArgRegex().Matches(content))
+                AddString(strings, match.Groups[1].Value);
         }
         catch (Exception ex)
         {
@@ -283,121 +383,7 @@ public partial class TranslationGenerator
     {
         try
         {
-            var content = File.ReadAllText(filePath);
-            // Strip line comments (incl. /// doc comments) so example snippets in
-            // documentation aren't picked up as real translatable strings.
-            content = LineCommentRegex().Replace(content, "");
-
-            // Find "text".Translate() patterns
-            var translateMatches = StringTranslateRegex().Matches(content);
-            foreach (Match match in translateMatches)
-            {
-                AddString(strings, match.Groups[1].Value);
-            }
-
-            // Find "text".TranslateFormat(...) patterns
-            var translateFormatMatches = StringTranslateFormatRegex().Matches(content);
-            foreach (Match match in translateFormatMatches)
-            {
-                AddString(strings, match.Groups[1].Value);
-            }
-
-            // Find .Translate("text") patterns (e.g., LanguageService.Instance.Translate("Other"))
-            var translateWithArgMatches = TranslateWithArgRegex().Matches(content);
-            foreach (Match match in translateWithArgMatches)
-            {
-                AddString(strings, match.Groups[1].Value);
-            }
-
-            // Find Tr("text") patterns (local helper method in ReportRenderer, etc.)
-            var localTrMatches = LocalTrCallRegex().Matches(content);
-            foreach (Match match in localTrMatches)
-            {
-                AddString(strings, match.Groups[1].Value);
-            }
-
-            // Find CreateItem("Label", ...) patterns for sidebar/menu items
-            var createItemMatches = CreateItemCallRegex().Matches(content);
-            foreach (Match match in createItemMatches)
-            {
-                AddString(strings, match.Groups[1].Value);
-            }
-
-            // Find QuickActionItem("Title", "Description", ...) patterns
-            var quickActionMatches = QuickActionItemRegex().Matches(content);
-            foreach (Match match in quickActionMatches)
-            {
-                AddString(strings, match.Groups[1].Value); // Title
-                AddString(strings, match.Groups[2].Value); // Description
-            }
-
-            // Find public const string = "value" patterns (DatePresetNames, etc.)
-            var constStringMatches = ConstStringRegex().Matches(content);
-            foreach (Match match in constStringMatches)
-            {
-                var text = match.Groups[1].Value;
-                // Only add if it looks like display text (not empty, not a path, not a URL, not a color code, not an SVG path, not a code identifier).
-                // A dot is allowed in a sentence, so Core's message constants (shown with .Translate()) are collected.
-                if (!string.IsNullOrEmpty(text) && text.Length > 1 &&
-                    !text.Contains('/') && !text.Contains('\\') && (!text.Contains('.') || IsSentence(text)) &&
-                    !text.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
-                    !text.StartsWith("{") &&
-                    !text.StartsWith('#') &&
-                    !IsSvgPathData(text) &&
-                    !LooksLikeCodeIdentifier(text))
-                {
-                    AddString(strings, text);
-                }
-            }
-
-            // Find static readonly string[] = [...] patterns
-            var stringArrayMatches = StaticStringArrayRegex().Matches(content);
-            foreach (Match match in stringArrayMatches)
-            {
-                var arrayContent = match.Groups[1].Value;
-                // Extract individual strings from the array
-                var stringMatches = Regex.Matches(arrayContent, @"""([^""]+)""");
-                foreach (Match stringMatch in stringMatches)
-                {
-                    AddDisplayString(strings, stringMatch.Groups[1].Value);
-                }
-            }
-
-            // Find switch expression display strings: => "Display Text"
-            // Applied to all .cs files; the shape filter below guards against false positives.
-            // NOTE: object-initializer assignments like `Title = "Foo"` are NOT detected, wrap
-            // user-facing literals with .Translate()/.TranslateFormat() so the regex below picks them up.
-            var switchMatches = SwitchDisplayStringRegex().Matches(content);
-            foreach (Match match in switchMatches)
-            {
-                var text = match.Groups[1].Value;
-                // Only include strings that look like display text (starts with uppercase, has space or common pattern,
-                // and isn't a PascalCase code identifier like "InStock" or "ShowCompanyAddress")
-                if (!string.IsNullOrEmpty(text) && char.IsUpper(text[0]) &&
-                    (text.Contains(' ') || text.Length > 3) &&
-                    !text.Contains('/') && !text.Contains('\\') && !text.Contains('.') &&
-                    !text.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
-                    !LooksLikeCodeIdentifier(text))
-                {
-                    AddString(strings, text);
-                }
-            }
-
-            // Finds string array items for combo box options, restricted to view model, service, enum and configuration files.
-            if (filePath.Contains("Enum") || filePath.Contains("Service") || filePath.Contains("ViewModel") || filePath.Contains("Configuration"))
-            {
-                var arrayStartMatches = ArrayItemStartRegex().Matches(content);
-                foreach (Match match in arrayStartMatches)
-                {
-                    AddDisplayString(strings, match.Groups[1].Value);
-                }
-
-                var arrayContMatches = ArrayItemContinueRegex().Matches(content);
-                foreach (Match match in arrayContMatches)
-                {
-                    AddDisplayString(strings, match.Groups[1].Value);
-                }
-            }
+            CollectFromCsSource(filePath, File.ReadAllText(filePath), strings);
         }
         catch (Exception ex)
         {
@@ -405,53 +391,232 @@ public partial class TranslationGenerator
         }
     }
 
-    /// <summary>
-    /// Adds a display string if it looks like user-facing text.
-    /// </summary>
-    private void AddDisplayString(Dictionary<string, string> strings, string text)
+    /// <summary>Collects translatable strings from the text of a C# file, whose path decides which of the guessing patterns apply.</summary>
+    public void CollectFromCsSource(string filePath, string content, Dictionary<string, string> strings)
     {
-        if (string.IsNullOrEmpty(text) || text.Length < 2)
+        // Line comments, doc comments included, are stripped so example snippets in documentation aren't taken for translatable strings.
+        content = LineCommentRegex().Replace(content, "");
+
+        var translateMatches = StringTranslateRegex().Matches(content);
+        foreach (Match match in translateMatches)
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        var translateFormatMatches = StringTranslateFormatRegex().Matches(content);
+        foreach (Match match in translateFormatMatches)
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        var translateWithArgMatches = TranslateWithArgRegex().Matches(content);
+        foreach (Match match in translateWithArgMatches)
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        var localTrMatches = LocalTrCallRegex().Matches(content);
+        foreach (Match match in localTrMatches)
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        var createItemMatches = CreateItemCallRegex().Matches(content);
+        foreach (Match match in createItemMatches)
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        var quickActionMatches = QuickActionItemRegex().Matches(content);
+        foreach (Match match in quickActionMatches)
+        {
+            AddString(strings, match.Groups[1].Value);
+            AddString(strings, match.Groups[2].Value);
+        }
+
+        // Find the labels and help of US state and local certificate fields, which the employee form translates when it draws them
+        foreach (Match match in UsStateFormLabelRegex().Matches(content))
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        foreach (Match match in UsStateFormHelpRegex().Matches(content))
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        foreach (Match match in DueTextRegex().Matches(content))
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        foreach (Match match in GstReturnLineLabelRegex().Matches(content))
+        {
+            AddString(strings, match.Groups[1].Value);
+        }
+
+        foreach (var text in TranslatedChoices.Find(content))
+        {
+            AddString(strings, text);
+        }
+
+        // The patterns below guess at display text rather than seeing it asked for, so each find goes through AddDisplayString's one filter, and an initializer such as `Title = "Foo"` is not found.
+        foreach (Match match in ConstStringRegex().Matches(content))
+        {
+            AddDisplayString(strings, match.Groups[1].Value, allowSentences: true);
+        }
+
+        foreach (Match match in StaticStringArrayRegex().Matches(content))
+        {
+            foreach (Match stringMatch in Regex.Matches(match.Groups[1].Value, @"""([^""]+)"""))
+            {
+                AddDisplayString(strings, stringMatch.Groups[1].Value);
+            }
+        }
+
+        foreach (Match match in SwitchDisplayStringRegex().Matches(content))
+        {
+            AddDisplayString(strings, match.Groups[1].Value);
+        }
+
+        if (filePath.Contains("Enum") || filePath.Contains("Service") || filePath.Contains("ViewModel") || filePath.Contains("Configuration"))
+        {
+            var arrayStartMatches = ArrayItemStartRegex().Matches(content);
+            foreach (Match match in arrayStartMatches)
+            {
+                AddDisplayString(strings, match.Groups[1].Value);
+            }
+
+            var arrayContMatches = ArrayItemContinueRegex().Matches(content);
+            foreach (Match match in arrayContMatches)
+            {
+                AddDisplayString(strings, match.Groups[1].Value);
+            }
+        }
+    }
+
+    /// <summary>Collects the form line names and payment instructions of an income tax rules file, which the tax summary window translates.</summary>
+    public void CollectFromIncomeTaxRules(string json, Dictionary<string, string> strings)
+    {
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        if (root.TryGetProperty("forms", out var forms) && forms.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var form in forms.EnumerateArray())
+            {
+                if (!form.TryGetProperty("lines", out var lines) || lines.ValueKind != JsonValueKind.Array)
+                    continue;
+                foreach (var line in lines.EnumerateArray())
+                {
+                    if (line.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
+                        AddString(strings, name.GetString()!);
+                }
+            }
+        }
+
+        if (root.TryGetProperty("years", out var years) && years.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var year in years.EnumerateArray())
+            {
+                if (year.TryGetProperty("challan", out var challan) && challan.ValueKind == JsonValueKind.String)
+                    AddString(strings, challan.GetString()!);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds a string a pattern guessed at if it looks like user-facing text. Only constants are taken as whole sentences, as Core's messages are.
+    /// </summary>
+    private void AddDisplayString(Dictionary<string, string> strings, string text, bool allowSentences = false)
+    {
+        if (text.Length < 2)
             return;
 
-        // Skip technical strings, including id prefixes such as "CAT-EXP-" passed as arguments
-        if (text.Contains('/') || text.Contains('\\') || text.Contains('.') || text.EndsWith('-') ||
-            text.StartsWith("http", StringComparison.OrdinalIgnoreCase) ||
-            text.StartsWith("{") || text.Contains("{{"))
+        // Skip paths, URLs, bindings and id prefixes such as "CAT-EXP-".
+        if (text.Contains('/') || text.Contains('\\') || (text.Contains('.') && !(allowSentences && IsSentence(text))) || text.EndsWith('-') ||
+            text.StartsWith("http", StringComparison.OrdinalIgnoreCase) || text.StartsWith('{') || IsSvgPathData(text))
             return;
 
-        // Skip PascalCase/camelCase code identifiers (e.g., "InStock", "ShowCompanyAddress")
-        if (LooksLikeCodeIdentifier(text))
+        // A code identifier like "InStock", or a short run of capitals such as a province, currency or payroll code.
+        if (LooksLikeCodeIdentifier(text) || IsShortCode(text))
             return;
 
-        // A short run of capitals is a code rather than a label, such as a province, country, currency or payroll code.
-        if (IsShortCode(text))
-            return;
-
-        // Skip text with no letters in it: a bare number or a percentage band read out of a data
-        // table. There is nothing in it for a translator to translate.
-        if (!text.Any(char.IsLetter))
-            return;
-
-        // Display strings start with an uppercase letter or a digit.
+        // Display strings start with a capital letter or a digit, as "15 minutes" does.
         if (!char.IsUpper(text[0]) && !char.IsDigit(text[0]))
             return;
 
         AddString(strings, text);
     }
 
-    /// <summary>
-    /// Files that hold data rather than labels. Nothing in them is ever handed to the translator,
-    /// so every string the blanket patterns find in them is dead weight in all 54 files: a demo
-    /// company's street addresses, the aged receivables column headings, which the report renderer
-    /// draws exactly as given, and the box labels on the T4 and record of employment, which are
-    /// printed on a government form and have to stay as the form has them.
-    /// </summary>
+    /// <summary>Collects the covers notes of an India payroll rates file, which the pay run, final settlement and setup windows translate.</summary>
+    public void CollectFromPayrollRates(string json, Dictionary<string, string> strings)
+    {
+        using var document = JsonDocument.Parse(json);
+        CollectCovers(document.RootElement, strings);
+    }
+
+    private void CollectCovers(JsonElement element, Dictionary<string, string> strings)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+                CollectCovers(item, strings);
+            return;
+        }
+
+        if (element.ValueKind != JsonValueKind.Object)
+            return;
+
+        foreach (var property in element.EnumerateObject())
+        {
+            // A one-word value such as "TaxYear" is the period a Professional Tax return covers, not a note.
+            if (property.Name == "covers" && property.Value.ValueKind == JsonValueKind.String && property.Value.GetString()!.Contains(' '))
+                AddString(strings, property.Value.GetString()!);
+            else
+                CollectCovers(property.Value, strings);
+        }
+    }
+
+    /// <summary>Files that hold data rather than labels, such as a sample company, government form boxes and the headings of portal upload files, which nothing hands to the translator.</summary>
     private static readonly HashSet<string> DataOnlyFiles = new(StringComparer.OrdinalIgnoreCase)
     {
         "SampleCompanyService.cs",
         "AccountingReportDataService.cs",
         "T4PdfRenderer.cs",
+        "T4APdfRenderer.cs",
+        "Rl1PdfRenderer.cs",
         "RoePdfRenderer.cs",
+        "W2PdfRenderer.cs",
+        "W2cPdfRenderer.cs",
+        "Efw2Input.cs",
+        "Efw2Writer.cs",
+        "Efw2cWriter.cs",
+        "SampleReceipts.cs",
+        "SampleSpreadsheet.cs",
+        "TaxLineGuess.cs",
+        "TaxFormProfile.cs",
+        "Gstr1Workbook.cs",
+        "Gstr4Workbook.cs",
+        "Gstr9.cs",
+        "Gstr9Workbook.cs",
+        "IndiaEsiContributionFile.cs",
+        "IndiaInvoiceHtml.cs",
+        "TdsStatementCheck.cs",
+        "TdsStatementLayout.cs",
+        "Gstr1File.cs",
+        "SupplierTdsBook.cs",
+        "IndiaSalaryTdsReturns.cs",
+        "IndiaIncomeTaxRulesService.cs",
+        "SatCatalogs.cs",
+        "ColombiaInvoiceHtml.cs",
+        "EInvoicePrint.Colombia.cs",
+        "DianCodes.cs",
+        "CoPayslipPdfRenderer.cs",
+        "Verifactu.cs",
+        "VerifactuDeclaration.cs",
+        "SpanishInvoiceHtml.cs",
+        "EInvoicePrint.Spain.cs",
+        "Norma43Reader.cs",
     };
 
     /// <summary>The short runs of capitals that really are shown to people.</summary>
@@ -547,7 +712,9 @@ public partial class TranslationGenerator
                     case '"': sb.Append('"'); i++; continue;
                     case '\'': sb.Append('\''); i++; continue;
                     case '0': sb.Append('\0'); i++; continue;
-                    // Other escapes (\\u####, \\x##, etc.) are uncommon in user-facing
+                    case 'u' when i + 5 < source.Length && int.TryParse(source.AsSpan(i + 2, 4), System.Globalization.NumberStyles.HexNumber, null, out var code):
+                        sb.Append((char)code); i += 5; continue;
+                    // Other escapes (\\x##, etc.) are uncommon in user-facing
                     // strings; pass them through untouched rather than risk mis-interpreting.
                 }
             }
@@ -578,7 +745,8 @@ public partial class TranslationGenerator
         // so newlines, tabs, and quotes round-trip correctly through the JSON output.
         text = InterpretCSharpEscapes(text);
 
-        if (string.IsNullOrWhiteSpace(text))
+        // Text with no letters, such as a bare number or a rate like "0.5%", has nothing in it to translate.
+        if (!text.Any(char.IsLetter))
             return;
 
         // Skip if it looks like a variable or placeholder. A numbered placeholder is not one: a
@@ -664,10 +832,18 @@ public partial class TranslationGenerator
             // Build full translation: reuse existing, identify new strings to translate
             var fullTranslation = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var stringsToTranslate = new Dictionary<string, string>();
+            Overrides.TryGetValue(isoCode, out var overridesForLang);
+            var overridden = 0;
 
             foreach (var (key, englishText) in englishStrings)
             {
-                if (existing.TryGetValue(key, out var existingTranslation) && !string.IsNullOrEmpty(existingTranslation))
+                if (overridesForLang != null && overridesForLang.TryGetValue(englishText, out var overrideText) && !string.IsNullOrEmpty(overrideText))
+                {
+                    fullTranslation[key] = overrideText;
+                    if (!existing.TryGetValue(key, out var saved) || saved != overrideText)
+                        overridden++;
+                }
+                else if (existing.TryGetValue(key, out var existingTranslation) && !string.IsNullOrEmpty(existingTranslation))
                 {
                     fullTranslation[key] = existingTranslation;
                 }
@@ -680,7 +856,12 @@ public partial class TranslationGenerator
             // Count stale keys that exist in the file but are no longer in the source
             var staleCount = existing.Keys.Count(k => !englishStrings.ContainsKey(k));
 
-            if (stringsToTranslate.Count == 0 && staleCount == 0)
+            OverridesApplied += overridden;
+
+            if (SkipAzure)
+                stringsToTranslate.Clear();
+
+            if (stringsToTranslate.Count == 0 && staleCount == 0 && overridden == 0)
             {
                 ReportProgress($"Skipping {displayName} ({isoCode}) - already up to date", currentLanguage, totalLanguages);
                 continue;
@@ -716,7 +897,7 @@ public partial class TranslationGenerator
             // Save the file (with new translations added and stale keys pruned)
             var json = JsonSerializer.Serialize(sortedTranslation, jsonOptions);
             await File.WriteAllTextAsync(filePath, json);
-            ReportProgress($"Saved {isoCode}.json ({stringsToTranslate.Count} new, {staleCount} removed, {fullTranslation.Count} total)", currentLanguage, totalLanguages);
+            ReportProgress($"Saved {isoCode}.json ({stringsToTranslate.Count} new, {overridden} from overrides, {staleCount} removed, {fullTranslation.Count} total)", currentLanguage, totalLanguages);
         }
     }
 

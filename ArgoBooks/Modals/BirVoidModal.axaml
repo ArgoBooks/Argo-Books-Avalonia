@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="520"
+             x:Class="ArgoBooks.Modals.BirVoidModal"
+             x:DataType="vm:BirVoidModalViewModel">
+
+    <Design.DataContext>
+        <vm:BirVoidModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="540" ClipToBounds="True" Padding="0">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
+
+                        <StackPanel Grid.Row="1" Spacing="16" Margin="24,8,24,24">
+                            <TextBlock Text="{Binding Explanation}" FontSize="14" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                            <Border Padding="14,12" CornerRadius="8" BorderThickness="1"
+                                    Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.DocumentNotes}" Width="16" Height="16" Margin="0,2,12,0"
+                                              VerticalAlignment="Top" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock Text="{Binding RecordName}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding RecordDetail}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc 'Why are you voiding it?'}" FontSize="13" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBox Text="{Binding Reason, Mode=TwoWay}" Classes="form-input" MaxLength="200"
+                                         PlaceholderText="{loc:Loc 'For example, keyed from the meter estimate'}" />
+                                <TextBlock Text="{Binding Error}" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasError}"
+                                           Foreground="{DynamicResource ErrorBrush}" />
+                                <TextBlock Text="{Binding VoidedByText}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                <Button Classes="danger-outline-button" Content="{loc:Loc Void}" Command="{Binding VoidCommand}"
+                                        IsVisible="{Binding EntersAgainFirst}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Void and enter again'}" Command="{Binding VoidAndEnterAgainCommand}"
+                                        IsVisible="{Binding VoidsFirst}" />
+                                <Button Classes="danger-button" Content="{loc:Loc Void}" Command="{Binding VoidCommand}"
+                                        IsVisible="{Binding VoidsFirst}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Void and enter again'}" Command="{Binding VoidAndEnterAgainCommand}"
+                                        IsVisible="{Binding EntersAgainFirst}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

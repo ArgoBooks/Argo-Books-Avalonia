@@ -9,11 +9,12 @@ namespace ArgoBooks.Core.Services;
 /// <summary>
 /// Reads the transaction download most banks offer beside CSV: OFX, and Intuit's QFX (Quicken) and
 /// QBO (QuickBooks Web Connect), which are OFX with a different extension. Covers both OFX 1.x, an
-/// SGML form whose single-value tags are never closed, and OFX 2.x, which is XML.
+/// SGML form whose single-value tags are never closed, and OFX 2.x, which is XML. Also reads OFC,
+/// the older Microsoft Money format FNB and Nedbank still offer, whose transactions use the same tags.
 /// </summary>
 public static partial class OfxStatementReader
 {
-    public static readonly string[] Extensions = [".ofx", ".qfx", ".qbo"];
+    public static readonly string[] Extensions = [".ofx", ".qfx", ".qbo", ".ofc"];
 
     public static bool IsOfxFile(string? path) =>
         Extensions.Contains(Path.GetExtension(path ?? "").ToLowerInvariant());
@@ -24,7 +25,12 @@ public static partial class OfxStatementReader
     public static List<BankStatementLine> Parse(string ofx, CancellationToken cancellationToken = default)
     {
         var lines = new List<BankStatementLine>();
-        foreach (Match transaction in Transaction().Matches(ofx))
+        var transactions = Transaction().Matches(ofx);
+        // FNB's OFC specification lists each transaction's fields without a STMTTRN tag around them, so then each posting date starts one.
+        if (transactions.Count == 0)
+            transactions = PostedTransaction().Matches(ofx);
+
+        foreach (Match transaction in transactions)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var block = transaction.Groups[1].Value;
@@ -60,7 +66,7 @@ public static partial class OfxStatementReader
     /// The payee and, when it adds something, the memo. Banks split the text differently, some
     /// putting the merchant in the memo and only a transaction type in the name.
     /// </summary>
-    private static string Description(string name, string memo)
+    internal static string Description(string name, string memo)
     {
         if (memo.Length == 0 || name.Contains(memo, StringComparison.OrdinalIgnoreCase)) return name;
         if (name.Length == 0 || memo.Contains(name, StringComparison.OrdinalIgnoreCase)) return memo;
@@ -78,4 +84,7 @@ public static partial class OfxStatementReader
 
     [GeneratedRegex(@"<STMTTRN>(.*?)(?=</STMTTRN>|<STMTTRN>|</BANKTRANLIST>|\z)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex Transaction();
+
+    [GeneratedRegex(@"(<DTPOSTED>.*?)(?=<DTPOSTED>|\z)", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex PostedTransaction();
 }

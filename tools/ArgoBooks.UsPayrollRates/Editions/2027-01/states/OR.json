@@ -1,0 +1,273 @@
+{
+  "state": "OR",
+  "name": "Oregon",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": {
+    "id": "state:OR",
+    "name": "Oregon Department of Revenue"
+  },
+  "unemploymentAgency": {
+    "id": "sui:OR",
+    "name": "Oregon Employment Department"
+  },
+  "newHire": {
+    "url": "https://www.doj.state.or.us/child-support/for-employers/report-new-hires/",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Semiweekly",
+      "due": {
+        "rule": "semiweeklyFederal"
+      }
+    },
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 15
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 58600,
+    "newEmployerRate": 0.021,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [
+    {
+      "code": "paid-leave",
+      "name": "Paid Leave Oregon",
+      "agency": {
+        "id": "program:OR:paid-leave",
+        "name": "Paid Leave Oregon (Oregon Employment Department)"
+      },
+      "employeeRate": 0.006,
+      "employerRate": 0.004,
+      "wageBase": 192300,
+      "employerExemptUnder": 25
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "withholding": {
+    "creditPerAllowance": 272,
+    "standardDeductionSingle": 3000,
+    "standardDeductionMarried": 6000,
+    "federalTaxSubtractionMax": 9000,
+    "highWagesFrom": 50000,
+    "noAllowancesAboveSingle": 100000,
+    "noAllowancesAboveMarried": 200000,
+    "supplementalRate": 0.08,
+    "noCertificateRate": 0.08,
+    "phaseOutSingle": [
+      {
+        "over": 50000,
+        "cap": 9000
+      },
+      {
+        "over": 125000,
+        "cap": 7200
+      },
+      {
+        "over": 130000,
+        "cap": 5400
+      },
+      {
+        "over": 135000,
+        "cap": 3600
+      },
+      {
+        "over": 140000,
+        "cap": 1800
+      },
+      {
+        "over": 145000,
+        "cap": 0
+      }
+    ],
+    "phaseOutMarried": [
+      {
+        "over": 50000,
+        "cap": 9000
+      },
+      {
+        "over": 250000,
+        "cap": 7200
+      },
+      {
+        "over": 260000,
+        "cap": 5400
+      },
+      {
+        "over": 270000,
+        "cap": 3600
+      },
+      {
+        "over": 280000,
+        "cap": 1800
+      },
+      {
+        "over": 290000,
+        "cap": 0
+      }
+    ],
+    "singleLower": [
+      {
+        "over": 0,
+        "plus": 272,
+        "rate": 0.0475
+      },
+      {
+        "over": 4700,
+        "plus": 495,
+        "rate": 0.0675
+      },
+      {
+        "over": 11750,
+        "plus": 971,
+        "rate": 0.0875
+      }
+    ],
+    "marriedLower": [
+      {
+        "over": 0,
+        "plus": 272,
+        "rate": 0.0475
+      },
+      {
+        "over": 9400,
+        "plus": 719,
+        "rate": 0.0675
+      },
+      {
+        "over": 23500,
+        "plus": 1671,
+        "rate": 0.0875
+      }
+    ],
+    "singleHigher": [
+      {
+        "over": 11750,
+        "plus": 699,
+        "rate": 0.0875
+      },
+      {
+        "over": 125000,
+        "plus": 10608,
+        "rate": 0.099
+      }
+    ],
+    "marriedHigher": [
+      {
+        "over": 23500,
+        "plus": 1399,
+        "rate": 0.0875
+      },
+      {
+        "over": 250000,
+        "plus": 21218,
+        "rate": 0.099
+      }
+    ]
+  },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 3000,
+    "federalTaxDeduction": {
+      "cap": 9000,
+      "phaseout": {
+        "from": 122500,
+        "to": 147500,
+        "minimum": 0
+      }
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0475
+      },
+      {
+        "over": 4700,
+        "rate": 0.0675
+      },
+      {
+        "over": 11750,
+        "rate": 0.0875
+      },
+      {
+        "over": 125000,
+        "rate": 0.099
+      }
+    ],
+    "personalCredit": 272,
+    "personalCreditPhaseout": {
+      "from": 100000,
+      "to": 100001,
+      "minimum": 0
+    },
+    "sources": [
+      {
+        "title": "Oregon Withholding Tax Formulas 150-206-436 (2027 indexed standard deduction $3,000 single, personal exemption credit $272, federal tax subtraction up to $9,000 with the same $125,000 to $145,000 single phase-out steps, brackets $4,700 / $11,750 / $125,000)",
+        "edition": "Rev. 12-09-26, effective January 1, 2027",
+        "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2027.pdf"
+      },
+      {
+        "title": "2025 Publication OR-17 (subtraction rules and Table 9 step structure)",
+        "edition": "Rev. 01-29-26",
+        "url": "https://www.oregon.gov/dor/forms/FormsPubs/publication-or-17_101-431_2025.pdf"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "Oregon Withholding Tax Formulas, 150-206-436 (standard deduction 3,000/6,000, personal exemption credit 272, federal tax subtraction up to 9,000 with its phase-out, bracket tables)",
+      "edition": "Rev. 12-09-26, effective January 1, 2027",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2027.pdf"
+    },
+    {
+      "title": "Oregon Withholding Tax Tables, 150-206-430",
+      "edition": "Rev. 12-11-26",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-tables_206-430_2027.pdf"
+    },
+    {
+      "title": "Form OR-W-4, Oregon Withholding Statement and Exemption Certificate",
+      "edition": "2026, Rev. 07-28-25",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/form-or-w-4_101-402_2026.pdf"
+    },
+    {
+      "title": "Oregon Combined Payroll Tax Report 2026, 211-155",
+      "edition": "2026",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf"
+    },
+    {
+      "title": "Oregon Employment Department: Current Tax and Contribution Rates",
+      "edition": "2026 and 2027 rates",
+      "url": "https://www.oregon.gov/employ/businesses/pages/current-tax-rate.aspx"
+    },
+    {
+      "title": "Paid Leave Oregon: Contributions calculator",
+      "edition": "2026",
+      "url": "https://paidleave.oregon.gov/employers/contributions-calculator.html"
+    },
+    {
+      "title": "Oregon DOJ Child Support: Report New Hires",
+      "edition": "current",
+      "url": "https://www.doj.state.or.us/child-support/for-employers/report-new-hires/"
+    }
+  ]
+}

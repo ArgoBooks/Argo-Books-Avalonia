@@ -55,6 +55,12 @@ public interface ITransactionModalsViewModel
     ICommand OpenCreateCategoryCommand { get; }
 
     decimal ModalTaxAmount { get; set; }
+    TaxCodePickerViewModel TaxPicker { get; }
+    bool ModalPricesIncludeTax { get; set; }
+    string? PricesIncludeTaxNotice { get; }
+    string? TaxCodeWarning { get; }
+    IReadOnlyList<TaxPartLine> TaxPartLines { get; }
+    IRelayCommand AddTaxCodeCommand { get; }
     decimal ModalShipping { get; set; }
     decimal ModalDiscount { get; set; }
     decimal ModalFee { get; set; }
@@ -65,6 +71,12 @@ public interface ITransactionModalsViewModel
     ObservableCollection<TransactionAttachment> Attachments { get; }
     IAsyncRelayCommand AttachReceiptCommand { get; }
     IRelayCommand<TransactionAttachment?> RemoveAttachmentCommand { get; }
+
+    /// <summary>The TDS card of an Indian company's expense, or null on a sale.</summary>
+    SupplierTdsCardViewModel? TdsCard { get; }
+
+    /// <summary>The expanded withholding card of a Philippine company's expense, or null on a sale.</summary>
+    BirWithholdingCardViewModel? BirEwtCard { get; }
 
     bool ModalPaid { get; set; }
     bool ModalIsAsset { get; set; }
@@ -77,12 +89,21 @@ public interface ITransactionModalsViewModel
     bool IsBillOverdue { get; }
     Services.AssetTypeOption? ModalAssetType { get; set; }
     decimal? ModalAssetUsefulLife { get; set; }
+    string? ModalAssetUsefulLifeError { get; }
     bool ModalAssetIsLand { get; }
     bool ShowAssetUsefulLife { get; }
     bool ShowAssetUsesRateHint { get; }
     string? AssetClassHint { get; }
     IReadOnlyList<Services.AssetTypeOption> AssetTypeOptions { get; }
     string ModalNotes { get; set; }
+
+    /// <summary>The supplier's invoice number and reverse-charge card of an Indian company's expense, or null.</summary>
+    IndiaExpenseViewModel? IndiaExpense { get; }
+    ItalySelfInvoiceViewModel? ItalySelfInvoice { get; }
+    ColombiaSupportDocumentViewModel? ColombiaSupportDocument { get; }
+
+    /// <summary>The fund, grant and gift fields, shown only for a nonprofit.</summary>
+    NonprofitFormViewModel Nonprofit { get; }
 
     string SubtotalFormatted { get; }
     string TaxAmountFormatted { get; }
@@ -123,6 +144,9 @@ public interface ITransactionModalsViewModel
     bool HasItemStatusReasonError { get; }
     string ItemStatusReasonErrorMessage { get; }
     string ItemStatusNotes { get; set; }
+    bool IsUndoAction { get; }
+    ObservableCollection<ReturnLineRow> LostLines { get; }
+    string? LostQuantityError { get; }
     string ItemStatusSaveButtonText { get; }
     IRelayCommand CloseItemStatusModalCommand { get; }
     IRelayCommand ConfirmItemStatusCommand { get; }

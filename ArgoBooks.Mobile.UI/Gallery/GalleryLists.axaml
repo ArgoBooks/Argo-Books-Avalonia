@@ -1,0 +1,42 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryLists"
+              Title="Lists">
+  <StackPanel Margin="16,4,16,0" Spacing="0">
+    <m:SectionHeader Title="Recent activity" ActionText="See all" Margin="0,0,0,8" />
+    <m:ListCard>
+      <StackPanel>
+        <m:ListRow Title="Staples" Subtitle="Office supplies · Today" HasReceipt="True" Amount="84.20" Direction="Out" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Northwind Traders" Subtitle="Invoice INV-1042 · Yesterday" Amount="1250" Direction="In" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Home Depot" Subtitle="Repairs · Today" HasReceipt="True" Amount="42.18" Direction="Out"
+                   PillText="Waiting to send" PillKind="Warning" PillIcon="{x:Static m:Icons.Schedule}" />
+      </StackPanel>
+    </m:ListCard>
+
+    <m:SectionHeader Title="Invoices" Margin="0,20,0,8" />
+    <m:ListCard>
+      <StackPanel>
+        <m:ListRow Title="Riverside Bakery" Subtitle="INV-1038 · 19 days overdue" Amount="2400" PillText="Overdue" PillKind="Critical"
+                   PillIcon="{x:Static m:Icons.WarningOutline}" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Oak and Iron Co." Subtitle="INV-1041 · Due in 9 days" Amount="860" PillText="Partly paid" PillKind="Partial" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Blue Heron Café" Subtitle="INV-1036 · Paid 12 Dec" Amount="1450.75" PillText="Paid" PillKind="Success" />
+      </StackPanel>
+    </m:ListCard>
+
+    <TextBlock Classes="caption semibold secondary" Text="Records" Margin="4,20,4,8" />
+    <m:ListCard>
+      <StackPanel>
+        <m:ListRow Classes="compact" Title="Customers" Icon="{x:Static m:Icons.Group}" ValueText="48" ShowChevron="True" />
+        <Border Classes="row-divider" />
+        <m:ListRow Classes="compact" Title="Suppliers" Icon="{x:Static m:Icons.Store}" ValueText="31" ShowChevron="True" />
+        <Border Classes="row-divider" />
+        <m:ListRow Classes="compact" Title="Mileage" Icon="{x:Static m:Icons.DirectionsCar}" IconTint="4" ValueText="1,284 km" ShowChevron="True" />
+      </StackPanel>
+    </m:ListCard>
+  </StackPanel>
+</m:DetailPage>

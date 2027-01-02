@@ -47,8 +47,10 @@ public partial class VersionHistoryItem : ObservableObject
         {
             if (Event.Changes == null || Event.Changes.Count == 0)
                 return null;
-            return string.Join("\n", Event.Changes.Select(c =>
-                $"{c.Key}: '{c.Value.OldValue}' → '{c.Value.NewValue}'"));
+            // A change with no old value, such as lines added to a record, lists only what it is now.
+            return string.Join("\n", Event.Changes.Select(c => c.Value.OldValue == null
+                ? $"{c.Key}: '{c.Value.NewValue}'"
+                : $"{c.Key}: '{c.Value.OldValue}' → '{c.Value.NewValue}'"));
         }
     }
 
@@ -61,6 +63,11 @@ public partial class VersionHistoryItem : ObservableObject
     public string? Note => Event.Note;
 
     public bool HasNote => !string.IsNullOrEmpty(Event.Note);
+
+    /// <summary>Who made the change when it came from someone else, such as the accountant whose changes were accepted.</summary>
+    public string? ByText => HasBy ? "By {0}".TranslateFormat(Event.By!) : null;
+
+    public bool HasBy => !string.IsNullOrEmpty(Event.By);
 
     // Action-kind flags that pick the timeline icon for this entry. Each entry matches exactly one.
     public bool IsAddedEntry => Action == AuditAction.Added;

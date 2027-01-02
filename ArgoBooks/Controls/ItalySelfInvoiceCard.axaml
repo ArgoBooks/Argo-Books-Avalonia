@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="220"
+             x:Class="ArgoBooks.Controls.ItalySelfInvoiceCard"
+             x:DataType="vm:ItalySelfInvoiceViewModel">
+
+    <!-- The TD17 to TD19 self-invoice an Italian company sends SdI for a purchase from a supplier abroad. -->
+    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1" CornerRadius="8" Padding="16,14">
+        <StackPanel Spacing="10">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{loc:Loc 'SELF-INVOICE TO SDI'}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                <TextBlock Text="{Binding Intro}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding CanChooseType}" MaxWidth="420" HorizontalAlignment="Left">
+                <TextBlock Text="{loc:Loc 'Document type'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding Status}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                       IsVisible="{Binding !IsProblem}" />
+            <Border Background="{DynamicResource ErrorLightBrush}" CornerRadius="6" Padding="10,8" IsVisible="{Binding IsProblem}">
+                <TextBlock Text="{Binding Status}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource ErrorTextBrush}" />
+            </Border>
+            <TextBlock Text="{Binding SaveFirst}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                       IsVisible="{Binding SaveFirst, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="primary-button" Command="{Binding IssueCommand}" IsVisible="{Binding CanChooseType}">
+                    <Panel>
+                        <TextBlock Text="{loc:Loc 'Issue self-invoice'}" IsVisible="{Binding !IsIssuing}" />
+                        <TextBlock Text="{loc:Loc 'Issuing...'}" IsVisible="{Binding IsIssuing}" />
+                    </Panel>
+                </Button>
+                <Button Classes="secondary-button" Content="{loc:Loc 'Save the file'}" Command="{Binding SaveTheFileCommand}"
+                        IsVisible="{Binding CanSaveFile}" />
+                <Button Classes="secondary-button" Content="{loc:Loc 'Mark as sent'}" Command="{Binding MarkSentCommand}"
+                        IsVisible="{Binding CanMarkSent}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

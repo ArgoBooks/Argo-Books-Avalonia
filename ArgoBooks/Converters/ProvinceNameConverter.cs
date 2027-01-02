@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using Avalonia.Data.Converters;
 
@@ -45,7 +46,8 @@ public class ProvinceNameConverter : IValueConverter
         }
 
         // Translate falls back to the input when there is no entry, so an untranslated province name still reads correctly rather than coming out blank. Only the name is translated.
-        return Names.TryGetValue(code, out string? name) ? name.Translate() : code;
+        return Names.TryGetValue(code, out string? name) ? name.Translate()
+            : Regions.NameFor("United States", code) is { } state ? state.Translate() : code;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

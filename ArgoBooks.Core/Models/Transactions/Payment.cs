@@ -77,6 +77,11 @@ public class Payment : IRecord
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>The phone's id for the op that added this record, so the op is never booked twice and the phone can find it in the books.</summary>
+    [JsonPropertyName("phoneUid")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PhoneUid { get; set; }
+
     #region Portal Support
 
     /// <summary>
@@ -240,6 +245,16 @@ public class Payment : IRecord
     /// </summary>
     [JsonPropertyName("bankMatchedLineId")]
     public string? BankMatchedLineId { get; set; }
+
+    /// <summary>Where the payment's Mexican payment complement (CFDI de pago) stands, or null when the payment needs none.</summary>
+    [JsonPropertyName("eInvoice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Records.EInvoiceRecord? EInvoice { get; set; }
+
+    /// <summary>The c_FormaPago code the payment complement gives for how the money came, such as 03 for a transfer, or null to go by the payment method.</summary>
+    [JsonPropertyName("mexicoPaymentForm")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoPaymentForm { get; set; }
 
     #endregion
 }

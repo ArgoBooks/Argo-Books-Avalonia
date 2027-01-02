@@ -69,10 +69,11 @@
                                              PlaceholderText="{loc:Loc 'Enter quantity'}"
                                              behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                              MaxLength="7" />
-                                    <TextBlock Text="{loc:Loc 'Please enter a valid quantity.'}"
+                                    <TextBlock Text="{Binding AdjustmentQuantityError}"
                                                FontSize="12"
+                                               TextWrapping="Wrap"
                                                Foreground="{DynamicResource ErrorBrush}"
-                                               IsVisible="{Binding HasAdjustmentQuantityError}" />
+                                               IsVisible="{Binding AdjustmentQuantityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                 <!-- New Stock Level -->
@@ -101,12 +102,6 @@
                                          PlaceholderText="{loc:Loc 'Enter reason for adjustment...'}"
                                          MaxLength="500" />
                             </StackPanel>
-
-                            <!-- Error Message -->
-                            <TextBlock TextWrapping="Wrap" Text="{Binding AdjustmentError}"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource ErrorBrush}"
-                                       IsVisible="{Binding AdjustmentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -172,6 +167,11 @@
                                         Placeholder="{loc:Loc 'Select a location...'}"
                                         ShowAddNew="False"
                                         EmptyMessage="{loc:Loc 'No other locations'}" />
+                                    <TextBlock Text="{Binding TransferToError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding TransferToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Spacing="6">
                                     <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}">
@@ -182,6 +182,11 @@
                                              PlaceholderText="{loc:Loc 'Enter quantity'}"
                                              behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                              MaxLength="10" />
+                                    <TextBlock Text="{Binding TransferQuantityError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding TransferQuantityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
 
@@ -195,11 +200,6 @@
                                          MaxHeight="120"
                                          MaxLength="500" />
                             </StackPanel>
-
-                            <TextBlock TextWrapping="Wrap" Text="{Binding TransferError}"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource ErrorBrush}"
-                                       IsVisible="{Binding TransferError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                     </ScrollViewer>
 

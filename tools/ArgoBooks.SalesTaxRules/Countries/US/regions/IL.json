@@ -1,0 +1,176 @@
+{
+  "agencies": [
+    {
+      "id": "us-il",
+      "name": "Illinois Department of Revenue",
+      "region": "IL",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "cash-allowed"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-il-state",
+      "name": "Illinois retailers' occupation tax",
+      "agencyId": "us-il",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6.25
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-il-groceries",
+      "name": "Illinois sales tax on food",
+      "agencyId": "us-il",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 1
+        },
+        {
+          "from": "2022-07-01",
+          "percent": 0
+        },
+        {
+          "from": "2023-07-01",
+          "percent": 1
+        },
+        {
+          "from": "2026-01-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-il-medicine",
+      "name": "Illinois sales tax on medicines and drugs",
+      "agencyId": "us-il",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 1
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "il",
+      "name": "Illinois {rate}",
+      "treatment": "Standard",
+      "region": "IL",
+      "parts": [
+        {
+          "partId": "us-il-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "il-groceries",
+      "name": "Illinois groceries {rate}",
+      "treatment": "Reduced",
+      "region": "IL",
+      "parts": [
+        {
+          "partId": "us-il-groceries"
+        }
+      ],
+      "productKind": "groceries"
+    },
+    {
+      "id": "il-medicine",
+      "name": "Illinois medicine {rate}",
+      "treatment": "Reduced",
+      "region": "IL",
+      "parts": [
+        {
+          "partId": "us-il-medicine"
+        }
+      ],
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-il",
+      "region": "IL",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "Illinois asks remote sellers to register once sales into Illinois pass US$100,000.00 in the preceding 12 months."
+    }
+  ],
+  "sources": [
+    {
+      "title": "35 ILCS 120/2-10 Rate of tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ilga.gov/Documents/legislation/ilcs/documents/003501200K2-10.htm",
+      "file": "US/IL/IL-35ILCS120-2-10.html"
+    },
+    {
+      "title": "35 ILCS 120/3 Returns",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ilga.gov/Documents/legislation/ilcs/documents/003501200K3.htm",
+      "file": "US/IL/IL-35ILCS120-3.html"
+    },
+    {
+      "title": "35 ILCS 105/2 Use Tax Act, definitions, paragraph (9.1)",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ilga.gov/Documents/legislation/ilcs/documents/003501050K2.htm",
+      "file": "US/IL/IL-35ILCS105-2.html"
+    },
+    {
+      "title": "86 Ill. Adm. Code 130.401 Accounting methods",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ilga.gov/commission/jcar/admincode/086/086001300D04010R.html",
+      "file": "US/IL/IL-86-IAC-130.401.html"
+    },
+    {
+      "title": "Illinois Department of Revenue: Informational Bulletin FY 2026-03, Illinois Grocery Tax Changes Effective January 1, 2026",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.illinois.gov/research/publications/bulletins/fy-2026-03.html",
+      "file": "US/IL/IL-bulletin-FY-2026-03.html"
+    },
+    {
+      "title": "Illinois Department of Revenue: Compliance Alert CA-2026-01, Proper Procedures for Collecting Local Grocery Tax on Sales of Grocery Items on and after January 1, 2026",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.illinois.gov/research/publications/compliancealerts/ca-2026-01.html",
+      "file": "US/IL/IL-compliance-alert-CA-2026-01.html"
+    }
+  ]
+}

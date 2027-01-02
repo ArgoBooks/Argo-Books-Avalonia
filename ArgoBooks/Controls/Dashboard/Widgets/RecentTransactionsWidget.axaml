@@ -69,7 +69,7 @@
                                                 </TextBlock.Styles>
                                             </TextBlock>
                                             <TextBlock Text="{Binding DateFormatted}"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                                        HorizontalAlignment="Right" />
                                         </StackPanel>
@@ -118,7 +118,7 @@
                                                 </Style>
                                             </Border.Styles>
                                             <TextBlock Text="{Binding Status, Converter={StaticResource TranslateConverter}}"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        FontWeight="Medium" />
                                         </Border>
                                     </Grid>

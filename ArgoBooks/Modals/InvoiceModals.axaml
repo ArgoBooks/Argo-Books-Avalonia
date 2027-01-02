@@ -8,6 +8,7 @@
              xmlns:local="using:ArgoBooks.Converters"
              xmlns:icons="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:modals="using:ArgoBooks.Modals"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.InvoiceModals"
              x:DataType="vm:InvoiceModalsViewModel">
@@ -28,7 +29,7 @@
             <Setter Property="Padding" Value="3,2" />
         </Style>
         <Style Selector="TextBlock.sidebar-label">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
             <Setter Property="Margin" Value="0,0,0,6" />
@@ -142,7 +143,7 @@
                                                 </Grid>
                                             </Border>
 
-                                            <Border IsVisible="{Binding !IsPortalReady}"
+                                            <Border IsVisible="{Binding !CanSend}"
                                                     Background="{DynamicResource SurfaceAltBrush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"
                                                     BorderThickness="1" CornerRadius="8" Padding="12">
@@ -153,6 +154,8 @@
                                                         <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
                                                                    Text="{loc:Loc 'Sending an invoice needs the payment portal set up first. You can still save this one as a draft or download it.'}" />
                                                     </Grid>
+                                                    <TextBlock IsVisible="{Binding IsCzech}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Text="{loc:Loc 'With Premium, a Czech company can send by email instead: add your bank account in Edit Company.'}" />
                                                     <Button Classes="secondary-button" HorizontalAlignment="Stretch"
                                                             Content="{loc:Loc 'Set up payment portal'}"
                                                             Command="{Binding SetUpPaymentPortalCommand}" />
@@ -190,6 +193,26 @@
                                                           Classes="form-combobox" HorizontalAlignment="Stretch" />
                                             </StackPanel>
 
+                                            <!-- An Indian company's document, place of supply, reverse charge and transport. -->
+                                            <controls:IndiaInvoiceOptions IsVisible="{Binding IsIndia}" />
+                                            <controls:MexicoInvoiceOptions IsVisible="{Binding IsMexico}" />
+                                            <controls:PeruInvoiceOptions IsVisible="{Binding IsPeru}" />
+                                            <controls:ChileInvoiceOptions IsVisible="{Binding IsChile}" />
+                                            <controls:SpainInvoiceOptions IsVisible="{Binding ShowsSpainIrpf}" />
+                                            <controls:BrazilInvoiceOptions IsVisible="{Binding IsBrazil}" />
+                                            <controls:PakistanInvoiceOptions IsVisible="{Binding IsPakistan}" />
+                                            <TextBlock Text="{Binding CroatianNotice}" IsVisible="{Binding ShowsCroatianNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                            <!-- A Czech company's invoice goes out as a PDF, with ISDOC for the customer's accounting software when they want it. -->
+                                            <StackPanel Spacing="7" IsVisible="{Binding IsCzech}">
+                                                <TextBlock Text="{loc:Loc 'INVOICE FILE'}" Classes="sidebar-label" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFileIsdocInside}" Content="{loc:Loc 'PDF with ISDOC inside'}" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFileIsdocSeparate}" Content="{loc:Loc 'PDF and a separate ISDOC file'}" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFilePdfOnly}" Content="{loc:Loc 'PDF only'}" />
+                                                <TextBlock Text="{loc:Loc 'ISDOC lets your customer\'s accounting software read the invoice without retyping it. Sending and Download PDF both use this choice.'}"
+                                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+
                                             <!-- Display toggles: what appears on the invoice (per-invoice overrides). -->
                                             <StackPanel Spacing="7">
                                                 <TextBlock Text="DISPLAY" Classes="sidebar-label" />
@@ -198,13 +221,32 @@
                                                 <CheckBox IsChecked="{Binding OptShowDueDateProminent}" Content="{loc:Loc 'Show prominent due date'}" />
                                             </StackPanel>
 
+                                            <!-- Tax: each line takes a code on the paper; this sets every line at once. -->
+                                            <StackPanel Spacing="8" IsVisible="{Binding !IsEditorPreviewing}">
+                                                <TextBlock Text="{loc:Loc 'TAX CODE FOR ALL LINES'}" Classes="sidebar-label" Margin="0" />
+                                                <controls:TaxCodePicker DataContext="{Binding TaxPicker}"
+                                                                        AddCodeCommand="{Binding $parent[UserControl].((vm:InvoiceModalsViewModel)DataContext).AddTaxCodeForAllLinesCommand}" />
+                                                <CheckBox IsChecked="{Binding PricesIncludeTax}" Content="{loc:Loc 'Prices include tax'}" />
+                                                <TextBlock Text="{Binding PricesIncludeTaxNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           IsVisible="{Binding PricesIncludeTaxNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
+                                                        IsVisible="{Binding TaxCodeWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                    <Grid ColumnDefinitions="Auto,6,*">
+                                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding TaxCodeWarning}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                    </Grid>
+                                                </Border>
+                                            </StackPanel>
+
                                             <!-- Tax, shipping, discount and fees are edited directly in the totals
                                                  section on the invoice paper. -->
 
                                             <!-- Behaviour toggles: how the invoice works (fees, recurrence). -->
                                             <StackPanel Spacing="10">
                                                 <TextBlock Text="OPTIONS" Classes="sidebar-label" />
-                                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding ShowPassProcessingFee}">
                                                     <CheckBox IsChecked="{Binding OptPassProcessingFee}" Content="{loc:Loc 'Pass processing fee to customer'}" VerticalAlignment="Center" />
                                                     <Button Classes="icon-button" Padding="4" VerticalAlignment="Center"
                                                             ToolTip.Tip="{loc:Loc 'Learn more'}" Click="OnProcessingFeeInfoClick">
@@ -219,6 +261,37 @@
                                                         <PathIcon Data="{x:Static icons:Icons.Info}" Width="14" Height="14" />
                                                     </Button>
                                                 </StackPanel>
+                                                <CheckBox IsChecked="{Binding ShipToDifferentAddress}" Content="{loc:Loc 'Ship to a different address'}" IsVisible="{Binding IsIndia}" />
+                                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                                        BorderThickness="1" CornerRadius="8" Padding="12">
+                                                    <Border.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="IsIndia" />
+                                                            <Binding Path="ShipToDifferentAddress" />
+                                                        </MultiBinding>
+                                                    </Border.IsVisible>
+                                                    <StackPanel Spacing="8">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{loc:Loc 'Address'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBox Text="{Binding ShipToStreet}" Classes="form-input" />
+                                                        </StackPanel>
+                                                        <Grid ColumnDefinitions="*,10,96">
+                                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                                <TextBlock Text="{loc:Loc 'City'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBox Text="{Binding ShipToCity}" Classes="form-input" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                                <TextBlock Text="{loc:Loc 'PIN code'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBox Text="{Binding ShipToPostalCode}" Classes="form-input" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{loc:Loc 'State'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <ComboBox ItemsSource="{Binding ShipToStates}" SelectedItem="{Binding ShipToState}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" MaxDropDownHeight="320" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
                                                 <Border IsVisible="{Binding IsRecurring}"
                                                         Background="{DynamicResource SurfaceAltBrush}"
                                                         BorderBrush="{DynamicResource BorderBrush}"
@@ -243,6 +316,16 @@
                                             <TextBlock Text="{Binding ModalIssueDateError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
                                                        IsVisible="{Binding ModalIssueDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
+                                            <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                                    IsVisible="{Binding IndiaConsumerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                <Grid ColumnDefinitions="Auto,8,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                              Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding IndiaConsumerWarning}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </Grid>
+                                            </Border>
+
                                             <!-- Validation / send errors -->
                                             <Border Background="{DynamicResource ErrorLightBrush}" BorderBrush="{DynamicResource ErrorBrush}"
                                                     BorderThickness="1" CornerRadius="6" Padding="10,8" IsVisible="{Binding HasValidationMessage}">
@@ -262,7 +345,7 @@
                                             <StackPanel Spacing="8" Margin="0,4,0,0">
                                                 <!-- Edit mode -->
                                                 <Button Classes="primary-button" HorizontalAlignment="Stretch" Content="{loc:Loc 'Preview'}"
-                                                        Click="OnPreviewClick" IsVisible="{Binding !IsEditorPreviewing}" IsEnabled="{Binding IsPortalReady}" />
+                                                        Click="OnPreviewClick" IsVisible="{Binding !IsEditorPreviewing}" IsEnabled="{Binding CanSend}" />
                                                 <Button Classes="secondary-button" HorizontalAlignment="Stretch" Content="{loc:Loc 'Save as draft'}"
                                                         Click="OnSaveAsDraftClick" IsVisible="{Binding !IsEditorPreviewing}" />
                                                 <Button Classes="secondary-button" HorizontalAlignment="Stretch" Click="OnDownloadPdfClick">
@@ -354,6 +437,8 @@
                                                    ContinueButtonText="{loc:Loc Done}"
                                                    ContinueButtonDelayMs="300"
                                                    ContinueCommand="{Binding CloseSuccessAndFinishCommand}"
+                                                   SecondaryButtonText="{Binding WhatsAppButtonText}"
+                                                   SecondaryCommand="{Binding ShareSentOnWhatsAppCommand}"
                                                    IsPlaying="{Binding IsShowingSuccess}"
                                                    IsVisible="{Binding IsShowingSuccess}" />
                         <!-- Sending -->
@@ -362,6 +447,8 @@
                             <ProgressBar IsIndeterminate="True" Width="220" Height="4" />
                             <TextBlock Text="{loc:Loc 'Sending invoice...'}" FontSize="16" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" />
                             <TextBlock Text="{loc:Loc 'Publishing to the portal and emailing your customer.'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="320" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SendingNote}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="320" TextWrapping="Wrap"
+                                       IsVisible="{Binding SendingNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                     </Panel>
                 </Border>
@@ -642,6 +729,9 @@
                 </Border>
             </controls:ModalOverlay.ModalContent>
         </controls:ModalOverlay>
+
+        <!-- The add-a-code form, opened from a line's tax picker or the sidebar; at the root so it covers the whole window. -->
+        <modals:TaxCodeFormModal DataContext="{Binding TaxPicker}" />
     </Panel>
 
 </UserControl>

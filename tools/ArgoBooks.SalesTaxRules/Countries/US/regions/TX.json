@@ -1,0 +1,117 @@
+{
+  "agencies": [
+    {
+      "id": "us-tx",
+      "name": "Texas Comptroller of Public Accounts",
+      "region": "TX",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-tx-state",
+      "name": "Texas state sales and use tax",
+      "agencyId": "us-tx",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6.25
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "tx",
+      "name": "Texas {rate}",
+      "treatment": "Standard",
+      "region": "TX",
+      "parts": [
+        {
+          "partId": "us-tx-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "tx-groceries",
+      "name": "Texas exempt groceries",
+      "treatment": "Exempt",
+      "region": "TX",
+      "productKind": "groceries"
+    },
+    {
+      "id": "tx-medicine",
+      "name": "Texas exempt medicine",
+      "treatment": "Exempt",
+      "region": "TX",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-tx",
+      "region": "TX",
+      "amount": 500000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "Texas asks remote sellers to register once sales into Texas pass US$500,000.00 in the preceding twelve calendar months."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Texas Comptroller of Public Accounts: Sales and Use Tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://comptroller.texas.gov/taxes/sales/",
+      "file": "US/TX/tx-rates.html"
+    },
+    {
+      "title": "Texas Comptroller of Public Accounts: Remote Sellers",
+      "edition": "Read 2026-12-22",
+      "url": "https://comptroller.texas.gov/taxes/sales/remote-sellers.php",
+      "file": "US/TX/tx-remote-sellers.html"
+    },
+    {
+      "title": "Texas Comptroller of Public Accounts: Grocery and Convenience Stores",
+      "edition": "96-280 (03/2024)",
+      "url": "https://comptroller.texas.gov/taxes/publications/96-280.php",
+      "file": "US/TX/tx-pub-96-280-grocery-convenience-stores.html"
+    },
+    {
+      "title": "Texas Comptroller of Public Accounts: Sales Tax Exemptions for Healthcare Items",
+      "edition": "94-155 (05/2020)",
+      "url": "https://comptroller.texas.gov/taxes/publications/94-155.php",
+      "file": "US/TX/tx-pub-94-155-healthcare-items.html"
+    }
+  ]
+}

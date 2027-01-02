@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="288" d:DesignHeight="400"
+             x:Class="ArgoBooks.Controls.MexicoInvoiceOptions"
+             x:DataType="vm:InvoiceModalsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.sidebar-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="WrappedChoice" x:DataType="x:Object">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- The editor sidebar's CFDI section for a Mexican invoice, between CURRENCY and DISPLAY. -->
+    <StackPanel Spacing="10">
+        <TextBlock Text="CFDI" Classes="sidebar-label" Margin="0" />
+        <TextBlock Text="{Binding MexicoReceiverLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                   IsVisible="{Binding MexicoReceiverLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Use of the CFDI (uso CFDI)'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding MexicoUses}" SelectedItem="{Binding MexicoUse}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Payment method (método de pago)'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding MexicoPaymentMethods}" SelectedItem="{Binding MexicoPaymentMethod}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Payment form (forma de pago)'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding MexicoPaymentForms}" SelectedItem="{Binding MexicoPaymentForm}" IsEnabled="{Binding !IsMexicoPaidLater}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
+        </StackPanel>
+
+        <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="6" Padding="8,6">
+            <Grid ColumnDefinitions="Auto,6,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                          Foreground="{DynamicResource InfoBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding MexicoPaymentHint}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

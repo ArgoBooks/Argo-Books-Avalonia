@@ -1,0 +1,152 @@
+[
+  {
+    "state": "OH",
+    "name": "Ohio",
+    "hasIncomeTax": true,
+    "implemented": true,
+    "usesFederalW4": false,
+    "withholdingAgency": {
+      "id": "state:OH",
+      "name": "Ohio Department of Taxation"
+    },
+    "unemploymentAgency": {
+      "id": "sui:OH",
+      "name": "Ohio Department of Job and Family Services"
+    },
+    "newHire": {
+      "url": "https://oh-newhire.com/",
+      "days": 20
+    },
+    "deposits": [
+      {
+        "frequency": "Quarterly",
+        "due": {
+          "rule": "lastDayOfMonthAfterQuarter"
+        }
+      },
+      {
+        "frequency": "Monthly",
+        "due": {
+          "rule": "dayOfNextMonth",
+          "day": 15
+        }
+      },
+      {
+        "frequency": "Semiweekly",
+        "due": {
+          "rule": "semiweeklyFederal"
+        }
+      }
+    ],
+    "unemployment": {
+      "wageBase": 9000,
+      "newEmployerRate": 0.0285,
+      "employeeRate": 0,
+      "employeeWageBase": 0,
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    },
+    "programs": [],
+    "reciprocity": [
+      "IN",
+      "KY",
+      "MI",
+      "PA",
+      "WV"
+    ],
+    "residentCredit": false,
+    "deductionTaxability": {
+      "Traditional401k": { "local": false },
+      "SimpleIra": { "local": false }
+    },
+    "carriedForward": true,
+    "withholding": {
+      "exemptionAmount": 650,
+      "brackets": [
+        {
+          "over": 0,
+          "base": 0,
+          "rate": 0.016
+        },
+        {
+          "over": 26050,
+          "base": 416.8,
+          "rate": 0.0299
+        },
+        {
+          "over": 100000,
+          "base": 2627.91,
+          "rate": 0.034
+        }
+      ]
+    },
+    "incomeTax": {
+      "year": 2026,
+      "base": "federalAgi",
+      "businessIncomeDeduction": 250000,
+      "personalExemption": 1900,
+      "personalExemptionPhaseout": {
+        "from": 499999,
+        "to": 500000,
+        "minimum": 0
+      },
+      "brackets": [
+        {
+          "over": 0,
+          "rate": 0.03
+        }
+      ],
+      "sources": [
+        {
+          "title": "Tax Year 2026 Instructions for Filing Original and Amended Individual Income Tax (IT 1040) and School District Income Tax (SD 100), DRAFT subject to change until January 2027: business income deduction of the first $250,000 of business income in federal AGI, remaining business income taxed at a flat 3%; Schedule C net profit is business income (line 2); exemption $1,900 at MAGI $80,001 to $499,999 and $0 at $500,000+; nonbusiness brackets 0% to $26,050 then $332 plus 2.75%; exemption credit $20 only if MAGI less exemptions is under $30,000",
+          "edition": "Tax year 2026 draft",
+          "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf"
+        },
+        {
+          "title": "2025 Ohio Schedule of Business Income (Part 3: taxable business income is the lesser of business income after the deduction or IT 1040 line 5, taxed at 3%)",
+          "edition": "2025",
+          "url": "https://dam.assets.ohio.gov/image/upload/v1767098967/tax.ohio.gov/forms/ohio_individual/individual/2025/itbus.pdf"
+        },
+        {
+          "title": "Ohio Revised Code 5747.02 (2.75% over $26,050 for taxable years beginning in 2026; business income at 3% under (A)(4))",
+          "edition": "as amended by H.B. 96 (2025), effective 9-30-2025",
+          "url": "https://codes.ohio.gov/ohio-revised-code/section-5747.02/9-30-2025"
+        }
+      ]
+    },
+    "sources": [
+      {"title": "No 2027 Ohio withholding tables are published yet (the optional computer formula effective August 1, 2026 is the latest the Department posts), and ODJFS's 2027 rates could not be opened when checked; the 2026 figures are repeated", "edition": "checked 2026-12-23", "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_OptionalComputerFormula_2026.pdf"},
+      {
+        "title": "Employer Withholding Taxes: Optional Computer Formula",
+        "edition": "Rev. 07/26, effective August 1, 2026",
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_OptionalComputerFormula_2026.pdf"
+      },
+      {
+        "title": "Employer Withholding Taxes - Percentage Method",
+        "edition": "Effective August 1, 2026",
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_PercentageMethod_2026.pdf"
+      },
+      {
+        "title": "IT 4 Employee's Withholding Exemption Certificate",
+        "edition": "Rev. 01/24",
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/employer_withholding/generic/wth-it4-combined-fi.pdf"
+      },
+      {
+        "title": "2026 Ohio Employer and School District Withholding Tax Filing Guidelines",
+        "edition": "Rev. 11/25",
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/2026_OH_Employer_School_District_Withholding_Tax_Filing_Guidelines.pdf"
+      },
+      {
+        "title": "Unemployment Compensation Handbook, Ohio (2026 rates: 2.85% new employer including the 0.15% fee, $9,000 base)",
+        "edition": "NFIB, March 2026",
+        "url": "https://www.nfib.com/wp-content/uploads/2026/02/NFIB-UC-Handbook-2026.pdf"
+      },
+      {
+        "title": "Ohio New Hire Reporting Center",
+        "edition": "current",
+        "url": "https://oh-newhire.com/"
+      }
+    ]
+  }
+]

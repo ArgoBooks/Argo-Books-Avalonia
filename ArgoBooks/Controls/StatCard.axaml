@@ -118,10 +118,10 @@
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
         <Style Selector="controls|StatCard.compact TextBlock#LabelText">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
         </Style>
         <Style Selector="controls|StatCard.minimal TextBlock#LabelText">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
         <Style Selector="controls|StatCard Grid#LabelRow">
@@ -151,14 +151,14 @@
             <Setter Property="Spacing" Value="2" />
         </Style>
         <Style Selector="controls|StatCard.compact StackPanel#TrendPanel TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
         </Style>
         <Style Selector="controls|StatCard.minimal StackPanel#TrendPanel">
             <Setter Property="Spacing" Value="2" />
             <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
         <Style Selector="controls|StatCard.minimal StackPanel#TrendPanel TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
         </Style>
 
         <!-- "from last month" etc. The percentage alone is enough on a card this narrow. -->
@@ -172,6 +172,7 @@
         <!-- Secondary text -->
         <Style Selector="controls|StatCard.minimal TextBlock#SecondaryTextBlock">
             <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
 
@@ -206,6 +207,12 @@
                             VerticalAlignment="Center"
                             ToolTip.Tip="{Binding InfoText, RelativeSource={RelativeSource AncestorType=controls:StatCard}}"
                             IsVisible="{Binding InfoText, RelativeSource={RelativeSource AncestorType=controls:StatCard}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <Button.Flyout>
+                            <Flyout Placement="Bottom">
+                                <TextBlock MaxWidth="320" TextWrapping="Wrap"
+                                           Text="{Binding InfoText, RelativeSource={RelativeSource AncestorType=controls:StatCard}}" />
+                            </Flyout>
+                        </Button.Flyout>
                         <PathIcon Data="{x:Static icons:Icons.InfoOutline}" Width="13" Height="13"
                                   Foreground="{DynamicResource TextTertiaryBrush}" />
                     </Button>
@@ -266,7 +273,8 @@
                 <!-- Secondary Text -->
                 <TextBlock x:Name="SecondaryTextBlock"
                            Text="{Binding SecondaryText, RelativeSource={RelativeSource AncestorType=controls:StatCard}}"
-                           FontSize="11"
+                           FontSize="12"
+                           TextWrapping="Wrap"
                            Foreground="{DynamicResource TextTertiaryBrush}"
                            IsVisible="{Binding SecondaryText, RelativeSource={RelativeSource AncestorType=controls:StatCard}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>

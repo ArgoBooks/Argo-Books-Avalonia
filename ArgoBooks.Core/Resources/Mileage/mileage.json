@@ -1,19 +1,178 @@
 {
-  "revision": 1,
-  "reviewedOn": "2026-12-15",
+  "revision": 8,
+  "reviewedOn": "2026-12-31",
   "canada": [
     { "from": "2025-01-01", "to": "2025-12-31", "firstTier": 0.72, "afterTier": 0.66, "tierLimit": 5000, "territoryExtra": 0.04 },
-    { "from": "2026-01-01", "to": "2026-12-31", "firstTier": 0.73, "afterTier": 0.67, "tierLimit": 5000, "territoryExtra": 0.04 }
+    { "from": "2026-01-01", "to": "2026-12-31", "firstTier": 0.73, "afterTier": 0.67, "tierLimit": 5000, "territoryExtra": 0.04 },
+    { "from": "2027-01-01", "to": "2027-12-31", "firstTier": 0.77, "afterTier": 0.71, "tierLimit": 5000, "territoryExtra": 0.04 }
   ],
   "unitedStates": [
     { "from": "2024-01-01", "to": "2024-12-31", "rate": 0.67 },
     { "from": "2025-01-01", "to": "2025-12-31", "rate": 0.70 },
     { "from": "2026-01-01", "to": "2026-06-30", "rate": 0.725 },
-    { "from": "2026-07-01", "to": "2026-12-31", "rate": 0.76 }
+    { "from": "2026-07-01", "to": "2026-12-31", "rate": 0.76 },
+    { "from": "2027-01-01", "to": "2027-12-31", "rate": 0.765 }
+  ],
+  "countries": [
+    { "country": "GB", "unit": "miles", "yearStart": "04-06", "periods": [
+      { "from": "2024-04-06", "to": "2025-04-05", "firstTier": 0.45, "afterTier": 0.25, "tierLimit": 10000 },
+      { "from": "2025-04-06", "to": "2026-04-05", "firstTier": 0.45, "afterTier": 0.25, "tierLimit": 10000 },
+      { "from": "2026-04-06", "to": "2027-04-05", "firstTier": 0.55, "afterTier": 0.25, "tierLimit": 10000 }
+    ] },
+    { "country": "AU", "unit": "km", "yearStart": "07-01", "tierPerCar": true, "periods": [
+      { "from": "2024-07-01", "to": "2025-06-30", "firstTier": 0.88, "afterTier": 0, "tierLimit": 5000 },
+      { "from": "2025-07-01", "to": "2026-06-30", "firstTier": 0.88, "afterTier": 0, "tierLimit": 5000 },
+      { "from": "2026-07-01", "to": "2027-06-30", "firstTier": 0.91, "afterTier": 0, "tierLimit": 5000 }
+    ] },
+    { "country": "NZ", "unit": "km", "yearStart": "04-01", "tierPerCar": true, "tierCountsAllTravel": true, "periods": [
+      { "from": "2024-04-01", "to": "2025-03-31", "fuel": "petrol", "firstTier": 1.17, "afterTier": 0.37, "tierLimit": 14000 },
+      { "from": "2024-04-01", "to": "2025-03-31", "fuel": "diesel", "firstTier": 1.26, "afterTier": 0.35, "tierLimit": 14000 },
+      { "from": "2024-04-01", "to": "2025-03-31", "fuel": "hybrid", "firstTier": 0.86, "afterTier": 0.21, "tierLimit": 14000 },
+      { "from": "2024-04-01", "to": "2025-03-31", "fuel": "electric", "firstTier": 1.08, "afterTier": 0.19, "tierLimit": 14000 },
+      { "from": "2025-04-01", "to": "2027-03-31", "fuel": "petrol", "firstTier": 1.20, "afterTier": 0.37, "tierLimit": 14000 },
+      { "from": "2025-04-01", "to": "2027-03-31", "fuel": "diesel", "firstTier": 1.30, "afterTier": 0.38, "tierLimit": 14000 },
+      { "from": "2025-04-01", "to": "2027-03-31", "fuel": "hybrid", "firstTier": 0.90, "afterTier": 0.24, "tierLimit": 14000 },
+      { "from": "2025-04-01", "to": "2027-03-31", "fuel": "electric", "firstTier": 1.22, "afterTier": 0.23, "tierLimit": 14000 }
+    ] },
+    { "country": "DE", "unit": "km", "periods": [
+      { "from": "2025-01-01", "to": "2027-12-31", "rate": 0.30 }
+    ] },
+    { "country": "AT", "unit": "km", "periods": [
+      { "from": "2025-01-01", "to": "2027-12-31", "firstTier": 0.50, "afterTier": 0, "tierLimit": 30000 }
+    ] },
+    { "country": "ES", "unit": "km", "periods": [
+      { "from": "2025-01-01", "to": "2027-12-31", "rate": 0.26 }
+    ] },
+    { "country": "SE", "unit": "km", "periods": [
+      { "from": "2025-01-01", "to": "2027-12-31", "rate": 2.50 }
+    ] },
+    { "country": "FI", "unit": "km", "periods": [
+      { "from": "2025-01-01", "to": "2025-12-31", "rate": 0.59 },
+      { "from": "2026-01-01", "to": "2026-12-31", "rate": 0.55 },
+      { "from": "2027-01-01", "to": "2027-12-31", "rate": 0.58 }
+    ] },
+    { "country": "DK", "unit": "km", "periods": [
+      { "from": "2025-01-01", "to": "2025-12-31", "firstTier": 3.81, "afterTier": 2.23, "tierLimit": 20000 },
+      { "from": "2026-01-01", "to": "2026-12-31", "firstTier": 3.94, "afterTier": 2.28, "tierLimit": 20000 },
+      { "from": "2027-01-01", "to": "2027-12-31", "firstTier": 4.13, "afterTier": 2.44, "tierLimit": 20000 }
+    ] },
+    { "country": "NL", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2025-12-31", "rate": 0.23 },
+      { "from": "2026-01-01", "to": "2027-12-31", "rate": 0.25 }
+    ] },
+    { "country": "BE", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2024-03-31", "firstTier": 0.4269, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2024-04-01", "to": "2024-06-30", "firstTier": 0.4265, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2024-07-01", "to": "2024-09-30", "firstTier": 0.4297, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2024-10-01", "to": "2024-12-31", "firstTier": 0.4293, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2025-01-01", "to": "2025-03-31", "firstTier": 0.429, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2025-04-01", "to": "2025-06-30", "firstTier": 0.432, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2025-07-01", "to": "2025-09-30", "firstTier": 0.4309, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2025-10-01", "to": "2025-12-31", "firstTier": 0.4312, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2026-01-01", "to": "2026-03-31", "firstTier": 0.4326, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2026-04-01", "to": "2026-04-30", "firstTier": 0.4571, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2026-05-01", "to": "2026-05-31", "firstTier": 0.4841, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2026-06-01", "to": "2026-06-30", "firstTier": 0.5055, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2026-07-01", "to": "2026-09-30", "firstTier": 0.444, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2026-10-01", "to": "2026-12-31", "firstTier": 0.4452, "afterTier": 0, "tierLimit": 24000 },
+      { "from": "2027-01-01", "to": "2027-03-31", "firstTier": 0.4497, "afterTier": 0, "tierLimit": 24000 }
+    ] },
+    { "country": "LU", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 0.3 }
+    ] },
+    { "country": "PT", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 0.4 }
+    ] },
+    { "country": "CH", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2025-12-31", "rate": 0.7 },
+      { "from": "2026-01-01", "to": "2027-12-31", "rate": 0.75 }
+    ] },
+    { "country": "NO", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 3.5 }
+    ] },
+    { "country": "MT", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 0.35 }
+    ] },
+    { "country": "CY", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 0.25 }
+    ] },
+    { "country": "EE", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2024-12-31", "rate": 0.3 },
+      { "from": "2025-01-01", "to": "2027-12-31", "rate": 0.5 }
+    ] },
+    { "country": "HR", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 0.5 }
+    ] },
+    { "country": "SI", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 0.43 }
+    ] },
+    { "country": "ZA", "unit": "km", "yearStart": "03-01", "periods": [
+      { "from": "2023-03-01", "to": "2024-02-29", "rate": 4.64 },
+      { "from": "2024-03-01", "to": "2025-02-28", "rate": 4.84 },
+      { "from": "2025-03-01", "to": "2026-02-28", "rate": 4.76 },
+      { "from": "2026-03-01", "to": "2027-02-28", "rate": 4.95 }
+    ] },
+    { "country": "TH", "unit": "km", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 4.0 }
+    ] },
+    { "country": "PR", "unit": "miles", "periods": [
+      { "from": "2024-01-01", "to": "2027-12-31", "rate": 0.6 }
+    ] }
+  ],
+  "bandedCountries": [
+    { "country": "IE", "unit": "km", "sizeBy": "engineSize", "carSizes": ["engineUpTo1200", "engine1201To1500", "engine1501AndOver"], "method": "marginal", "defaultSize": "engine1201To1500", "electricSize": "engine1201To1500", "periods": [
+      { "from": "2022-09-01", "to": "2027-12-31", "sizes": [
+        { "size": "engineUpTo1200", "bands": [ { "upTo": 1500, "rate": 0.4180 }, { "upTo": 5500, "rate": 0.7264 }, { "upTo": 25000, "rate": 0.3178 }, { "rate": 0.2056 } ] },
+        { "size": "engine1201To1500", "bands": [ { "upTo": 1500, "rate": 0.4340 }, { "upTo": 5500, "rate": 0.7918 }, { "upTo": 25000, "rate": 0.3179 }, { "rate": 0.2385 } ] },
+        { "size": "engine1501AndOver", "bands": [ { "upTo": 1500, "rate": 0.5182 }, { "upTo": 5500, "rate": 0.9063 }, { "upTo": 25000, "rate": 0.3922 }, { "rate": 0.2587 } ] }
+      ] }
+    ] },
+    { "country": "FR", "unit": "km", "tierPerCar": true, "sizeBy": "fiscalHorsepower", "carSizes": ["cv3OrLess", "cv4", "cv5", "cv6", "cv7OrMore"], "method": "yearTotal", "defaultSize": "cv5", "electricMultiplier": 1.2, "periods": [
+      { "from": "2022-01-01", "to": "2027-12-31", "sizes": [
+        { "size": "cv3OrLess", "bands": [ { "upTo": 5000, "rate": 0.529 }, { "upTo": 20000, "rate": 0.316, "fixed": 1065 }, { "rate": 0.370 } ] },
+        { "size": "cv4", "bands": [ { "upTo": 5000, "rate": 0.606 }, { "upTo": 20000, "rate": 0.340, "fixed": 1330 }, { "rate": 0.407 } ] },
+        { "size": "cv5", "bands": [ { "upTo": 5000, "rate": 0.636 }, { "upTo": 20000, "rate": 0.357, "fixed": 1395 }, { "rate": 0.427 } ] },
+        { "size": "cv6", "bands": [ { "upTo": 5000, "rate": 0.665 }, { "upTo": 20000, "rate": 0.374, "fixed": 1457 }, { "rate": 0.447 } ] },
+        { "size": "cv7OrMore", "bands": [ { "upTo": 5000, "rate": 0.697 }, { "upTo": 20000, "rate": 0.394, "fixed": 1515 }, { "rate": 0.470 } ] }
+      ] }
+    ] },
+    { "country": "PL", "unit": "km", "sizeBy": "engineSize", "carSizes": ["engineUpTo900", "engineOver900"], "method": "marginal", "defaultSize": "engineOver900", "noElectricRate": true, "periods": [
+      { "from": "2023-01-17", "to": "2027-12-31", "sizes": [
+        { "size": "engineUpTo900", "bands": [ { "rate": 0.89 } ] },
+        { "size": "engineOver900", "bands": [ { "rate": 1.15 } ] }
+      ] }
+    ] }
   ],
   "sources": [
     "Department of Finance Canada, announcement of the automobile deduction limits and expense benefit rates",
+    "Department of Finance Canada, Government announces the 2027 automobile deduction limits and expense benefit rates for businesses (December 22, 2026): https://www.canada.ca/en/department-finance/news/2026/12/government-announces-the-2027-automobile-deduction-limits-and-expense-benefit-rates-for-businesses.html",
     "CRA, Automobile and motor vehicle allowances: https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/benefits-allowances/automobile/automobile-motor-vehicle-allowances.html",
-    "IRS, standard mileage rate notices and announcements (Announcement 2026-11 for the rate from July 1, 2026)"
+    "IRS, standard mileage rate notices and announcements (Announcement 2026-11 for the rate from July 1, 2026; IR-2026-155 and Notice 2027-2, 28 December 2026, for 2027: https://www.irs.gov/newsroom/irs-sets-an-increase-in-the-business-standard-mileage-rate-to-76-point-5-cents-per-mile-for-2027)",
+    "HMRC, approved mileage allowance payments, 55p a mile for the first 10,000 business miles from 6 April 2026, 45p before, 25p after: https://www.gov.uk/expenses-and-benefits-business-travel-mileage/rules-for-tax",
+    "ATO, cents per kilometre method, 88c for 2024-25 and 2025-26, and 91c for 2026-27 under the Cents per Kilometre Deduction Rate for Car Expenses Determination 2026 (F2026L00785), up to 5,000 business km a car a year",
+    "Inland Revenue NZ, OS 19/04 kilometre rates for 2024-25 and 2025-26, Tier 1 for the business share of the first 14,000 km a vehicle travels in the year, and the 2025-2026 kilometre rate guidance (8 July 2026) that employers keep using the 2025-26 rates until the 2026-27 ones are set: https://www.taxtechnical.ird.govt.nz/operational-statements/2026/os-19-04-km-2026",
+    "Germany, EStG section 9(1) sentence 3 no. 4a with BRKG section 5(2), 30 cents a km by car: https://www.gesetze-im-internet.de/brkg_2005/__5.html",
+    "Austria, Kilometergeld EUR 0.50 a km by car from 1 January 2025 for up to 30,000 km a calendar year, BGBl. II Nr. 289/2024",
+    "Spain, Orden HFP/792/2023, EUR 0.26 a km exempt from IRPF from 17 July 2023",
+    "Skatteverket, Belopp och procent 2025, 2026 and 2027, skattefri bilersattning egen bil 25 kronor per mil",
+    "Verohallinto, Kilometrikorvaus ja paivaraha, EUR 0.59 a km in 2025, 0.55 in 2026 and 0.58 in 2027: https://vero.fi/henkiloasiakkaat/vahennykset/kilometrikorvaus-ja-paivaraha/",
+    "Skattestyrelsen, skema til korselsafregning 2026 (3.94 and 2.28 kr), and Skatteradet's 2027 rates (4.13 and 2.44 kr) as published by Danske Erhverv and Dansk Industri; 2025 3.81 and 2.23 kr",
+    "Netherlands, Belastingdienst, Verhoging onbelaste kilometervergoeding: hoe verwerkt u dit in de loonaangifte?: https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/berichten/nieuws/verhoging-onbelaste-kilometervergoeding-hoe-verwerkt-u-dit-in-de-loonaangifte; Rijksoverheid, Wat is de maximale kilometervergoeding die ik van mijn werkgever kan ontvangen?: https://www.rijksoverheid.nl/vraag-en-antwoord/inkomstenbelasting/wat-is-de-maximale-kilometervergoeding-die-ik-van-mijn-werkgever-kan-ontvangen",
+    "Belgium, ONSS / socialsecurity.be, DmfA instructions, expense reimbursement (quarterly 2026 amounts, monthly Q2 2026, annual 0.4761): https://www.socialsecurity.be/employer/instructions/dmfa/fr/latest/instructions/salary/particularcases/expensesreimbursement.html; Securex, kilometervergoeding vanaf 1 januari 2027 (0.4497, circular no. 775, Belgisch Staatsblad 18 December 2026): https://www.securex.be/nl/lex4you/werkgever/nieuws/nieuwe-kilometervergoeding-met-kwartaalindexering-vanaf-1-januari-2027",
+    "Luxembourg, BDO Luxembourg, Frais de route et de sejour 2026 (March 2026 newsletter): https://www.bdo.lu/getattachment/c52b0ce1-2983-4bed-892f-0ca19f9bc9e4/BDO-Luxembourg-s-Frais-de-route-et-de-sejour-mars-2026.pdf; BDO Luxembourg, Memento frais de route et de sejour 2025: https://www.bdo.lu/getattachment/9daa5167-a914-4b6d-9a95-6d26cb0acd60/BDO-Luxembourg-s-Memento-Frais-de-route-et-de-sejour-2025.pdf",
+    "Portugal, Simula, Valor km viatura propria 2026: https://simula.pt/noticias/valor-km-viatura-propria-2026/; PwC Portugal, Guia fiscal 2026, IRS (own car exempt up to 0.40 EUR/km): https://www.pwc.pt/pt/pwcinforfisco/guia-fiscal/2026/irs.html",
+    "Switzerland, ESTV / EFD, EFD passt Steuertarife an Teuerung an (11 September 2025, 75 Rappen from tax year 2026): https://www.estv.admin.ch/de/newnsb/VzaAUrhkPx2EPde4a6e3O; admin.ch, EFD passt Steuertarife und -abzuege an Teuerung an (22 September 2026, Berufskostenverordnung unchanged for 2027): https://www.admin.ch/de/newnsb/rq9rumbCaofX",
+    "Norway, Skatteetaten, Forskuddssatser 2026: https://www.skatteetaten.no/bedrift-og-organisasjon/arbeidsgiver/a-meldingen/siste-fra-a-ordningen/forskuddssatser-2026/; Skatteetaten, Forskuddssatser 2025: https://www.skatteetaten.no/bedrift-og-organisasjon/arbeidsgiver/a-meldingen/siste-fra-a-ordningen/forskuddssatser-2025/",
+    "Malta, Malta, Fringe Benefits Rules S.L. 123.55, rule 18(5) (point in time 19/12/2023): https://legislation.mt/eli/sl/123.55/eng/pdf; TravelPerk, Travel allowance Malta (0.35 EUR/km): https://travelperk.com/uk/blog/travel-allowance-malta",
+    "Cyprus, Zeno Legal, Cyprus benefit in kind company car 2026 (quotes Tax Department guide para 4.15, max 25 cents per km): https://www.zenolegal.com/el/resources/cyprus-benefit-in-kind-company-car-2026; Mondaq / Legal500, Tax Treatment Of Benefits In Kind (Cyprus Tax Department guide, max 25 cents per km): https://www.legal500.com/intelligence/cyprus/tax/tax-treatment-of-benefits-in-kind",
+    "Estonia, EMTA, Maksuvaba hüvitise piirmäärad (0.50 EUR/km, max 550 EUR a calendar month per employer, updated 05.11.2025): https://emta.ee/ariklient/maksud-ja-tasumine/tulumaks-ja-sotsiaalmaks/erisoodustused/maksuvaba-huvitise-piirmaarad; EMTA, Isikliku sõiduauto kasutamise hüvitis: https://emta.ee/ariklient/maksud-ja-tasumine/tulumaks-ja-sotsiaalmaks/erisoodustused/isikliku-soiduauto-kasutamise-huvitis",
+    "Croatia, Narodne novine 143/2023, Pravilnik o izmjenama i dopunama Pravilnika o porezu na dohodak: https://narodne-novine.nn.hr/eli/sluzbeni/2023/143/1956; Porezna uprava, neoporezive naknade: https://porezna-uprava.gov.hr/hr/neoporezive-naknade-potpore-darovi-nagrade-dnevnice-dodaci-otpremnine-i-drugi-primici-koji-se-ne-smatraju-dohotkom-od-nesamostalnog-rada/4680",
+    "Slovenia, Uradni list RS 87/2022, Uredba o spremembah Uredbe o davcni obravnavi povracil stroskov: https://www.uradni-list.si/glasilo-uradni-list-rs/vsebina/2022-01-2098/uredba-o-spremembah-uredbe-o-davcni-obravnavi-povracil-stroskov-in-drugih-dohodkov-iz-delovnega-razmerja; Racunovodja.com, table of amounts by year with the article 5 text: https://www.racunovodja.com/clanki.asp?clanek=232",
+    "South Africa, SARS, PAYE-GEN-01-G03-A01 Rate per Kilometre Schedule (2027 tax year, effective 1 March 2026), paragraph 1.4 simplified method 495 cents per km: https://www.sars.gov.za/wp-content/uploads/Docs/PAYE/Tables/tables2026/PAYE-GEN-01-G03-A01-Rate-per-Kilometre-Schedule-External-Annexure.pdf; SARS, Guide for Employers in respect of Allowances, R4.95 per km from 1 March 2026 and the tax treatment of reimbursive travel allowances: https://www.sars.gov.za/guide-for-employers-in-respect-of-allowances/",
+    "Thailand, Revenue Department ruling กค 0702/1831 (2 March 2018), compensation for using a vehicle and travel per diem, section 42(1) limit at the government's maximum rate: https://rd.go.th/26858.html; Revenue Department ruling on fuel reimbursement for employees' own cars (evidence rules): https://www.rd.go.th/publish/52525.0.html",
+    "Puerto Rico, Hacienda, Reglamento Núm. 9311 (2021), art. 1033.07(a)(3)(G)-2: https://hacienda.pr.gov/sites/default/files/publicaciones/2021/10/9311.pdf; Hacienda, Determinación Administrativa 15-01: https://hacienda.pr.gov/node/2479",
+    "Ireland, DPER Circular 16/2022, Revised Motor Travel Rates, civil service rates by engine size and business km in the calendar year from 1 September 2022, electric cars at the 1,201 to 1,500cc rate: https://assets.gov.ie/static/documents/circular-16-2022-motor-travel-rates.pdf; Revenue, Civil service rates: https://www.revenue.ie/en/employing-people/employee-expenses/travel-and-subsistence/civil-service-rates.aspx; Revenue Tax and Duty Manual Part 05-01-06: https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-05/05-01-06.pdf",
+    "France, BOFiP BOI-BAREME-000001-20230720, barème kilométrique for cars set by the arrêté du 27 mars 2023, per vehicle and calendar year, plus 20% for fully electric cars: https://bofip.impots.gouv.fr/bofip/2185-PGP.html/identifiant=BOI-BAREME-000001-20230720; Service-Public A14686, the 2026 scales for 2025 income unchanged: https://www.service-public.gouv.fr/particuliers/actualites/A14686; BOFiP BOI-RSA-CHAMP-20-50-10-20, employer allowances tax free up to the scale: https://bofip.impots.gouv.fr/bofip/5616-PGP.html/identifiant=BOI-RSA-CHAMP-20-50-10-20-20200626",
+    "Poland, Rozporządzenie Ministra Infrastruktury z dnia 22 grudnia 2022 r., Dz.U. 2023 poz. 5, the maximum rates for an employee's own car from 17 January 2023, 0.89 zł a km up to 900 cm³ and 1.15 zł over, with no rate for electric or hydrogen cars: https://api.sejm.gov.pl/eli/acts/DU/2023/5/text.html; Ministry of Infrastructure reply to interpellation 6485 (16 January 2025), electric and hybrid cars outside the regulation: https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDD4JYQ/i06485-o1.pdf"
   ]
 }

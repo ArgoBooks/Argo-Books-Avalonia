@@ -4,13 +4,17 @@ using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Models.Portal;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Telemetry;
@@ -122,7 +126,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 var companyData = App.CompanyManager?.CompanyData;
                 id = !string.IsNullOrEmpty(_editingInvoiceId) ? _editingInvoiceId
                     : companyData == null ? string.Empty
-                    : new IdGenerator(companyData).PeekNextInvoice().Id;
+                    : new IdGenerator(companyData).PeekNextInvoice(ModalIssueDate?.DateTime, IndiaNumberKind).Id;
             }
 
             if (string.IsNullOrWhiteSpace(id))
@@ -183,7 +187,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// published and emailed it, and it updates an invoice it holds rather than adding a second, so a
     /// resend to the same customer keeps this number. Cleared when the form resets.
     /// </summary>
-    private (string Id, string Number, string CustomerId)? _unansweredSend;
+    private (string Id, string Number, string CustomerId, SeriesNumber? Series)? _unansweredSend;
 
     // Recurring schedule fields, driven by the "Repeat this invoice" toggle in the create form.
     [ObservableProperty]
@@ -252,7 +256,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// Re-reads the company details behind the prompt. Called after the company is edited, so the
     /// banner clears while the invoice modal is still open rather than on its next open.
     /// </summary>
-    public void RefreshCompanyDetailsPrompt() => OnPropertyChanged(nameof(ShowCompanyDetailsPrompt));
+    public void RefreshCompanyDetailsPrompt()
+    {
+        OnPropertyChanged(nameof(ShowCompanyDetailsPrompt));
+        OnPropertyChanged(nameof(CanSend));
+    }
 
     /// <summary>
     /// Turns the prompt off for good on this company, for the user whose invoices are meant to
@@ -284,9 +292,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (!string.IsNullOrEmpty(_editingInvoiceId))
             {
                 var existing = companyData.GetInvoice(_editingInvoiceId);
-                if (existing != null) return existing.InvoiceNumber;
+                if (existing != null && !MovesSeries(existing)) return existing.InvoiceNumber;
             }
-            return new IdGenerator(companyData).PeekNextInvoice().Number;
+            return new IdGenerator(companyData).PeekNextInvoice(ModalIssueDate?.DateTime, IndiaNumberKind).Number;
         }
     }
 
@@ -300,7 +308,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             var accounts = App.CompanyManager?.CompanyData?.Settings.PaymentPortal?.ConnectedAccounts;
             var portal = accounts != null &&
-                (accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected);
+                (accounts.StripeConnected || accounts.PaypalConnected || accounts.SquareConnected || accounts.RazorpayConnected);
             // So the live recompute can take it off the balance. Fixed for the life of the
             // dialog, since payments cannot be edited from this screen.
             decimal paid = string.IsNullOrEmpty(_editingInvoiceId)
@@ -313,9 +321,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 code = SelectedCurrencyCode,
                 // So the live recompute prints the currency's own decimals (none, for yen).
                 decimals = InvoiceCurrencyInfo.DecimalPlaces,
+                locale = MoneyFormat.IsRupees(SelectedCurrencyCode) ? "en-IN" : "en-US",
                 deposit = SecurityDeposit,
                 portal,
-                passFee = OptPassProcessingFee,
+                passFee = OptPassProcessingFee && ShowPassProcessingFee,
                 paid
             });
         }
@@ -347,6 +356,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     [ObservableProperty]
     private DateTimeOffset? _modalDueDate = DateTimeOffset.Now.AddMonths(1);
+
+    /// <summary>The day the goods or work were supplied, when it is not the issue date.</summary>
+    [ObservableProperty]
+    private DateTimeOffset? _modalSupplyDate;
 
     [ObservableProperty]
     private string _modalStatus = "Draft";
@@ -425,6 +438,27 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [ObservableProperty]
     private string _successMessage = string.Empty;
 
+    // The invoice the success card reports, which its Share on WhatsApp button shares.
+    private string? _sentInvoiceId;
+
+    /// <summary>The success card's Share on WhatsApp button text, or null to leave the button out.</summary>
+    [ObservableProperty]
+    private string? _whatsAppButtonText;
+
+    private void OfferWhatsApp(string? invoiceId)
+    {
+        _sentInvoiceId = invoiceId;
+        WhatsAppButtonText = invoiceId != null ? "Share on WhatsApp".Translate() : null;
+    }
+
+    [RelayCommand]
+    private void ShareSentOnWhatsApp()
+    {
+        var invoiceId = _sentInvoiceId;
+        CloseSuccessAndFinish();
+        App.ShareOnWhatsAppViewModel?.Open(invoiceId);
+    }
+
     /// <summary>
     /// Returns true if any data has been entered in the Create modal.
     /// When opened from a rental, pre-filled data doesn't count, only user-editable fields do.
@@ -441,27 +475,30 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
               DiscountAmount > 0 ||
               LineItems.Any(i => !string.IsNullOrWhiteSpace(i.Description) || i.SelectedProduct != null || (i.UnitPrice ?? 0) > 0);
 
-    private sealed record LineState(string? ProductId, string Description, decimal? Quantity, decimal? UnitPrice);
+    private sealed record LineState(string? ProductId, string Description, decimal? Quantity, decimal? UnitPrice, string? TaxCodeId, string? HsnCode, string? GstUnit);
 
     private sealed record EditState(
-        string? CustomerId, DateTimeOffset? IssueDate, DateTimeOffset? DueDate, string Status, string Notes,
-        decimal TaxRate, bool TaxIsFixed, decimal SecurityDeposit, decimal ShippingAmount,
+        string? CustomerId, DateTimeOffset? IssueDate, DateTimeOffset? DueDate, DateTimeOffset? SupplyDate, string Status, string Notes,
+        decimal TaxRate, bool TaxIsFixed, decimal TaxAmount, bool PricesIncludeTax, decimal SecurityDeposit, decimal ShippingAmount,
         decimal CustomFeeAmount, bool CustomFeeIsPercent, decimal DiscountAmount, bool DiscountIsPercent,
         string CustomFeeLabel, string Currency, string? TemplateId,
         bool PassProcessingFee, bool ShowCompanyAddress, bool ShowCompanyPhone, bool ShowDueDateProminent,
-        Helpers.EquatableArray<LineState> LineItems);
+        bool IsRecurring, Frequency RecurringFrequency, DateTimeOffset? RecurringStartDate, DateTimeOffset? RecurringEndDate,
+        Helpers.EquatableArray<LineState> LineItems, string India);
 
     // The form as it opened filled in from an invoice, for change detection. Null on a blank form.
     private EditState? _original;
 
     private EditState Capture() => new(
-        SelectedCustomer?.Id, ModalIssueDate, ModalDueDate, ModalStatus, ModalNotes,
-        TaxRate, TaxIsFixed, SecurityDeposit, ShippingAmount,
+        SelectedCustomer?.Id, ModalIssueDate, ModalDueDate, ModalSupplyDate, ModalStatus, ModalNotes,
+        TaxRate, TaxIsFixed, TaxAmount, PricesIncludeTax, SecurityDeposit, ShippingAmount,
         CustomFeeAmount, CustomFeeIsPercent, DiscountAmount, DiscountIsPercent,
         CustomFeeLabel ?? string.Empty, SelectedCurrencyCode, SelectedTemplate?.Id,
         OptPassProcessingFee, OptShowCompanyAddress, OptShowCompanyPhone, OptShowDueDateProminent,
+        IsRecurring, RecurringFrequency, RecurringStartDate, RecurringEndDate,
         new Helpers.EquatableArray<LineState>(LineItems.Select(li =>
-            new LineState(li.SelectedProduct?.Id, li.Description, li.Quantity, li.UnitPrice))));
+            new LineState(li.SelectedProduct?.Id, li.Description, li.Quantity, li.UnitPrice, li.TaxCodeId, li.HsnCode, li.GstUnit))),
+        IsIndia ? System.Text.Json.JsonSerializer.Serialize(IndiaToSave(0m)) : string.Empty);
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal compared to original values.
@@ -501,8 +538,23 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     public decimal CustomFeeCalculated => InvoiceMath.CustomFee(Subtotal, CustomFeeAmount, CustomFeeIsPercent);
     public decimal DiscountCalculated => InvoiceMath.Discount(Subtotal, DiscountAmount, DiscountIsPercent);
     public decimal TaxableBase => InvoiceMath.TaxableBase(Subtotal, DiscountCalculated, CustomFeeCalculated, ShippingAmount);
-    public decimal TaxAmount => InvoiceMath.Tax(TaxableBase, TaxRate, TaxIsFixed);
-    public decimal Total => InvoiceMath.Total(TaxableBase, TaxAmount, SecurityDeposit);
+    public decimal TaxAmount => DocumentTax(TaxableBase);
+    public decimal Total => WithRoundOff(InvoiceMath.Total(TaxableBase, TaxAddedToTotal(TaxAmount), SecurityDeposit)) + IndiaTcs().Sum(t => t.Tcs);
+
+    protected override DateTime TaxDate => InvoiceParticulars.TaxPoint((ModalIssueDate ?? DateTimeOffset.Now).Date, ModalSupplyDate?.Date);
+
+    // An invoice whose sale is saved is counted toward a distance-sales threshold already.
+    protected override string? UnsavedSaleCurrency =>
+        !string.IsNullOrEmpty(_editingInvoiceId) && App.CompanyManager?.CompanyData?.Revenues.Any(r => r.InvoiceId == _editingInvoiceId) == true
+            ? null
+            : SelectedCurrencyCode;
+
+    protected override void OnTaxChanged()
+    {
+        base.OnTaxChanged();
+        UpdateTotals();
+        SyncItalyStampDuty();
+    }
 
     // Format using the invoice's selected currency so modal totals match the picker.
     private CurrencyInfo InvoiceCurrencyInfo => CurrencyInfo.GetByCode(SelectedCurrencyCode);
@@ -545,6 +597,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     partial void OnModalIssueDateChanged(DateTimeOffset? value)
     {
         RefreshModalIssueDateError();
+        OnTaxDateChanged();
         RegeneratePaper();
     }
 
@@ -557,10 +610,23 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             ? text + " " + "You can still save it as a draft.".Translate()
             : null;
     partial void OnModalDueDateChanged(DateTimeOffset? value) => RegeneratePaper();
+    partial void OnModalSupplyDateChanged(DateTimeOffset? value)
+    {
+        OnTaxDateChanged();
+        RegeneratePaper();
+    }
+
+    // A supply date on the issue date says nothing the issue date does not, so it is not kept.
+    private DateTime? SavedSupplyDate =>
+        ModalSupplyDate is { } supplied && supplied.Date != (ModalIssueDate ?? DateTimeOffset.Now).Date ? supplied.DateTime : null;
+
+    /// <summary>Whether the fee option is offered, which it never is on a rupee invoice.</summary>
+    public bool ShowPassProcessingFee => Core.Services.InvoiceTemplates.ProcessingFee.AppliesTo(SelectedCurrencyCode);
 
     partial void OnSelectedCurrencyChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedCurrencyCode));
+        OnPropertyChanged(nameof(ShowPassProcessingFee));
         OnPropertyChanged(nameof(InvoiceCurrencySymbol));
         OnPropertyChanged(nameof(TotalsConfigJson));
         var code = SelectedCurrencyCode;
@@ -591,6 +657,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (e.PropertyName == nameof(LineItemDisplayModel.Amount))
         {
             UpdateTotals();
+            SyncItalyStampDuty();
         }
     }
 
@@ -605,6 +672,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         OnPropertyChanged(nameof(DiscountCalculated));
         OnPropertyChanged(nameof(HasDiscount));
         OnPropertyChanged(nameof(TotalFormatted));
+        if (IsIndia)
+            OnIndiaChanged();
+        RefreshBrazilLines();
     }
 
     [RelayCommand]
@@ -618,8 +688,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             InvoiceCurrencyCode = SelectedCurrencyCode
         };
         item.PropertyChanged += OnLineItemPropertyChanged;
+        if (!IsLoadingDocument)
+            ChooseTaxCode(item);
         LineItems.Add(item);
-        UpdateTotals();
+        OnTaxChanged();
     }
 
     [RelayCommand]
@@ -629,7 +701,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             item.PropertyChanged -= OnLineItemPropertyChanged;
             LineItems.Remove(item);
-            UpdateTotals();
+            OnTaxChanged();
         }
     }
 
@@ -641,6 +713,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         if (field == "issueDate") ModalIssueDate = date;
         else if (field == "dueDate") ModalDueDate = date;
+        else if (field == "supplyDate") ModalSupplyDate = date;
     }
 
     #endregion
@@ -720,10 +793,42 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [ObservableProperty]
     private bool _isPortalReady = true;
 
-    public InvoiceModalsViewModel()
+    public InvoiceModalsViewModel() : this(null)
+    {
+    }
+
+    public InvoiceModalsViewModel(SalesTaxRulesService? rules) : base(rules)
     {
         LoadCustomerOptions();
         LoadProductOptions();
+
+        // The GST sections follow the customer, the date, the currency and the template the base class changes.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SelectedCustomer) or nameof(ModalIssueDate) or nameof(SelectedCurrency) or nameof(SelectedTemplate))
+                OnIndiaChanged();
+            if (e.PropertyName is nameof(SelectedCustomer))
+            {
+                FollowMexicoCustomer();
+                FollowPeruChileCustomer();
+                FollowSpainCustomer();
+                if (!IsLoadingDocument)
+                    FollowPakistanCustomer();
+                OnPropertyChanged(nameof(PakistanBuyerLine));
+                FollowBrazilCustomer();
+            }
+            if (e.PropertyName is nameof(Total) or nameof(ModalDueDate) or nameof(ModalIssueDate) && (IsPeru || IsChile))
+            {
+                OnPropertyChanged(nameof(PeruCreditLine));
+                OnPropertyChanged(nameof(PeruNeedsDni));
+                OnPropertyChanged(nameof(PeruSendLine));
+            }
+            if (IsSpain && e.PropertyName is nameof(ModalIssueDate) or nameof(Total))
+                RefreshSpain();
+            if (e.PropertyName is nameof(ModalIssueDate))
+                RefreshBrazilLines();
+        };
+        PropertyChanged += OnCzechPropertyChanged;
 
         // Subscribe to plan status changes
         App.PlanStatusChanged += OnPlanStatusChanged;
@@ -757,27 +862,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
 
-        // Ensure default templates are always present. They are added the same way every time, so adding them leaves nothing to save.
-        if (companyData.InvoiceTemplates.Count == 0)
-        {
-            var defaultTemplates = InvoiceTemplateFactory.CreateDefaultTemplates();
-            foreach (var template in defaultTemplates)
-            {
-                companyData.InvoiceTemplates.Add(template);
-            }
-        }
-        else
-        {
-            // Ensure base templates haven't been lost (e.g. only custom templates exist)
-            var defaultTemplates = InvoiceTemplateFactory.CreateDefaultTemplates();
-            foreach (var defaultTemplate in defaultTemplates)
-            {
-                if (companyData.InvoiceTemplates.All(t => t.Id != defaultTemplate.Id))
-                {
-                    companyData.InvoiceTemplates.Add(defaultTemplate);
-                }
-            }
-        }
+        InvoiceTemplateFactory.EnsureDefaults(companyData);
 
         foreach (var template in companyData.InvoiceTemplates.OrderBy(t => t.Name))
         {
@@ -800,6 +885,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadProductOptions();
         LoadTemplateOptions();
         ResetForm();
+        StartNewDocumentTax();
         IsEditMode = false;
         AllowPreview = true;
         ModalTitle = "Create Invoice";
@@ -889,7 +975,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         SecurityDeposit = rental.Status == RentalStatus.Returned || rental.HasInvoices ? 0 : rental.SecurityDeposit;
 
-        UpdateTotals();
+        OnTaxChanged();
         // Setting the customer drew the paper while it still held the blank placeholder line.
         RegeneratePaper();
     }
@@ -906,6 +992,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             InvoiceCurrencyCode = SelectedCurrencyCode
         };
         line.PropertyChanged += OnLineItemPropertyChanged;
+        ChooseTaxCode(line);
         LineItems.Add(line);
     }
 
@@ -926,7 +1013,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Mark as from revenue so revenue-derived fields are read-only
         IsFromRevenue = true;
 
-        // Pre-select the customer
+        // The revenue already charged its tax, so its code and parts carry over as they are.
+        IsLoadingDocument = true;
         SelectedCustomer = CustomerOptions.FirstOrDefault(c => c.Id == revenue.CustomerId);
 
         // Replace the default line item with revenue line items, unsubscribe the
@@ -934,6 +1022,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;
         LineItems.Clear();
+
+        // An invoice with no codes adds its tax on top, so an uncoded sale is billed at its prices before tax with its tax as a fixed amount.
+        var coded = revenue.LineItems.Any(li => !string.IsNullOrEmpty(li.TaxCodeId ?? revenue.TaxCodeId));
+        decimal Price(decimal amount) => coded ? amount : revenue.BeforeTax(amount);
+        decimal Money(decimal amount) => coded ? amount : decimal.Round(revenue.BeforeTax(amount), MoneyDecimals, MidpointRounding.AwayFromZero);
+
         foreach (var li in revenue.LineItems)
         {
             var matchedProduct = ProductOptions.FirstOrDefault(p => p.Id == li.ProductId);
@@ -942,15 +1036,27 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 SelectedProduct = matchedProduct,
                 Description = li.Description,
                 Quantity = li.Quantity,
-                UnitPrice = li.UnitPrice,
+                UnitPrice = Price(li.UnitPrice),
+                Discount = Price(li.Discount),
                 RevenueRecordId = revenue.Id,
+                TaxCodeId = li.TaxCodeId ?? revenue.TaxCodeId,
                 InvoiceCurrencyCode = SelectedCurrencyCode
             };
             lineItem.PropertyChanged += OnLineItemPropertyChanged;
             LineItems.Add(lineItem);
         }
 
-        TaxRate = revenue.TaxRate;
+        // The tax was worked out on the lines with the sale's shipping, fee and discount, so the invoice carries them too.
+        ShippingAmount = Money(revenue.ShippingCost);
+        DiscountAmount = Money(revenue.Discount);
+        DiscountIsPercent = false;
+        CustomFeeAmount = Money(revenue.Fee);
+        CustomFeeIsPercent = false;
+        TaxIsFixed = !coded;
+        // Each line is rounded on its own, so the fixed tax takes the rounding cent and the invoice bills the revenue's own Total.
+        TaxRate = coded ? revenue.TaxRate : revenue.PricesIncludeTax ? revenue.Total - TaxableBase : revenue.TaxAmount;
+        LoadSavedTax(revenue.TaxParts, revenue.TaxAmount, coded && revenue.PricesIncludeTax, revenue.SupplyPlace);
+        IsLoadingDocument = false;
 
         UpdateTotals();
         // Setting the customer drew the paper while it still held the blank placeholder line.
@@ -982,11 +1088,16 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             template = defaultTemplates.FirstOrDefault(t => t.IsDefault) ?? defaultTemplates.First();
         }
 
-        var renderer = new InvoiceHtmlRenderer();
+        var renderer = new InvoiceHtmlRenderer(TaxRules);
         // Customer-facing surfaces show the invoice in the currency it was
         // issued in, not the user's display currency. See Calculations.md §2.
         var currencySymbol = CurrencyInfo.GetSymbol(invoice.OriginalCurrency);
         PreviewHtml = renderer.RenderInvoice(invoice, template, companyData, currencySymbol);
+        RedrawWhenRateArrives(invoice, companyData, () =>
+        {
+            if (_viewingInvoiceId == invoice.Id)
+                PreviewHtml = new InvoiceHtmlRenderer(TaxRules).RenderInvoice(invoice, template, companyData, currencySymbol);
+        });
 
         // Open modal in view-only preview mode
         ResetForm();
@@ -1012,8 +1123,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var invoice = App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id);
         if (invoice == null) return;
 
-        // Only allow continuing draft invoices
-        if (invoice.Status != InvoiceStatus.Draft)
+        if (EInvoiceLock.IsLocked(invoice))
+        {
+            _ = App.OpenCorrectiveWindowAsync(invoice);
+            return;
+        }
+
+        // Only allow continuing draft invoices, and a rejected e-invoice, which is fixed and sent again
+        if (invoice.Status != InvoiceStatus.Draft && !EInvoiceLock.ReopensForEditing(invoice))
         {
             App.AddNotification(
                 "Cannot Continue Invoice",
@@ -1074,6 +1191,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var termDays = Math.Max(0, (invoice.DueDate.Date - invoice.IssueDate.Date).Days);
         ModalIssueDate = DateTimeOffset.Now;
         ModalDueDate = DateTimeOffset.Now.AddDays(termDays);
+        ModalSupplyDate = null;
         ModalStatus = nameof(InvoiceStatus.Draft);
 
         IsEditMode = false;
@@ -1093,6 +1211,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         // Reset to a clean baseline: stale external-source flags, leftover line-item subscriptions and validation state all go.
         ResetForm();
+        IsLoadingDocument = true;
 
         IsEditMode = true;
         AllowPreview = true; // Show Preview button like create mode
@@ -1103,6 +1222,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         ModalIssueDate = new DateTimeOffset(invoice.IssueDate);
         RefreshModalIssueDateError();
         ModalDueDate = new DateTimeOffset(invoice.DueDate);
+        ModalSupplyDate = invoice.SupplyDate is { } supplied ? new DateTimeOffset(supplied) : null;
         ModalStatus = invoice.Status.ToString();
         ModalNotes = invoice.Notes;
         TaxRate = invoice.TaxRate;
@@ -1148,12 +1268,17 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 // dropping them here is what made saving an imported invoice erase them.
                 Discount = lineItem.Discount,
                 TaxRate = lineItem.TaxRate,
+                TaxCodeId = lineItem.TaxCodeId,
                 InvoiceCurrencyCode = SelectedCurrencyCode
             };
             // The unit the line was written with wins over the product's current one, which is the
             // point of storing it. A line saved before units existed falls back to the product's.
             if (!string.IsNullOrEmpty(lineItem.Unit))
+            {
                 displayItem.Unit = lineItem.Unit;
+                displayItem.UnitCode = lineItem.UnitCode;
+            }
+            displayItem.KeepIndiaFieldsOf(lineItem);
 
             displayItem.PropertyChanged += OnLineItemPropertyChanged;
             LineItems.Add(displayItem);
@@ -1165,6 +1290,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             AddLineItem();
         }
 
+        LoadSavedTax(invoice.TaxParts, invoice.TaxAmount, invoice.PricesIncludeTax, invoice.SupplyPlace);
+        LoadIndiaFrom(invoice);
+        LoadMexicoFrom(invoice);
+        LoadPeruChileFrom(invoice);
+        LoadSpainFrom(invoice);
+        LoadBrazilFrom(invoice);
+        LoadPakistanFrom(invoice);
+        IsLoadingDocument = false;
         UpdateTotals();
         HasCustomerError = false;
         ValidationMessage = string.Empty;
@@ -1192,6 +1325,24 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         try
         {
             if (item == null) return;
+
+            if (await RefusedAsLockedAsync(App.CompanyManager?.CompanyData?.GetInvoice(item.Id)))
+                return;
+
+            if (await OpenBirVoidInsteadAsync(item.Id))
+                return;
+
+            if (!await ConfirmFrenchReportedAsync(App.CompanyManager?.CompanyData, App.CompanyManager?.CompanyData?.GetInvoice(item.Id), null, removing: true))
+                return;
+
+            // A BIR-registered CAS keeps every number of its series, so a draft is cancelled too.
+            if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
+                && (DocumentNumbering.CancelsInsteadOfDeleting(numbered)
+                    || (Core.Services.Philippines.BirPack.IsOn(App.CompanyManager.CompanyData) && !string.IsNullOrEmpty(numbered.InvoiceNumber))))
+            {
+                await OpenCancelConfirmAsync(numbered);
+                return;
+            }
 
             // A payment stays in the books as money received, so the invoice it pays has to stay too.
             if (await BlockIfInUseAsync(
@@ -1223,6 +1374,104 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
     }
 
+    // An invoice numbered from a series keeps its number as cancelled, because GST and e-invoice numbers have to run without gaps.
+    private async Task OpenCancelConfirmAsync(Invoice invoice)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        if (companyData == null || invoice.Status == InvoiceStatus.Cancelled) return;
+        if (await RefusedAsLockedAsync(invoice)) return;
+
+        if (companyData.Payments.Any(p => p.InvoiceId == invoice.Id))
+        {
+            await App.ShowWarningDialogAsync("Cannot Cancel".Translate(),
+                "This invoice has payments recorded, so it can't be cancelled. Delete its payments first.".Translate());
+            return;
+        }
+
+        if (App.ConfirmationDialog is not { } dialog) return;
+        var result = await dialog.ShowAsync(new ConfirmationDialogOptions
+        {
+            Title = "Cancel Invoice".Translate(),
+            Message = CancelMessage(invoice),
+            PrimaryButtonText = "Cancel invoice".Translate(),
+            CancelButtonText = "Keep it".Translate(),
+            IsPrimaryDestructive = true
+        });
+        if (result != ConfirmationResult.Primary) return;
+
+        CancelInvoice(invoice);
+
+        if (App.CompanyManager != null)
+        {
+            App.SuppressNextSavedFeedback();
+            try { await App.CompanyManager.SaveCompanyAsync(); }
+            catch (Exception ex) { App.ReportInvoiceSaveFailure(ex); }
+        }
+    }
+
+    /// <summary>
+    /// Cancels an invoice that keeps its number: it stays in the list as cancelled, while the revenue
+    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back,
+    /// unless the tax system cancelled it, as SUNAT does when it accepts a baja.
+    /// </summary>
+    internal void CancelInvoice(Invoice invoice, string? description = null, Action? alsoApply = null, Action? alsoUndo = null, bool undoable = true)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        if (companyData == null) return;
+
+        var linkedRentals = companyData.Rentals.Where(r => r.InvoiceIds.Contains(invoice.Id)).ToList();
+        var linkedRevenues = companyData.Revenues.Where(r => r.InvoiceId == invoice.Id).ToList();
+        var published = invoice.History.Any(h => h.Action == "Published to Portal");
+
+        List<PendingConversionKey> queueKeys = [];
+        List<PendingConversion> queued = [];
+        Action restoreStatus = () => { };
+        Action restoreEInvoice = () => { };
+
+        void Apply()
+        {
+            InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
+            RemoveAutoCreatedRevenue(invoice, companyData);
+            queueKeys = [.. linkedRevenues.Where(r => !companyData.Revenues.Contains(r)).Select(UsdConversion.KeyOf)];
+            queued = UsdConversion.Snapshot(companyData, queueKeys);
+            UsdConversion.Restore(companyData, queueKeys, []);
+            restoreStatus = DocumentNumbering.Cancel(invoice);
+            restoreEInvoice = EInvoiceLock.Withdraw(companyData, invoice, DateTime.UtcNow);
+            alsoApply?.Invoke();
+            companyData.MarkAsModified();
+            InvoiceSaved?.Invoke(this, EventArgs.Empty);
+            if (published)
+                App.PortalBalanceSyncService?.Queue(invoice.Id);
+        }
+
+        var history = HistoryFields.Invoice.Capture(invoice);
+        Apply();
+        HistoryFields.Invoice.Note(history, invoice);
+        if (!undoable)
+            return;
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            description ?? $"Cancel invoice '{invoice.Id}'",
+            () =>
+            {
+                restoreStatus();
+                restoreEInvoice();
+                alsoUndo?.Invoke();
+                foreach (var revenue in linkedRevenues)
+                {
+                    companyData.Revenues.RestoreRecord(revenue);
+                    revenue.InvoiceId = invoice.Id;
+                }
+                foreach (var rental in linkedRentals.Where(r => !r.InvoiceIds.Contains(invoice.Id)))
+                    rental.InvoiceIds.Add(invoice.Id);
+                UsdConversion.Restore(companyData, queueKeys, queued);
+                companyData.MarkAsModified();
+                InvoiceSaved?.Invoke(this, EventArgs.Empty);
+                if (published)
+                    App.PortalBalanceSyncService?.Queue(invoice.Id);
+            },
+            Apply));
+    }
+
     /// <summary>
     /// Removes an invoice and everything its removal touches, and records the undo that puts all of
     /// it back. Separate from the confirmation above so what changes data can be exercised on its own.
@@ -1248,7 +1497,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
 
         // Clean up linked records: unlink rentals, and remove/unlink revenues
-        UnlinkInvoiceFromRentals(invoice, companyData);
+        InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
         RemoveAutoCreatedRevenue(invoice, companyData);
 
         companyData.Invoices.RemoveRecord(invoice);
@@ -1281,7 +1530,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             },
             () =>
             {
-                UnlinkInvoiceFromRentals(invoice, companyData);
+                InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
                 RemoveAutoCreatedRevenue(invoice, companyData);
                 companyData.Invoices.RemoveRecord(invoice);
                 TakeOutQueued();
@@ -1420,6 +1669,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         WriteOffDateError = FiledPeriodText.FormError(companyData, new DateTimeOffset(date));
         if (WriteOffDateError != null) return;
 
+        var history = HistoryFields.Invoice.Capture(invoice);
         var payment = BadDebts.Create(companyData, invoice, date);
         var currency = string.IsNullOrEmpty(payment.OriginalCurrency) ? "USD" : payment.OriginalCurrency;
 
@@ -1440,6 +1690,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             InvoiceSaved?.Invoke(this, EventArgs.Empty);
         }
 
+        HistoryFields.Invoice.Note(history, invoice);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Write off invoice '{invoice.InvoiceNumber}'",
             () =>
@@ -1611,6 +1862,28 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [ObservableProperty]
     private string _previewHtml = string.Empty;
 
+    /// <summary>Writes the form's tax onto the invoice: the parts each line's code charges, or the invoice's own rate when no line has a code.</summary>
+    private void ApplyTaxTo(Invoice invoice, decimal taxableBase)
+    {
+        invoice.TaxAmount = TaxAmount;
+        invoice.TaxRate = TaxRateToSave(taxableBase, invoice.TaxAmount);
+        invoice.TaxIsFixed = TaxIsFixedToSave;
+        invoice.TaxParts = TaxPartsToSave();
+        invoice.PricesIncludeTax = HasLineTaxCodes && PricesIncludeTax;
+        invoice.SupplyPlace = SupplyPlaceToSave();
+        var exactTotal = InvoiceMath.Total(taxableBase, TaxAddedToTotal(invoice.TaxAmount), invoice.SecurityDeposit);
+        var tcs = IndiaTcs().Sum(t => t.Tcs);
+        invoice.Total = WithRoundOff(exactTotal) + tcs;
+        ApplyIndiaTo(invoice, exactTotal + tcs);
+        ApplyMexicoTo(invoice);
+        ApplyPeruChileTo(invoice);
+        ApplySpainTo(invoice);
+        ApplyBrazilTo(invoice);
+        if (App.CompanyManager?.CompanyData is { } data)
+            Core.Services.Philippines.BirWithholding.StampSale(data, invoice);
+        ApplyPakistanTo(invoice);
+    }
+
     private void GeneratePreviewHtml()
     {
         var template = SelectedTemplate;
@@ -1621,7 +1894,32 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             template = defaultTemplates.FirstOrDefault(t => t.IsDefault) ?? defaultTemplates.First();
         }
 
-        // Create a preview invoice from current form data
+        var previewInvoice = FormInvoice();
+
+        // Render HTML using the same renderer as the template designer
+        var renderer = new InvoiceHtmlRenderer(TaxRules);
+        var companyData = App.CompanyManager?.CompanyData;
+        if (companyData != null)
+        {
+            // Preview reflects the invoice's selected currency, not the user's display setting.
+            var currencySymbol = CurrencyInfo.GetSymbol(SelectedCurrencyCode);
+            // Preview mode renders non-editable so zero-value shipping/discount rows drop
+            // out and the paper matches what the customer receives.
+            var html = renderer.RenderInvoice(
+                previewInvoice, template, companyData, currencySymbol, editable: !IsEditorPreviewing,
+                DocumentLabels.Invoice with { TotalTaxLabel = "Total tax".Translate() });
+            PreviewHtml = IsEditorPreviewing ? html : WithPaperTaxData(html);
+            RedrawWhenRateArrives(previewInvoice, companyData, GeneratePreviewHtml);
+        }
+        else
+        {
+            PreviewHtml = "<p>Unable to generate preview</p>";
+        }
+    }
+
+    /// <summary>The invoice as the form stands, with its totals worked out, as the preview shows it.</summary>
+    private Invoice FormInvoice()
+    {
         var previewInvoice = new Invoice
         {
             Id = "INV-PREVIEW",
@@ -1629,6 +1927,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             CustomerId = SelectedCustomer?.Id ?? string.Empty,
             IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now,
             DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1),
+            SupplyDate = SavedSupplyDate,
             TaxRate = TaxRate,
             TaxIsFixed = TaxIsFixed,
             CustomFeeLabel = CustomFeeLabel,
@@ -1643,13 +1942,21 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             Status = InvoiceStatus.Sent,
             LineItems = LineItems.Select(li => new LineItem
             {
+                ProductId = li.SelectedProduct?.Id,
                 Description = li.Description,
                 Quantity = li.Quantity ?? 0,
                 UnitPrice = li.UnitPrice ?? 0,
                 Unit = li.Unit,
+                UnitCode = li.UnitCode,
                 Discount = li.Discount,
-                TaxRate = li.TaxRate
-            }).ToList()
+                TaxRate = li.TaxRate,
+                TaxCodeId = string.IsNullOrEmpty(li.TaxCodeId) ? null : li.TaxCodeId,
+                HsnCode = li.HsnCode,
+                GstUnit = li.GstUnit,
+                GstRate = li.GstRate
+            }).ToList(),
+            TaxParts = TaxPartsToSave(),
+            PricesIncludeTax = PricesIncludeTax
         };
 
         ApplyOptionsTo(previewInvoice);
@@ -1661,33 +1968,41 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Tax applies to the subtotal AFTER discount and the taxable fee plus shipping (docs/Calculations.md §4).
         var previewTaxableBase = InvoiceMath.TaxableBase(
             previewInvoice.Subtotal, DiscountCalculated, CustomFeeCalculated, ShippingAmount);
-        previewInvoice.TaxAmount = InvoiceMath.Tax(previewTaxableBase, TaxRate, TaxIsFixed);
-        previewInvoice.Total = InvoiceMath.Total(previewTaxableBase, previewInvoice.TaxAmount, SecurityDeposit);
+        previewInvoice.TaxAmount = TaxAmount;
+        var previewExactTotal = InvoiceMath.Total(previewTaxableBase, TaxAddedToTotal(previewInvoice.TaxAmount), SecurityDeposit);
+        var previewTcs = IndiaTcs().Sum(t => t.Tcs);
+        previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
+        previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
+        ApplyPeruChileTo(previewInvoice);
+        previewInvoice.Spain = SpainToSave(Core.Services.Spain.SpainCompany.NetBase(previewInvoice));
+        if (App.CompanyManager?.CompanyData is { } data)
+            Core.Services.Philippines.BirWithholding.StampSale(data, previewInvoice);
+        previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m) - (previewInvoice.BirCwt?.Tax ?? 0m);
+        ApplyBrazilTo(previewInvoice);
+        ApplyPakistanTo(previewInvoice);
+        return previewInvoice;
+    }
 
-        // Render HTML using the same renderer as the template designer
-        var renderer = new InvoiceHtmlRenderer();
-        var companyData = App.CompanyManager?.CompanyData;
-        if (companyData != null)
+    // An invoice in another currency shows its tax in the company's own at a rate the app may not have fetched yet, so it is drawn again once the rate arrives.
+    private void RedrawWhenRateArrives(Invoice invoice, CompanyData companyData, Action redraw)
+    {
+        if (InvoiceParticulars.MissingRate(invoice, companyData, TaxRules) == null)
+            return;
+
+        _ = Task.Run(async () =>
         {
-            // Preview reflects the invoice's selected currency, not the user's display setting.
-            var currencySymbol = CurrencyInfo.GetSymbol(SelectedCurrencyCode);
-            // Preview mode renders non-editable so zero-value shipping/discount rows drop
-            // out and the paper matches what the customer receives.
-            PreviewHtml = renderer.RenderInvoice(
-                previewInvoice, template, companyData, currencySymbol, editable: !IsEditorPreviewing);
-        }
-        else
-        {
-            PreviewHtml = "<p>Unable to generate preview</p>";
-        }
+            await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData, TaxRules);
+            if (InvoiceParticulars.MissingRate(invoice, companyData, TaxRules) == null)
+                Avalonia.Threading.Dispatcher.UIThread.Post(redraw);
+        });
     }
 
     [RelayCommand]
     private async Task OpenPreviewInBrowser()
     {
         if (string.IsNullOrEmpty(PreviewHtml)) return;
-        await InvoicePreviewService.PreviewInBrowserAsync(PreviewHtml, "invoice-preview");
+        await InvoicePreviewService.PreviewInBrowserAsync(MadeWithArgoBooks.ForBrowser(PreviewHtml, !App.HasPremiumFeatures), "invoice-preview");
     }
 
     [RelayCommand]
@@ -1695,6 +2010,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
+        SyncItalyStampDuty();
 
         // Start each attempt from a clean slate so a banner from a previous attempt never lingers.
         HasSendError = false;
@@ -1719,7 +2035,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (!IsFromExternalSource && LineItems.Any(li =>
                 li.SelectedProduct == null
                 && string.IsNullOrEmpty(li.RentalRecordId)
-                && string.IsNullOrEmpty(li.RevenueRecordId)))
+                && string.IsNullOrEmpty(li.RevenueRecordId)
+                && !Core.EInvoicing.Italian.ItalyStampDuty.IsStampLine(li.Description)))
         {
             await ShowSendErrorAsync("Please select a product for all line items.".Translate());
             return;
@@ -1730,6 +2047,15 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             await ShowSendErrorAsync("Cannot send an invoice for {0}0 or less.".TranslateFormat(CurrencyService.CurrentSymbol));
             return;
         }
+
+        if (IndiaKindError is { } kindError)
+        {
+            await ShowSendErrorAsync(kindError);
+            return;
+        }
+
+        if (IndiaLineMissingHsn() is { } missingHsn && !await ConfirmMissingHsnAsync(missingHsn))
+            return;
 
         // A recurring schedule that has already ended can never generate an invoice.
         if (IsRecurring && RecurringEndDate is { } recurringEnd && recurringEnd.Date < DateTime.Today)
@@ -1747,32 +2073,32 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             return;
         }
 
-        if (!await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
+        if (!await ConfirmGermanPdfOnlyAsync(companyData, recipient))
+            return;
+
+        if (!string.IsNullOrEmpty(_editingInvoiceId)
+            && !await ConfirmFrenchReportedAsync(companyData, companyData.GetInvoice(_editingInvoiceId), ModalIssueDate?.DateTime, removing: false))
+            return;
+
+        if (await ConfirmFrenchSendAsync(companyData) is { } frenchAnswer ? !frenchAnswer : !await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
         {
             return;
         }
 
         // Enforce free-tier invoice send limit via server
-        if (!HasPremium)
+        var sender = NewSender();
+        var editing = string.IsNullOrEmpty(_editingInvoiceId) ? null : App.CompanyManager?.CompanyData?.GetInvoice(_editingInvoiceId);
+        if (await (editing == null ? sender.CheckSendLimitAsync() : sender.CheckSendLimitAsync(editing)) is { Allowed: false } usage)
         {
-            var usageService = App.InvoiceUsageService;
-            if (usageService != null)
+            // A failed check (offline / server unreachable) reports an ErrorMessage rather than a real limit. Show that inline instead of falsely claiming the monthly send limit was reached.
+            if (!string.IsNullOrEmpty(usage.ErrorMessage))
             {
-                var usage = await usageService.CheckUsageAsync();
-                if (!usage.Allowed)
-                {
-                    // A failed check (offline / server unreachable) reports an ErrorMessage rather than a real limit. Show that inline instead of falsely claiming the monthly send limit was reached.
-                    if (!string.IsNullOrEmpty(usage.ErrorMessage))
-                    {
-                        await ShowSendErrorAsync(usage.ErrorMessage.Translate());
-                        return;
-                    }
-
-                    var limit = usage.MonthlyLimit > 0 ? usage.MonthlyLimit : FreePlanLimits.InvoiceMonthly;
-                    await UpgradePromptHelper.ShowInvoiceLimitPromptAsync(limit);
-                    return;
-                }
+                await ShowSendErrorAsync(usage.ErrorMessage.Translate());
+                return;
             }
+
+            await UpgradePromptHelper.ShowInvoiceLimitPromptAsync(InvoiceSendService.MonthlyLimitOf(usage));
+            return;
         }
 
         // Validate that we have a template selected
@@ -1784,7 +2110,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Check if email API is configured (only required when portal is NOT configured,
         // since the portal server handles email delivery via sendEmail: true)
-        if (!PortalSettings.IsConfigured)
+        if (!PortalSettings.IsConfigured && !CzechSendsByEmail)
         {
             await ShowSendErrorAsync("Sending invoice emails requires portal access. Please register your company first.".Translate());
             return;
@@ -1802,7 +2128,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         IsSending = true;
         try
         {
-            await CreateAndSendInvoiceCore();
+            await CreateAndSendInvoiceCore(sender);
         }
         finally
         {
@@ -1810,7 +2136,15 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
     }
 
-    private async Task CreateAndSendInvoiceCore()
+    /// <summary>Sends through the app's payment portal, counting each send against the free plan unless the company has Premium.</summary>
+    private InvoiceSendService NewSender() => new(
+        App.PaymentPortalService,
+        App.InvoiceUsageService,
+        App.TelemetryManager,
+        PaymentProviderService.UpdateFromPaymentMethods,
+        () => HasPremium);
+
+    private async Task CreateAndSendInvoiceCore(InvoiceSendService sender)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
@@ -1846,8 +2180,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             // Update the existing invoice
             invoice = existingDraft;
             invoice.CustomerId = SelectedCustomer!.Id!;
-            invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
+            invoice.IssueDate = KeptIssueDate(existingDraft) ?? ModalIssueDate?.DateTime ?? DateTime.Now;
             invoice.DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1);
+            invoice.SupplyDate = SavedSupplyDate;
             invoice.TaxRate = TaxRate;
             invoice.TaxIsFixed = TaxIsFixed;
             invoice.SecurityDeposit = SecurityDeposit;
@@ -1870,26 +2205,33 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 Quantity = i.Quantity ?? 0,
                 UnitPrice = i.UnitPrice ?? 0,
                 Unit = i.Unit,
+                UnitCode = i.UnitCode,
 
                 // Carried through as on a new invoice. An imported draft's lines can hold a
                 // discount, and dropping it here billed more than the total the user confirmed.
                 TaxRate = i.TaxRate,
-                Discount = i.Discount
+                TaxCodeId = string.IsNullOrEmpty(i.TaxCodeId) ? null : i.TaxCodeId,
+                Discount = i.Discount,
+                HsnCode = i.HsnCode,
+                GstUnit = i.GstUnit,
+                GstRate = i.GstRate
             }).ToList();
         }
         else
         {
             string invoiceId, invoiceNumber;
+            SeriesNumber? series;
             if (_unansweredSend is { } unanswered && unanswered.CustomerId == SelectedCustomer!.Id)
             {
-                (invoiceId, invoiceNumber, _) = unanswered;
+                (invoiceId, invoiceNumber, _, series) = unanswered;
             }
             else
             {
                 // Generate new invoice ID using IdGenerator
                 var idGenerator = new IdGenerator(companyData);
-                invoiceId = idGenerator.NextInvoiceId();
+                invoiceId = idGenerator.NextInvoiceId(issueDate: ModalIssueDate?.DateTime ?? DateTime.Now, kind: IndiaNumberKind);
                 invoiceNumber = idGenerator.NextInvoiceNumber();
+                series = idGenerator.LastInvoiceSeries;
                 tookInvoiceNumber = true;
             }
 
@@ -1897,9 +2239,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             {
                 Id = invoiceId,
                 InvoiceNumber = invoiceNumber,
+                Series = series,
                 CustomerId = SelectedCustomer!.Id!,
                 IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now,
                 DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1),
+                SupplyDate = SavedSupplyDate,
                 TaxRate = TaxRate,
                 TaxIsFixed = TaxIsFixed,
                 SecurityDeposit = SecurityDeposit,
@@ -1922,10 +2266,15 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     Quantity = i.Quantity ?? 0,
                     UnitPrice = i.UnitPrice ?? 0,
                     Unit = i.Unit,
+                    UnitCode = i.UnitCode,
 
                     // Written back rather than zeroed. Both are zero on anything this form created; an imported line can carry them, and hard-coding zero here silently discarded whatever the sheet supplied.
                     TaxRate = i.TaxRate,
-                    Discount = i.Discount
+                    TaxCodeId = string.IsNullOrEmpty(i.TaxCodeId) ? null : i.TaxCodeId,
+                    Discount = i.Discount,
+                    HsnCode = i.HsnCode,
+                    GstUnit = i.GstUnit,
+                    GstRate = i.GstRate
                 }).ToList()
             };
         }
@@ -1939,12 +2288,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var discCalc = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
         // Tax applies to the subtotal AFTER discount and the taxable fee plus shipping (docs/Calculations.md §4).
         var taxableBase = InvoiceMath.TaxableBase(invoice.Subtotal, discCalc, feeCalc, invoice.ShippingAmount);
-        invoice.TaxAmount = InvoiceMath.Tax(taxableBase, invoice.TaxRate, invoice.TaxIsFixed);
-        invoice.Total = InvoiceMath.Total(taxableBase, invoice.TaxAmount, invoice.SecurityDeposit);
+        ApplyTaxTo(invoice, taxableBase);
+        ApplyFranceTo(invoice);
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;
-        await ApplyUsdTotalAsync(companyData, invoice);
+        await InvoiceSendService.ApplyUsdTotalAsync(companyData, invoice);
 
         // Payment-derived totals (AmountPaid / Balance / BalanceUSD) come from InvoiceTotalsService so the rule "stored totals always match the Payment list" is preserved.
         InvoiceTotalsService.Recalculate(invoice, companyData.Payments);
@@ -1953,118 +2302,97 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // as overdue (Invoice.IsOverdue) and the portal doesn't receive a draft.
         invoice.Status = InvoiceStatus.Sent;
 
-        // Undoes what this attempt changed and says why it failed.
-        async Task SendFailedAsync(string message, bool mayHavePublished)
+        var resent = isContinuingDraft && EInvoiceLock.ReopensForEditing(invoice);
+        var eInvoice = await BeginEInvoiceAsync(companyData, invoice, restoreDraft, isContinuingDraft, tookInvoiceNumber);
+        if (eInvoice is { Stopped: true } || await KeepRejectedByZatcaAsync(eInvoice, companyData, invoice, isContinuingDraft))
+            return;
+
+        var emailFailed = false;
+        var portalFailed = false;
+
+        // Undoes what this attempt changed and says why it failed, or returns false for an invoice the tax system already holds, which stays issued.
+        async Task<bool> SendFailedAsync(string message, bool mayHavePublished)
         {
+            if (eInvoice is { KeepsNumber: true })
+            {
+                emailFailed = portalFailed = true;
+                return false;
+            }
+            eInvoice?.Abandon();
             restoreDraft?.Invoke();
             if (!isContinuingDraft)
             {
                 if (mayHavePublished)
-                    _unansweredSend = (invoice.Id, invoice.InvoiceNumber, invoice.CustomerId);
+                    _unansweredSend = (invoice.Id, invoice.InvoiceNumber, invoice.CustomerId, invoice.Series);
                 else if (tookInvoiceNumber)
-                    new IdGenerator(companyData).ReleaseInvoiceNumber(invoice.Id);
+                    new IdGenerator(companyData).ReleaseInvoiceNumber(invoice);
             }
 
             await ShowSendErrorAsync(message);
+            return true;
         }
 
+        if (CzechSendsByEmail)
+        {
+            var (failure, mayHaveSent) = await EmailCzechAsync(companyData, invoice, selectedTemplate);
+            if (failure != null && await SendFailedAsync(failure, mayHaveSent))
+                return;
+        }
         // The portal publishes the invoice and sends the email, via sendEmail: true.
-        var emailFailed = false;
-        if (PortalSettings.IsConfigured)
+        else if (sender.CanPublish)
         {
             try
             {
-                var portalService = App.PaymentPortalService;
-                if (portalService != null)
+                var publishResponse = await sender.PublishAsync(invoice, companyData, SelectedTemplate);
+                if (publishResponse.Success)
                 {
-                    // Portal publishes / customer-facing flow uses the
-                    // invoice's issued currency, not user display currency.
-                    var currencySymbol = CurrencyInfo.GetSymbol(invoice.OriginalCurrency);
-                    var publishResponse = await portalService.PublishInvoiceAsync(
-                        invoice, companyData, SelectedTemplate, currencySymbol);
-                    if (publishResponse.Success)
-                    {
-                        // The portal still publishes when its email fails, so the invoice is sent but the customer has not been told.
-                        emailFailed = !publishResponse.EmailSent;
-                        invoice.History.Add(new InvoiceHistoryEntry
-                        {
-                            Action = "Published to Portal",
-                            Details = "Invoice published to online payment portal",
-                            Timestamp = DateTime.UtcNow
-                        });
-
-                        // Update local provider state from the server's response so the
-                        // desktop app stays in sync with which methods are available.
-                        if (publishResponse.PaymentMethods != null)
-                        {
-                            PaymentProviderService.UpdateFromPaymentMethods(publishResponse.PaymentMethods);
-                        }
-                    }
-                    else
-                    {
-                        var detail = !string.IsNullOrEmpty(publishResponse.Message)
-                            ? publishResponse.Message
-                            : "The payment portal did not return a payment link.";
-                        await SendFailedAsync(
-                            $"{"Failed to publish invoice to payment portal:".Translate()} {detail}",
-                            publishResponse.MayHavePublished);
-                        return;
-                    }
+                    // The portal still publishes when its email fails, so the invoice is sent but the customer has not been told.
+                    emailFailed = !publishResponse.EmailSent;
+                }
+                else if (await SendFailedAsync(
+                             $"{"Failed to publish invoice to payment portal:".Translate()} {InvoiceSendService.FailureDetail(publishResponse)}",
+                             publishResponse.MayHavePublished))
+                {
+                    return;
                 }
             }
             catch (Exception ex)
             {
-                await SendFailedAsync(
-                    $"{"Failed to publish invoice to payment portal:".Translate()} {ErrorText.For(ex)}",
-                    mayHavePublished: true);
-                return;
+                if (await SendFailedAsync($"{"Failed to publish invoice to payment portal:".Translate()} {ErrorText.For(ex)}", mayHavePublished: true))
+                    return;
             }
         }
 
         _unansweredSend = null;
-        invoice.Status = InvoiceStatus.Sent;
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.InvoiceSent);
-        invoice.History.Add(new InvoiceHistoryEntry
-        {
-            Action = "Sent",
-            Details = emailFailed
-                ? $"Invoice published to the portal, but the email to {customer.Email} could not be sent"
-                : $"Invoice sent to {customer.Email}",
-            Timestamp = DateTime.UtcNow
-        });
+        sender.RecordSent(invoice, customer.Email, emailFailed);
+        eInvoice?.Complete();
 
         if (!isContinuingDraft)
         {
             // Add the new invoice to the collection and link to rentals/revenue
             companyData.Invoices.Add(invoice);
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.InvoiceCreated);
-            LinkInvoiceToRentals(invoice, companyData);
-            LinkInvoiceToRevenue(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRevenue(invoice, companyData);
         }
         else
         {
             // Draft is being sent - link to any revenue/rental records referenced by line items
-            LinkInvoiceToRentals(invoice, companyData);
-            LinkInvoiceToRevenue(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
+            if (resent)
+                RebookRevenue(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRevenue(invoice, companyData);
         }
 
         // If "Repeat this invoice" was set, create the recurring schedule here too.
         CreateRecurringScheduleIfNeeded(invoice, companyData, new IdGenerator(companyData));
-        if (isContinuingDraft && ScheduleFollowing(invoice, companyData) is { } followed)
+        if (isContinuingDraft && InvoiceSendService.ScheduleFollowing(invoice, companyData) is { } followed)
             RecurringInvoiceService.CopyFromSource(followed, invoice);
 
-        // Auto-create a Revenue transaction if this invoice isn't already linked to one. Path A (Revenue → Invoice): revenue already exists, LinkInvoiceToRevenue linked it above.
-        var hasLinkedRevenue = companyData.Revenues.Any(r => r.InvoiceId == invoice.Id && !r.IsKeptDeposit);
-        if (!hasLinkedRevenue)
-        {
-            CreateRevenueFromInvoice(invoice, companyData);
-        }
+        InvoiceSendService.BookRevenue(invoice, companyData);
 
         // Increment server-side usage count (fire-and-forget, non-blocking)
-        if (!HasPremium)
-        {
-            _ = App.InvoiceUsageService?.IncrementUsageAsync();
-        }
+        sender.CountSend(invoice);
 
         LastSavedInvoiceId = invoice.Id;
         InvoiceSaved?.Invoke(this, EventArgs.Empty);
@@ -2079,11 +2407,17 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Show success animation instead of closing immediately
         SuccessTitle = emailFailed ? "Email Not Sent".Translate() : "Invoice Sent!".Translate();
-        SuccessMessage = emailFailed
+        SuccessMessage = portalFailed && eInvoice?.Country == Core.EInvoicing.EInvoiceCountry.SaudiArabia
+            ? "ZATCA may already have this invoice, so it keeps its number, but the payment portal couldn't be reached. Resend it from the Invoices page to try again.".Translate()
+            : portalFailed
+            ? "The Tax Administration has recorded this invoice, so it keeps its number, but the payment portal couldn't be reached. Resend it from the Invoices page to try again.".Translate()
+            : emailFailed
             ? "Your invoice is on your payment portal, but the email to {0} could not be sent. Resend it from the Invoices page to try again.".TranslateFormat(customer.Email)
             : "Your invoice has been sent to {0} at {1}".TranslateFormat(customer.Name, customer.Email);
         IsShowingPreview = false;
+        OfferWhatsApp(invoice.Id);
         IsShowingSuccess = true;
+        ShowGermanEInvoice(invoice);
     }
 
     /// <summary>
@@ -2097,9 +2431,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var values = properties.Select(p => p.GetValue(draft)).ToArray();
         var key = UsdConversion.KeyOf(draft);
         var conversions = UsdConversion.Snapshot(companyData, [key]);
+        var (id, series) = (draft.Id, draft.Series);
 
         return () =>
         {
+            // A draft moved to the other series took a new number, which goes back to that series.
+            if (draft.Series is { } taken && taken != series)
+                new DocumentNumbering(companyData).Release(taken);
+            DocumentNumbering.ChangeDraftId(companyData, draft, id);
             for (var i = 0; i < properties.Length; i++)
                 properties[i].SetValue(draft, values[i]);
             UsdConversion.Restore(companyData, [key], conversions);
@@ -2112,11 +2451,17 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (companyData == null)
             return IdGenerator.FormatInvoiceNumber(1);
 
+        var editing = string.IsNullOrEmpty(_editingInvoiceId) ? null : companyData.GetInvoice(_editingInvoiceId);
+        if (PeruChileNextNumber(companyData) is { } peruChileNumber)
+            return peruChileNumber;
+        if (EInvoiceIssuer.PeekNumber(companyData, editing, ModalIssueDate?.DateTime ?? DateTime.Now) is { } eInvoiceNumber)
+            return eInvoiceNumber;
+
         // If editing a draft, use its existing number
         if (!string.IsNullOrEmpty(_editingInvoiceId))
         {
             var draft = companyData.Invoices.FirstOrDefault(i => i.Id == _editingInvoiceId);
-            if (draft != null)
+            if (draft != null && !MovesSeries(draft))
                 return draft.InvoiceNumber;
         }
 
@@ -2124,7 +2469,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             return unanswered.Number;
 
         var idGenerator = new IdGenerator(companyData);
-        return idGenerator.PeekNextInvoice().Number;
+        return idGenerator.PeekNextInvoice(ModalIssueDate?.DateTime, IndiaNumberKind).Number;
     }
 
     private Task ShowSendErrorAsync(string message)
@@ -2152,9 +2497,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             await App.ShowInfoDialogAsync(
                 "Processing Fees".Translate(),
-                ("When customers pay online, Stripe and Square deduct a processing fee " +
-                 "from each payment before depositing the rest into your account. Enabling this " +
-                 "adds the fee to the customer's payment so you receive the full invoiced amount.").Translate());
+                RazorpayRelease.IsOfferedTo(App.CompanyManager?.CompanyData)
+                    ? "When customers pay online, Razorpay, Stripe and Square deduct a processing fee from each payment before depositing the rest into your account. Enabling this adds the fee to the customer's payment so you receive the full invoiced amount.".Translate()
+                    : ("When customers pay online, Stripe and Square deduct a processing fee " +
+                       "from each payment before depositing the rest into your account. Enabling this " +
+                       "adds the fee to the customer's payment so you receive the full invoiced amount.").Translate());
         }
         finally
         {
@@ -2236,7 +2583,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// behind it. Lets the resend action on the invoices page report the same way
     /// a first send does.
     /// </summary>
-    public void ShowSentSuccess(string customerName, string customerEmail)
+    public void ShowSentSuccess(string customerName, string customerEmail, string? invoiceId = null)
     {
         // ResetForm clears the success fields, so it has to run first.
         ResetForm();
@@ -2244,6 +2591,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         IsShowingPreview = false;
         SuccessTitle = "Invoice Sent!".Translate();
         SuccessMessage = "Your invoice has been sent to {0} at {1}".TranslateFormat(customerName, customerEmail);
+        OfferWhatsApp(invoiceId);
         IsShowingSuccess = true;
         IsCreateEditModalOpen = true;
     }
@@ -2329,17 +2677,6 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         companyData.RecurringInvoices.Add(schedule);
     }
 
-    /// <summary>
-    /// The schedule that was set up from <paramref name="draft"/>, which follows it while it is a
-    /// draft. Invoices the schedule generates are drafts too, but are not its source, so editing one
-    /// leaves the schedule alone.
-    /// </summary>
-    private static RecurringInvoice? ScheduleFollowing(Invoice draft, CompanyData companyData) =>
-        string.IsNullOrEmpty(draft.RecurringInvoiceId)
-            ? null
-            : companyData.RecurringInvoices.FirstOrDefault(
-                s => s.Id == draft.RecurringInvoiceId && s.SourceInvoiceId == draft.Id);
-
     private void ShowValidation(string message)
     {
         ValidationMessage = message;
@@ -2349,6 +2686,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [RelayCommand]
     private async Task SaveAsDraft()
     {
+        SyncItalyStampDuty();
         // A draft goes to nobody, so a blank box is fine and the rest is checked on the send, but the customer and product boxes are pickers and text that matched nothing is about to be thrown away.
         HasCustomerError = false;
         ValidationMessage = string.Empty;
@@ -2390,6 +2728,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             ? companyData.Invoices.FirstOrDefault(i => i.Id == _editingInvoiceId)
             : null;
 
+        if (existingDraft != null && !HasEditModalChanges && !EInvoiceLock.ReopensForEditing(existingDraft))
+        {
+            CloseCreateEditModal();
+            return;
+        }
+
         var newLineItems = LineItems.Select(i => new LineItem
         {
             ProductId = i.SelectedProduct?.Id,
@@ -2399,21 +2743,29 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             Quantity = i.Quantity ?? 0,
             UnitPrice = i.UnitPrice ?? 0,
             Unit = i.Unit,
+            UnitCode = i.UnitCode,
 
             // Carried through, as on the send path. Zero on anything created here.
             TaxRate = i.TaxRate,
-            Discount = i.Discount
+            TaxCodeId = string.IsNullOrEmpty(i.TaxCodeId) ? null : i.TaxCodeId,
+            Discount = i.Discount,
+            HsnCode = i.HsnCode,
+            GstUnit = i.GstUnit,
+            GstRate = i.GstRate
         }).ToList();
 
         Invoice invoice;
         DraftState? before = null;
+        HistoryValues? history = null;
         if (existingDraft != null)
         {
             before = DraftState.Of(existingDraft, companyData);
+            history = HistoryFields.Invoice.Capture(existingDraft);
             invoice = existingDraft;
             invoice.CustomerId = SelectedCustomer?.Id ?? string.Empty;
-            invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
+            invoice.IssueDate = KeptIssueDate(existingDraft) ?? ModalIssueDate?.DateTime ?? DateTime.Now;
             invoice.DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1);
+            invoice.SupplyDate = SavedSupplyDate;
             invoice.TaxRate = TaxRate;
             invoice.TaxIsFixed = TaxIsFixed;
             invoice.SecurityDeposit = SecurityDeposit;
@@ -2431,11 +2783,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             invoice = new Invoice
             {
-                Id = idGenerator.NextInvoiceId(),
+                Id = idGenerator.NextInvoiceId(issueDate: ModalIssueDate?.DateTime ?? DateTime.Now, kind: IndiaNumberKind),
                 InvoiceNumber = idGenerator.NextInvoiceNumber(),
+                Series = idGenerator.LastInvoiceSeries,
                 CustomerId = SelectedCustomer?.Id ?? string.Empty,
                 IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now,
                 DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1),
+                SupplyDate = SavedSupplyDate,
                 TaxRate = TaxRate,
                 TaxIsFixed = TaxIsFixed,
                 SecurityDeposit = SecurityDeposit,
@@ -2457,12 +2811,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Compute and store invoice-level totals (Subtotal / TaxAmount / Total). Payment-derived fields are set by InvoiceTotalsService below, see docs/Calculations.md §5.
         invoice.Subtotal = Subtotal;
-        invoice.TaxAmount = TaxAmount;
-        invoice.Total = Total;
+        ApplyTaxTo(invoice, TaxableBase);
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;
-        await ApplyUsdTotalAsync(companyData, invoice);
+        await InvoiceSendService.ApplyUsdTotalAsync(companyData, invoice);
 
         InvoiceTotalsService.Recalculate(invoice, companyData.Payments);
 
@@ -2472,10 +2825,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             companyData.Invoices.Add(invoice);
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.InvoiceCreated);
         }
-        LinkInvoiceToRentals(invoice, companyData);
+        InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
 
         CreateRecurringScheduleIfNeeded(invoice, companyData, idGenerator);
-        if (existingDraft != null && ScheduleFollowing(invoice, companyData) is { } followed)
+        if (existingDraft != null && InvoiceSendService.ScheduleFollowing(invoice, companyData) is { } followed)
             RecurringInvoiceService.CopyFromSource(followed, invoice);
 
         // Editing an already-published invoice changes what the customer owes, so the portal needs the new total or it would chase the old one.
@@ -2502,10 +2855,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                         return false;
                     }
 
-                    UnlinkInvoiceFromRentals(created, companyData);
+                    InvoiceSendService.UnlinkInvoiceFromRentals(created, companyData);
                     if (schedule != null)
                         companyData.RecurringInvoices.RemoveRecord(schedule);
                     companyData.Invoices.RemoveRecord(created);
+                    // A draft was never issued, so its number goes back to its series for the next invoice.
+                    if (created.Series != null)
+                        new DocumentNumbering(companyData).Release(created.Series);
                     queued = UsdConversion.Snapshot(companyData, [queueKey]);
                     UsdConversion.Set(companyData, queueKey, null);
                     companyData.MarkAsModified();
@@ -2514,10 +2870,20 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 },
                 () =>
                 {
+                    var numbering = new DocumentNumbering(companyData);
+                    if (created.Series != null && (numbering.IsTaken(created.Id) || numbering.IsTaken(created.InvoiceNumber)))
+                    {
+                        App.AddNotification(
+                            "Cannot redo".Translate(),
+                            "Number {0} has since gone to another invoice.".TranslateFormat(created.InvoiceNumber),
+                            NotificationType.Warning);
+                        return false;
+                    }
+
                     companyData.Invoices.RestoreRecord(created);
                     if (schedule != null)
                         companyData.RecurringInvoices.RestoreRecord(schedule);
-                    LinkInvoiceToRentals(created, companyData);
+                    InvoiceSendService.LinkInvoiceToRentals(created, companyData);
                     UsdConversion.Restore(companyData, [queueKey], queued);
                     companyData.MarkAsModified();
                     InvoiceSaved?.Invoke(this, EventArgs.Empty);
@@ -2526,7 +2892,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
         else
         {
+            HistoryFields.Invoice.Note(history!, invoice);
             RecordDraftEdit(invoice, before!, DraftState.Of(invoice, companyData), companyData);
+            await ResendFixedAsync(invoice, companyData);
         }
 
         LastSavedInvoiceId = invoice.Id;
@@ -2560,9 +2928,24 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 return false;
             }
 
-            UnlinkInvoiceFromRentals(invoice, companyData);
+            if (state.Id != invoice.Id)
+            {
+                if (companyData.Invoices.Any(i => i != invoice && (i.Id == state.Id || i.InvoiceNumber == state.InvoiceNumber)))
+                {
+                    App.AddNotification(
+                        (undoing ? "Cannot undo" : "Cannot redo").Translate(),
+                        "Number {0} has since gone to another invoice.".TranslateFormat(state.InvoiceNumber),
+                        NotificationType.Warning);
+                    return false;
+                }
+                // The number the draft gives up goes back to its series, as when it moved the first time.
+                if (invoice.Series != null)
+                    new DocumentNumbering(companyData).Release(invoice.Series);
+            }
+
+            InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
             state.PutInto(invoice, companyData);
-            LinkInvoiceToRentals(invoice, companyData);
+            InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
             if (addedSchedule != null)
             {
                 if (undoing)
@@ -2583,8 +2966,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     /// <summary>Everything saving a draft over itself changes, so undo can put it back.</summary>
     private sealed record DraftState(
-        string CustomerId, DateTime IssueDate, DateTime DueDate, List<LineItem> LineItems,
+        string CustomerId, DateTime IssueDate, DateTime DueDate, DateTime? SupplyDate, List<LineItem> LineItems,
         decimal Subtotal, decimal TaxRate, bool TaxIsFixed, decimal TaxAmount, decimal Total,
+        List<RecordedTaxPart> TaxParts, bool PricesIncludeTax, SupplyPlace? SupplyPlace,
         decimal SecurityDeposit, decimal ShippingAmount,
         string CustomFeeLabel, decimal CustomFeeAmount, bool CustomFeeIsPercent,
         decimal DiscountAmount, bool DiscountIsPercent, string Notes, string TemplateId,
@@ -2592,11 +2976,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         string OriginalCurrency, decimal TotalUSD, decimal Balance, decimal BalanceUSD, bool IsPendingConversion,
         decimal AmountPaid, decimal AmountRefunded, decimal AmountCredited,
         InvoiceStatus Status, InvoiceStatus? StatusBeforePayment, string? RecurringInvoiceId,
-        List<PendingConversion> Queued, ScheduleCopy? Schedule)
+        List<PendingConversion> Queued, ScheduleCopy? Schedule, InvoiceIndia? India, Core.Models.Spain.InvoiceSpain? Spain, string InvoiceNumber, SeriesNumber? Series, string Id)
     {
         public static DraftState Of(Invoice i, CompanyData companyData) => new(
-            i.CustomerId, i.IssueDate, i.DueDate, [.. i.LineItems],
+            i.CustomerId, i.IssueDate, i.DueDate, i.SupplyDate, [.. i.LineItems],
             i.Subtotal, i.TaxRate, i.TaxIsFixed, i.TaxAmount, i.Total,
+            [.. i.TaxParts], i.PricesIncludeTax, i.SupplyPlace,
             i.SecurityDeposit, i.ShippingAmount,
             i.CustomFeeLabel, i.CustomFeeAmount, i.CustomFeeIsPercent,
             i.DiscountAmount, i.DiscountIsPercent, i.Notes, i.TemplateId,
@@ -2605,19 +2990,25 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.AmountPaid, i.AmountRefunded, i.AmountCredited,
             i.Status, i.StatusBeforePayment, i.RecurringInvoiceId,
             UsdConversion.Snapshot(companyData, [UsdConversion.KeyOf(i)]),
-            ScheduleCopy.Of(ScheduleFollowing(i, companyData)));
+            ScheduleCopy.Of(InvoiceSendService.ScheduleFollowing(i, companyData)),
+            i.India?.Copy(), i.Spain is { } spain ? spain with { } : null, i.InvoiceNumber, i.Series, i.Id);
 
         public void PutInto(Invoice i, CompanyData companyData)
         {
+            DocumentNumbering.ChangeDraftId(companyData, i, Id);
             i.CustomerId = CustomerId;
             i.IssueDate = IssueDate;
             i.DueDate = DueDate;
+            i.SupplyDate = SupplyDate;
             i.LineItems = [.. LineItems];
             i.Subtotal = Subtotal;
             i.TaxRate = TaxRate;
             i.TaxIsFixed = TaxIsFixed;
             i.TaxAmount = TaxAmount;
             i.Total = Total;
+            i.TaxParts = [.. TaxParts];
+            i.PricesIncludeTax = PricesIncludeTax;
+            i.SupplyPlace = SupplyPlace;
             i.SecurityDeposit = SecurityDeposit;
             i.ShippingAmount = ShippingAmount;
             i.CustomFeeLabel = CustomFeeLabel;
@@ -2642,6 +3033,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.Status = Status;
             i.StatusBeforePayment = StatusBeforePayment;
             i.RecurringInvoiceId = RecurringInvoiceId;
+            i.India = India?.Copy();
+            i.Spain = Spain is { } spain ? spain with { } : null;
+            i.InvoiceNumber = InvoiceNumber;
+            i.Series = Series;
             i.UpdatedAt = DateTime.UtcNow;
             UsdConversion.Restore(companyData, [UsdConversion.KeyOf(i)], Queued);
             Schedule?.PutBack();
@@ -2663,133 +3058,6 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             Schedule.PaymentTerms = PaymentTerms;
             Schedule.Template = Template;
         }
-    }
-
-    /// <summary>
-    /// Links an invoice to any rental records referenced by its line items.
-    /// </summary>
-    private static void LinkInvoiceToRentals(Invoice invoice, CompanyData companyData)
-    {
-        foreach (var rentalId in invoice.LineItems
-                     .Where(li => !string.IsNullOrEmpty(li.RentalRecordId))
-                     .Select(li => li.RentalRecordId!)
-                     .Distinct())
-        {
-            var rental = companyData.Rentals.FirstOrDefault(r => r.Id == rentalId);
-            if (rental != null && !rental.InvoiceIds.Contains(invoice.Id))
-                rental.InvoiceIds.Add(invoice.Id);
-        }
-    }
-
-    /// <summary>
-    /// Unlinks an invoice from any rental records referenced by its line items.
-    /// </summary>
-    private static void UnlinkInvoiceFromRentals(Invoice invoice, CompanyData companyData)
-    {
-        foreach (var rentalId in invoice.LineItems
-                     .Where(li => !string.IsNullOrEmpty(li.RentalRecordId))
-                     .Select(li => li.RentalRecordId!)
-                     .Distinct())
-        {
-            var rental = companyData.Rentals.FirstOrDefault(r => r.Id == rentalId);
-            rental?.InvoiceIds.Remove(invoice.Id);
-        }
-    }
-
-    /// <summary>
-    /// Links an invoice to any revenue records referenced by its line items.
-    /// </summary>
-    private static void LinkInvoiceToRevenue(Invoice invoice, CompanyData companyData)
-    {
-        foreach (var revenueId in invoice.LineItems
-                     .Where(li => !string.IsNullOrEmpty(li.RevenueRecordId))
-                     .Select(li => li.RevenueRecordId!)
-                     .Distinct())
-        {
-            var revenue = companyData.Revenues.FirstOrDefault(r => r.Id == revenueId);
-            if (revenue != null)
-                revenue.InvoiceId = invoice.Id;
-        }
-    }
-
-    /// <summary>
-    /// The invoice's USD total at its issue date's rate, or pending when there is none (future
-    /// dated, offline, or no rate service) so the conversion queue prices it later. Keeping the
-    /// previous figure, 0 or another date's rate, dropped the invoice out of Outstanding Invoices
-    /// for good and priced its online payments at nothing (docs/Calculations.md Rule 4).
-    /// </summary>
-    private static async Task ApplyUsdTotalAsync(CompanyData companyData, Invoice invoice)
-    {
-        // What it owes before this save's payments are counted, which the queue converts if it waits.
-        invoice.Balance = Math.Max(0, invoice.Total - invoice.AmountPaid);
-        UsdConversion.Apply(companyData, invoice,
-            await UsdConversion.FetchRateAsync(invoice.OriginalCurrency, invoice.IssueDate));
-    }
-
-    /// <summary>
-    /// Creates a Revenue transaction automatically from a sent invoice.
-    /// This handles the "Invoice → Revenue" path so the revenue table stays
-    /// the single source of truth for all financial data.
-    /// </summary>
-    internal static void CreateRevenueFromInvoice(Invoice invoice, CompanyData companyData)
-    {
-        var revenueId = new IdGenerator(companyData).NextRevenueId(invoice.IssueDate);
-
-        var description = invoice.LineItems.Count switch
-        {
-            0 => $"Invoice {invoice.InvoiceNumber}",
-            1 => invoice.LineItems[0].Description,
-            _ => $"{invoice.LineItems[0].Description} (+{invoice.LineItems.Count - 1} more)"
-        };
-
-        var totalQuantity = invoice.LineItems.Sum(li => li.Quantity);
-        if (totalQuantity == 0) totalQuantity = 1;
-
-        var feeAmount = InvoiceMath.CustomFee(invoice.Subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent);
-        var discountAmount = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
-
-        // The deposit is held for the customer, not earned, so it stays out of the revenue
-        // (docs/Calculations.md §4). A deposit kept when the rental comes back is added then.
-        var total = invoice.Total - invoice.SecurityDeposit;
-
-        var revenue = new Revenue
-        {
-            Id = revenueId,
-            Date = invoice.IssueDate,
-            CustomerId = invoice.CustomerId,
-            Description = description,
-            LineItems = invoice.LineItems.Select(li => new LineItem
-            {
-                ProductId = li.ProductId,
-                Description = li.Description,
-                Quantity = li.Quantity,
-                UnitPrice = li.UnitPrice,
-                TaxRate = li.TaxRate,
-                Discount = li.Discount
-            }).ToList(),
-            Quantity = totalQuantity,
-            UnitPrice = totalQuantity > 0 ? Math.Round(invoice.Subtotal / totalQuantity, 2, MidpointRounding.AwayFromZero) : 0,
-            Subtotal = invoice.Subtotal,
-            Amount = invoice.Subtotal,
-            TaxRate = invoice.TaxRate,
-            TaxAmount = invoice.TaxAmount,
-            Fee = feeAmount + invoice.ShippingAmount,
-            Discount = discountAmount,
-            Total = total,
-            PaymentMethod = PaymentMethod.Other,
-            PaymentStatus = RevenuePaymentStatus.Unpaid,
-            Notes = $"Auto-created from invoice {invoice.InvoiceNumber}",
-            InvoiceId = invoice.Id,
-            ReferenceNumber = invoice.InvoiceNumber,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow,
-            OriginalCurrency = invoice.OriginalCurrency
-        };
-
-        // At the invoice's rate. An invoice still waiting for its rate hands the wait on to its
-        // revenue, which the queue then converts from the same amounts.
-        UsdConversion.Apply(companyData, revenue, UsdConversion.InvoiceRate(invoice));
-        companyData.Revenues.Add(revenue);
     }
 
     /// <summary>
@@ -2839,10 +3107,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         SelectedCustomer = null;
         ModalIssueDate = DateTimeOffset.Now;
         ModalDueDate = DateTimeOffset.Now.AddMonths(1);
+        ModalSupplyDate = null;
         ModalStatus = "Draft";
         ModalNotes = string.Empty;
         TaxRate = 0;
         TaxIsFixed = false;
+        ClearSavedTax();
+        IsLoadingDocument = false;
         // Per-invoice option toggles reset to on; OpenCreateModal's template selection then syncs them.
         OptPassProcessingFee = true;
         OptShowCompanyAddress = true;
@@ -2862,6 +3133,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringFrequency = Frequency.Monthly;
         RecurringStartDate = DateTimeOffset.Now;
         RecurringEndDate = null;
+        ResetIndia();
+        ResetMexico();
+        ResetPeruChile();
+        ResetSpain();
+        ResetBrazil();
+        ResetPakistan();
+        ResetCzech();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;
         LineItems.Clear();
@@ -2874,6 +3152,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         IsShowingSuccess = false;
         SuccessTitle = "Invoice Sent!".Translate();
         SuccessMessage = string.Empty;
+        OfferWhatsApp(null);
     }
 
     #endregion
@@ -2898,6 +3177,10 @@ public partial class LineItemDisplayModel : ObservableObject, IPaperLine
 
     [ObservableProperty]
     private string _unit = string.Empty;
+
+    /// <summary>The e-invoice code picked for a unit the owner typed, copied from the product with the unit.</summary>
+    [ObservableProperty]
+    private string? _unitCode;
 
     [ObservableProperty]
     private bool _descriptionTyped;
@@ -2928,6 +3211,30 @@ public partial class LineItemDisplayModel : ObservableObject, IPaperLine
 
     [ObservableProperty]
     private decimal _taxRate;
+
+    [ObservableProperty]
+    private string? _taxCodeId;
+
+    /// <summary>The HSN or SAC code an Indian invoice prints on the line, copied from the product and changeable on the paper.</summary>
+    [ObservableProperty]
+    private string? _hsnCode;
+
+    [ObservableProperty]
+    private string? _gstUnit;
+
+    /// <summary>The product's GST rate in percent, kept for an export or reverse-charge line whose code charges none.</summary>
+    [ObservableProperty]
+    private decimal? _gstRate;
+
+    public string? LineProductId => SelectedProduct?.Id;
+
+    /// <summary>Keeps the HSN code, GST unit and rate a saved line was written with over its product's current ones.</summary>
+    public void KeepIndiaFieldsOf(LineItem line)
+    {
+        if (line.HsnCode != null) HsnCode = line.HsnCode;
+        if (line.GstUnit != null) GstUnit = line.GstUnit;
+        if (line.GstRate != null) GstRate = line.GstRate;
+    }
 
     /// <summary>
     /// ISO code of the parent invoice's currency. Set by the parent ViewModel so AmountFormatted
@@ -2962,6 +3269,10 @@ public partial class LineItemDisplayModel : ObservableObject, IPaperLine
             if (UnitPrice is null or 0)
                 UnitPrice = value.UnitPrice;
             Unit = value.Unit;
+            UnitCode = value.UnitCode;
+            HsnCode = value.Hsn;
+            GstUnit = value.GstUnit;
+            GstRate = value.GstRate;
             DescriptionTyped = false;
             HasProductError = false;
         }

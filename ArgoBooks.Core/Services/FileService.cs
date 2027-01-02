@@ -26,6 +26,26 @@ public class FileService(
     string? recoveryPublicKeyPem = null)
     : IFileService
 {
+    private const string UsFiledFormsFile = "usFiledForms.json";
+    private const string GstFiledReturnsFile = "gstFiledReturns.json";
+    private const string Gstr2bStatementsFile = "gstr2bStatements.json";
+    private const string SupplierTdsFile = "supplierTds.json";
+    private const string IndiaPayrollFilingsFile = "indiaPayrollFilings.json";
+    private const string ZaPayrollFilingsFile = "zaPayrollFilings.json";
+    private const string SgPayrollFilingsFile = "sgPayrollFilings.json";
+    private const string IePayrollFilingsFile = "iePayrollFilings.json";
+    private const string CoPayrollFilingsFile = "coPayrollFilings.json";
+    private const string GstNotesFile = "gstNotes.json";
+    private const string FranchiseFile = "franchise.json";
+    private const string EInvoiceOutboxFile = "eInvoiceOutbox.json";
+    private const string IncomingEInvoicesFile = "incomingEInvoices.json";
+    private const string IrasDataFile = "irasInvoiceData.json";
+    private const string SpainFiledReturnsFile = "spainFiledReturns.json";
+    private const string VerifactuFile = "verifactu.json";
+    internal const string PhoneSyncFile = "phoneSync.json";
+    private const string AccountantBaselineFile = "accountantBaseline.json";
+    private const string NonprofitFile = "nonprofit.json";
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -82,7 +102,7 @@ public class FileService(
             ?? throw new InvalidDataException("Invalid file format or corrupted file.");
 
         // Guard: a file written by a newer build may use an envelope layout this build doesn't understand.
-        if (footer.FormatVersion > FileFormatConstants.FormatVersion)
+        if (footer.FormatVersion > (footer.AccountantCopy != null ? FileFormatConstants.AccountantCopyFormatVersion : FileFormatConstants.FormatVersion))
             throw new CompanyFileTooNewException(footer.Version, AppInfo.VersionNumber);
 
         if (footer.FormatVersion < FileFormatConstants.MinimumSupportedFormatVersion)
@@ -220,6 +240,11 @@ public class FileService(
         if (!string.IsNullOrEmpty(password) && encryptionService == null)
             throw new InvalidOperationException("Encryption service not available.");
 
+        var cachedSettings = ReadSettingsFromDirectory(tempDirectory);
+        var copy = cachedSettings?.AccountantBooks?.Copy;
+        if (copy != null && string.IsNullOrEmpty(password))
+            throw new InvalidOperationException("An accountant's copy is always saved with its password.");
+
         if (!string.IsNullOrEmpty(password))
         {
             var saltBytes = KeyDerivation.GenerateSalt();
@@ -238,9 +263,8 @@ public class FileService(
                 keyWrapNonce = Convert.ToBase64String(wrapNonce);
                 wrappedKey = Convert.ToBase64String(KeyEnvelope.Wrap(dataKey, kek, wrapNonce));
 
-                // Null when no recovery key is configured for this build. The file is
-                // still valid, it just has no recovery path.
-                recoveryBlob = RecoveryKeyProvider.TryWrapDataKey(dataKey, recoveryPublicKeyPem);
+                // Null when this build has no recovery key, and always for an accountant's copy, which only its password opens.
+                recoveryBlob = copy != null ? null : RecoveryKeyProvider.TryWrapDataKey(dataKey, recoveryPublicKeyPem);
                 recoveryKeyId = recoveryBlob is null ? null : RecoveryKeyProvider.CurrentKeyId;
 
                 var plaintext = ReadAllBytes(compressedStream);
@@ -255,12 +279,10 @@ public class FileService(
             }
         }
 
-        // Create footer, read settings once and share across footer fields
-        var cachedSettings = ReadSettingsFromDirectory(tempDirectory);
         var footer = new FileFooter
         {
             Version = GetAppVersionFromDirectory(cachedSettings),
-            FormatVersion = FileFormatConstants.FormatVersion,
+            FormatVersion = copy != null ? FileFormatConstants.AccountantCopyFormatVersion : FileFormatConstants.FormatVersion,
             IsEncrypted = !string.IsNullOrEmpty(password),
             Salt = salt,
             Iv = iv,
@@ -275,7 +297,8 @@ public class FileService(
             ModifiedAt = DateTime.UtcNow,
             // Biometric unlock substitutes for typing the password, so it is meaningless without one.
             BiometricEnabled = !string.IsNullOrEmpty(password) && GetBiometricEnabledFromDirectory(cachedSettings),
-            LogoThumbnail = GenerateLogoThumbnail(tempDirectory, cachedSettings?.Company?.LogoFileName)
+            LogoThumbnail = GenerateLogoThumbnail(tempDirectory, cachedSettings?.Company?.LogoFileName),
+            AccountantCopy = copy == null ? null : CopyHeader.From(copy, Accountant.PlanPass.PlanOf(copy.PlanPass))
         };
 
         // Check if file exists to preserve created date
@@ -291,8 +314,7 @@ public class FileService(
         var replacing = File.Exists(filePath);
         try
         {
-            await using (var fileStream = new FileStream(
-                tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+            await using (var fileStream = FileAccessHelper.Create(tempPath, useAsync: true))
             {
                 contentStream.Position = 0;
                 await contentStream.CopyToAsync(fileStream, cancellationToken);
@@ -302,6 +324,12 @@ public class FileService(
                 fileStream.Flush(flushToDisk: true);
             }
             await AtomicFile.ReplaceAsync(tempPath, filePath, overwrite: true, cancellationToken);
+        }
+        catch (FileNotFoundException ex) when (FileAccessHelper.IsRefusedWrite(ex, filePath))
+        {
+            // The new file vanishing between the write and the swap is antivirus quarantining it.
+            AtomicFile.TryDeleteTemp(tempPath, filePath, replacing);
+            throw FileAccessHelper.ForWrite(ex, filePath);
         }
         catch
         {
@@ -401,7 +429,7 @@ public class FileService(
     /// than the running app's version. Legacy files (stamped "1.0.0" before the version-check
     /// feature shipped) and files with unparseable versions are allowed to load.
     /// </summary>
-    private static void ValidateAppVersion(string? fileVersion)
+    internal static void ValidateAppVersion(string? fileVersion)
     {
         if (string.IsNullOrEmpty(fileVersion) || !Version.TryParse(fileVersion, out var fileVer))
         {
@@ -478,6 +506,7 @@ public class FileService(
 
         // Absent from every file written before sales tax filing shipped.
         var salesTaxFilingsTask   = ReadJsonAsync<List<Models.Transactions.SalesTaxFiling>>(tempDirectory, "salesTaxFilings.json", cancellationToken);
+        var taxCodesTask          = ReadJsonAsync<List<Models.SalesTax.TaxCode>>(tempDirectory, "taxCodes.json", cancellationToken);
         var ownerMoneyTask        = ReadJsonAsync<List<Models.Transactions.OwnerMoneyEntry>>(tempDirectory, "ownerMoney.json", cancellationToken);
         var loansTask             = ReadJsonAsync<List<Models.Transactions.Loan>>(tempDirectory, "loans.json", cancellationToken);
         var loanEntriesTask       = ReadJsonAsync<List<Models.Transactions.LoanEntry>>(tempDirectory, "loanEntries.json", cancellationToken);
@@ -492,6 +521,27 @@ public class FileService(
         // ReadJsonAsync handles by returning null.
         var pairedDevicesTask     = ReadJsonAsync<List<Models.Tracking.PairedDevice>>(tempDirectory, "pairedDevices.json", cancellationToken);
         var ingestedScanUidsTask  = ReadJsonAsync<List<string>>(tempDirectory, "ingestedScanUids.json", cancellationToken);
+        var phoneSyncTask         = ReadJsonAsync<Models.Tracking.PhoneSyncState>(tempDirectory, PhoneSyncFile, cancellationToken);
+
+        // Written only once a US form is filed, so a missing file leaves the list null.
+        var usFiledFormsTask      = ReadJsonAsync<List<Models.Payroll.Us.UsFiledForm>>(tempDirectory, UsFiledFormsFile, cancellationToken);
+        var gstFiledReturnsTask   = ReadJsonAsync<List<Models.SalesTax.GstFiledReturn>>(tempDirectory, GstFiledReturnsFile, cancellationToken);
+        var gstr2bStatementsTask  = ReadJsonAsync<List<Models.India.Gstr2bStatement>>(tempDirectory, Gstr2bStatementsFile, cancellationToken);
+        var supplierTdsTask       = ReadJsonAsync<Models.India.SupplierTdsRecords>(tempDirectory, SupplierTdsFile, cancellationToken);
+        var indiaPayrollFilingsTask = ReadJsonAsync<Models.Payroll.India.IndiaPayrollFilingRecords>(tempDirectory, IndiaPayrollFilingsFile, cancellationToken);
+        var zaPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Za.ZaPayrollFilingRecords>(tempDirectory, ZaPayrollFilingsFile, cancellationToken);
+        var sgPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Sg.SgPayrollFilingRecords>(tempDirectory, SgPayrollFilingsFile, cancellationToken);
+        var iePayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Ie.IePayrollFilingRecords>(tempDirectory, IePayrollFilingsFile, cancellationToken);
+        var coPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Co.CoPayrollFilingRecords>(tempDirectory, CoPayrollFilingsFile, cancellationToken);
+        var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.CorrectionNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var franchiseTask         = ReadJsonAsync<Models.Franchise.FranchiseBooks>(tempDirectory, FranchiseFile, cancellationToken);
+        var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
+        var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
+        var irasDataTask          = ReadJsonAsync<List<EInvoicing.Singapore.IrasDataSubmission>>(tempDirectory, IrasDataFile, cancellationToken);
+        var accountantBaselineTask = ReadJsonAsync<Accountant.CopyBaseline>(tempDirectory, AccountantBaselineFile, cancellationToken);
+        var nonprofitTask         = ReadJsonAsync<Models.Nonprofit.NonprofitBooks>(tempDirectory, NonprofitFile, cancellationToken);
+        var spainFiledReturnsTask = ReadJsonAsync<List<Models.Spain.SpainFiledReturn>>(tempDirectory, SpainFiledReturnsFile, cancellationToken);
+        var verifactuTask         = ReadJsonAsync<List<EInvoicing.Spanish.VerifactuLink>>(tempDirectory, VerifactuFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
         Task[] otherReads =
@@ -504,9 +554,13 @@ public class FileService(
             rentalInventoryTask, rentalsTask, returnsTask, lostDamagedTask, receiptsTask,
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
-            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
+            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, taxCodesTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
-            pairedDevicesTask, ingestedScanUidsTask
+            pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
+            gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
+            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask, irasDataTask, iePayrollFilingsTask, coPayrollFilingsTask, accountantBaselineTask,
+            franchiseTask, nonprofitTask,
+            spainFiledReturnsTask, verifactuTask
         ];
 
         var settings = await settingsTask;
@@ -559,6 +613,7 @@ public class FileService(
             PayRuns = payRunsTask.Result ?? [],
             Assets = assetsTask.Result ?? [],
             SalesTaxFilings = salesTaxFilingsTask.Result ?? [],
+            TaxCodes = taxCodesTask.Result ?? [],
             OwnerMoney = ownerMoneyTask.Result ?? [],
             Loans = loansTask.Result ?? [],
             LoanEntries = loanEntriesTask.Result ?? [],
@@ -569,7 +624,26 @@ public class FileService(
             Trips = tripsTask.Result ?? [],
             MileageYears = mileageYearsTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
-            IngestedScanUids = ingestedScanUidsTask.Result ?? []
+            IngestedScanUids = ingestedScanUidsTask.Result ?? [],
+            PhoneSync = phoneSyncTask.Result ?? new Models.Tracking.PhoneSyncState(),
+            UsFiledForms = usFiledFormsTask.Result,
+            GstFiledReturns = gstFiledReturnsTask.Result,
+            Gstr2bStatements = gstr2bStatementsTask.Result,
+            SupplierTds = supplierTdsTask.Result,
+            IndiaPayrollFilings = indiaPayrollFilingsTask.Result,
+            ZaPayrollFilings = zaPayrollFilingsTask.Result,
+            SgPayrollFilings = sgPayrollFilingsTask.Result,
+            IePayrollFilings = iePayrollFilingsTask.Result,
+            CoPayrollFilings = coPayrollFilingsTask.Result,
+            CorrectionNotes = gstNotesTask.Result,
+            Franchise = franchiseTask.Result,
+            EInvoiceOutbox = eInvoiceOutboxTask.Result,
+            IncomingEInvoices = incomingEInvoicesTask.Result,
+            IrasData = irasDataTask.Result,
+            AccountantBaseline = accountantBaselineTask.Result,
+            Nonprofit = nonprofitTask.Result,
+            SpainFiledReturns = spainFiledReturnsTask.Result,
+            Verifactu = verifactuTask.Result
         };
     }
 
@@ -638,6 +712,7 @@ public class FileService(
         Add("payRuns.json", data.PayRuns);
         Add("assets.json", data.Assets);
         Add("salesTaxFilings.json", data.SalesTaxFilings);
+        Add("taxCodes.json", data.TaxCodes);
         Add("ownerMoney.json", data.OwnerMoney);
         Add("loans.json", data.Loans);
         Add("loanEntries.json", data.LoanEntries);
@@ -649,6 +724,43 @@ public class FileService(
         Add("mileageYears.json", data.MileageYears);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
+        Add(PhoneSyncFile, data.PhoneSync);
+        if (data.UsFiledForms != null)
+            Add(UsFiledFormsFile, data.UsFiledForms);
+        if (data.GstFiledReturns != null)
+            Add(GstFiledReturnsFile, data.GstFiledReturns);
+        if (data.Gstr2bStatements != null)
+            Add(Gstr2bStatementsFile, data.Gstr2bStatements);
+        if (data.SupplierTds != null)
+            Add(SupplierTdsFile, data.SupplierTds);
+        if (data.IndiaPayrollFilings != null)
+            Add(IndiaPayrollFilingsFile, data.IndiaPayrollFilings);
+        if (data.ZaPayrollFilings != null)
+            Add(ZaPayrollFilingsFile, data.ZaPayrollFilings);
+        if (data.SgPayrollFilings != null)
+            Add(SgPayrollFilingsFile, data.SgPayrollFilings);
+        if (data.IePayrollFilings != null)
+            Add(IePayrollFilingsFile, data.IePayrollFilings);
+        if (data.CoPayrollFilings != null)
+            Add(CoPayrollFilingsFile, data.CoPayrollFilings);
+        if (data.CorrectionNotes != null)
+            Add(GstNotesFile, data.CorrectionNotes);
+        if (data.Franchise != null)
+            Add(FranchiseFile, data.Franchise);
+        if (data.EInvoiceOutbox != null)
+            Add(EInvoiceOutboxFile, data.EInvoiceOutbox);
+        if (data.IncomingEInvoices != null)
+            Add(IncomingEInvoicesFile, data.IncomingEInvoices);
+        if (data.IrasData != null)
+            Add(IrasDataFile, data.IrasData);
+        if (data.AccountantBaseline != null)
+            Add(AccountantBaselineFile, data.AccountantBaseline);
+        if (data.Nonprofit != null)
+            Add(NonprofitFile, data.Nonprofit);
+        if (data.SpainFiledReturns != null)
+            Add(SpainFiledReturnsFile, data.SpainFiledReturns);
+        if (data.Verifactu != null)
+            Add(VerifactuFile, data.Verifactu);
 
         // Write directly to the provided company directory - caller is responsible for providing the correct path
         await Task.Run(() =>
@@ -658,6 +770,42 @@ public class FileService(
                 cancellationToken.ThrowIfCancellationRequested();
                 File.WriteAllBytes(Path.Combine(companyDirectory, fileName), bytes);
             }
+
+            // The directory is reused between saves, so a list undone back to null must not leave the last save's file behind.
+            if (data.UsFiledForms == null)
+                File.Delete(Path.Combine(companyDirectory, UsFiledFormsFile));
+            if (data.GstFiledReturns == null)
+                File.Delete(Path.Combine(companyDirectory, GstFiledReturnsFile));
+            if (data.Gstr2bStatements == null)
+                File.Delete(Path.Combine(companyDirectory, Gstr2bStatementsFile));
+            if (data.SupplierTds == null)
+                File.Delete(Path.Combine(companyDirectory, SupplierTdsFile));
+            if (data.IndiaPayrollFilings == null)
+                File.Delete(Path.Combine(companyDirectory, IndiaPayrollFilingsFile));
+            if (data.ZaPayrollFilings == null)
+                File.Delete(Path.Combine(companyDirectory, ZaPayrollFilingsFile));
+            if (data.SgPayrollFilings == null)
+                File.Delete(Path.Combine(companyDirectory, SgPayrollFilingsFile));
+            if (data.IePayrollFilings == null)
+                File.Delete(Path.Combine(companyDirectory, IePayrollFilingsFile));
+            if (data.CorrectionNotes == null)
+                File.Delete(Path.Combine(companyDirectory, GstNotesFile));
+            if (data.Franchise == null)
+                File.Delete(Path.Combine(companyDirectory, FranchiseFile));
+            if (data.EInvoiceOutbox == null)
+                File.Delete(Path.Combine(companyDirectory, EInvoiceOutboxFile));
+            if (data.IncomingEInvoices == null)
+                File.Delete(Path.Combine(companyDirectory, IncomingEInvoicesFile));
+            if (data.IrasData == null)
+                File.Delete(Path.Combine(companyDirectory, IrasDataFile));
+            if (data.AccountantBaseline == null)
+                File.Delete(Path.Combine(companyDirectory, AccountantBaselineFile));
+            if (data.Nonprofit == null)
+                File.Delete(Path.Combine(companyDirectory, NonprofitFile));
+            if (data.SpainFiledReturns == null)
+                File.Delete(Path.Combine(companyDirectory, SpainFiledReturnsFile));
+            if (data.Verifactu == null)
+                File.Delete(Path.Combine(companyDirectory, VerifactuFile));
         }, cancellationToken);
 
         // Deliberately does not mark the data saved, because this only stages JSON into the temp directory and nothing is durable until the caller commits.

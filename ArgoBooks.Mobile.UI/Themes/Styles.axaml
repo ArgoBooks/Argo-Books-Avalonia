@@ -1,0 +1,55 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:ArgoBooks.Mobile.UI">
+
+  <!-- Cards: Surface, 16 radius, 16 padding, a soft shadow in light mode. -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="16" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ShadowCard}" />
+  </Style>
+  <Style Selector="Border.hairline">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+  </Style>
+  <!-- The divider between list rows starts after the 40 dp avatar. -->
+  <Style Selector="Border.row-divider">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="68,0,0,0" />
+    <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+  </Style>
+
+  <!-- Phones scroll by touch, so pages show no scroll bar. -->
+  <Style Selector="ScrollViewer">
+    <Setter Property="VerticalScrollBarVisibility" Value="Hidden" />
+  </Style>
+
+  <!-- Text fields: 48 high, 12 radius; the focus border is 2 dp, so the padding drops by 1 to keep the text still. -->
+  <Style Selector="TextBox">
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox:focus">
+    <Setter Property="Padding" Value="13,11" />
+  </Style>
+  <Style Selector="TextBox.invalid">
+    <Setter Property="BorderBrush" Value="{DynamicResource CriticalTextBrush}" />
+  </Style>
+  <Style Selector="TextBox.search">
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="4,10,16,10" />
+    <Setter Property="InnerLeftContent">
+      <Template>
+        <PathIcon Data="{x:Static ui:Icons.Search}" Width="20" Height="20" Margin="14,0,6,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+      </Template>
+    </Setter>
+  </Style>
+  <Style Selector="TextBox.search:focus">
+    <Setter Property="Padding" Value="3,9,15,9" />
+  </Style>
+</Styles>

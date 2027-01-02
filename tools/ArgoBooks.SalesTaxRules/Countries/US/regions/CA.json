@@ -1,0 +1,114 @@
+{
+  "agencies": [
+    {
+      "id": "us-ca",
+      "name": "California Department of Tax and Fee Administration",
+      "region": "CA",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ca-state",
+      "name": "California state sales tax",
+      "agencyId": "us-ca",
+      "rates": [
+        {
+          "from": "2017-01-01",
+          "percent": 7.25
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ca",
+      "name": "California {rate}",
+      "treatment": "Standard",
+      "region": "CA",
+      "parts": [
+        {
+          "partId": "us-ca-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "ca-groceries",
+      "name": "California exempt groceries",
+      "treatment": "Exempt",
+      "region": "CA",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ca-medicine",
+      "name": "California exempt medicine",
+      "treatment": "Exempt",
+      "region": "CA",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ca",
+      "region": "CA",
+      "amount": 500000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "California asks remote sellers to register once sales into California pass US$500,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "CDTFA Publication 73: Your California Seller's Permit",
+      "edition": "October 2026",
+      "url": "https://www.cdtfa.ca.gov/formspubs/pub73.pdf",
+      "file": "US/CA/CA-pub73.pdf"
+    },
+    {
+      "title": "CDTFA: California City & County Sales & Use Tax Rates",
+      "edition": "Read 2026-12-21",
+      "url": "https://cdtfa.ca.gov/taxes-and-fees/sales-use-tax-rates.htm",
+      "file": "US/CA/CA-sales-use-tax-rates.html"
+    },
+    {
+      "title": "CDTFA Regulation 1602, Food Products",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.cdtfa.ca.gov/lawguides/vol1/sutr/1602.html",
+      "file": "US/CA/CA-reg-1602-food-products.html"
+    },
+    {
+      "title": "CDTFA Regulation 1591, Medicines and Medical Devices",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.cdtfa.ca.gov/lawguides/vol1/sutr/1591.html",
+      "file": "US/CA/CA-reg-1591-medicines.html"
+    }
+  ]
+}

@@ -27,7 +27,8 @@ public class StatusToBrushConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is not string status)
+        // An enum such as IndiaTone is matched by its name, the same way a status string is.
+        if (value is not (string or Enum) || value.ToString() is not { } status)
             return new SolidColorBrush(Color.Parse(_defaultColor));
 
         var color = _statusColors.GetValueOrDefault(status, _defaultColor);
@@ -115,6 +116,29 @@ public static class StatusConverters
             ["Due"] = OrangeFg,
             ["Overdue"] = RedFg,
             ["Filed"] = GreenFg
+        }, GrayFg);
+
+    #endregion
+
+    #region India status tone
+
+    // The India screens colour a pill by its tone rather than its words, since words such as "Paid 12 Jan" carry a date.
+    public static readonly IValueConverter IndiaToneBackground = new StatusToBrushConverter(
+        new Dictionary<string, string>
+        {
+            ["Info"] = BlueBg,
+            ["Warning"] = OrangeBg,
+            ["Danger"] = RedBg,
+            ["Good"] = GreenBg
+        });
+
+    public static readonly IValueConverter IndiaToneForeground = new StatusToBrushConverter(
+        new Dictionary<string, string>
+        {
+            ["Info"] = BlueFg,
+            ["Warning"] = OrangeFg,
+            ["Danger"] = RedFg,
+            ["Good"] = GreenFg
         }, GrayFg);
 
     #endregion

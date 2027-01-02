@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.Core.Models.Transactions;
@@ -68,6 +69,20 @@ public partial class Quote : ObservableObject, IRecord
     /// </summary>
     [JsonPropertyName("taxAmount")]
     public decimal TaxAmount { get; set; }
+
+    /// <summary>The tax owed to each agency, worked out from the lines' tax codes.</summary>
+    [JsonPropertyName("taxParts")]
+    public List<RecordedTaxPart> TaxParts { get; set; } = [];
+
+    /// <summary>True when the line prices already include the tax.</summary>
+    [JsonPropertyName("pricesIncludeTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PricesIncludeTax { get; set; }
+
+    /// <summary>Where the sale is taxed, or null when none was worked out.</summary>
+    [JsonPropertyName("supplyPlace")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SupplyPlace? SupplyPlace { get; set; }
 
     /// <summary>
     /// Whether the tax value is a flat amount rather than a percentage of the taxable base.
@@ -222,6 +237,9 @@ public partial class Quote : ObservableObject, IRecord
         Subtotal = Subtotal,
         TaxRate = TaxRate,
         TaxAmount = TaxAmount,
+        TaxParts = TaxParts,
+        PricesIncludeTax = PricesIncludeTax,
+        SupplyPlace = SupplyPlace,
         TaxIsFixed = TaxIsFixed,
         CustomFeeLabel = CustomFeeLabel,
         CustomFeeAmount = CustomFeeAmount,

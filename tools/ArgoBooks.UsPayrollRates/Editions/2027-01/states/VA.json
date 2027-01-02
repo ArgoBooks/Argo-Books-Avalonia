@@ -1,0 +1,100 @@
+{
+  "state": "VA",
+  "name": "Virginia",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "carriedForward": false,
+  "usesFederalW4": false,
+  "withholdingAgency": { "id": "state:VA", "name": "Virginia Department of Taxation" },
+  "unemploymentAgency": { "id": "sui:VA", "name": "Virginia Employment Commission" },
+  "newHire": { "url": "https://va-newhire.com/", "days": 20 },
+  "deposits": [
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 25 } },
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
+  "unemployment": { "wageBase": 8000, "newEmployerRate": 0.025, "employeeRate": 0, "employeeWageBase": 0, "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+  "programs": [],
+  "reciprocity": ["DC", "KY", "MD", "PA", "WV"],
+  "residentCredit": true,
+  "withholding": {
+    "standardDeduction": 9200,
+    "personalExemption": 930,
+    "ageBlindExemption": 800,
+    "supplementalRate": 0.0575,
+    "brackets": [
+      { "over": 0, "taxBase": 0, "rate": 0.02 },
+      { "over": 3000, "taxBase": 60, "rate": 0.03 },
+      { "over": 5000, "taxBase": 120, "rate": 0.05 },
+      { "over": 17000, "taxBase": 720, "rate": 0.0575 }
+    ]
+  },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 9200,
+    "personalExemption": 930,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.02
+      },
+      {
+        "over": 3000,
+        "rate": 0.03
+      },
+      {
+        "over": 5000,
+        "rate": 0.05
+      },
+      {
+        "over": 17000,
+        "rate": 0.0575
+      }
+    ],
+    "zeroTaxIfIncomeAtMost": 15960,
+    "sources": [
+      {
+        "title": "Code of Virginia 58.1-320, Imposition of tax (2%, 3%, 5%, 5.75% at 3,000 / 5,000 / 17,000)",
+        "edition": "read 2026-12-25",
+        "url": "https://law.lis.virginia.gov/vacode/title58.1/chapter3/section58.1-320/"
+      },
+      {
+        "title": "Code of Virginia 58.1-322.03, Virginia adjusted gross income deductions (standard deduction single $8,750 for 2025 and 2026, $9,200 for 2027, $9,300 for 2028-2029, $3,000 from 2030; $930 per personal exemption)",
+        "edition": "read 2026-12-25",
+        "url": "https://law.lis.virginia.gov/vacode/title58.1/chapter3/section58.1-322.03/"
+      },
+      {
+        "title": "Code of Virginia 58.1-339.8, Income tax credit for low-income individuals ($300 per person, nonrefundable, family VAGI at or below 100% of the poverty guideline)",
+        "edition": "read 2026-12-25",
+        "url": "https://law.lis.virginia.gov/vacode/title58.1/chapter3/section58.1-339.8/"
+      },
+      {
+        "title": "Virginia Tax, Credit for Low-Income Individuals (For 2026: family size 1, $15,960)",
+        "edition": "read 2026-12-25",
+        "url": "https://www.tax.virginia.gov/low-income-individuals-credit"
+      },
+      {
+        "title": "Code of Virginia 58.1-321, Exemptions and exclusions (no tax on a single individual with VAGI under $11,950)",
+        "edition": "read 2026-12-25",
+        "url": "https://law.lis.virginia.gov/vacode/title58.1/chapter3/section58.1-321/"
+      },
+      {
+        "title": "Virginia Tax, Withholding Table for Wages Paid January 1, 2027, to December 31, 2027 ($9,200 single standard deduction for taxable year 2027)",
+        "edition": "2027",
+        "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/employer-withholding-tables-january-2027-and-later-any.pdf"
+      }
+    ]
+  },
+  "sources": [
+    { "title": "Virginia Tax, Income Tax Withholding Guide for Employers (formula, supplemental wages, reciprocity, filing frequencies and due dates)", "edition": "Rev. 10/26", "url": "https://www.tax.virginia.gov/" },
+    { "title": "Virginia Tax, Withholding Table for Wages Paid January 1, 2027, to December 31, 2027", "edition": "2027", "url": "https://www.tax.virginia.gov/" },
+    { "title": "Virginia Tax, Form VA-4 Employee's Virginia Income Tax Withholding Exemption Certificate", "edition": "Rev. 04/26", "url": "https://www.tax.virginia.gov/" },
+    { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (Virginia: wage base $8,000, new employer rate 2.50%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "Code of Virginia 60.2-531, Experience rating tax table (rates 0.1% to 6.2%)", "edition": "read 2026-12-18", "url": "https://law.lis.virginia.gov/vacode/title60.2/chapter5/section60.2-531/" },
+    { "title": "16VAC5-32-20(B), Required reports (quarterly reports due the last day of the month after the quarter)", "edition": "read 2026-12-18", "url": "https://law.lis.virginia.gov/admincode/title16/agency5/chapter32/section20/" },
+    { "title": "Code of Virginia 63.2-1946, New hire reporting (within 20 days)", "edition": "read 2026-12-18", "url": "https://law.lis.virginia.gov/vacode/title63.2/chapter19/section63.2-1946/" },
+    { "title": "OCSE, State New Hire Reporting Contacts and Program Requirements (Virginia New Hire Reporting Center website)", "edition": "April 2024", "url": "https://acf.gov/ocse/contact-information/state-new-hire-reporting-contacts-and-program-requirements" }
+  ]
+}

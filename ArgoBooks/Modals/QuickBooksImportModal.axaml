@@ -49,7 +49,7 @@
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
         <Style Selector="Border.step-number TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -165,7 +165,7 @@
                                         <TextBlock Text="{loc:Loc 'Export your lists'}"
                                                    FontSize="14" FontWeight="Medium"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{loc:Loc 'Run the customer and supplier contact lists, and the item listing, then export each one to Excel.'}"
+                                        <TextBlock Text="{loc:Loc 'Choose File, then Utilities, then Export, then Lists to IIF Files, and tick every list. Reckon Accounts uses the same menu. Argo Books reads the IIF file as it is.'}"
                                                    FontSize="13" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextTertiaryBrush}" />
                                     </StackPanel>
@@ -211,7 +211,7 @@
                                                FontSize="15" FontWeight="Medium"
                                                HorizontalAlignment="Center"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Text="{loc:Loc 'Add as many as you have. Export them as Excel rather than CSV, and Argo Books works out the rest, so the files do not need tidying first.'}"
+                                    <TextBlock Text="{loc:Loc 'Add as many as you have. Excel files read best, CSV and IIF work too, and Argo Books works out the rest, so the files do not need tidying first.'}"
                                                FontSize="13" TextWrapping="Wrap"
                                                TextAlignment="Center" MaxWidth="400"
                                                HorizontalAlignment="Center"
@@ -222,6 +222,20 @@
                                             Command="{Binding ChooseFilesCommand}" />
                                 </StackPanel>
                             </Border>
+
+                            <!-- The offer sits right under the notice, so someone told a file can't be read sees a way forward at once. -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding Notice}"
+                                           IsVisible="{Binding HasNotice}"
+                                           FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource WarningBrush}" />
+                                <Button Classes="link-button"
+                                        HorizontalAlignment="Left"
+                                        Command="{Binding EmailUsCommand}">
+                                    <TextBlock Text="{loc:Loc 'Stuck? Email us your QuickBooks exports and we\'ll move your books over for you, free.'}"
+                                               FontSize="12" TextWrapping="Wrap" />
+                                </Button>
+                            </StackPanel>
 
                             <!-- Chosen files -->
                             <StackPanel Spacing="8" IsVisible="{Binding HasFiles}">

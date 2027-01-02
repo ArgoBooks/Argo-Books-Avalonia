@@ -135,6 +135,18 @@ public static class CraFormat
 
     public static bool IsUnitedStates(string? country) => Alpha3Country(country) == "USA";
 
+    public static bool IsAustralia(string? country) => Alpha3Country(country) == "AUS";
+
+    public static bool IsIndia(string? country) => Alpha3Country(country) == "IND";
+
+    public static bool IsSouthAfrica(string? country) => Alpha3Country(country) == "ZAF";
+
+    public static bool IsSingapore(string? country) => Alpha3Country(country) == "SGP";
+
+    public static bool IsIreland(string? country) => Alpha3Country(country) == "IRL";
+
+    public static bool IsColombia(string? country) => Alpha3Country(country) == "COL";
+
     #endregion
 
     #region Postal codes

@@ -1,7 +1,7 @@
 // Records argorobots.com's free invoice or estimate generator as a take, the way Takes.cs records the app: a hand moves,
 // clicks and types through the page while every change is saved. The take keeps its own clock, so it plays at an even
 // speed however long the browser takes to draw each change. invoice_short.py turns it into the take format the edit reads.
-// Usage: node record_generator.js invoice|estimate|taxcalc|mileage|hourly|margin|breakeven|etsy|cake|freelancetax|candle|craftfair|latefee|soap|tumbler|crochet|sticker|cleaner|driver|printable|stylist|quilt OUT_FOLDER   (run "npm install" in this folder first)
+// Usage: node record_generator.js invoice|estimate|taxcalc|mileage|hourly|margin|breakeven|etsy|cake|freelancetax|candle|craftfair|latefee|soap|tumbler|crochet|sticker|cleaner|driver|printable|stylist|quilt|payroll OUT_FOLDER   (run "npm install" in this folder first)
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright-core");
@@ -31,11 +31,13 @@ const PAGES = {
   printable: "https://argorobots.com/etsy-fee-calculator/",
   stylist: "https://argorobots.com/self-employed-tax-calculator/",
   quilt: "https://argorobots.com/etsy-fee-calculator/",
+  // Served from the website's folder with "php -S 127.0.0.1:8099", since the page's new payroll price is not live yet.
+  payroll: "http://127.0.0.1:8099/payroll/",
 };
 const SCALE = 2;
 // Taller than the app's window, so the whole width of the invoice fits across the tall frame of a Short. The tax calculator
 // goes into a 16:9 video beside the app's takes, so it is recorded at the app's own window size.
-const VIEWPORTS = { invoice: { width: 1600, height: 1000 }, estimate: { width: 1600, height: 1000 }, taxcalc: { width: 1600, height: 900 }, mileage: { width: 1600, height: 900 }, hourly: { width: 1600, height: 1000 }, margin: { width: 1600, height: 1000 }, breakeven: { width: 1600, height: 1000 }, etsy: { width: 1600, height: 1000 }, cake: { width: 1600, height: 1000 }, freelancetax: { width: 1600, height: 1000 }, candle: { width: 1600, height: 1000 }, craftfair: { width: 1600, height: 1000 }, latefee: { width: 1600, height: 1000 }, soap: { width: 1600, height: 1000 }, tumbler: { width: 1600, height: 1000 }, crochet: { width: 1600, height: 1000 }, sticker: { width: 1600, height: 1000 }, cleaner: { width: 1600, height: 1000 }, driver: { width: 1600, height: 1000 }, printable: { width: 1600, height: 1000 }, stylist: { width: 1600, height: 1000 }, quilt: { width: 1600, height: 1000 } };
+const VIEWPORTS = { invoice: { width: 1600, height: 1000 }, estimate: { width: 1600, height: 1000 }, taxcalc: { width: 1600, height: 900 }, mileage: { width: 1600, height: 900 }, hourly: { width: 1600, height: 1000 }, margin: { width: 1600, height: 1000 }, breakeven: { width: 1600, height: 1000 }, etsy: { width: 1600, height: 1000 }, cake: { width: 1600, height: 1000 }, freelancetax: { width: 1600, height: 1000 }, candle: { width: 1600, height: 1000 }, craftfair: { width: 1600, height: 1000 }, latefee: { width: 1600, height: 1000 }, soap: { width: 1600, height: 1000 }, tumbler: { width: 1600, height: 1000 }, crochet: { width: 1600, height: 1000 }, sticker: { width: 1600, height: 1000 }, cleaner: { width: 1600, height: 1000 }, driver: { width: 1600, height: 1000 }, printable: { width: 1600, height: 1000 }, stylist: { width: 1600, height: 1000 }, quilt: { width: 1600, height: 1000 }, payroll: { width: 640, height: 1000 } };
 
 class Take {
   constructor(page, folder) {
@@ -937,6 +939,36 @@ const RECORDINGS = {
     take.hold(3.5);
     take.mark("end");
   },
+  // The café payroll Short's example: 8 people on payroll, read off the Wagepoint Core row and then the Argo Books row.
+  async payroll(page, take) {
+    const top = await page.evaluate(() => document.querySelector(".pr-calc").getBoundingClientRect().top + window.scrollY - 60);
+    await take.scrollTo(top, 0.01);
+    await page.waitForTimeout(1200);
+    await take.snap();
+    take.mark("top");
+    await take.place("calc", ".pr-calc");
+    await take.place("control", ".pr-calc-control");
+    await take.place("table", ".pr-calc-table");
+    take.hold(0.6);
+    await take.moveInto("headcount", "#pr-headcount", 0, 0.8);
+    take.mark("click_headcount");
+    await take.click();
+    await take.retype("8", 0.2);
+    take.mark("typed");
+    take.hold(0.3);
+    await take.place("wagepoint", 'tr[data-provider="Wagepoint"]');
+    await take.place("argo", "tr[data-argo]");
+    await take.place("saving", ".pr-calc-saving");
+    const wagepoint = await take.place("wagepoint_year", 'tr[data-provider="Wagepoint"] [data-cell="yearly"]');
+    await take.moveTo(wagepoint.x + wagepoint.width * 0.6, wagepoint.y + wagepoint.height / 2 + 22, 0.8);
+    take.mark("look_wagepoint");
+    take.hold(0.8);
+    const argo = await take.place("argo_year", 'tr[data-argo] [data-cell="yearly"]');
+    await take.moveTo(argo.x + argo.width * 0.6, argo.y + argo.height / 2 + 22, 0.7);
+    take.mark("look_argo");
+    take.hold(4.0);
+    take.mark("end");
+  },
   async estimate(page, take) {
     await opening(take, 3.0);
     await parties(take, "Northline Decks", "Northline Decks\n214 Harbor Road\nPortland, ME 04102", "Linda Park\n88 Maple Avenue\nPortland, ME 04103");
@@ -951,7 +983,7 @@ const RECORDINGS = {
 
 (async () => {
   const [kind, folder] = process.argv.slice(2);
-  if (!RECORDINGS[kind] || !folder) throw new Error("Usage: node record_generator.js invoice|estimate|taxcalc|mileage|hourly|margin|breakeven|etsy|cake|freelancetax|candle|craftfair|latefee|soap|tumbler|crochet|sticker|cleaner|driver|printable|stylist|quilt OUT_FOLDER");
+  if (!RECORDINGS[kind] || !folder) throw new Error("Usage: node record_generator.js invoice|estimate|taxcalc|mileage|hourly|margin|breakeven|etsy|cake|freelancetax|candle|craftfair|latefee|soap|tumbler|crochet|sticker|cleaner|driver|printable|stylist|quilt|payroll OUT_FOLDER");
   const viewport = VIEWPORTS[kind];
   fs.rmSync(path.join(folder, "frames"), { recursive: true, force: true });
   fs.mkdirSync(path.join(folder, "frames"), { recursive: true });

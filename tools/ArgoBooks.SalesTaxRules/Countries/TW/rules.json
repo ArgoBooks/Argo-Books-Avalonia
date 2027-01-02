@@ -1,0 +1,77 @@
+{
+  "formatVersion": 1,
+  "country": "TW",
+  "name": "Taiwan",
+  "revision": 2,
+  "currency": "TWD",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "tw-nta",
+      "name": "National Taxation Bureau, Ministry of Finance",
+      "currency": "TWD",
+      "frequencies": [ "Monthly", "TwoMonthly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 },
+        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 15 }
+      ],
+      "filingMethods": [ "regular" ],
+      "weekend": "after"
+    }
+  ],
+  "parts": [
+    { "id": "tw-vat", "name": "Business tax", "agencyId": "tw-nta", "rates": [ { "from": "2000-01-01", "percent": 5 } ], "aliases": [ "VAT", "營業稅" ] },
+    { "id": "tw-vat-small", "name": "Business tax (small business)", "agencyId": "tw-nta", "rates": [ { "from": "2000-01-01", "percent": 1 } ] },
+    { "id": "tw-vat-special-15", "name": "Business tax (night clubs, restaurants with shows)", "agencyId": "tw-nta", "rates": [ { "from": "2014-01-08", "percent": 15 } ] },
+    { "id": "tw-vat-special-25", "name": "Business tax (saloons, tea rooms, bars with companionship)", "agencyId": "tw-nta", "rates": [ { "from": "2014-01-08", "percent": 25 } ] },
+    { "id": "tw-vat-core-2", "name": "Business tax (core financial business)", "agencyId": "tw-nta", "rates": [ { "from": "2014-06-04", "percent": 2 } ] },
+    { "id": "tw-vat-reinsurance-1", "name": "Business tax (reinsurance premiums)", "agencyId": "tw-nta", "rates": [ { "from": "2014-06-04", "percent": 1 } ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "Business tax {rate}", "treatment": "Standard", "parts": [ { "partId": "tw-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "land", "name": "Exempt land", "treatment": "Exempt", "productKind": "land" },
+    { "id": "healthcare", "name": "Exempt medical services", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "newspapers", "name": "Exempt newspapers", "treatment": "Exempt", "productKind": "newspapers" },
+    { "id": "small-business", "name": "Small business tax {rate}", "treatment": "Reduced", "parts": [ { "partId": "tw-vat-small" } ], "forPurchases": false },
+    { "id": "special-food-15", "name": "Business tax {rate} (night clubs and restaurants with shows)", "treatment": "Standard", "parts": [ { "partId": "tw-vat-special-15" } ], "forPurchases": false },
+    { "id": "special-food-25", "name": "Business tax {rate} (saloons, tea rooms and bars with companionship)", "treatment": "Standard", "parts": [ { "partId": "tw-vat-special-25" } ], "forPurchases": false },
+    { "id": "core-financial-2", "name": "Business tax {rate} (core financial business)", "treatment": "Reduced", "parts": [ { "partId": "tw-vat-core-2" } ], "forPurchases": false },
+    { "id": "reinsurance-1", "name": "Business tax {rate} (reinsurance premiums)", "treatment": "Reduced", "parts": [ { "partId": "tw-vat-reinsurance-1" } ], "forPurchases": false },
+    { "id": "reverse-charge-purchase", "name": "Business tax {rate} (services from abroad, reverse charge)", "treatment": "ReverseCharge", "parts": [ { "partId": "tw-vat" } ], "forSales": false },
+    { "id": "gifts", "name": "Business tax {rate} (gifts, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "tw-vat", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "entertainment", "name": "Business tax {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "tw-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "tw-nta", "amount": 600000, "currency": "TWD", "basis": "calendarYear", "text": "A seller abroad registers for Taiwan business tax once its annual sales of electronic services to individuals in Taiwan pass NT$600,000." }
+  ],
+  "sources": [
+    { "title": "Administrative Procedure Act art. 48(4) (a period ending on a Saturday, Sunday or holiday ends on the next working day)", "edition": "Read 2026-12-25", "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=A0030055&flno=48", "file": "TW/apa-art-48.html" },
+    { "title": "Value-added and Non-value-added Business Tax Act (English)", "edition": "Amended 2025-05-28", "url": "https://law.moj.gov.tw/ENG/LawClass/LawAll.aspx?pcode=G0340080", "file": "TW/TW-business-tax-act-en.html" },
+    { "title": "加值型及非加值型營業稅法 (Chinese, prevails)", "edition": "Read 2026-12-21", "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340080", "file": "TW/TW-business-tax-act-zh.html" },
+    { "title": "NTBT: Offshore Electronic Service Suppliers Must Register and File Business Tax", "edition": "2026-12-01", "url": "https://www.ntbt.gov.tw/English/singlehtml/745d73afa03148fea8b721bb9403238e?cntId=b18b29e50f8542a4a98a48377ea1b1a5", "file": "TW/TW-NTBT-offshore-notice-2026-12-01.html" },
+    { "title": "Ministry of Finance: Constructing a fair tax environment", "edition": "Last updated 2026-11-17", "url": "https://www.mof.gov.tw/eng/multiplehtml/7015", "file": "TW/TW-MOF-fair-tax-environment.html" }
+  ]
+}

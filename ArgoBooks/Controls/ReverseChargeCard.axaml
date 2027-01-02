@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="320"
+             x:Class="ArgoBooks.Controls.ReverseChargeCard"
+             x:DataType="vm:IndiaExpenseViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.row-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-value">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- What an expense owes under reverse charge, shown when the supplier is one whose GST the business pays itself. -->
+    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1" CornerRadius="8" Padding="16,14" IsVisible="{Binding ShowCard}">
+        <StackPanel Spacing="10">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{loc:Loc 'GST UNDER REVERSE CHARGE'}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                <TextBlock Text="{Binding Intro}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+            </StackPanel>
+
+            <!-- The labels share one column width, so every amount lines up on the right. -->
+            <ItemsControl ItemsSource="{Binding Rows}" Grid.IsSharedSizeScope="True" MaxWidth="560" HorizontalAlignment="Left">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReverseChargeRow">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Value" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding Label}" Classes="row-label" Margin="0,0,24,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Value}" Classes="row-value" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding PayNote}" />
+
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" IsVisible="{Binding ShowDocuments}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding Documents}" FontSize="13" VerticalAlignment="Center"
+                               TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="secondary-button" Content="{loc:Loc 'View self-invoice'}"
+                                Command="{Binding ViewSelfInvoiceCommand}" IsVisible="{Binding CanViewSelfInvoice}" />
+                        <Button Classes="secondary-button" Content="{loc:Loc 'View payment voucher'}"
+                                Command="{Binding ViewPaymentVoucherCommand}" IsVisible="{Binding CanViewPaymentVoucher}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

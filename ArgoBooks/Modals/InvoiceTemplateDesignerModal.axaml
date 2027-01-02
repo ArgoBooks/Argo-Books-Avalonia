@@ -30,7 +30,7 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Margin" Value="1" />
         </Style>
@@ -217,7 +217,7 @@
                                                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                                                            TextTrimming="CharacterEllipsis" />
                                                                 <TextBlock Text="{Binding BaseTemplate}"
-                                                                           FontSize="11"
+                                                                           FontSize="12"
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                                             </StackPanel>
                                                             <Button Grid.Column="1"
@@ -562,6 +562,52 @@
                                                           Content="{loc:Loc 'Show tax breakdown'}" />
                                                 <CheckBox IsChecked="{Binding ShowPaymentInstructions}"
                                                           Content="{loc:Loc 'Show payment instructions'}" />
+
+                                                <StackPanel Spacing="8" IsVisible="{Binding IsCzech}">
+                                                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,6" />
+                                                    <CheckBox IsChecked="{Binding PrintInCzech}"
+                                                              Content="{loc:Loc 'Print the invoice in Czech'}" />
+                                                    <TextBlock Text="{loc:Loc 'Turn this off for customers abroad. The labels, amounts and dates then print in English, and the IČO, DIČ and VAT notes stay in Czech.'}"
+                                                               FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <CheckBox IsChecked="{Binding ShowQrPlatba}"
+                                                              Content="{loc:Loc 'Show QR Platba code'}" />
+                                                    <TextBlock Text="{loc:Loc 'Printed on invoices in Czech crowns, for the account in Edit Company.'}"
+                                                               FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+
+                                                <StackPanel Spacing="8" IsVisible="{Binding IsIndia}">
+                                                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,6" />
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock Text="{loc:Loc 'Copy label'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <ComboBox ItemsSource="{Binding CopyLabelOptions}"
+                                                                  SelectedItem="{Binding SelectedCopyLabel}"
+                                                                  Classes="form-combobox"
+                                                                  HorizontalAlignment="Stretch" />
+                                                    </StackPanel>
+                                                    <CheckBox IsChecked="{Binding RoundToWholeRupees}"
+                                                              Content="{loc:Loc 'Round the total to whole rupees'}" />
+                                                    <CheckBox IsChecked="{Binding ShowUpiQr}"
+                                                              Content="{loc:Loc 'Show UPI QR code'}" />
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock Text="{loc:Loc 'Signature image'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <Button Classes="secondary-button"
+                                                                    Command="{Binding SelectSignatureCommand}"
+                                                                    Content="{loc:Loc 'Upload signature'}"
+                                                                    Padding="12,6" />
+                                                            <Button Classes="secondary-button danger"
+                                                                    Command="{Binding RemoveSignatureCommand}"
+                                                                    IsVisible="{Binding HasSignature}"
+                                                                    Content="{loc:Loc 'Remove'}"
+                                                                    Padding="12,6" />
+                                                        </StackPanel>
+                                                        <TextBlock Text="{loc:Loc 'Printed above Authorised Signatory.'}"
+                                                                   FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                </StackPanel>
                                             </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>

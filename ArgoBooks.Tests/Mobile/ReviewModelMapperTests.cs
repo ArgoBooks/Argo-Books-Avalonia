@@ -135,4 +135,15 @@ public class ReviewModelMapperTests
         Assert.Equal("Lumber", tx.LineItems[0].ProductName);
         Assert.Equal(12.40m, tx.LineItems[0].Total);
     }
+
+    [Fact]
+    public void EachPrintedTaxLine_GoesFromTheScanToTheDesktop()
+    {
+        var result = BuildResult("Home Depot");
+        result.TaxLines = [new ScannedTaxLine("GST", 3.64m, 5m), new ScannedTaxLine("PST", 4.00m, null)];
+
+        var tx = ReviewModelMapper.BuildCapturedTransaction(ReviewModelMapper.Map(result, BuildSnapshot()), imageBase64: null);
+
+        Assert.Equal(result.TaxLines, tx.TaxLines);
+    }
 }

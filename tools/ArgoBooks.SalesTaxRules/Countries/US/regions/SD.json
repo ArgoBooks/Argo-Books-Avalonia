@@ -1,0 +1,106 @@
+{
+  "agencies": [
+    {
+      "id": "us-sd",
+      "name": "South Dakota Department of Revenue",
+      "region": "SD",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-sd-state",
+      "name": "South Dakota sales tax",
+      "agencyId": "us-sd",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 4.2
+        },
+        {
+          "from": "2027-07-01",
+          "percent": 4.5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "sd",
+      "name": "South Dakota {rate}",
+      "treatment": "Standard",
+      "region": "SD",
+      "parts": [
+        {
+          "partId": "us-sd-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "sd-medicine",
+      "name": "South Dakota exempt medicine",
+      "treatment": "Exempt",
+      "region": "SD",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-sd",
+      "region": "SD",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "South Dakota asks remote sellers to register once gross revenue from sales into South Dakota passes US$100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "South Dakota Department of Revenue: Sales & Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://dor.sd.gov/businesses/taxes/sales-use-tax/",
+      "file": "US/SD/SD-sales-use-tax.html"
+    },
+    {
+      "title": "South Dakota Department of Revenue: Filing and Paying Taxes Online Help",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://dor.sd.gov/businesses/taxes/sales-use-tax/filing-and-paying-taxes-online-help/",
+      "file": "US/SD/sd-dor-filing-and-paying-taxes-online-help.txt"
+    },
+    {
+      "title": "South Dakota Department of Revenue: 2023 Legislative Updates",
+      "edition": "Read 2026-12-22",
+      "url": "https://dor.sd.gov/businesses/taxes/sales-use-tax/2023-legislative-updates/",
+      "file": "US/SD/SD-2023-legislative-updates.html"
+    },
+    {
+      "title": "South Dakota Department of Revenue: Health Services, Drugs, and Medical Devices tax fact",
+      "edition": "July 2023",
+      "url": "https://dor.sd.gov/media/skpmuvgy/health-services.pdf",
+      "file": "US/SD/SD-health-services-drugs-medical-devices.pdf"
+    },
+    {
+      "title": "South Dakota Department of Revenue: Sales and Use Tax Guide",
+      "edition": "July 2026",
+      "url": "https://dor.sd.gov/media/avyep2sr/2026-7_sales-use-tax-guide.pdf",
+      "file": "US/SD/SD-sales-use-tax-guide-2026-7.pdf"
+    }
+  ]
+}

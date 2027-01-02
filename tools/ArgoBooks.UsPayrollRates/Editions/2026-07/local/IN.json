@@ -1,0 +1,5256 @@
+{
+  "areas": [
+    {
+      "id": "IN-01",
+      "state": "IN",
+      "name": "Adams County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.016,
+      "nonresidentRate": 0.016,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-02",
+      "state": "IN",
+      "name": "Allen County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0159,
+      "nonresidentRate": 0.0159,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-03",
+      "state": "IN",
+      "name": "Bartholomew County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0175,
+      "nonresidentRate": 0.0175,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-04",
+      "state": "IN",
+      "name": "Benton County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0179,
+      "nonresidentRate": 0.0179,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-05",
+      "state": "IN",
+      "name": "Blackford County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.025,
+      "nonresidentRate": 0.025,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-06",
+      "state": "IN",
+      "name": "Boone County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0171,
+      "nonresidentRate": 0.0171,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-07",
+      "state": "IN",
+      "name": "Brown County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.025234,
+      "nonresidentRate": 0.025234,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-08",
+      "state": "IN",
+      "name": "Carroll County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.024733,
+      "nonresidentRate": 0.024733,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-09",
+      "state": "IN",
+      "name": "Cass County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0295,
+      "nonresidentRate": 0.0295,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-10",
+      "state": "IN",
+      "name": "Clark County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-11",
+      "state": "IN",
+      "name": "Clay County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0235,
+      "nonresidentRate": 0.0235,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-12",
+      "state": "IN",
+      "name": "Clinton County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0265,
+      "nonresidentRate": 0.0265,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-13",
+      "state": "IN",
+      "name": "Crawford County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0165,
+      "nonresidentRate": 0.0165,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-14",
+      "state": "IN",
+      "name": "Daviess County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-15",
+      "state": "IN",
+      "name": "Dearborn County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.014,
+      "nonresidentRate": 0.014,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-16",
+      "state": "IN",
+      "name": "Decatur County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0245,
+      "nonresidentRate": 0.0245,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-17",
+      "state": "IN",
+      "name": "DeKalb County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0213,
+      "nonresidentRate": 0.0213,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-18",
+      "state": "IN",
+      "name": "Delaware County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-19",
+      "state": "IN",
+      "name": "Dubois County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.012,
+      "nonresidentRate": 0.012,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-20",
+      "state": "IN",
+      "name": "Elkhart County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-21",
+      "state": "IN",
+      "name": "Fayette County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0282,
+      "nonresidentRate": 0.0282,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-22",
+      "state": "IN",
+      "name": "Floyd County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0189,
+      "nonresidentRate": 0.0189,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-23",
+      "state": "IN",
+      "name": "Fountain County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.021,
+      "nonresidentRate": 0.021,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-24",
+      "state": "IN",
+      "name": "Franklin County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.017,
+      "nonresidentRate": 0.017,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-25",
+      "state": "IN",
+      "name": "Fulton County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0288,
+      "nonresidentRate": 0.0288,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-26",
+      "state": "IN",
+      "name": "Gibson County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.013,
+      "nonresidentRate": 0.013,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-27",
+      "state": "IN",
+      "name": "Grant County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0275,
+      "nonresidentRate": 0.0275,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-28",
+      "state": "IN",
+      "name": "Greene County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0235,
+      "nonresidentRate": 0.0235,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-29",
+      "state": "IN",
+      "name": "Hamilton County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.011,
+      "nonresidentRate": 0.011,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-30",
+      "state": "IN",
+      "name": "Hancock County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0194,
+      "nonresidentRate": 0.0194,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-31",
+      "state": "IN",
+      "name": "Harrison County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-32",
+      "state": "IN",
+      "name": "Hendricks County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.017,
+      "nonresidentRate": 0.017,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-33",
+      "state": "IN",
+      "name": "Henry County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0202,
+      "nonresidentRate": 0.0202,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-34",
+      "state": "IN",
+      "name": "Howard County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0235,
+      "nonresidentRate": 0.0235,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-35",
+      "state": "IN",
+      "name": "Huntington County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0195,
+      "nonresidentRate": 0.0195,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-36",
+      "state": "IN",
+      "name": "Jackson County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.021,
+      "nonresidentRate": 0.021,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-37",
+      "state": "IN",
+      "name": "Jasper County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.02864,
+      "nonresidentRate": 0.02864,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-38",
+      "state": "IN",
+      "name": "Jay County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.025,
+      "nonresidentRate": 0.025,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-39",
+      "state": "IN",
+      "name": "Jefferson County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0103,
+      "nonresidentRate": 0.0103,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-40",
+      "state": "IN",
+      "name": "Jennings County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.025,
+      "nonresidentRate": 0.025,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-41",
+      "state": "IN",
+      "name": "Johnson County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.014,
+      "nonresidentRate": 0.014,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-42",
+      "state": "IN",
+      "name": "Knox County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.017,
+      "nonresidentRate": 0.017,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-43",
+      "state": "IN",
+      "name": "Kosciusko County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-44",
+      "state": "IN",
+      "name": "LaGrange County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0165,
+      "nonresidentRate": 0.0165,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-45",
+      "state": "IN",
+      "name": "Lake County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-46",
+      "state": "IN",
+      "name": "LaPorte County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0145,
+      "nonresidentRate": 0.0145,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-47",
+      "state": "IN",
+      "name": "Lawrence County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0175,
+      "nonresidentRate": 0.0175,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-48",
+      "state": "IN",
+      "name": "Madison County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0225,
+      "nonresidentRate": 0.0225,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-49",
+      "state": "IN",
+      "name": "Marion County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0202,
+      "nonresidentRate": 0.0202,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-50",
+      "state": "IN",
+      "name": "Marshall County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-51",
+      "state": "IN",
+      "name": "Martin County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.025,
+      "nonresidentRate": 0.025,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-52",
+      "state": "IN",
+      "name": "Miami County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0254,
+      "nonresidentRate": 0.0254,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-53",
+      "state": "IN",
+      "name": "Monroe County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0214,
+      "nonresidentRate": 0.0214,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-54",
+      "state": "IN",
+      "name": "Montgomery County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0265,
+      "nonresidentRate": 0.0265,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-55",
+      "state": "IN",
+      "name": "Morgan County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0272,
+      "nonresidentRate": 0.0272,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-56",
+      "state": "IN",
+      "name": "Newton County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-57",
+      "state": "IN",
+      "name": "Noble County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0175,
+      "nonresidentRate": 0.0175,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-58",
+      "state": "IN",
+      "name": "Ohio County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-59",
+      "state": "IN",
+      "name": "Orange County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0175,
+      "nonresidentRate": 0.0175,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-60",
+      "state": "IN",
+      "name": "Owen County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.025,
+      "nonresidentRate": 0.025,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-61",
+      "state": "IN",
+      "name": "Parke County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0265,
+      "nonresidentRate": 0.0265,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-62",
+      "state": "IN",
+      "name": "Perry County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.014,
+      "nonresidentRate": 0.014,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-63",
+      "state": "IN",
+      "name": "Pike County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.012,
+      "nonresidentRate": 0.012,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-64",
+      "state": "IN",
+      "name": "Porter County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.005,
+      "nonresidentRate": 0.005,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-65",
+      "state": "IN",
+      "name": "Posey County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0145,
+      "nonresidentRate": 0.0145,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-66",
+      "state": "IN",
+      "name": "Pulaski County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0285,
+      "nonresidentRate": 0.0285,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-67",
+      "state": "IN",
+      "name": "Putnam County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.023,
+      "nonresidentRate": 0.023,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-68",
+      "state": "IN",
+      "name": "Randolph County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.03,
+      "nonresidentRate": 0.03,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-69",
+      "state": "IN",
+      "name": "Ripley County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0238,
+      "nonresidentRate": 0.0238,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-70",
+      "state": "IN",
+      "name": "Rush County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0215,
+      "nonresidentRate": 0.0215,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-71",
+      "state": "IN",
+      "name": "St. Joseph County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0175,
+      "nonresidentRate": 0.0175,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-72",
+      "state": "IN",
+      "name": "Scott County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0216,
+      "nonresidentRate": 0.0216,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-73",
+      "state": "IN",
+      "name": "Shelby County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.017,
+      "nonresidentRate": 0.017,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-74",
+      "state": "IN",
+      "name": "Spencer County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.008,
+      "nonresidentRate": 0.008,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-75",
+      "state": "IN",
+      "name": "Starke County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0171,
+      "nonresidentRate": 0.0171,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-76",
+      "state": "IN",
+      "name": "Steuben County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0199,
+      "nonresidentRate": 0.0199,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-77",
+      "state": "IN",
+      "name": "Sullivan County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.017,
+      "nonresidentRate": 0.017,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-78",
+      "state": "IN",
+      "name": "Switzerland County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0145,
+      "nonresidentRate": 0.0145,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-79",
+      "state": "IN",
+      "name": "Tippecanoe County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0128,
+      "nonresidentRate": 0.0128,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-80",
+      "state": "IN",
+      "name": "Tipton County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.026,
+      "nonresidentRate": 0.026,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-81",
+      "state": "IN",
+      "name": "Union County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0275,
+      "nonresidentRate": 0.0275,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-82",
+      "state": "IN",
+      "name": "Vanderburgh County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-83",
+      "state": "IN",
+      "name": "Vermillion County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-84",
+      "state": "IN",
+      "name": "Vigo County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-85",
+      "state": "IN",
+      "name": "Wabash County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.029,
+      "nonresidentRate": 0.029,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-86",
+      "state": "IN",
+      "name": "Warren County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0212,
+      "nonresidentRate": 0.0212,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-87",
+      "state": "IN",
+      "name": "Warrick County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-88",
+      "state": "IN",
+      "name": "Washington County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.02,
+      "nonresidentRate": 0.02,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-89",
+      "state": "IN",
+      "name": "Wayne County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0125,
+      "nonresidentRate": 0.0125,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-90",
+      "state": "IN",
+      "name": "Wells County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.021,
+      "nonresidentRate": 0.021,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-91",
+      "state": "IN",
+      "name": "White County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.0232,
+      "nonresidentRate": 0.0232,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    },
+    {
+      "id": "IN-92",
+      "state": "IN",
+      "name": "Whitley County",
+      "kind": "county",
+      "family": "in-county",
+      "residentRate": 0.016829,
+      "nonresidentRate": 0.016829,
+      "collectorId": "IN-DOR",
+      "retired": false,
+      "parameters": {
+        "stateRate": 0.0295
+      }
+    }
+  ],
+  "collectors": [
+    {
+      "id": "IN-DOR",
+      "name": "Indiana Department of Revenue",
+      "deposits": [
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 20,
+            "quarterEndWithReturn": false
+          }
+        },
+        {
+          "frequency": "Annually",
+          "due": {
+            "rule": "annual",
+            "day": 31,
+            "month": 1,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    }
+  ],
+  "zips": {
+    "46001": [
+      "IN-18",
+      "IN-48"
+    ],
+    "46011": [
+      "IN-48"
+    ],
+    "46012": [
+      "IN-18",
+      "IN-48"
+    ],
+    "46013": [
+      "IN-48"
+    ],
+    "46016": [
+      "IN-48"
+    ],
+    "46017": [
+      "IN-18",
+      "IN-48"
+    ],
+    "46030": [
+      "IN-29"
+    ],
+    "46031": [
+      "IN-29",
+      "IN-80"
+    ],
+    "46032": [
+      "IN-29"
+    ],
+    "46033": [
+      "IN-29"
+    ],
+    "46034": [
+      "IN-29"
+    ],
+    "46035": [
+      "IN-06",
+      "IN-12",
+      "IN-54"
+    ],
+    "46036": [
+      "IN-27",
+      "IN-48",
+      "IN-80"
+    ],
+    "46037": [
+      "IN-29"
+    ],
+    "46038": [
+      "IN-29"
+    ],
+    "46039": [
+      "IN-12"
+    ],
+    "46040": [
+      "IN-29",
+      "IN-30",
+      "IN-48"
+    ],
+    "46041": [
+      "IN-08",
+      "IN-12"
+    ],
+    "46044": [
+      "IN-48"
+    ],
+    "46045": [
+      "IN-80"
+    ],
+    "46047": [
+      "IN-80"
+    ],
+    "46048": [
+      "IN-48"
+    ],
+    "46049": [
+      "IN-12",
+      "IN-80"
+    ],
+    "46050": [
+      "IN-06",
+      "IN-12",
+      "IN-29",
+      "IN-80"
+    ],
+    "46051": [
+      "IN-48"
+    ],
+    "46052": [
+      "IN-06"
+    ],
+    "46055": [
+      "IN-29",
+      "IN-30"
+    ],
+    "46056": [
+      "IN-30",
+      "IN-33",
+      "IN-48"
+    ],
+    "46057": [
+      "IN-12"
+    ],
+    "46058": [
+      "IN-12"
+    ],
+    "46060": [
+      "IN-29",
+      "IN-48"
+    ],
+    "46062": [
+      "IN-29"
+    ],
+    "46063": [
+      "IN-48"
+    ],
+    "46064": [
+      "IN-30",
+      "IN-48"
+    ],
+    "46065": [
+      "IN-08",
+      "IN-12"
+    ],
+    "46068": [
+      "IN-34",
+      "IN-80"
+    ],
+    "46069": [
+      "IN-06",
+      "IN-12",
+      "IN-29"
+    ],
+    "46070": [
+      "IN-18",
+      "IN-48"
+    ],
+    "46071": [
+      "IN-06"
+    ],
+    "46072": [
+      "IN-80"
+    ],
+    "46074": [
+      "IN-29"
+    ],
+    "46075": [
+      "IN-06"
+    ],
+    "46076": [
+      "IN-34",
+      "IN-80"
+    ],
+    "46077": [
+      "IN-06",
+      "IN-29",
+      "IN-49"
+    ],
+    "46102": [
+      "IN-06"
+    ],
+    "46103": [
+      "IN-32"
+    ],
+    "46104": [
+      "IN-70"
+    ],
+    "46105": [
+      "IN-67"
+    ],
+    "46106": [
+      "IN-41",
+      "IN-55"
+    ],
+    "46107": [
+      "IN-49"
+    ],
+    "46110": [
+      "IN-73"
+    ],
+    "46111": [
+      "IN-55"
+    ],
+    "46112": [
+      "IN-06",
+      "IN-32"
+    ],
+    "46113": [
+      "IN-32",
+      "IN-49",
+      "IN-55"
+    ],
+    "46115": [
+      "IN-30",
+      "IN-70"
+    ],
+    "46117": [
+      "IN-30",
+      "IN-33"
+    ],
+    "46118": [
+      "IN-32",
+      "IN-55"
+    ],
+    "46120": [
+      "IN-55",
+      "IN-60",
+      "IN-67"
+    ],
+    "46121": [
+      "IN-32",
+      "IN-67"
+    ],
+    "46122": [
+      "IN-32"
+    ],
+    "46123": [
+      "IN-32"
+    ],
+    "46124": [
+      "IN-03",
+      "IN-41",
+      "IN-73"
+    ],
+    "46125": [
+      "IN-55"
+    ],
+    "46126": [
+      "IN-73"
+    ],
+    "46127": [
+      "IN-21",
+      "IN-70"
+    ],
+    "46128": [
+      "IN-67"
+    ],
+    "46130": [
+      "IN-30",
+      "IN-73"
+    ],
+    "46131": [
+      "IN-41",
+      "IN-73"
+    ],
+    "46133": [
+      "IN-21",
+      "IN-70"
+    ],
+    "46135": [
+      "IN-61",
+      "IN-67"
+    ],
+    "46140": [
+      "IN-30"
+    ],
+    "46142": [
+      "IN-41"
+    ],
+    "46143": [
+      "IN-41"
+    ],
+    "46144": [
+      "IN-73"
+    ],
+    "46146": [
+      "IN-70"
+    ],
+    "46147": [
+      "IN-06",
+      "IN-32"
+    ],
+    "46148": [
+      "IN-33",
+      "IN-70"
+    ],
+    "46149": [
+      "IN-32"
+    ],
+    "46150": [
+      "IN-70",
+      "IN-73"
+    ],
+    "46151": [
+      "IN-53",
+      "IN-55"
+    ],
+    "46154": [
+      "IN-30"
+    ],
+    "46155": [
+      "IN-70"
+    ],
+    "46156": [
+      "IN-70"
+    ],
+    "46157": [
+      "IN-55"
+    ],
+    "46158": [
+      "IN-32",
+      "IN-55"
+    ],
+    "46160": [
+      "IN-07",
+      "IN-41",
+      "IN-55"
+    ],
+    "46161": [
+      "IN-30",
+      "IN-70",
+      "IN-73"
+    ],
+    "46162": [
+      "IN-41",
+      "IN-73"
+    ],
+    "46163": [
+      "IN-30",
+      "IN-73"
+    ],
+    "46164": [
+      "IN-07",
+      "IN-41"
+    ],
+    "46165": [
+      "IN-32",
+      "IN-67"
+    ],
+    "46166": [
+      "IN-55",
+      "IN-60"
+    ],
+    "46167": [
+      "IN-32"
+    ],
+    "46168": [
+      "IN-32"
+    ],
+    "46170": [
+      "IN-67"
+    ],
+    "46171": [
+      "IN-11",
+      "IN-67"
+    ],
+    "46172": [
+      "IN-54",
+      "IN-67"
+    ],
+    "46173": [
+      "IN-16",
+      "IN-24",
+      "IN-70"
+    ],
+    "46175": [
+      "IN-61",
+      "IN-67"
+    ],
+    "46176": [
+      "IN-73"
+    ],
+    "46180": [
+      "IN-32",
+      "IN-55"
+    ],
+    "46181": [
+      "IN-07",
+      "IN-41"
+    ],
+    "46182": [
+      "IN-70",
+      "IN-73"
+    ],
+    "46183": [
+      "IN-49"
+    ],
+    "46184": [
+      "IN-41"
+    ],
+    "46186": [
+      "IN-30",
+      "IN-33"
+    ],
+    "46201": [
+      "IN-49"
+    ],
+    "46202": [
+      "IN-49"
+    ],
+    "46203": [
+      "IN-49"
+    ],
+    "46204": [
+      "IN-49"
+    ],
+    "46205": [
+      "IN-49"
+    ],
+    "46206": [
+      "IN-49"
+    ],
+    "46208": [
+      "IN-49"
+    ],
+    "46214": [
+      "IN-49"
+    ],
+    "46216": [
+      "IN-49"
+    ],
+    "46217": [
+      "IN-49"
+    ],
+    "46218": [
+      "IN-49"
+    ],
+    "46219": [
+      "IN-49"
+    ],
+    "46220": [
+      "IN-49"
+    ],
+    "46221": [
+      "IN-49"
+    ],
+    "46222": [
+      "IN-49"
+    ],
+    "46224": [
+      "IN-49"
+    ],
+    "46225": [
+      "IN-49"
+    ],
+    "46226": [
+      "IN-49"
+    ],
+    "46227": [
+      "IN-49"
+    ],
+    "46228": [
+      "IN-49"
+    ],
+    "46229": [
+      "IN-30",
+      "IN-49"
+    ],
+    "46231": [
+      "IN-32",
+      "IN-49"
+    ],
+    "46234": [
+      "IN-32",
+      "IN-49"
+    ],
+    "46235": [
+      "IN-49"
+    ],
+    "46236": [
+      "IN-49"
+    ],
+    "46237": [
+      "IN-49"
+    ],
+    "46239": [
+      "IN-49"
+    ],
+    "46240": [
+      "IN-29",
+      "IN-49"
+    ],
+    "46241": [
+      "IN-49"
+    ],
+    "46250": [
+      "IN-49"
+    ],
+    "46254": [
+      "IN-49"
+    ],
+    "46256": [
+      "IN-29",
+      "IN-49"
+    ],
+    "46259": [
+      "IN-41",
+      "IN-49",
+      "IN-73"
+    ],
+    "46260": [
+      "IN-29",
+      "IN-49"
+    ],
+    "46268": [
+      "IN-06",
+      "IN-49"
+    ],
+    "46278": [
+      "IN-32",
+      "IN-49"
+    ],
+    "46280": [
+      "IN-29"
+    ],
+    "46290": [
+      "IN-29"
+    ],
+    "46301": [
+      "IN-64"
+    ],
+    "46302": [
+      "IN-64"
+    ],
+    "46303": [
+      "IN-45"
+    ],
+    "46304": [
+      "IN-64"
+    ],
+    "46307": [
+      "IN-45",
+      "IN-64"
+    ],
+    "46310": [
+      "IN-37",
+      "IN-56"
+    ],
+    "46311": [
+      "IN-45"
+    ],
+    "46312": [
+      "IN-45"
+    ],
+    "46319": [
+      "IN-45"
+    ],
+    "46320": [
+      "IN-45"
+    ],
+    "46321": [
+      "IN-45"
+    ],
+    "46322": [
+      "IN-45"
+    ],
+    "46323": [
+      "IN-45"
+    ],
+    "46324": [
+      "IN-45"
+    ],
+    "46327": [
+      "IN-45"
+    ],
+    "46340": [
+      "IN-46"
+    ],
+    "46341": [
+      "IN-37",
+      "IN-45",
+      "IN-64"
+    ],
+    "46342": [
+      "IN-45",
+      "IN-64"
+    ],
+    "46345": [
+      "IN-46"
+    ],
+    "46346": [
+      "IN-46"
+    ],
+    "46347": [
+      "IN-64"
+    ],
+    "46348": [
+      "IN-46",
+      "IN-64"
+    ],
+    "46349": [
+      "IN-56"
+    ],
+    "46350": [
+      "IN-46"
+    ],
+    "46356": [
+      "IN-45"
+    ],
+    "46360": [
+      "IN-46",
+      "IN-64"
+    ],
+    "46365": [
+      "IN-46"
+    ],
+    "46366": [
+      "IN-66",
+      "IN-75"
+    ],
+    "46368": [
+      "IN-64"
+    ],
+    "46371": [
+      "IN-46"
+    ],
+    "46373": [
+      "IN-45"
+    ],
+    "46374": [
+      "IN-37",
+      "IN-66",
+      "IN-75"
+    ],
+    "46375": [
+      "IN-45"
+    ],
+    "46376": [
+      "IN-45"
+    ],
+    "46377": [
+      "IN-45"
+    ],
+    "46379": [
+      "IN-56"
+    ],
+    "46381": [
+      "IN-56"
+    ],
+    "46382": [
+      "IN-46"
+    ],
+    "46383": [
+      "IN-64"
+    ],
+    "46385": [
+      "IN-64"
+    ],
+    "46390": [
+      "IN-46"
+    ],
+    "46391": [
+      "IN-46",
+      "IN-64"
+    ],
+    "46392": [
+      "IN-37"
+    ],
+    "46393": [
+      "IN-64"
+    ],
+    "46394": [
+      "IN-45"
+    ],
+    "46402": [
+      "IN-45"
+    ],
+    "46403": [
+      "IN-45",
+      "IN-64"
+    ],
+    "46404": [
+      "IN-45"
+    ],
+    "46405": [
+      "IN-45"
+    ],
+    "46406": [
+      "IN-45"
+    ],
+    "46407": [
+      "IN-45"
+    ],
+    "46408": [
+      "IN-45"
+    ],
+    "46409": [
+      "IN-45"
+    ],
+    "46410": [
+      "IN-45"
+    ],
+    "46501": [
+      "IN-25",
+      "IN-50"
+    ],
+    "46502": [
+      "IN-43"
+    ],
+    "46504": [
+      "IN-43",
+      "IN-50"
+    ],
+    "46506": [
+      "IN-50",
+      "IN-71"
+    ],
+    "46507": [
+      "IN-20"
+    ],
+    "46508": [
+      "IN-43"
+    ],
+    "46510": [
+      "IN-43"
+    ],
+    "46511": [
+      "IN-25",
+      "IN-50",
+      "IN-75"
+    ],
+    "46513": [
+      "IN-50"
+    ],
+    "46514": [
+      "IN-20"
+    ],
+    "46516": [
+      "IN-20"
+    ],
+    "46517": [
+      "IN-20"
+    ],
+    "46524": [
+      "IN-43",
+      "IN-50"
+    ],
+    "46526": [
+      "IN-20"
+    ],
+    "46528": [
+      "IN-20"
+    ],
+    "46530": [
+      "IN-20",
+      "IN-71"
+    ],
+    "46531": [
+      "IN-50",
+      "IN-75"
+    ],
+    "46532": [
+      "IN-46",
+      "IN-75"
+    ],
+    "46534": [
+      "IN-75"
+    ],
+    "46536": [
+      "IN-50",
+      "IN-71"
+    ],
+    "46537": [
+      "IN-50"
+    ],
+    "46538": [
+      "IN-43"
+    ],
+    "46539": [
+      "IN-25",
+      "IN-43",
+      "IN-50"
+    ],
+    "46540": [
+      "IN-20",
+      "IN-44"
+    ],
+    "46542": [
+      "IN-20",
+      "IN-43"
+    ],
+    "46543": [
+      "IN-20",
+      "IN-44",
+      "IN-57"
+    ],
+    "46544": [
+      "IN-71"
+    ],
+    "46545": [
+      "IN-71"
+    ],
+    "46550": [
+      "IN-20",
+      "IN-43",
+      "IN-50",
+      "IN-71"
+    ],
+    "46552": [
+      "IN-46",
+      "IN-71"
+    ],
+    "46553": [
+      "IN-20"
+    ],
+    "46554": [
+      "IN-46",
+      "IN-71"
+    ],
+    "46555": [
+      "IN-43"
+    ],
+    "46556": [
+      "IN-71"
+    ],
+    "46561": [
+      "IN-20",
+      "IN-71"
+    ],
+    "46562": [
+      "IN-43",
+      "IN-57",
+      "IN-92"
+    ],
+    "46563": [
+      "IN-50",
+      "IN-75"
+    ],
+    "46565": [
+      "IN-44"
+    ],
+    "46567": [
+      "IN-20",
+      "IN-43"
+    ],
+    "46570": [
+      "IN-25",
+      "IN-50"
+    ],
+    "46571": [
+      "IN-44",
+      "IN-57"
+    ],
+    "46572": [
+      "IN-50"
+    ],
+    "46573": [
+      "IN-20",
+      "IN-71"
+    ],
+    "46574": [
+      "IN-46",
+      "IN-50",
+      "IN-71",
+      "IN-75"
+    ],
+    "46580": [
+      "IN-43"
+    ],
+    "46582": [
+      "IN-43"
+    ],
+    "46590": [
+      "IN-43"
+    ],
+    "46595": [
+      "IN-71"
+    ],
+    "46601": [
+      "IN-71"
+    ],
+    "46613": [
+      "IN-71"
+    ],
+    "46614": [
+      "IN-71"
+    ],
+    "46615": [
+      "IN-71"
+    ],
+    "46616": [
+      "IN-71"
+    ],
+    "46617": [
+      "IN-71"
+    ],
+    "46619": [
+      "IN-71"
+    ],
+    "46624": [
+      "IN-71"
+    ],
+    "46628": [
+      "IN-71"
+    ],
+    "46635": [
+      "IN-71"
+    ],
+    "46637": [
+      "IN-71"
+    ],
+    "46701": [
+      "IN-57"
+    ],
+    "46702": [
+      "IN-35",
+      "IN-85"
+    ],
+    "46703": [
+      "IN-76"
+    ],
+    "46704": [
+      "IN-02"
+    ],
+    "46705": [
+      "IN-17",
+      "IN-76"
+    ],
+    "46706": [
+      "IN-02",
+      "IN-17"
+    ],
+    "46710": [
+      "IN-17",
+      "IN-57"
+    ],
+    "46711": [
+      "IN-01"
+    ],
+    "46714": [
+      "IN-01",
+      "IN-90"
+    ],
+    "46721": [
+      "IN-17"
+    ],
+    "46723": [
+      "IN-02",
+      "IN-57",
+      "IN-92"
+    ],
+    "46725": [
+      "IN-57",
+      "IN-92"
+    ],
+    "46730": [
+      "IN-17"
+    ],
+    "46731": [
+      "IN-90"
+    ],
+    "46732": [
+      "IN-43",
+      "IN-57"
+    ],
+    "46733": [
+      "IN-01",
+      "IN-02"
+    ],
+    "46737": [
+      "IN-76"
+    ],
+    "46738": [
+      "IN-17"
+    ],
+    "46740": [
+      "IN-01",
+      "IN-90"
+    ],
+    "46741": [
+      "IN-02"
+    ],
+    "46742": [
+      "IN-17",
+      "IN-76"
+    ],
+    "46743": [
+      "IN-02"
+    ],
+    "46745": [
+      "IN-02"
+    ],
+    "46746": [
+      "IN-44"
+    ],
+    "46747": [
+      "IN-17",
+      "IN-44",
+      "IN-76"
+    ],
+    "46748": [
+      "IN-02",
+      "IN-17",
+      "IN-57"
+    ],
+    "46750": [
+      "IN-35"
+    ],
+    "46755": [
+      "IN-17",
+      "IN-57"
+    ],
+    "46759": [
+      "IN-90"
+    ],
+    "46760": [
+      "IN-57"
+    ],
+    "46761": [
+      "IN-44",
+      "IN-76"
+    ],
+    "46763": [
+      "IN-17",
+      "IN-57"
+    ],
+    "46764": [
+      "IN-57",
+      "IN-92"
+    ],
+    "46765": [
+      "IN-02"
+    ],
+    "46766": [
+      "IN-90"
+    ],
+    "46767": [
+      "IN-20",
+      "IN-44",
+      "IN-57"
+    ],
+    "46770": [
+      "IN-35",
+      "IN-90"
+    ],
+    "46771": [
+      "IN-44"
+    ],
+    "46772": [
+      "IN-01"
+    ],
+    "46773": [
+      "IN-01",
+      "IN-02"
+    ],
+    "46774": [
+      "IN-02"
+    ],
+    "46776": [
+      "IN-44",
+      "IN-76"
+    ],
+    "46777": [
+      "IN-01",
+      "IN-02",
+      "IN-90"
+    ],
+    "46778": [
+      "IN-90"
+    ],
+    "46779": [
+      "IN-76"
+    ],
+    "46781": [
+      "IN-90"
+    ],
+    "46783": [
+      "IN-02",
+      "IN-35",
+      "IN-90",
+      "IN-92"
+    ],
+    "46784": [
+      "IN-57"
+    ],
+    "46785": [
+      "IN-17"
+    ],
+    "46786": [
+      "IN-44"
+    ],
+    "46787": [
+      "IN-35",
+      "IN-43",
+      "IN-92"
+    ],
+    "46788": [
+      "IN-02",
+      "IN-17"
+    ],
+    "46789": [
+      "IN-44"
+    ],
+    "46791": [
+      "IN-90"
+    ],
+    "46792": [
+      "IN-35",
+      "IN-90"
+    ],
+    "46793": [
+      "IN-17"
+    ],
+    "46794": [
+      "IN-57"
+    ],
+    "46795": [
+      "IN-44",
+      "IN-57"
+    ],
+    "46796": [
+      "IN-57"
+    ],
+    "46797": [
+      "IN-02"
+    ],
+    "46798": [
+      "IN-02",
+      "IN-90"
+    ],
+    "46799": [
+      "IN-02",
+      "IN-90"
+    ],
+    "46802": [
+      "IN-02"
+    ],
+    "46803": [
+      "IN-02"
+    ],
+    "46804": [
+      "IN-02"
+    ],
+    "46805": [
+      "IN-02"
+    ],
+    "46806": [
+      "IN-02"
+    ],
+    "46807": [
+      "IN-02"
+    ],
+    "46808": [
+      "IN-02"
+    ],
+    "46809": [
+      "IN-02"
+    ],
+    "46814": [
+      "IN-02",
+      "IN-92"
+    ],
+    "46815": [
+      "IN-02"
+    ],
+    "46816": [
+      "IN-02"
+    ],
+    "46818": [
+      "IN-02",
+      "IN-92"
+    ],
+    "46819": [
+      "IN-02"
+    ],
+    "46825": [
+      "IN-02"
+    ],
+    "46835": [
+      "IN-02"
+    ],
+    "46845": [
+      "IN-02"
+    ],
+    "46901": [
+      "IN-34",
+      "IN-52"
+    ],
+    "46902": [
+      "IN-34",
+      "IN-80"
+    ],
+    "46910": [
+      "IN-25",
+      "IN-43",
+      "IN-52"
+    ],
+    "46911": [
+      "IN-52",
+      "IN-85"
+    ],
+    "46913": [
+      "IN-08"
+    ],
+    "46914": [
+      "IN-52"
+    ],
+    "46915": [
+      "IN-08"
+    ],
+    "46917": [
+      "IN-08"
+    ],
+    "46919": [
+      "IN-27",
+      "IN-34",
+      "IN-52"
+    ],
+    "46920": [
+      "IN-08"
+    ],
+    "46922": [
+      "IN-25"
+    ],
+    "46923": [
+      "IN-08",
+      "IN-79"
+    ],
+    "46926": [
+      "IN-09",
+      "IN-52",
+      "IN-85"
+    ],
+    "46928": [
+      "IN-27",
+      "IN-48"
+    ],
+    "46929": [
+      "IN-08",
+      "IN-34"
+    ],
+    "46930": [
+      "IN-27"
+    ],
+    "46931": [
+      "IN-25"
+    ],
+    "46932": [
+      "IN-09",
+      "IN-34",
+      "IN-52"
+    ],
+    "46933": [
+      "IN-27"
+    ],
+    "46936": [
+      "IN-34"
+    ],
+    "46937": [
+      "IN-34"
+    ],
+    "46938": [
+      "IN-27"
+    ],
+    "46939": [
+      "IN-25",
+      "IN-66"
+    ],
+    "46940": [
+      "IN-27",
+      "IN-35",
+      "IN-85"
+    ],
+    "46941": [
+      "IN-85"
+    ],
+    "46943": [
+      "IN-85"
+    ],
+    "46945": [
+      "IN-25"
+    ],
+    "46946": [
+      "IN-85"
+    ],
+    "46947": [
+      "IN-08",
+      "IN-09"
+    ],
+    "46950": [
+      "IN-09",
+      "IN-25"
+    ],
+    "46951": [
+      "IN-25",
+      "IN-52"
+    ],
+    "46952": [
+      "IN-05",
+      "IN-27",
+      "IN-35",
+      "IN-90"
+    ],
+    "46953": [
+      "IN-27"
+    ],
+    "46957": [
+      "IN-27"
+    ],
+    "46958": [
+      "IN-52"
+    ],
+    "46959": [
+      "IN-52"
+    ],
+    "46960": [
+      "IN-25",
+      "IN-66",
+      "IN-75"
+    ],
+    "46961": [
+      "IN-09"
+    ],
+    "46962": [
+      "IN-43",
+      "IN-85",
+      "IN-92"
+    ],
+    "46965": [
+      "IN-34"
+    ],
+    "46967": [
+      "IN-09"
+    ],
+    "46968": [
+      "IN-66",
+      "IN-75"
+    ],
+    "46970": [
+      "IN-09",
+      "IN-52"
+    ],
+    "46971": [
+      "IN-52"
+    ],
+    "46974": [
+      "IN-52",
+      "IN-85"
+    ],
+    "46975": [
+      "IN-25"
+    ],
+    "46978": [
+      "IN-09",
+      "IN-25",
+      "IN-66",
+      "IN-91"
+    ],
+    "46979": [
+      "IN-12",
+      "IN-34",
+      "IN-80"
+    ],
+    "46980": [
+      "IN-85"
+    ],
+    "46982": [
+      "IN-25",
+      "IN-43",
+      "IN-85"
+    ],
+    "46984": [
+      "IN-85"
+    ],
+    "46985": [
+      "IN-66",
+      "IN-91"
+    ],
+    "46986": [
+      "IN-27"
+    ],
+    "46987": [
+      "IN-27"
+    ],
+    "46988": [
+      "IN-09",
+      "IN-25"
+    ],
+    "46989": [
+      "IN-05",
+      "IN-18",
+      "IN-27"
+    ],
+    "46990": [
+      "IN-85"
+    ],
+    "46991": [
+      "IN-27",
+      "IN-35",
+      "IN-90"
+    ],
+    "46992": [
+      "IN-85"
+    ],
+    "46994": [
+      "IN-09"
+    ],
+    "46996": [
+      "IN-66"
+    ],
+    "46998": [
+      "IN-09"
+    ],
+    "47001": [
+      "IN-15",
+      "IN-58"
+    ],
+    "47003": [
+      "IN-24",
+      "IN-81"
+    ],
+    "47006": [
+      "IN-24",
+      "IN-69"
+    ],
+    "47010": [
+      "IN-24",
+      "IN-81"
+    ],
+    "47011": [
+      "IN-58",
+      "IN-78"
+    ],
+    "47012": [
+      "IN-15",
+      "IN-24"
+    ],
+    "47016": [
+      "IN-24"
+    ],
+    "47017": [
+      "IN-58",
+      "IN-69",
+      "IN-78"
+    ],
+    "47018": [
+      "IN-15",
+      "IN-58",
+      "IN-69",
+      "IN-78"
+    ],
+    "47020": [
+      "IN-78"
+    ],
+    "47021": [
+      "IN-69"
+    ],
+    "47022": [
+      "IN-15"
+    ],
+    "47023": [
+      "IN-69"
+    ],
+    "47024": [
+      "IN-24"
+    ],
+    "47025": [
+      "IN-15"
+    ],
+    "47030": [
+      "IN-24"
+    ],
+    "47031": [
+      "IN-15",
+      "IN-69"
+    ],
+    "47032": [
+      "IN-15",
+      "IN-69"
+    ],
+    "47033": [
+      "IN-69"
+    ],
+    "47034": [
+      "IN-69"
+    ],
+    "47035": [
+      "IN-24"
+    ],
+    "47036": [
+      "IN-24"
+    ],
+    "47037": [
+      "IN-40",
+      "IN-69"
+    ],
+    "47038": [
+      "IN-78"
+    ],
+    "47040": [
+      "IN-58",
+      "IN-78"
+    ],
+    "47041": [
+      "IN-15",
+      "IN-24",
+      "IN-69"
+    ],
+    "47042": [
+      "IN-69"
+    ],
+    "47043": [
+      "IN-39",
+      "IN-78"
+    ],
+    "47060": [
+      "IN-15",
+      "IN-24"
+    ],
+    "47102": [
+      "IN-36",
+      "IN-72"
+    ],
+    "47104": [
+      "IN-10"
+    ],
+    "47106": [
+      "IN-10",
+      "IN-22",
+      "IN-88"
+    ],
+    "47108": [
+      "IN-59",
+      "IN-88"
+    ],
+    "47110": [
+      "IN-31"
+    ],
+    "47111": [
+      "IN-10"
+    ],
+    "47112": [
+      "IN-31"
+    ],
+    "47114": [
+      "IN-31"
+    ],
+    "47115": [
+      "IN-31"
+    ],
+    "47116": [
+      "IN-13"
+    ],
+    "47117": [
+      "IN-22",
+      "IN-31"
+    ],
+    "47118": [
+      "IN-13",
+      "IN-59",
+      "IN-62"
+    ],
+    "47119": [
+      "IN-10",
+      "IN-22"
+    ],
+    "47120": [
+      "IN-88"
+    ],
+    "47122": [
+      "IN-22",
+      "IN-31"
+    ],
+    "47123": [
+      "IN-13"
+    ],
+    "47124": [
+      "IN-22",
+      "IN-31"
+    ],
+    "47125": [
+      "IN-59",
+      "IN-88"
+    ],
+    "47126": [
+      "IN-10",
+      "IN-88"
+    ],
+    "47129": [
+      "IN-10"
+    ],
+    "47130": [
+      "IN-10"
+    ],
+    "47135": [
+      "IN-31"
+    ],
+    "47136": [
+      "IN-22",
+      "IN-31"
+    ],
+    "47137": [
+      "IN-13",
+      "IN-31",
+      "IN-62"
+    ],
+    "47138": [
+      "IN-39",
+      "IN-72"
+    ],
+    "47140": [
+      "IN-13",
+      "IN-59"
+    ],
+    "47141": [
+      "IN-10"
+    ],
+    "47142": [
+      "IN-31"
+    ],
+    "47143": [
+      "IN-10"
+    ],
+    "47145": [
+      "IN-13"
+    ],
+    "47147": [
+      "IN-10",
+      "IN-39",
+      "IN-72"
+    ],
+    "47150": [
+      "IN-22"
+    ],
+    "47160": [
+      "IN-31"
+    ],
+    "47161": [
+      "IN-31"
+    ],
+    "47162": [
+      "IN-10"
+    ],
+    "47163": [
+      "IN-10"
+    ],
+    "47164": [
+      "IN-22",
+      "IN-31",
+      "IN-88"
+    ],
+    "47165": [
+      "IN-10",
+      "IN-22",
+      "IN-88"
+    ],
+    "47166": [
+      "IN-31"
+    ],
+    "47167": [
+      "IN-88"
+    ],
+    "47170": [
+      "IN-72",
+      "IN-88"
+    ],
+    "47172": [
+      "IN-10",
+      "IN-22"
+    ],
+    "47174": [
+      "IN-13"
+    ],
+    "47175": [
+      "IN-13",
+      "IN-59"
+    ],
+    "47177": [
+      "IN-10",
+      "IN-72"
+    ],
+    "47201": [
+      "IN-03",
+      "IN-07"
+    ],
+    "47203": [
+      "IN-03"
+    ],
+    "47220": [
+      "IN-36"
+    ],
+    "47223": [
+      "IN-40"
+    ],
+    "47224": [
+      "IN-39",
+      "IN-78"
+    ],
+    "47225": [
+      "IN-16"
+    ],
+    "47226": [
+      "IN-03"
+    ],
+    "47227": [
+      "IN-39",
+      "IN-40"
+    ],
+    "47229": [
+      "IN-36",
+      "IN-40"
+    ],
+    "47230": [
+      "IN-39",
+      "IN-40",
+      "IN-72"
+    ],
+    "47231": [
+      "IN-39",
+      "IN-40"
+    ],
+    "47232": [
+      "IN-03",
+      "IN-40"
+    ],
+    "47234": [
+      "IN-03",
+      "IN-73"
+    ],
+    "47235": [
+      "IN-07",
+      "IN-36"
+    ],
+    "47236": [
+      "IN-03"
+    ],
+    "47240": [
+      "IN-16",
+      "IN-24",
+      "IN-73"
+    ],
+    "47243": [
+      "IN-39"
+    ],
+    "47244": [
+      "IN-03",
+      "IN-16"
+    ],
+    "47246": [
+      "IN-03"
+    ],
+    "47247": [
+      "IN-03"
+    ],
+    "47250": [
+      "IN-39",
+      "IN-69",
+      "IN-78"
+    ],
+    "47260": [
+      "IN-36"
+    ],
+    "47263": [
+      "IN-16"
+    ],
+    "47264": [
+      "IN-36",
+      "IN-47",
+      "IN-53"
+    ],
+    "47265": [
+      "IN-40"
+    ],
+    "47270": [
+      "IN-39",
+      "IN-40"
+    ],
+    "47272": [
+      "IN-16",
+      "IN-70",
+      "IN-73"
+    ],
+    "47273": [
+      "IN-03",
+      "IN-40"
+    ],
+    "47274": [
+      "IN-03",
+      "IN-07",
+      "IN-36",
+      "IN-40"
+    ],
+    "47280": [
+      "IN-03"
+    ],
+    "47281": [
+      "IN-36",
+      "IN-88"
+    ],
+    "47282": [
+      "IN-40"
+    ],
+    "47283": [
+      "IN-03",
+      "IN-16",
+      "IN-40"
+    ],
+    "47302": [
+      "IN-18",
+      "IN-33"
+    ],
+    "47303": [
+      "IN-18"
+    ],
+    "47304": [
+      "IN-18"
+    ],
+    "47305": [
+      "IN-18"
+    ],
+    "47306": [
+      "IN-18"
+    ],
+    "47320": [
+      "IN-18",
+      "IN-68"
+    ],
+    "47324": [
+      "IN-89"
+    ],
+    "47325": [
+      "IN-21",
+      "IN-81",
+      "IN-89"
+    ],
+    "47326": [
+      "IN-01",
+      "IN-38"
+    ],
+    "47327": [
+      "IN-33",
+      "IN-89"
+    ],
+    "47330": [
+      "IN-89"
+    ],
+    "47331": [
+      "IN-21",
+      "IN-24",
+      "IN-81"
+    ],
+    "47334": [
+      "IN-18",
+      "IN-33"
+    ],
+    "47335": [
+      "IN-89"
+    ],
+    "47336": [
+      "IN-05",
+      "IN-18",
+      "IN-38"
+    ],
+    "47337": [
+      "IN-33"
+    ],
+    "47338": [
+      "IN-05",
+      "IN-18"
+    ],
+    "47339": [
+      "IN-89"
+    ],
+    "47340": [
+      "IN-68"
+    ],
+    "47341": [
+      "IN-89"
+    ],
+    "47342": [
+      "IN-18"
+    ],
+    "47344": [
+      "IN-33"
+    ],
+    "47345": [
+      "IN-89"
+    ],
+    "47346": [
+      "IN-33",
+      "IN-89"
+    ],
+    "47348": [
+      "IN-05",
+      "IN-27"
+    ],
+    "47351": [
+      "IN-33"
+    ],
+    "47352": [
+      "IN-21",
+      "IN-33",
+      "IN-70"
+    ],
+    "47353": [
+      "IN-81"
+    ],
+    "47354": [
+      "IN-18",
+      "IN-33",
+      "IN-68",
+      "IN-89"
+    ],
+    "47355": [
+      "IN-68",
+      "IN-89"
+    ],
+    "47356": [
+      "IN-18",
+      "IN-33",
+      "IN-48"
+    ],
+    "47357": [
+      "IN-21",
+      "IN-89"
+    ],
+    "47358": [
+      "IN-68",
+      "IN-89"
+    ],
+    "47359": [
+      "IN-05",
+      "IN-90"
+    ],
+    "47360": [
+      "IN-33",
+      "IN-68",
+      "IN-89"
+    ],
+    "47361": [
+      "IN-33"
+    ],
+    "47362": [
+      "IN-33"
+    ],
+    "47366": [
+      "IN-33"
+    ],
+    "47367": [
+      "IN-18"
+    ],
+    "47368": [
+      "IN-18",
+      "IN-68"
+    ],
+    "47369": [
+      "IN-05",
+      "IN-38"
+    ],
+    "47370": [
+      "IN-89"
+    ],
+    "47371": [
+      "IN-38"
+    ],
+    "47373": [
+      "IN-38",
+      "IN-68"
+    ],
+    "47374": [
+      "IN-81",
+      "IN-89"
+    ],
+    "47380": [
+      "IN-38",
+      "IN-68"
+    ],
+    "47381": [
+      "IN-38"
+    ],
+    "47382": [
+      "IN-68"
+    ],
+    "47383": [
+      "IN-18"
+    ],
+    "47384": [
+      "IN-30",
+      "IN-33"
+    ],
+    "47385": [
+      "IN-33"
+    ],
+    "47386": [
+      "IN-33"
+    ],
+    "47387": [
+      "IN-33"
+    ],
+    "47388": [
+      "IN-33"
+    ],
+    "47390": [
+      "IN-38",
+      "IN-68"
+    ],
+    "47392": [
+      "IN-89"
+    ],
+    "47393": [
+      "IN-68",
+      "IN-89"
+    ],
+    "47394": [
+      "IN-68"
+    ],
+    "47396": [
+      "IN-18"
+    ],
+    "47401": [
+      "IN-07",
+      "IN-53"
+    ],
+    "47403": [
+      "IN-28",
+      "IN-53"
+    ],
+    "47404": [
+      "IN-53",
+      "IN-60"
+    ],
+    "47405": [
+      "IN-53"
+    ],
+    "47406": [
+      "IN-53"
+    ],
+    "47408": [
+      "IN-53"
+    ],
+    "47420": [
+      "IN-47"
+    ],
+    "47421": [
+      "IN-47"
+    ],
+    "47424": [
+      "IN-28"
+    ],
+    "47427": [
+      "IN-11",
+      "IN-60"
+    ],
+    "47429": [
+      "IN-53"
+    ],
+    "47431": [
+      "IN-60"
+    ],
+    "47432": [
+      "IN-19",
+      "IN-51",
+      "IN-59"
+    ],
+    "47433": [
+      "IN-53",
+      "IN-55",
+      "IN-60"
+    ],
+    "47434": [
+      "IN-53"
+    ],
+    "47435": [
+      "IN-07"
+    ],
+    "47436": [
+      "IN-47",
+      "IN-53"
+    ],
+    "47437": [
+      "IN-47"
+    ],
+    "47438": [
+      "IN-11",
+      "IN-28",
+      "IN-77"
+    ],
+    "47441": [
+      "IN-28"
+    ],
+    "47443": [
+      "IN-28"
+    ],
+    "47445": [
+      "IN-28"
+    ],
+    "47446": [
+      "IN-47",
+      "IN-51"
+    ],
+    "47448": [
+      "IN-03",
+      "IN-07",
+      "IN-53"
+    ],
+    "47449": [
+      "IN-28"
+    ],
+    "47451": [
+      "IN-47"
+    ],
+    "47452": [
+      "IN-47",
+      "IN-59"
+    ],
+    "47453": [
+      "IN-28"
+    ],
+    "47454": [
+      "IN-59"
+    ],
+    "47455": [
+      "IN-60"
+    ],
+    "47456": [
+      "IN-55",
+      "IN-60",
+      "IN-67"
+    ],
+    "47457": [
+      "IN-28"
+    ],
+    "47458": [
+      "IN-53"
+    ],
+    "47459": [
+      "IN-28",
+      "IN-60"
+    ],
+    "47460": [
+      "IN-28",
+      "IN-53",
+      "IN-60"
+    ],
+    "47462": [
+      "IN-28",
+      "IN-47",
+      "IN-53"
+    ],
+    "47464": [
+      "IN-53"
+    ],
+    "47465": [
+      "IN-28"
+    ],
+    "47467": [
+      "IN-47"
+    ],
+    "47468": [
+      "IN-07",
+      "IN-53"
+    ],
+    "47469": [
+      "IN-59"
+    ],
+    "47470": [
+      "IN-47",
+      "IN-51"
+    ],
+    "47471": [
+      "IN-28",
+      "IN-60"
+    ],
+    "47501": [
+      "IN-14"
+    ],
+    "47512": [
+      "IN-42"
+    ],
+    "47513": [
+      "IN-13",
+      "IN-19",
+      "IN-59",
+      "IN-62"
+    ],
+    "47514": [
+      "IN-62"
+    ],
+    "47515": [
+      "IN-62"
+    ],
+    "47516": [
+      "IN-42"
+    ],
+    "47519": [
+      "IN-14"
+    ],
+    "47520": [
+      "IN-62"
+    ],
+    "47521": [
+      "IN-19"
+    ],
+    "47522": [
+      "IN-51"
+    ],
+    "47523": [
+      "IN-19",
+      "IN-74",
+      "IN-87"
+    ],
+    "47524": [
+      "IN-42"
+    ],
+    "47525": [
+      "IN-62"
+    ],
+    "47527": [
+      "IN-19",
+      "IN-59"
+    ],
+    "47528": [
+      "IN-42"
+    ],
+    "47529": [
+      "IN-14",
+      "IN-28"
+    ],
+    "47531": [
+      "IN-74"
+    ],
+    "47532": [
+      "IN-19",
+      "IN-62",
+      "IN-74"
+    ],
+    "47535": [
+      "IN-42"
+    ],
+    "47537": [
+      "IN-74",
+      "IN-87"
+    ],
+    "47541": [
+      "IN-19",
+      "IN-63",
+      "IN-74",
+      "IN-87"
+    ],
+    "47542": [
+      "IN-19",
+      "IN-63"
+    ],
+    "47546": [
+      "IN-19"
+    ],
+    "47550": [
+      "IN-74"
+    ],
+    "47551": [
+      "IN-62"
+    ],
+    "47552": [
+      "IN-74"
+    ],
+    "47553": [
+      "IN-14",
+      "IN-51"
+    ],
+    "47557": [
+      "IN-42"
+    ],
+    "47558": [
+      "IN-14"
+    ],
+    "47561": [
+      "IN-42",
+      "IN-77"
+    ],
+    "47562": [
+      "IN-14",
+      "IN-51"
+    ],
+    "47564": [
+      "IN-19",
+      "IN-63"
+    ],
+    "47567": [
+      "IN-63"
+    ],
+    "47568": [
+      "IN-14"
+    ],
+    "47573": [
+      "IN-42"
+    ],
+    "47574": [
+      "IN-62"
+    ],
+    "47575": [
+      "IN-19"
+    ],
+    "47576": [
+      "IN-13",
+      "IN-62"
+    ],
+    "47577": [
+      "IN-62",
+      "IN-74"
+    ],
+    "47578": [
+      "IN-28",
+      "IN-42"
+    ],
+    "47579": [
+      "IN-74"
+    ],
+    "47580": [
+      "IN-19"
+    ],
+    "47581": [
+      "IN-51"
+    ],
+    "47584": [
+      "IN-63"
+    ],
+    "47585": [
+      "IN-63"
+    ],
+    "47586": [
+      "IN-62"
+    ],
+    "47588": [
+      "IN-62",
+      "IN-74"
+    ],
+    "47590": [
+      "IN-19",
+      "IN-63"
+    ],
+    "47591": [
+      "IN-42"
+    ],
+    "47596": [
+      "IN-42"
+    ],
+    "47597": [
+      "IN-42"
+    ],
+    "47598": [
+      "IN-63"
+    ],
+    "47601": [
+      "IN-74",
+      "IN-87"
+    ],
+    "47610": [
+      "IN-87"
+    ],
+    "47611": [
+      "IN-74"
+    ],
+    "47612": [
+      "IN-26",
+      "IN-65"
+    ],
+    "47613": [
+      "IN-26",
+      "IN-87"
+    ],
+    "47615": [
+      "IN-74"
+    ],
+    "47616": [
+      "IN-26",
+      "IN-65"
+    ],
+    "47619": [
+      "IN-26",
+      "IN-63",
+      "IN-87"
+    ],
+    "47620": [
+      "IN-65"
+    ],
+    "47630": [
+      "IN-87"
+    ],
+    "47631": [
+      "IN-65"
+    ],
+    "47633": [
+      "IN-26",
+      "IN-65"
+    ],
+    "47634": [
+      "IN-74"
+    ],
+    "47635": [
+      "IN-74"
+    ],
+    "47637": [
+      "IN-74",
+      "IN-87"
+    ],
+    "47638": [
+      "IN-65"
+    ],
+    "47639": [
+      "IN-26",
+      "IN-82"
+    ],
+    "47640": [
+      "IN-26",
+      "IN-63"
+    ],
+    "47648": [
+      "IN-26"
+    ],
+    "47649": [
+      "IN-26"
+    ],
+    "47654": [
+      "IN-26"
+    ],
+    "47660": [
+      "IN-26",
+      "IN-63",
+      "IN-87"
+    ],
+    "47665": [
+      "IN-26"
+    ],
+    "47666": [
+      "IN-26"
+    ],
+    "47670": [
+      "IN-26"
+    ],
+    "47683": [
+      "IN-26"
+    ],
+    "47708": [
+      "IN-82"
+    ],
+    "47710": [
+      "IN-82"
+    ],
+    "47711": [
+      "IN-82"
+    ],
+    "47712": [
+      "IN-65",
+      "IN-82"
+    ],
+    "47713": [
+      "IN-82"
+    ],
+    "47714": [
+      "IN-82"
+    ],
+    "47715": [
+      "IN-82"
+    ],
+    "47720": [
+      "IN-82"
+    ],
+    "47725": [
+      "IN-82",
+      "IN-87"
+    ],
+    "47802": [
+      "IN-84"
+    ],
+    "47803": [
+      "IN-84"
+    ],
+    "47804": [
+      "IN-84"
+    ],
+    "47805": [
+      "IN-84"
+    ],
+    "47807": [
+      "IN-84"
+    ],
+    "47809": [
+      "IN-84"
+    ],
+    "47831": [
+      "IN-83"
+    ],
+    "47832": [
+      "IN-61"
+    ],
+    "47833": [
+      "IN-11",
+      "IN-60"
+    ],
+    "47834": [
+      "IN-11",
+      "IN-61",
+      "IN-84"
+    ],
+    "47836": [
+      "IN-61"
+    ],
+    "47837": [
+      "IN-11",
+      "IN-61"
+    ],
+    "47838": [
+      "IN-77"
+    ],
+    "47840": [
+      "IN-11",
+      "IN-67"
+    ],
+    "47841": [
+      "IN-11",
+      "IN-60"
+    ],
+    "47842": [
+      "IN-83",
+      "IN-84"
+    ],
+    "47845": [
+      "IN-11"
+    ],
+    "47846": [
+      "IN-11"
+    ],
+    "47847": [
+      "IN-83"
+    ],
+    "47848": [
+      "IN-28",
+      "IN-77"
+    ],
+    "47849": [
+      "IN-77"
+    ],
+    "47850": [
+      "IN-77",
+      "IN-84"
+    ],
+    "47851": [
+      "IN-84"
+    ],
+    "47853": [
+      "IN-11"
+    ],
+    "47854": [
+      "IN-83"
+    ],
+    "47855": [
+      "IN-77"
+    ],
+    "47857": [
+      "IN-11"
+    ],
+    "47858": [
+      "IN-11",
+      "IN-77",
+      "IN-84"
+    ],
+    "47859": [
+      "IN-61"
+    ],
+    "47860": [
+      "IN-61"
+    ],
+    "47861": [
+      "IN-77"
+    ],
+    "47862": [
+      "IN-61"
+    ],
+    "47863": [
+      "IN-84"
+    ],
+    "47865": [
+      "IN-77"
+    ],
+    "47866": [
+      "IN-77",
+      "IN-84"
+    ],
+    "47868": [
+      "IN-11",
+      "IN-60",
+      "IN-67"
+    ],
+    "47869": [
+      "IN-84"
+    ],
+    "47870": [
+      "IN-84"
+    ],
+    "47871": [
+      "IN-84"
+    ],
+    "47872": [
+      "IN-61"
+    ],
+    "47874": [
+      "IN-11",
+      "IN-61",
+      "IN-84"
+    ],
+    "47875": [
+      "IN-83"
+    ],
+    "47876": [
+      "IN-84"
+    ],
+    "47879": [
+      "IN-77"
+    ],
+    "47880": [
+      "IN-84"
+    ],
+    "47881": [
+      "IN-11"
+    ],
+    "47882": [
+      "IN-77"
+    ],
+    "47884": [
+      "IN-83"
+    ],
+    "47885": [
+      "IN-84"
+    ],
+    "47901": [
+      "IN-79"
+    ],
+    "47904": [
+      "IN-79"
+    ],
+    "47905": [
+      "IN-08",
+      "IN-79"
+    ],
+    "47906": [
+      "IN-79",
+      "IN-86",
+      "IN-91"
+    ],
+    "47907": [
+      "IN-79"
+    ],
+    "47909": [
+      "IN-79"
+    ],
+    "47916": [
+      "IN-54"
+    ],
+    "47917": [
+      "IN-04",
+      "IN-86"
+    ],
+    "47918": [
+      "IN-23",
+      "IN-79",
+      "IN-86"
+    ],
+    "47920": [
+      "IN-08",
+      "IN-79",
+      "IN-91"
+    ],
+    "47921": [
+      "IN-04",
+      "IN-86"
+    ],
+    "47922": [
+      "IN-37",
+      "IN-56"
+    ],
+    "47923": [
+      "IN-08",
+      "IN-91"
+    ],
+    "47924": [
+      "IN-79"
+    ],
+    "47925": [
+      "IN-91"
+    ],
+    "47926": [
+      "IN-08",
+      "IN-91"
+    ],
+    "47928": [
+      "IN-83"
+    ],
+    "47929": [
+      "IN-91"
+    ],
+    "47930": [
+      "IN-12",
+      "IN-54",
+      "IN-79"
+    ],
+    "47932": [
+      "IN-23",
+      "IN-83",
+      "IN-86"
+    ],
+    "47933": [
+      "IN-23",
+      "IN-54"
+    ],
+    "47940": [
+      "IN-54"
+    ],
+    "47941": [
+      "IN-79"
+    ],
+    "47942": [
+      "IN-04",
+      "IN-56"
+    ],
+    "47943": [
+      "IN-37",
+      "IN-56"
+    ],
+    "47944": [
+      "IN-04",
+      "IN-86"
+    ],
+    "47946": [
+      "IN-37",
+      "IN-66"
+    ],
+    "47948": [
+      "IN-04",
+      "IN-37",
+      "IN-56"
+    ],
+    "47949": [
+      "IN-23",
+      "IN-54"
+    ],
+    "47950": [
+      "IN-08",
+      "IN-91"
+    ],
+    "47951": [
+      "IN-56"
+    ],
+    "47952": [
+      "IN-23",
+      "IN-61"
+    ],
+    "47954": [
+      "IN-54",
+      "IN-67"
+    ],
+    "47955": [
+      "IN-54",
+      "IN-79"
+    ],
+    "47957": [
+      "IN-37",
+      "IN-66"
+    ],
+    "47958": [
+      "IN-23"
+    ],
+    "47959": [
+      "IN-37",
+      "IN-66",
+      "IN-91"
+    ],
+    "47960": [
+      "IN-08",
+      "IN-91"
+    ],
+    "47963": [
+      "IN-56"
+    ],
+    "47964": [
+      "IN-56"
+    ],
+    "47965": [
+      "IN-54"
+    ],
+    "47966": [
+      "IN-83"
+    ],
+    "47967": [
+      "IN-54",
+      "IN-79"
+    ],
+    "47968": [
+      "IN-06",
+      "IN-32",
+      "IN-54"
+    ],
+    "47969": [
+      "IN-23"
+    ],
+    "47970": [
+      "IN-04",
+      "IN-79",
+      "IN-86",
+      "IN-91"
+    ],
+    "47971": [
+      "IN-04"
+    ],
+    "47974": [
+      "IN-83"
+    ],
+    "47975": [
+      "IN-04",
+      "IN-86"
+    ],
+    "47977": [
+      "IN-04",
+      "IN-37",
+      "IN-91"
+    ],
+    "47978": [
+      "IN-37",
+      "IN-56",
+      "IN-91"
+    ],
+    "47980": [
+      "IN-91"
+    ],
+    "47981": [
+      "IN-54",
+      "IN-79"
+    ],
+    "47982": [
+      "IN-86"
+    ],
+    "47983": [
+      "IN-79"
+    ],
+    "47986": [
+      "IN-04"
+    ],
+    "47987": [
+      "IN-23"
+    ],
+    "47989": [
+      "IN-54",
+      "IN-61",
+      "IN-67"
+    ],
+    "47990": [
+      "IN-23",
+      "IN-54"
+    ],
+    "47991": [
+      "IN-86"
+    ],
+    "47992": [
+      "IN-79"
+    ],
+    "47993": [
+      "IN-86"
+    ],
+    "47994": [
+      "IN-23",
+      "IN-54"
+    ],
+    "47995": [
+      "IN-04",
+      "IN-37",
+      "IN-91"
+    ],
+    "47997": [
+      "IN-08"
+    ]
+  },
+  "census": {
+    "county:18001": [
+      "IN-01"
+    ],
+    "county:18003": [
+      "IN-02"
+    ],
+    "county:18005": [
+      "IN-03"
+    ],
+    "county:18007": [
+      "IN-04"
+    ],
+    "county:18009": [
+      "IN-05"
+    ],
+    "county:18011": [
+      "IN-06"
+    ],
+    "county:18013": [
+      "IN-07"
+    ],
+    "county:18015": [
+      "IN-08"
+    ],
+    "county:18017": [
+      "IN-09"
+    ],
+    "county:18019": [
+      "IN-10"
+    ],
+    "county:18021": [
+      "IN-11"
+    ],
+    "county:18023": [
+      "IN-12"
+    ],
+    "county:18025": [
+      "IN-13"
+    ],
+    "county:18027": [
+      "IN-14"
+    ],
+    "county:18029": [
+      "IN-15"
+    ],
+    "county:18031": [
+      "IN-16"
+    ],
+    "county:18033": [
+      "IN-17"
+    ],
+    "county:18035": [
+      "IN-18"
+    ],
+    "county:18037": [
+      "IN-19"
+    ],
+    "county:18039": [
+      "IN-20"
+    ],
+    "county:18041": [
+      "IN-21"
+    ],
+    "county:18043": [
+      "IN-22"
+    ],
+    "county:18045": [
+      "IN-23"
+    ],
+    "county:18047": [
+      "IN-24"
+    ],
+    "county:18049": [
+      "IN-25"
+    ],
+    "county:18051": [
+      "IN-26"
+    ],
+    "county:18053": [
+      "IN-27"
+    ],
+    "county:18055": [
+      "IN-28"
+    ],
+    "county:18057": [
+      "IN-29"
+    ],
+    "county:18059": [
+      "IN-30"
+    ],
+    "county:18061": [
+      "IN-31"
+    ],
+    "county:18063": [
+      "IN-32"
+    ],
+    "county:18065": [
+      "IN-33"
+    ],
+    "county:18067": [
+      "IN-34"
+    ],
+    "county:18069": [
+      "IN-35"
+    ],
+    "county:18071": [
+      "IN-36"
+    ],
+    "county:18073": [
+      "IN-37"
+    ],
+    "county:18075": [
+      "IN-38"
+    ],
+    "county:18077": [
+      "IN-39"
+    ],
+    "county:18079": [
+      "IN-40"
+    ],
+    "county:18081": [
+      "IN-41"
+    ],
+    "county:18083": [
+      "IN-42"
+    ],
+    "county:18085": [
+      "IN-43"
+    ],
+    "county:18087": [
+      "IN-44"
+    ],
+    "county:18089": [
+      "IN-45"
+    ],
+    "county:18091": [
+      "IN-46"
+    ],
+    "county:18093": [
+      "IN-47"
+    ],
+    "county:18095": [
+      "IN-48"
+    ],
+    "county:18097": [
+      "IN-49"
+    ],
+    "county:18099": [
+      "IN-50"
+    ],
+    "county:18101": [
+      "IN-51"
+    ],
+    "county:18103": [
+      "IN-52"
+    ],
+    "county:18105": [
+      "IN-53"
+    ],
+    "county:18107": [
+      "IN-54"
+    ],
+    "county:18109": [
+      "IN-55"
+    ],
+    "county:18111": [
+      "IN-56"
+    ],
+    "county:18113": [
+      "IN-57"
+    ],
+    "county:18115": [
+      "IN-58"
+    ],
+    "county:18117": [
+      "IN-59"
+    ],
+    "county:18119": [
+      "IN-60"
+    ],
+    "county:18121": [
+      "IN-61"
+    ],
+    "county:18123": [
+      "IN-62"
+    ],
+    "county:18125": [
+      "IN-63"
+    ],
+    "county:18127": [
+      "IN-64"
+    ],
+    "county:18129": [
+      "IN-65"
+    ],
+    "county:18131": [
+      "IN-66"
+    ],
+    "county:18133": [
+      "IN-67"
+    ],
+    "county:18135": [
+      "IN-68"
+    ],
+    "county:18137": [
+      "IN-69"
+    ],
+    "county:18139": [
+      "IN-70"
+    ],
+    "county:18141": [
+      "IN-71"
+    ],
+    "county:18143": [
+      "IN-72"
+    ],
+    "county:18145": [
+      "IN-73"
+    ],
+    "county:18147": [
+      "IN-74"
+    ],
+    "county:18149": [
+      "IN-75"
+    ],
+    "county:18151": [
+      "IN-76"
+    ],
+    "county:18153": [
+      "IN-77"
+    ],
+    "county:18155": [
+      "IN-78"
+    ],
+    "county:18157": [
+      "IN-79"
+    ],
+    "county:18159": [
+      "IN-80"
+    ],
+    "county:18161": [
+      "IN-81"
+    ],
+    "county:18163": [
+      "IN-82"
+    ],
+    "county:18165": [
+      "IN-83"
+    ],
+    "county:18167": [
+      "IN-84"
+    ],
+    "county:18169": [
+      "IN-85"
+    ],
+    "county:18171": [
+      "IN-86"
+    ],
+    "county:18173": [
+      "IN-87"
+    ],
+    "county:18175": [
+      "IN-88"
+    ],
+    "county:18177": [
+      "IN-89"
+    ],
+    "county:18179": [
+      "IN-90"
+    ],
+    "county:18181": [
+      "IN-91"
+    ],
+    "county:18183": [
+      "IN-92"
+    ]
+  },
+  "zipMajority": {
+    "46001": ["IN-48"],
+    "46011": ["IN-48"],
+    "46012": ["IN-48"],
+    "46013": ["IN-48"],
+    "46016": ["IN-48"],
+    "46017": ["IN-48"],
+    "46030": ["IN-29"],
+    "46031": ["IN-29"],
+    "46032": ["IN-29"],
+    "46033": ["IN-29"],
+    "46034": ["IN-29"],
+    "46036": ["IN-48"],
+    "46037": ["IN-29"],
+    "46038": ["IN-29"],
+    "46039": ["IN-12"],
+    "46040": ["IN-30"],
+    "46041": ["IN-12"],
+    "46044": ["IN-48"],
+    "46045": ["IN-80"],
+    "46047": ["IN-80"],
+    "46048": ["IN-48"],
+    "46049": ["IN-80"],
+    "46050": ["IN-12"],
+    "46051": ["IN-48"],
+    "46052": ["IN-06"],
+    "46055": ["IN-30"],
+    "46056": ["IN-48"],
+    "46057": ["IN-12"],
+    "46058": ["IN-12"],
+    "46060": ["IN-29"],
+    "46062": ["IN-29"],
+    "46063": ["IN-48"],
+    "46064": ["IN-48"],
+    "46065": ["IN-12"],
+    "46068": ["IN-80"],
+    "46069": ["IN-29"],
+    "46070": ["IN-48"],
+    "46071": ["IN-06"],
+    "46072": ["IN-80"],
+    "46074": ["IN-29"],
+    "46075": ["IN-06"],
+    "46076": ["IN-80"],
+    "46077": ["IN-06"],
+    "46102": ["IN-06"],
+    "46103": ["IN-32"],
+    "46104": ["IN-70"],
+    "46105": ["IN-67"],
+    "46106": ["IN-41"],
+    "46107": ["IN-49"],
+    "46110": ["IN-73"],
+    "46111": ["IN-55"],
+    "46112": ["IN-32"],
+    "46115": ["IN-70"],
+    "46117": ["IN-30"],
+    "46118": ["IN-32"],
+    "46120": ["IN-67"],
+    "46121": ["IN-32"],
+    "46122": ["IN-32"],
+    "46123": ["IN-32"],
+    "46125": ["IN-55"],
+    "46126": ["IN-73"],
+    "46127": ["IN-70"],
+    "46128": ["IN-67"],
+    "46130": ["IN-73"],
+    "46131": ["IN-41"],
+    "46133": ["IN-70"],
+    "46135": ["IN-67"],
+    "46140": ["IN-30"],
+    "46142": ["IN-41"],
+    "46143": ["IN-41"],
+    "46144": ["IN-73"],
+    "46146": ["IN-70"],
+    "46147": ["IN-06"],
+    "46148": ["IN-33"],
+    "46149": ["IN-32"],
+    "46150": ["IN-70"],
+    "46151": ["IN-55"],
+    "46154": ["IN-30"],
+    "46155": ["IN-70"],
+    "46156": ["IN-70"],
+    "46157": ["IN-55"],
+    "46158": ["IN-55"],
+    "46161": ["IN-73"],
+    "46162": ["IN-41"],
+    "46163": ["IN-30"],
+    "46164": ["IN-07"],
+    "46165": ["IN-32"],
+    "46166": ["IN-55"],
+    "46167": ["IN-32"],
+    "46168": ["IN-32"],
+    "46170": ["IN-67"],
+    "46171": ["IN-67"],
+    "46172": ["IN-67"],
+    "46173": ["IN-70"],
+    "46175": ["IN-67"],
+    "46176": ["IN-73"],
+    "46180": ["IN-55"],
+    "46181": ["IN-41"],
+    "46182": ["IN-73"],
+    "46183": ["IN-49"],
+    "46184": ["IN-41"],
+    "46186": ["IN-30"],
+    "46201": ["IN-49"],
+    "46202": ["IN-49"],
+    "46203": ["IN-49"],
+    "46204": ["IN-49"],
+    "46205": ["IN-49"],
+    "46206": ["IN-49"],
+    "46208": ["IN-49"],
+    "46214": ["IN-49"],
+    "46216": ["IN-49"],
+    "46217": ["IN-49"],
+    "46218": ["IN-49"],
+    "46219": ["IN-49"],
+    "46220": ["IN-49"],
+    "46221": ["IN-49"],
+    "46222": ["IN-49"],
+    "46224": ["IN-49"],
+    "46225": ["IN-49"],
+    "46226": ["IN-49"],
+    "46227": ["IN-49"],
+    "46228": ["IN-49"],
+    "46229": ["IN-49"],
+    "46231": ["IN-32"],
+    "46234": ["IN-32"],
+    "46235": ["IN-49"],
+    "46236": ["IN-49"],
+    "46237": ["IN-49"],
+    "46239": ["IN-49"],
+    "46240": ["IN-49"],
+    "46241": ["IN-49"],
+    "46250": ["IN-49"],
+    "46254": ["IN-49"],
+    "46256": ["IN-49"],
+    "46259": ["IN-49"],
+    "46260": ["IN-49"],
+    "46268": ["IN-49"],
+    "46278": ["IN-49"],
+    "46280": ["IN-29"],
+    "46290": ["IN-29"],
+    "46301": ["IN-64"],
+    "46302": ["IN-64"],
+    "46303": ["IN-45"],
+    "46304": ["IN-64"],
+    "46307": ["IN-45"],
+    "46310": ["IN-37"],
+    "46311": ["IN-45"],
+    "46312": ["IN-45"],
+    "46319": ["IN-45"],
+    "46320": ["IN-45"],
+    "46321": ["IN-45"],
+    "46322": ["IN-45"],
+    "46323": ["IN-45"],
+    "46324": ["IN-45"],
+    "46327": ["IN-45"],
+    "46340": ["IN-46"],
+    "46342": ["IN-45"],
+    "46345": ["IN-46"],
+    "46346": ["IN-46"],
+    "46347": ["IN-64"],
+    "46348": ["IN-46"],
+    "46349": ["IN-56"],
+    "46350": ["IN-46"],
+    "46356": ["IN-45"],
+    "46360": ["IN-46"],
+    "46365": ["IN-46"],
+    "46366": ["IN-75"],
+    "46368": ["IN-64"],
+    "46371": ["IN-46"],
+    "46373": ["IN-45"],
+    "46374": ["IN-75"],
+    "46375": ["IN-45"],
+    "46376": ["IN-45"],
+    "46377": ["IN-45"],
+    "46379": ["IN-56"],
+    "46381": ["IN-56"],
+    "46382": ["IN-46"],
+    "46383": ["IN-64"],
+    "46385": ["IN-64"],
+    "46390": ["IN-46"],
+    "46391": ["IN-46"],
+    "46392": ["IN-37"],
+    "46393": ["IN-64"],
+    "46394": ["IN-45"],
+    "46402": ["IN-45"],
+    "46403": ["IN-45"],
+    "46404": ["IN-45"],
+    "46405": ["IN-45"],
+    "46406": ["IN-45"],
+    "46407": ["IN-45"],
+    "46408": ["IN-45"],
+    "46409": ["IN-45"],
+    "46410": ["IN-45"],
+    "46501": ["IN-50"],
+    "46502": ["IN-43"],
+    "46504": ["IN-50"],
+    "46506": ["IN-50"],
+    "46507": ["IN-20"],
+    "46508": ["IN-43"],
+    "46510": ["IN-43"],
+    "46511": ["IN-50"],
+    "46513": ["IN-50"],
+    "46514": ["IN-20"],
+    "46516": ["IN-20"],
+    "46517": ["IN-20"],
+    "46524": ["IN-43"],
+    "46526": ["IN-20"],
+    "46528": ["IN-20"],
+    "46530": ["IN-71"],
+    "46531": ["IN-75"],
+    "46532": ["IN-75"],
+    "46534": ["IN-75"],
+    "46536": ["IN-71"],
+    "46537": ["IN-50"],
+    "46538": ["IN-43"],
+    "46539": ["IN-43"],
+    "46540": ["IN-20"],
+    "46542": ["IN-43"],
+    "46543": ["IN-20"],
+    "46544": ["IN-71"],
+    "46545": ["IN-71"],
+    "46550": ["IN-20"],
+    "46552": ["IN-71"],
+    "46553": ["IN-20"],
+    "46554": ["IN-71"],
+    "46555": ["IN-43"],
+    "46556": ["IN-71"],
+    "46561": ["IN-71"],
+    "46562": ["IN-43"],
+    "46563": ["IN-50"],
+    "46565": ["IN-44"],
+    "46567": ["IN-43"],
+    "46570": ["IN-50"],
+    "46571": ["IN-44"],
+    "46572": ["IN-50"],
+    "46573": ["IN-20"],
+    "46580": ["IN-43"],
+    "46582": ["IN-43"],
+    "46590": ["IN-43"],
+    "46595": ["IN-71"],
+    "46601": ["IN-71"],
+    "46613": ["IN-71"],
+    "46614": ["IN-71"],
+    "46615": ["IN-71"],
+    "46616": ["IN-71"],
+    "46617": ["IN-71"],
+    "46619": ["IN-71"],
+    "46624": ["IN-71"],
+    "46628": ["IN-71"],
+    "46635": ["IN-71"],
+    "46637": ["IN-71"],
+    "46701": ["IN-57"],
+    "46702": ["IN-35"],
+    "46703": ["IN-76"],
+    "46704": ["IN-02"],
+    "46705": ["IN-17"],
+    "46706": ["IN-17"],
+    "46710": ["IN-57"],
+    "46711": ["IN-01"],
+    "46714": ["IN-90"],
+    "46721": ["IN-17"],
+    "46725": ["IN-92"],
+    "46730": ["IN-17"],
+    "46731": ["IN-90"],
+    "46732": ["IN-57"],
+    "46733": ["IN-01"],
+    "46737": ["IN-76"],
+    "46738": ["IN-17"],
+    "46740": ["IN-01"],
+    "46741": ["IN-02"],
+    "46742": ["IN-76"],
+    "46743": ["IN-02"],
+    "46745": ["IN-02"],
+    "46746": ["IN-44"],
+    "46747": ["IN-76"],
+    "46748": ["IN-02"],
+    "46750": ["IN-35"],
+    "46755": ["IN-57"],
+    "46759": ["IN-90"],
+    "46760": ["IN-57"],
+    "46761": ["IN-44"],
+    "46763": ["IN-57"],
+    "46764": ["IN-92"],
+    "46765": ["IN-02"],
+    "46766": ["IN-90"],
+    "46767": ["IN-57"],
+    "46770": ["IN-90"],
+    "46771": ["IN-44"],
+    "46772": ["IN-01"],
+    "46773": ["IN-02"],
+    "46774": ["IN-02"],
+    "46776": ["IN-76"],
+    "46777": ["IN-90"],
+    "46778": ["IN-90"],
+    "46779": ["IN-76"],
+    "46781": ["IN-90"],
+    "46784": ["IN-57"],
+    "46785": ["IN-17"],
+    "46786": ["IN-44"],
+    "46787": ["IN-92"],
+    "46788": ["IN-17"],
+    "46789": ["IN-44"],
+    "46791": ["IN-90"],
+    "46792": ["IN-35"],
+    "46793": ["IN-17"],
+    "46794": ["IN-57"],
+    "46795": ["IN-44"],
+    "46796": ["IN-57"],
+    "46797": ["IN-02"],
+    "46798": ["IN-02"],
+    "46799": ["IN-90"],
+    "46802": ["IN-02"],
+    "46803": ["IN-02"],
+    "46804": ["IN-02"],
+    "46805": ["IN-02"],
+    "46806": ["IN-02"],
+    "46807": ["IN-02"],
+    "46808": ["IN-02"],
+    "46809": ["IN-02"],
+    "46814": ["IN-02"],
+    "46815": ["IN-02"],
+    "46816": ["IN-02"],
+    "46818": ["IN-02"],
+    "46819": ["IN-02"],
+    "46825": ["IN-02"],
+    "46835": ["IN-02"],
+    "46845": ["IN-02"],
+    "46901": ["IN-34"],
+    "46902": ["IN-34"],
+    "46910": ["IN-25"],
+    "46911": ["IN-52"],
+    "46913": ["IN-08"],
+    "46914": ["IN-52"],
+    "46915": ["IN-08"],
+    "46917": ["IN-08"],
+    "46920": ["IN-08"],
+    "46922": ["IN-25"],
+    "46923": ["IN-08"],
+    "46926": ["IN-52"],
+    "46928": ["IN-27"],
+    "46929": ["IN-08"],
+    "46930": ["IN-27"],
+    "46931": ["IN-25"],
+    "46932": ["IN-09"],
+    "46933": ["IN-27"],
+    "46936": ["IN-34"],
+    "46937": ["IN-34"],
+    "46938": ["IN-27"],
+    "46939": ["IN-25"],
+    "46940": ["IN-85"],
+    "46941": ["IN-85"],
+    "46943": ["IN-85"],
+    "46945": ["IN-25"],
+    "46946": ["IN-85"],
+    "46947": ["IN-09"],
+    "46950": ["IN-09"],
+    "46951": ["IN-52"],
+    "46952": ["IN-27"],
+    "46953": ["IN-27"],
+    "46957": ["IN-27"],
+    "46958": ["IN-52"],
+    "46959": ["IN-52"],
+    "46960": ["IN-66"],
+    "46961": ["IN-09"],
+    "46962": ["IN-85"],
+    "46965": ["IN-34"],
+    "46967": ["IN-09"],
+    "46968": ["IN-66"],
+    "46970": ["IN-52"],
+    "46971": ["IN-52"],
+    "46974": ["IN-85"],
+    "46975": ["IN-25"],
+    "46978": ["IN-09"],
+    "46979": ["IN-34"],
+    "46980": ["IN-85"],
+    "46982": ["IN-43"],
+    "46984": ["IN-85"],
+    "46985": ["IN-66"],
+    "46986": ["IN-27"],
+    "46987": ["IN-27"],
+    "46988": ["IN-09"],
+    "46989": ["IN-27"],
+    "46990": ["IN-85"],
+    "46991": ["IN-27"],
+    "46992": ["IN-85"],
+    "46994": ["IN-09"],
+    "46996": ["IN-66"],
+    "46998": ["IN-09"],
+    "47001": ["IN-15"],
+    "47003": ["IN-81"],
+    "47006": ["IN-69"],
+    "47010": ["IN-24"],
+    "47011": ["IN-78"],
+    "47012": ["IN-24"],
+    "47016": ["IN-24"],
+    "47017": ["IN-69"],
+    "47020": ["IN-78"],
+    "47021": ["IN-69"],
+    "47022": ["IN-15"],
+    "47023": ["IN-69"],
+    "47024": ["IN-24"],
+    "47025": ["IN-15"],
+    "47030": ["IN-24"],
+    "47031": ["IN-69"],
+    "47032": ["IN-15"],
+    "47033": ["IN-69"],
+    "47034": ["IN-69"],
+    "47035": ["IN-24"],
+    "47036": ["IN-24"],
+    "47037": ["IN-69"],
+    "47038": ["IN-78"],
+    "47040": ["IN-58"],
+    "47041": ["IN-15"],
+    "47042": ["IN-69"],
+    "47043": ["IN-78"],
+    "47060": ["IN-15"],
+    "47102": ["IN-72"],
+    "47104": ["IN-10"],
+    "47106": ["IN-10"],
+    "47108": ["IN-88"],
+    "47110": ["IN-31"],
+    "47111": ["IN-10"],
+    "47112": ["IN-31"],
+    "47114": ["IN-31"],
+    "47115": ["IN-31"],
+    "47116": ["IN-13"],
+    "47117": ["IN-31"],
+    "47118": ["IN-13"],
+    "47119": ["IN-22"],
+    "47120": ["IN-88"],
+    "47122": ["IN-22"],
+    "47123": ["IN-13"],
+    "47124": ["IN-22"],
+    "47125": ["IN-88"],
+    "47126": ["IN-10"],
+    "47129": ["IN-10"],
+    "47130": ["IN-10"],
+    "47135": ["IN-31"],
+    "47136": ["IN-31"],
+    "47137": ["IN-13"],
+    "47138": ["IN-39"],
+    "47140": ["IN-13"],
+    "47141": ["IN-10"],
+    "47142": ["IN-31"],
+    "47143": ["IN-10"],
+    "47145": ["IN-13"],
+    "47147": ["IN-10"],
+    "47150": ["IN-22"],
+    "47160": ["IN-31"],
+    "47161": ["IN-31"],
+    "47162": ["IN-10"],
+    "47163": ["IN-10"],
+    "47164": ["IN-31"],
+    "47165": ["IN-88"],
+    "47166": ["IN-31"],
+    "47167": ["IN-88"],
+    "47170": ["IN-72"],
+    "47172": ["IN-10"],
+    "47174": ["IN-13"],
+    "47175": ["IN-13"],
+    "47177": ["IN-72"],
+    "47201": ["IN-03"],
+    "47203": ["IN-03"],
+    "47220": ["IN-36"],
+    "47223": ["IN-40"],
+    "47224": ["IN-39"],
+    "47225": ["IN-16"],
+    "47226": ["IN-03"],
+    "47227": ["IN-40"],
+    "47229": ["IN-36"],
+    "47230": ["IN-39"],
+    "47231": ["IN-39"],
+    "47232": ["IN-03"],
+    "47234": ["IN-73"],
+    "47235": ["IN-36"],
+    "47236": ["IN-03"],
+    "47240": ["IN-16"],
+    "47243": ["IN-39"],
+    "47244": ["IN-03"],
+    "47246": ["IN-03"],
+    "47247": ["IN-03"],
+    "47250": ["IN-39"],
+    "47260": ["IN-36"],
+    "47263": ["IN-16"],
+    "47264": ["IN-36"],
+    "47265": ["IN-40"],
+    "47270": ["IN-40"],
+    "47272": ["IN-16"],
+    "47273": ["IN-40"],
+    "47274": ["IN-36"],
+    "47280": ["IN-03"],
+    "47281": ["IN-36"],
+    "47282": ["IN-40"],
+    "47283": ["IN-16"],
+    "47302": ["IN-18"],
+    "47303": ["IN-18"],
+    "47304": ["IN-18"],
+    "47305": ["IN-18"],
+    "47306": ["IN-18"],
+    "47320": ["IN-18"],
+    "47324": ["IN-89"],
+    "47325": ["IN-81"],
+    "47326": ["IN-38"],
+    "47327": ["IN-89"],
+    "47330": ["IN-89"],
+    "47331": ["IN-21"],
+    "47334": ["IN-18"],
+    "47335": ["IN-89"],
+    "47336": ["IN-38"],
+    "47337": ["IN-33"],
+    "47338": ["IN-18"],
+    "47339": ["IN-89"],
+    "47340": ["IN-68"],
+    "47341": ["IN-89"],
+    "47342": ["IN-18"],
+    "47344": ["IN-33"],
+    "47345": ["IN-89"],
+    "47346": ["IN-89"],
+    "47348": ["IN-05"],
+    "47351": ["IN-33"],
+    "47352": ["IN-33"],
+    "47353": ["IN-81"],
+    "47354": ["IN-68"],
+    "47355": ["IN-68"],
+    "47356": ["IN-33"],
+    "47357": ["IN-89"],
+    "47358": ["IN-68"],
+    "47359": ["IN-05"],
+    "47360": ["IN-33"],
+    "47361": ["IN-33"],
+    "47362": ["IN-33"],
+    "47366": ["IN-33"],
+    "47367": ["IN-18"],
+    "47368": ["IN-68"],
+    "47369": ["IN-38"],
+    "47370": ["IN-89"],
+    "47371": ["IN-38"],
+    "47373": ["IN-38"],
+    "47374": ["IN-89"],
+    "47380": ["IN-68"],
+    "47381": ["IN-38"],
+    "47382": ["IN-68"],
+    "47383": ["IN-18"],
+    "47384": ["IN-33"],
+    "47385": ["IN-33"],
+    "47386": ["IN-33"],
+    "47387": ["IN-33"],
+    "47388": ["IN-33"],
+    "47390": ["IN-68"],
+    "47392": ["IN-89"],
+    "47393": ["IN-89"],
+    "47394": ["IN-68"],
+    "47396": ["IN-18"],
+    "47401": ["IN-53"],
+    "47403": ["IN-53"],
+    "47404": ["IN-53"],
+    "47405": ["IN-53"],
+    "47406": ["IN-53"],
+    "47408": ["IN-53"],
+    "47420": ["IN-47"],
+    "47421": ["IN-47"],
+    "47424": ["IN-28"],
+    "47427": ["IN-60"],
+    "47429": ["IN-53"],
+    "47431": ["IN-60"],
+    "47432": ["IN-59"],
+    "47433": ["IN-60"],
+    "47434": ["IN-53"],
+    "47435": ["IN-07"],
+    "47436": ["IN-47"],
+    "47437": ["IN-47"],
+    "47438": ["IN-28"],
+    "47441": ["IN-28"],
+    "47443": ["IN-28"],
+    "47445": ["IN-28"],
+    "47446": ["IN-47"],
+    "47448": ["IN-07"],
+    "47449": ["IN-28"],
+    "47451": ["IN-47"],
+    "47452": ["IN-59"],
+    "47453": ["IN-28"],
+    "47454": ["IN-59"],
+    "47455": ["IN-60"],
+    "47456": ["IN-60"],
+    "47457": ["IN-28"],
+    "47458": ["IN-53"],
+    "47459": ["IN-28"],
+    "47460": ["IN-60"],
+    "47462": ["IN-47"],
+    "47464": ["IN-53"],
+    "47465": ["IN-28"],
+    "47467": ["IN-47"],
+    "47468": ["IN-53"],
+    "47469": ["IN-59"],
+    "47470": ["IN-47"],
+    "47471": ["IN-28"],
+    "47501": ["IN-14"],
+    "47512": ["IN-42"],
+    "47513": ["IN-19"],
+    "47514": ["IN-62"],
+    "47515": ["IN-62"],
+    "47516": ["IN-42"],
+    "47519": ["IN-14"],
+    "47520": ["IN-62"],
+    "47521": ["IN-19"],
+    "47522": ["IN-51"],
+    "47523": ["IN-87"],
+    "47524": ["IN-42"],
+    "47525": ["IN-62"],
+    "47527": ["IN-19"],
+    "47528": ["IN-42"],
+    "47529": ["IN-14"],
+    "47531": ["IN-74"],
+    "47532": ["IN-19"],
+    "47535": ["IN-42"],
+    "47537": ["IN-74"],
+    "47541": ["IN-19"],
+    "47542": ["IN-19"],
+    "47546": ["IN-19"],
+    "47550": ["IN-74"],
+    "47551": ["IN-62"],
+    "47552": ["IN-74"],
+    "47553": ["IN-51"],
+    "47557": ["IN-42"],
+    "47558": ["IN-14"],
+    "47561": ["IN-42"],
+    "47562": ["IN-14"],
+    "47564": ["IN-63"],
+    "47567": ["IN-63"],
+    "47568": ["IN-14"],
+    "47573": ["IN-42"],
+    "47574": ["IN-62"],
+    "47575": ["IN-19"],
+    "47576": ["IN-62"],
+    "47577": ["IN-74"],
+    "47578": ["IN-42"],
+    "47579": ["IN-74"],
+    "47580": ["IN-19"],
+    "47581": ["IN-51"],
+    "47584": ["IN-63"],
+    "47585": ["IN-63"],
+    "47586": ["IN-62"],
+    "47588": ["IN-74"],
+    "47590": ["IN-63"],
+    "47591": ["IN-42"],
+    "47596": ["IN-42"],
+    "47597": ["IN-42"],
+    "47598": ["IN-63"],
+    "47601": ["IN-87"],
+    "47610": ["IN-87"],
+    "47611": ["IN-74"],
+    "47612": ["IN-26"],
+    "47613": ["IN-87"],
+    "47615": ["IN-74"],
+    "47616": ["IN-26"],
+    "47619": ["IN-87"],
+    "47620": ["IN-65"],
+    "47630": ["IN-87"],
+    "47631": ["IN-65"],
+    "47633": ["IN-65"],
+    "47634": ["IN-74"],
+    "47635": ["IN-74"],
+    "47637": ["IN-87"],
+    "47638": ["IN-65"],
+    "47639": ["IN-26"],
+    "47640": ["IN-26"],
+    "47648": ["IN-26"],
+    "47649": ["IN-26"],
+    "47654": ["IN-26"],
+    "47660": ["IN-26"],
+    "47665": ["IN-26"],
+    "47666": ["IN-26"],
+    "47670": ["IN-26"],
+    "47683": ["IN-26"],
+    "47708": ["IN-82"],
+    "47710": ["IN-82"],
+    "47711": ["IN-82"],
+    "47712": ["IN-82"],
+    "47713": ["IN-82"],
+    "47714": ["IN-82"],
+    "47715": ["IN-82"],
+    "47720": ["IN-82"],
+    "47725": ["IN-82"],
+    "47802": ["IN-84"],
+    "47803": ["IN-84"],
+    "47804": ["IN-84"],
+    "47805": ["IN-84"],
+    "47807": ["IN-84"],
+    "47809": ["IN-84"],
+    "47831": ["IN-83"],
+    "47832": ["IN-61"],
+    "47833": ["IN-11"],
+    "47834": ["IN-11"],
+    "47836": ["IN-61"],
+    "47837": ["IN-61"],
+    "47838": ["IN-77"],
+    "47840": ["IN-11"],
+    "47841": ["IN-11"],
+    "47842": ["IN-83"],
+    "47845": ["IN-11"],
+    "47846": ["IN-11"],
+    "47847": ["IN-83"],
+    "47848": ["IN-77"],
+    "47849": ["IN-77"],
+    "47850": ["IN-77"],
+    "47851": ["IN-84"],
+    "47853": ["IN-11"],
+    "47854": ["IN-83"],
+    "47855": ["IN-77"],
+    "47857": ["IN-11"],
+    "47858": ["IN-11"],
+    "47859": ["IN-61"],
+    "47860": ["IN-61"],
+    "47861": ["IN-77"],
+    "47862": ["IN-61"],
+    "47863": ["IN-84"],
+    "47865": ["IN-77"],
+    "47866": ["IN-84"],
+    "47868": ["IN-60"],
+    "47869": ["IN-84"],
+    "47870": ["IN-84"],
+    "47871": ["IN-84"],
+    "47872": ["IN-61"],
+    "47874": ["IN-61"],
+    "47875": ["IN-83"],
+    "47876": ["IN-84"],
+    "47879": ["IN-77"],
+    "47880": ["IN-84"],
+    "47881": ["IN-11"],
+    "47882": ["IN-77"],
+    "47884": ["IN-83"],
+    "47885": ["IN-84"],
+    "47901": ["IN-79"],
+    "47904": ["IN-79"],
+    "47905": ["IN-79"],
+    "47906": ["IN-79"],
+    "47907": ["IN-79"],
+    "47909": ["IN-79"],
+    "47916": ["IN-54"],
+    "47917": ["IN-86"],
+    "47918": ["IN-23"],
+    "47920": ["IN-79"],
+    "47921": ["IN-04"],
+    "47922": ["IN-56"],
+    "47923": ["IN-91"],
+    "47924": ["IN-79"],
+    "47925": ["IN-91"],
+    "47926": ["IN-91"],
+    "47928": ["IN-83"],
+    "47929": ["IN-91"],
+    "47930": ["IN-79"],
+    "47932": ["IN-23"],
+    "47933": ["IN-54"],
+    "47940": ["IN-54"],
+    "47941": ["IN-79"],
+    "47942": ["IN-04"],
+    "47943": ["IN-56"],
+    "47944": ["IN-04"],
+    "47946": ["IN-66"],
+    "47948": ["IN-56"],
+    "47949": ["IN-23"],
+    "47950": ["IN-91"],
+    "47951": ["IN-56"],
+    "47952": ["IN-23"],
+    "47954": ["IN-54"],
+    "47955": ["IN-54"],
+    "47957": ["IN-66"],
+    "47958": ["IN-23"],
+    "47959": ["IN-91"],
+    "47960": ["IN-91"],
+    "47963": ["IN-56"],
+    "47964": ["IN-56"],
+    "47965": ["IN-54"],
+    "47966": ["IN-83"],
+    "47967": ["IN-54"],
+    "47968": ["IN-54"],
+    "47969": ["IN-23"],
+    "47971": ["IN-04"],
+    "47974": ["IN-83"],
+    "47975": ["IN-86"],
+    "47977": ["IN-37"],
+    "47978": ["IN-37"],
+    "47980": ["IN-91"],
+    "47981": ["IN-79"],
+    "47982": ["IN-86"],
+    "47983": ["IN-79"],
+    "47986": ["IN-04"],
+    "47987": ["IN-23"],
+    "47989": ["IN-54"],
+    "47990": ["IN-54"],
+    "47991": ["IN-86"],
+    "47992": ["IN-79"],
+    "47993": ["IN-86"],
+    "47994": ["IN-54"],
+    "47995": ["IN-91"],
+    "47997": ["IN-08"]
+  }
+}

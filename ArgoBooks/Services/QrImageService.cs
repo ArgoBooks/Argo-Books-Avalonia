@@ -1,16 +1,11 @@
+using ArgoBooks.Core.Services;
 using Avalonia.Media.Imaging;
-using QRCoder;
 
 namespace ArgoBooks.Services;
 
 public class QrImageService
 {
-    public byte[] RenderPng(string payload)
-    {
-        var qrCodeData = new QRCodeGenerator().CreateQrCode(payload, QRCodeGenerator.ECCLevel.M);
-        var qrCode = new PngByteQRCode(qrCodeData);
-        return qrCode.GetGraphic(pixelsPerModule: 10);
-    }
+    public byte[] RenderPng(string payload) => QrCodes.Png(payload);
 
     public Bitmap RenderBitmap(string payload)
     {

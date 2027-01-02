@@ -1,0 +1,117 @@
+{
+  "agencies": [
+    {
+      "id": "us-in",
+      "name": "Indiana Department of Revenue",
+      "region": "IN",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 31
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "cash-allowed"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-in-state",
+      "name": "Indiana sales tax",
+      "agencyId": "us-in",
+      "rates": [
+        {
+          "from": "2008-04-01",
+          "percent": 7
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "in",
+      "name": "Indiana {rate}",
+      "treatment": "Standard",
+      "region": "IN",
+      "parts": [
+        {
+          "partId": "us-in-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "in-groceries",
+      "name": "Indiana exempt groceries",
+      "treatment": "Exempt",
+      "region": "IN",
+      "productKind": "groceries"
+    },
+    {
+      "id": "in-medicine",
+      "name": "Indiana exempt medicine",
+      "treatment": "Exempt",
+      "region": "IN",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-in",
+      "region": "IN",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Indiana asks remote sellers to register once sales into Indiana pass US$100,000.00 in the previous or current calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Indiana Department of Revenue: Business FAQ",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.in.gov/dor/i-am-a/business-corp/business-faq/",
+      "file": "US/IN/IN-business-faq.html"
+    },
+    {
+      "title": "Indiana Department of Revenue: Remote Sellers",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.in.gov/dor/i-am-a/business-corp/remote-sellers/",
+      "file": "US/IN/IN-remote-sellers.html"
+    },
+    {
+      "title": "Indiana Department of Revenue: Filing Deadlines",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.in.gov/dor/i-am-a/individual/tax-filing-deadlines/",
+      "file": "US/IN/IN-tax-filing-deadlines.html"
+    },
+    {
+      "title": "Indiana Department of Revenue: Sales Tax Information Bulletin #29, Sales of Food",
+      "edition": "November 2026; read 2026-12-25",
+      "url": "https://secure.in.gov/dor/files/reference/sib29.pdf",
+      "file": "US/IN/IN-sib29-food.pdf"
+    },
+    {
+      "title": "Indiana Department of Revenue: Sales Tax Information Bulletin #48, Sales Tax Application to Medical Profession",
+      "edition": "November 2026; read 2026-12-25",
+      "url": "https://www.in.gov/dA/0d4b292f47/sib48.pdf?language_id=1",
+      "file": "US/IN/IN-sib48-drugs.pdf"
+    }
+  ]
+}

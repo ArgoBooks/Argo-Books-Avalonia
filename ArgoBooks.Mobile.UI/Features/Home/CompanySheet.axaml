@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:home="using:ArgoBooks.Mobile.UI.Features.Home"
+             x:Class="ArgoBooks.Mobile.UI.Features.Home.CompanySheet"
+             x:DataType="home:CompanySheetViewModel">
+  <StackPanel Margin="-16,0">
+    <ItemsControl ItemsSource="{Binding Rows}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="home:CompanyRow">
+          <Button Theme="{StaticResource PlainButton}" Padding="16,10" MinHeight="64" HorizontalAlignment="Stretch"
+                  Command="{Binding $parent[home:CompanySheet].((home:CompanySheetViewModel)DataContext).SwitchCommand}" CommandParameter="{Binding}">
+            <Grid ColumnDefinitions="Auto,*,36">
+              <m:Avatar Size="40" CornerRadius="12" DisplayName="{Binding Name}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Classes="body-strong" Text="{Binding Name}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="callout secondary" Classes.warning="{Binding NeedsAttention}" Text="{Binding Detail}"
+                           MaxLines="1" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <PathIcon Grid.Column="2" Data="{x:Static m:Icons.Check}" Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Foreground="{DynamicResource PrimaryTextBrush}" IsVisible="{Binding IsCurrent}" />
+            </Grid>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Border Classes="hairline" Margin="16,4" />
+    <Button Theme="{StaticResource PlainButton}" Padding="16,10" MinHeight="64" HorizontalAlignment="Stretch" Command="{Binding AddCompanyCommand}">
+      <Grid ColumnDefinitions="Auto,*">
+        <m:IconTile Icon="{x:Static m:Icons.Add}" Size="40" Tint="-1" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Classes="body-strong" Text="{x:Static home:HomeText.AddCompany}" />
+          <TextBlock Classes="callout secondary" Text="{x:Static home:HomeText.AddCompanyDetail}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Grid>
+    </Button>
+  </StackPanel>
+</UserControl>

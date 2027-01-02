@@ -1,0 +1,122 @@
+{
+  "state": "CH",
+  "cases": [
+    {
+      "name": "A 12-person bus service is covered at any size",
+      "source": "Act s.2(4): motor omnibus services are establishments at any size",
+      "company": { "staff": 12, "establishmentKind": "MotorTransport" },
+      "employees": [
+        {
+          "name": "Bus driver",
+          "months": [
+            { "month": "2026-12", "gross": 16000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The register is the month's last working day: 31 January 2027 is a Sunday",
+      "source": "G.S.R. 364(E) s.9-A Explanation: on the register on the last working day of the month",
+      "company": { "staff": 26 },
+      "employees": [
+        {
+          "name": "Left on Saturday 30 January",
+          "joined": "2024-04-01",
+          "left": "2027-01-30",
+          "months": [
+            { "month": "2027-01", "gross": 15000, "lwf": 5, "lwfEmployer": 20 }
+          ]
+        },
+        {
+          "name": "Left on Friday 29 January",
+          "joined": "2024-04-01",
+          "left": "2027-01-29",
+          "months": [
+            { "month": "2027-01", "gross": 14000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Whole year for a 26-person trading company: no PT, welfare fund 5 and 20 every month",
+      "source": "Chandigarh research section 3 (Asha, Rohit, Meera, Vikram, Priya); G.S.R. 353(E) and 364(E) s.9-A; Act s.2(2) and s.2(4)",
+      "company": { "staff": 26 },
+      "employees": [
+        { "name": "Asha Sharma, shop assistant", "gender": "Female", "joined": "2023-06-01",
+          "months": [
+            { "month": "2026-04", "gross": 12000, "pt": 0, "lwf": 5, "lwfEmployer": 20, "lwfAgency": "lwf:CH" },
+            { "month": "2026-05", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] },
+        { "name": "Rohit Bansal, accountant", "gender": "Male", "joined": "2022-01-10",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] },
+        { "name": "Meera Sandhu, general manager", "gender": "Female", "lwfRole": "Manager", "joined": "2020-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 250000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] },
+        { "name": "Vikram Rana, joined 10 August, left 13 November", "gender": "Male", "joined": "2026-08-10", "left": "2026-11-13",
+          "months": [
+            { "month": "2026-08", "gross": 21290, "pt": 0, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2026-09", "through": "2026-10", "gross": 30000, "pt": 0, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2026-11", "gross": 13000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Priya Kaur, clerk", "gender": "Female", "joined": "2021-09-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-12", "gross": 20000, "pt": 0, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2027-01", "gross": 0, "pt": 0, "lwf": 0, "lwfEmployer": 20 },
+            { "month": "2027-02", "gross": 20000, "pt": 0, "lwf": 10, "lwfEmployer": 20 },
+            { "month": "2027-03", "gross": 20000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Online deposit form", "due": "2026-10-14" },
+        { "levy": "lwf", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Online deposit form", "due": "2027-04-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form B extract", "due": "2027-01-31" }
+      ]
+    },
+    {
+      "name": "Register on the month's last day: joins on 31 March, leaves on 30 September",
+      "source": "G.S.R. 364(E), s.9-A Explanation: an employee on the register on the last working day of the month",
+      "company": { "staff": 26 },
+      "employees": [
+        { "name": "Joined on 31 March", "joined": "2027-03-31",
+          "months": [ { "month": "2027-03", "gross": 800, "pt": 0, "lwf": 5, "lwfEmployer": 20 } ] },
+        { "name": "Left on 30 September", "joined": "2024-04-01", "left": "2026-09-30",
+          "months": [ { "month": "2026-09", "gross": 18000, "pt": 0, "lwf": 5, "lwfEmployer": 20 } ] }
+      ]
+    },
+    {
+      "name": "A 12-person shop pays nothing",
+      "source": "Act s.2(4)(iii): an establishment employing more than twenty persons; research section 3 extra test cases",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Worker in a 12-person shop", "months": [ { "month": "2026-12", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A 20-person shop pays nothing",
+      "source": "Act s.2(4)(iii): more than twenty persons",
+      "company": { "staff": 20 },
+      "employees": [
+        { "name": "Worker in a 20-person shop", "months": [ { "month": "2026-07", "gross": 15000, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A 21-person shop pays 5 and 20",
+      "source": "Act s.2(4)(iii): more than twenty persons",
+      "company": { "staff": 21 },
+      "employees": [
+        { "name": "Worker in a 21-person shop", "months": [ { "month": "2026-07", "gross": 15000, "lwf": 5, "lwfEmployer": 20 } ] }
+      ]
+    },
+    {
+      "name": "A 12-person factory is covered at any size",
+      "source": "Act s.2(4)(i): every factory is an establishment",
+      "company": { "staff": 12, "factory": true },
+      "employees": [
+        { "name": "Machine operator", "months": [ { "month": "2026-12", "gross": 16000, "pt": 0, "lwf": 5, "lwfEmployer": 20 } ] }
+      ]
+    }
+  ]
+}

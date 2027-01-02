@@ -21,7 +21,7 @@ public static class MileagePdfRenderer
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(company);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
         string year = report.Year.ToString(CultureInfo.InvariantCulture);

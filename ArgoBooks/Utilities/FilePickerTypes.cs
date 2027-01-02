@@ -134,6 +134,26 @@ public static class FilePickerTypes
         Patterns = ["*" + Core.Models.FileFormatConstants.CompanyFileExtension]
     };
 
+    public static readonly FilePickerFileType AccountantCopyFileType = new("Argo Books accountant's copy")
+    {
+        Patterns = ["*" + Core.Models.FileFormatConstants.AccountantCopyExtension]
+    };
+
+    public static readonly FilePickerFileType FranchiseTemplateFileType = new("Franchise template")
+    {
+        Patterns = ["*" + Core.Services.Franchise.FranchiseFiles.TemplateExtension]
+    };
+
+    public static readonly FilePickerFileType FranchiseReportFileType = new("Franchise monthly report")
+    {
+        Patterns = ["*" + Core.Services.Franchise.FranchiseFiles.ReportExtension]
+    };
+
+    public static readonly FilePickerFileType AccountantChangesFileType = new("Argo Books accountant's changes")
+    {
+        Patterns = ["*" + Core.Models.FileFormatConstants.AccountantChangesExtension]
+    };
+
     public static readonly FilePickerFileType BackupFileType = new("Argo Books Backup")
     {
         Patterns = ["*" + Core.Models.FileFormatConstants.BackupFileExtension]
@@ -165,6 +185,9 @@ public static class FilePickerTypes
         [
             .. SpreadsheetFileType.Patterns!, "*.pdf",
             .. Core.Services.OfxStatementReader.Extensions.Select(e => "*" + e),
+            .. Core.Services.QifStatementReader.Extensions.Select(e => "*" + e),
+            .. Core.Services.Czech.CzechBankStatements.Extensions.Select(e => "*" + e),
+            .. Core.Services.Spain.Norma43Reader.OfferedExtensions.Select(e => "*" + e),
             .. Core.Services.StatementImages.Extensions.Select(e => "*" + e)
         ]
     };

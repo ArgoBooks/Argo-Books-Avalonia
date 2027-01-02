@@ -1,0 +1,31 @@
+{
+  "carRate": 0.035,
+  "carRateWithPlan": 0.0325,
+  "carInclusion": 0.8,
+  "carInclusionMostlyBusiness": 0.2,
+  "officialRates": [
+    {
+      "from": "2025-12-01",
+      "value": 0.0775
+    },
+    {
+      "from": "2026-06-01",
+      "value": 0.08
+    },
+    {
+      "from": "2026-10-01",
+      "value": 0.0825
+    }
+  ],
+  "casualLoanLimit": 3000,
+  "sources": [
+    {
+      "covers": "Company car at 3.5% of the determined value a month, 3.25% with a maintenance plan; 80% taxed, 20% when mostly business; loans of R3,000 or less carry no benefit",
+      "url": "https://www.sars.gov.za/paye-gen-01-g02-guide-for-employers-in-respect-of-fringe-benefits-external-guide"
+    },
+    {
+      "covers": "Official rate of interest: 7.75% from 1 December 2025, 8.00% from 1 June 2026, 8.25% from 1 October 2026",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Legal/Rates/Legal-Pub-IRT-03-Interest-Rates-Table-3.pdf"
+    }
+  ]
+}

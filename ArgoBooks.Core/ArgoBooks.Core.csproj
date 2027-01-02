@@ -21,8 +21,19 @@
     <ItemGroup>
         <!-- The CRA rate files are built in so a fresh install works offline, and the app uses a newer downloaded copy when it has one. -->
         <EmbeddedResource Include="Resources\Payroll\*.json" />
+        <EmbeddedResource Include="Resources\Payroll\Us\*.json.gz" />
+        <EmbeddedResource Include="Resources\Payroll\India\*.json.gz" />
+        <EmbeddedResource Include="Resources\Payroll\Za\*.json.gz" />
+        <EmbeddedResource Include="Resources\Payroll\Sg\*.json.gz" />
+        <EmbeddedResource Include="Resources\Payroll\Ie\*.json.gz" />
+        <EmbeddedResource Include="Resources\SalesTax\*.json.gz" />
         <EmbeddedResource Include="Resources\Assets\*.json" />
         <EmbeddedResource Include="Resources\Mileage\*.json" />
+        <EmbeddedResource Include="Resources\IncomeTax\*.json" />
+        <EmbeddedResource Include="Resources\Nonprofit\*.ods" />
+        <EmbeddedResource Include="Resources\India\*.tsv;Resources\India\*.tsv.gz" />
+        <EmbeddedResource Include="Resources\EInvoicing\*.tsv.gz" />
+        <EmbeddedResource Include="Resources\AccountantExports\*.json;Resources\AccountantExports\*.txt" />
     </ItemGroup>
 
     <ItemGroup>
@@ -31,6 +42,7 @@
 
         <!-- Graphics (for report rendering) -->
         <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.HarfBuzz" />
 
         <!-- Charts (headless SKGeoMap rendering for reports) -->
         <PackageReference Include="LiveChartsCore.SkiaSharpView" />
@@ -51,6 +63,12 @@
 
         <!-- CSV parsing (RFC 4180) -->
         <PackageReference Include="CsvHelper" />
+
+        <!-- The UPI payment QR code printed on Indian invoices -->
+        <PackageReference Include="QRCoder" />
+
+        <!-- Sends and reads e-invoices through a mailbox, such as Italy's PEC route to SdI -->
+        <PackageReference Include="MailKit" />
 
         <!-- Ed25519, to check the signature on every update before it is installed -->
         <PackageReference Include="BouncyCastle.Cryptography" />

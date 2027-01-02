@@ -1,0 +1,147 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.SgPayItemsModal"
+             x:DataType="vm:SgPayItemsModalViewModel">
+
+    <Design.DataContext>
+        <vm:SgPayItemsModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="1000" MaxHeight="800">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Pay items'}"
+                                              CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
+                                Padding="24,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <table:ArgoTableHeader Header="{loc:Loc Item}" ColumnName="Item" ColumnWidth="220"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'Paid as'}" ColumnName="PaidAs" ColumnWidth="170"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc CPF}" ColumnName="Cpf" ColumnWidth="150"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'IR8A box'}" ColumnName="Ir8aBox" ColumnWidth="260"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'In gross rate'}" ColumnName="InGrossRate" ColumnWidth="110"
+                                                       IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <ItemsControl Classes="table-rows" ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SgPayItemRow">
+                                            <Border Padding="24,0,0,0" MinHeight="50"
+                                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <table:ArgoTableCell ColumnWidth="220">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <TextBox Text="{Binding Name, Mode=TwoWay}" Classes="form-input" Margin="0,4,12,4"
+                                                                     PlaceholderText="{loc:Loc 'Name, such as Shift allowance'}" />
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="170">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <Panel>
+                                                                <TextBlock Text="{Binding PaidAsText}" FontSize="14" VerticalAlignment="Center" Margin="13,0,12,0"
+                                                                           TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                           IsVisible="{Binding !ChoosesPaidAs}" />
+                                                                <ComboBox ItemsSource="{Binding PaidAsChoices}" SelectedIndex="{Binding PaidAsIndex, Mode=TwoWay}"
+                                                                          Classes="form-combobox" HorizontalAlignment="Stretch" Margin="0,4,12,4"
+                                                                          IsVisible="{Binding ChoosesPaidAs}" />
+                                                            </Panel>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="150">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <ComboBox ItemsSource="{Binding CpfChoices}" SelectedIndex="{Binding CpfIndex, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" Margin="0,4,12,4" />
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="260">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <StackPanel Margin="0,4,12,4" Spacing="6">
+                                                                <!-- A new item starts with no box, so the person picks one rather than the app deciding it isn't taxed. -->
+                                                                <ComboBox ItemsSource="{Binding BoxChoices}" SelectedIndex="{Binding BoxIndex, Mode=TwoWay}"
+                                                                          PlaceholderText="{loc:Loc 'Pick a box'}"
+                                                                          Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                                    <!-- The longest IRAS box names wrap onto a second line rather than being cut off. -->
+                                                                    <ComboBox.ItemTemplate>
+                                                                        <DataTemplate x:DataType="x:String">
+                                                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                                                        </DataTemplate>
+                                                                    </ComboBox.ItemTemplate>
+                                                                </ComboBox>
+                                                                <ComboBox ItemsSource="{Binding ReasonChoices}" SelectedIndex="{Binding ReasonIndex, Mode=TwoWay}"
+                                                                          PlaceholderText="{loc:Loc Reason}"
+                                                                          Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                                          IsVisible="{Binding IsNotTaxable}" />
+                                                            </StackPanel>
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <table:ArgoTableCell ColumnWidth="110" ShowSeparator="False">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <ComboBox ItemsSource="{Binding InGrossRateChoices}" SelectedIndex="{Binding InGrossRateIndex, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" Margin="0,4,12,4" />
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
+                                                    <Button Classes="icon-button danger" VerticalAlignment="Center" ToolTip.Tip="{loc:Loc Delete}"
+                                                            Command="{Binding RemoveCommand}" IsVisible="{Binding CanDelete}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Delete}" Width="14" Height="14" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <StackPanel Margin="24,16,24,24" Spacing="16">
+                                    <Button Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding AddItemCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                            <TextBlock Text="{loc:Loc 'Add item'}" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <TextBlock Text="{loc:Loc 'Ordinary: pay for work in the month, paid by the 14th of the next. Additional: bonuses and other pay that isn\'t for one month\'s work. None: pay CPF doesn\'t count, such as director\'s fees voted at a meeting and pay in lieu of notice.'}"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                        <TextBlock Text="{loc:Loc 'IRAS asks payroll software never to mark pay as not taxable by itself. Pick an IR8A box for every item you add, or &quot;Not taxable&quot; with the reason.'}"
+                                                   FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="{Binding Error}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ErrorBrush}" Margin="0,0,16,0" />
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

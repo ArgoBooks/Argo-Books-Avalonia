@@ -178,7 +178,7 @@ public partial class RentalInventoryPageViewModel : SortablePageViewModelBase
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterItems();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.RentalInventoryModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -192,7 +192,7 @@ public partial class RentalInventoryPageViewModel : SortablePageViewModelBase
         FilterAvailability = "All";
         SearchQuery = null;
         CurrentPage = 1;
-        FilterItems();
+        RefreshShowingLoading();
     }
 
     #endregion

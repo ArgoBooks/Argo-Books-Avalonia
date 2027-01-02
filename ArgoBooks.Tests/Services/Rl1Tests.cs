@@ -328,6 +328,21 @@ public class Rl1Tests
         Assert.Equal(361.60m, rl1.TotalRemittable);
     }
 
+    [Fact]
+    public void TheSummaryTotal_IncludesTheHealthServicesFund()
+    {
+        CompanyData data = Data(Person());
+        PayRun run = Run("PR-0001", new DateTime(2026, 7, 3), "EMP-001", 2000m,
+            qpp: 100m, ei: 25m, prov: 140m, qpip: 9m);
+        run.Lines[0].HsfEmployer = 33m;
+        data.PayRuns.Add(run);
+
+        Rl1Return rl1 = Built(data);
+
+        Assert.Equal(33m, rl1.TotalHealthServicesFund);
+        Assert.Equal(394.60m, rl1.TotalRemittable);
+    }
+
     #endregion
 
     #region Names
@@ -394,10 +409,29 @@ public class Rl1Tests
 
         foreach (Employee person in people)
         {
-            data.PayRuns.Add(Run($"PR-{person.Id}", new DateTime(2026, 7, 3), person.Id, 2000m));
+            PayRun run = Run($"PR-{person.Id}", new DateTime(2026, 7, 3), person.Id, 2000m);
+            run.Lines[0].HsfEmployer = 33m;
+            data.PayRuns.Add(run);
         }
 
         Assert.Empty(Rl1Service.Validate(data, Built(data)));
+    }
+
+    [Fact]
+    public void ARunApprovedBeforeTheHealthServicesFundWasWorkedOut_IsPointedOut_AndLeftAsApproved()
+    {
+        CompanyData data = Data(Person());
+        PayRun before = Run("PR-0001", new DateTime(2026, 6, 5), "EMP-001", 2000m);
+        PayRun after = Run("PR-0002", new DateTime(2026, 12, 4), "EMP-001", 2000m);
+        after.Lines[0].HsfEmployer = 33m;
+        data.PayRuns.Add(before);
+        data.PayRuns.Add(after);
+
+        Rl1Return rl1 = Built(data);
+
+        Assert.Contains(Rl1Service.Validate(data, rl1), p => p.StartsWith("1 pay run(s) in 2026 have no health services fund contribution"));
+        Assert.Equal(33m, rl1.TotalHealthServicesFund);
+        Assert.Equal(0m, before.Lines[0].HsfEmployer);
     }
 
     /// <summary>The notice has to name the reason, or it reads as a disclaimer to skip past.</summary>

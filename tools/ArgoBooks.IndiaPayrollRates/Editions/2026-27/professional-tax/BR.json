@@ -1,0 +1,185 @@
+{
+  "state": "BR",
+  "name": "Professional Tax",
+  "agencyName": "Bihar Professional Tax",
+  "shape": "YearlyBandsTakenMonthly",
+  "bands": [
+    { "upTo": 300000, "amount": 0 },
+    { "upTo": 500000, "amount": 1000 },
+    { "upTo": 1000000, "amount": 2000 },
+    { "amount": 2500 }
+  ],
+  "deductionMonths": [ 9, 2 ],
+  "spread": "AllOwedEachDeductionMonth",
+  "exemptionReasons": [ "ArmedForces", "PaysTheTaxThemselves", "CasualWorker" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Bihar Gazette Extraordinary, 2 February 2016: Commercial Taxes Department notification S.O. 28 (English text S.O. 29), Schedule of the Bihar Tax on Professions, Trades, Callings and Employments Act, 2011 substituted, entry 1 (copy)",
+      "url": "https://www.datocms-assets.com/40521/1615372477-bihar-pt-schedule.pdf"
+    },
+    {
+      "title": "Government of Bihar, Commercial Taxes Department: Professional Tax Schedule",
+      "url": "https://state.bihar.gov.in/cache/13/Tax%20Schedule/Professional%20Tax%20Schedules/PT_Schedule.pdf"
+    },
+    {
+      "title": "Bihar Gazette Extraordinary No. 494, 6 September 2011: Bihar Professional Tax Rules, 2011 (S.O. 245), rule 5: the year's tax from September pay, the rest from February pay (copy)",
+      "url": "https://www.datocms-assets.com/40521/1615372483-bihar-pt-rules.pdf"
+    },
+    {
+      "title": "Bihar Gazette Extraordinary, 27 May 2011: Bihar Tax on Professions, Trades, Callings and Employments Act, 2011 (Bihar Act 10 of 2011), sections 2(1)(f), 4, 5 and 15(1) (copy)",
+      "url": "https://prsindia.org/files/bills_acts/acts_states/bihar/2011/2011Bihar10.pdf"
+    }
+  ],
+  "note": "Bands on the year's income from this employer, each upper edge included ('does not exceed'). In force since 2 February 2016; the 2011 Schedule had the same salary amounts. Rule 5(1) takes the year's tax from September pay; rule 5(4) takes the shortfall from February pay when someone becomes liable, or liable for more, after September. No other month deducts and nothing is refunded through pay. Exempt: armed forces serving in Bihar (s.15(1)), casual wage earners (s.2(1)(f)), and an employee of two employers who gives Form PT-VII (s.5 second proviso, rule 5(9)). No age, disability or gender exemption. The state.bihar.gov.in copy refused connections from outside India when checked, so the gazette text was read from the copies listed. The business's own tax: companies 2,500 (entry 4), dealers by last year's turnover (entry 2, which names the Bihar VAT and CST Acts, so applying it to GST dealers is unchecked), and proprietors and professionals by income on the salary bands (entry 1); the highest entry applies (Note 1). Its 15 November date is from payroll sites only.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [ 9, 2 ],
+      "covers": "DeductionMonth",
+      "monthsAfter": 2,
+      "day": 15,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Bihar Professional Tax Rules, 2011, rules 5(2) and 5(5): September's tax deposited by 15 November, February's by 15 April (copy)",
+          "url": "https://www.datocms-assets.com/40521/1615372483-bihar-pt-rules.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form PT-IV",
+      "periodEndMonths": [ 9 ],
+      "covers": "DeductionMonth",
+      "monthsAfter": 2,
+      "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Bihar Professional Tax Rules, 2011, rule 5(3): statement of September's deductions in Form PT-IV by the end of November (copy)",
+          "url": "https://www.datocms-assets.com/40521/1615372483-bihar-pt-rules.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form PT-VIII",
+      "periodEndMonths": [ 9 ],
+      "covers": "DeductionMonth",
+      "monthsAfter": 2,
+      "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Bihar Professional Tax Rules, 2011, rule 6(1): employer's annual return in Form PT-VIII by the end of November (copy)",
+          "url": "https://www.datocms-assets.com/40521/1615372483-bihar-pt-rules.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form PT-V",
+      "periodEndMonths": [ 2 ],
+      "covers": "DeductionMonth",
+      "monthsAfter": 3,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Bihar Professional Tax Rules, 2011, rule 5(6): statement of February's deductions in Form PT-V by the end of May (copy)",
+          "url": "https://www.datocms-assets.com/40521/1615372483-bihar-pt-rules.pdf"
+        }
+      ]
+    }
+  ],
+  "employerRegistration": {
+    "name": "PT registration number",
+    "pattern": "^10([A-Z]{4}[0-9]{5}[A-Z]|[A-Z]{5}[0-9]{4}[A-Z])R?$",
+    "example": "10PTNA12345B",
+    "checked": false,
+    "sources": [
+      {
+        "title": "Bihar Professional Tax Rules, 2011, rule 3(2)(b): the employer's TAN, or PAN if it has no TAN, prefixed by the digits 10 (copy)",
+        "url": "https://www.datocms-assets.com/40521/1615372483-bihar-pt-rules.pdf"
+      },
+      {
+        "title": "greytHR: Bihar Professional Tax, registration number suffixed R",
+        "url": "https://www.greythr.com/wiki/acts/professional-tax-bihar"
+      }
+    ]
+  },
+  "businessOwnTax": {
+    "name": "PT enrolment",
+    "entries": [
+      {
+        "kinds": [ "Company" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Bihar Gazette Extraordinary, 2 February 2016: notification S.O. 28, Schedule entries 4(i) and 4(j), banking companies and companies Rs 2,500 a year (copy)",
+            "url": "https://www.datocms-assets.com/40521/1615372477-bihar-pt-schedule.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Dealer" ],
+        "byTurnover": [
+          { "upTo": 1000000, "amount": 0 },
+          { "upTo": 2000000, "amount": 1000 },
+          { "upTo": 4000000, "amount": 2000 },
+          { "amount": 2500 }
+        ],
+        "checked": false,
+        "sources": [
+          {
+            "title": "Bihar Gazette Extraordinary, 2 February 2016: notification S.O. 28, Schedule entry 2 and Note 2, dealers under the Bihar VAT and CST Acts by the previous year's turnover (copy)",
+            "url": "https://www.datocms-assets.com/40521/1615372477-bihar-pt-schedule.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Other" ],
+        "byTurnover": [
+          { "upTo": 300000, "amount": 0 },
+          { "upTo": 500000, "amount": 1000 },
+          { "upTo": 1000000, "amount": 2000 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Bihar Gazette Extraordinary, 2 February 2016: notification S.O. 28, Schedule entry 1, persons by yearly income, on the same bands as salaries (copy)",
+            "url": "https://www.datocms-assets.com/40521/1615372477-bihar-pt-schedule.pdf"
+          }
+        ]
+      }
+    ],
+    "due": {
+      "task": "Pay",
+      "periodEndMonths": [ 9 ],
+      "covers": "TaxYear",
+      "monthsAfter": 2,
+      "day": 15,
+      "checked": false,
+      "sources": [
+        {
+          "title": "calcguru: Professional Tax in Bihar, payment by 15 November",
+          "url": "https://calcguru.in/professional-tax-bihar/"
+        },
+        {
+          "title": "Zoho Payroll: Bihar professional tax, due on or before 15 November",
+          "url": "https://www.zoho.com/in/payroll/academy/payroll-laws/bihar/professional-tax.html"
+        }
+      ]
+    },
+    "checked": true,
+    "sources": [
+      {
+        "title": "Bihar Gazette Extraordinary, 2 February 2016: notification S.O. 28, Schedule entries 4(i) and 4(j), banking companies and companies 2,500 a year (copy)",
+        "url": "https://www.datocms-assets.com/40521/1615372477-bihar-pt-schedule.pdf"
+      }
+    ]
+  }
+}

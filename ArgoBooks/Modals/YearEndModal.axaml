@@ -322,7 +322,7 @@
                                                 <TextBlock Text="{loc:Loc 'Total that should have been remitted to Revenu Quebec'}"
                                                            FontSize="14"
                                                            Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                                <TextBlock Text="{loc:Loc 'QPP, QPIP and Quebec tax only. It does not include the health services fund.'}"
+                                                <TextBlock Text="{loc:Loc 'QPP, QPIP, Quebec tax and the health services fund on the pay runs in Argo Books. It does not include the labour standards or workforce skills contributions.'}"
                                                            FontSize="12" TextWrapping="Wrap"
                                                            Foreground="{DynamicResource TextTertiaryBrush}" />
                                             </StackPanel>

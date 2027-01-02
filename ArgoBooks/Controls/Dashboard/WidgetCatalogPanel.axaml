@@ -148,15 +148,15 @@
                                                                FontSize="13" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                                     <TextBlock Text="{Binding Definition.Description}"
-                                                               FontSize="11"
+                                                               FontSize="12"
                                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                                TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Added'}" FontSize="11"
+                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Added'}" FontSize="12"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="8,0,0,0"
                                                            IsVisible="{Binding IsAlreadyAdded}" />
-                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Won','t fit'}" FontSize="11"
+                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Won','t fit'}" FontSize="12"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="8,0,0,0"
                                                            IsVisible="{Binding ShowWontFit}" />
@@ -236,15 +236,15 @@
                                                                FontSize="13" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                                     <TextBlock Text="{Binding Definition.Description}"
-                                                               FontSize="11"
+                                                               FontSize="12"
                                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                                TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Added'}" FontSize="11"
+                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Added'}" FontSize="12"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="8,0,0,0"
                                                            IsVisible="{Binding IsAlreadyAdded}" />
-                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Won','t fit'}" FontSize="11"
+                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Won','t fit'}" FontSize="12"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="8,0,0,0"
                                                            IsVisible="{Binding ShowWontFit}" />
@@ -282,15 +282,15 @@
                                                                FontSize="13" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                                     <TextBlock Text="{Binding Definition.Description}"
-                                                               FontSize="11"
+                                                               FontSize="12"
                                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                                TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Added'}" FontSize="11"
+                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Added'}" FontSize="12"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="8,0,0,0"
                                                            IsVisible="{Binding IsAlreadyAdded}" />
-                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Won','t fit'}" FontSize="11"
+                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Won','t fit'}" FontSize="12"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="8,0,0,0"
                                                            IsVisible="{Binding ShowWontFit}" />
@@ -327,15 +327,15 @@
                                                                FontSize="13" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                                     <TextBlock Text="{Binding Definition.Description}"
-                                                               FontSize="11"
+                                                               FontSize="12"
                                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                                TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Added'}" FontSize="11"
+                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Added'}" FontSize="12"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="8,0,0,0"
                                                            IsVisible="{Binding IsAlreadyAdded}" />
-                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Won','t fit'}" FontSize="11"
+                                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Won','t fit'}" FontSize="12"
                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="8,0,0,0"
                                                            IsVisible="{Binding ShowWontFit}" />

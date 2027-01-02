@@ -38,6 +38,24 @@ public class NumberCultureTests
         Assert.Equal(german.DateTimeFormat.ShortDatePattern, NumberCulture.For(german).DateTimeFormat.ShortDatePattern);
     }
 
+    [Theory]
+    [InlineData("2.7", "2.7")]
+    [InlineData("2,7", "2.7")]
+    [InlineData("2,7 %", "2.7")]
+    [InlineData("0,425", "0.425")]
+    public void TypedPercent_TakesALoneCommaAsTheDecimalPoint(string typed, string expected)
+    {
+        Assert.True(NumberCulture.TryParsePercent(typed, out decimal percent));
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), percent);
+    }
+
+    [Theory]
+    [InlineData("1,000.5")]
+    [InlineData("2.7.1")]
+    [InlineData("two")]
+    public void TypedPercent_RefusesTwoSeparatorsOrWords(string typed) =>
+        Assert.False(NumberCulture.TryParsePercent(typed, out _));
+
     [Fact]
     public void AnEnglishComputer_SeesNoChange()
     {

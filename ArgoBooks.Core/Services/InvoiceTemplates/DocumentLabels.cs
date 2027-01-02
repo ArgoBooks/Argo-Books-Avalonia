@@ -38,6 +38,21 @@ public sealed record DocumentLabels
     /// </summary>
     public bool HidePaymentDetails { get; init; }
 
+    /// <summary>True when the document prints a supply date, which an invoice has and a quote does not.</summary>
+    public bool ShowsSupplyDate { get; init; } = true;
+
+    /// <summary>The editor's label on the one box that holds a tax made of several parts.</summary>
+    public string TotalTaxLabel { get; init; } = "Total tax";
+
+    /// <summary>True for a quote, which a Croatian company marks as not a fiscalised invoice.</summary>
+    public bool IsQuote { get; init; }
+
+    /// <summary>The language the document prints its own words, amounts and dates in.</summary>
+    public DocumentWording Wording { get; init; } = DocumentWording.English;
+
+    /// <summary>Prints the tax summary whenever the totals alone do not show each rate's amount before tax, and again in the home currency, as a Czech VAT invoice must.</summary>
+    public bool ShowsTaxBaseAtEveryRate { get; init; }
+
     /// <summary>
     /// The quote wording, with the header taking the casing the template already uses for its own
     /// heading, so "INVOICE" becomes "QUOTE" and "Invoice" becomes "Quote".
@@ -51,10 +66,13 @@ public sealed record DocumentLabels
         DueDateLabel = "Valid Until",
         DueLabelShort = "Valid until",
         DueLabelShortUpper = "VALID UNTIL",
-        HidePaymentDetails = true
+        HidePaymentDetails = true,
+        ShowsSupplyDate = false,
+        IsQuote = true
     };
 
-    private static bool IsAllCaps(string? text)
+    /// <summary>True when a heading is written in capitals, as "INVOICE" is; an empty heading counts as capitals.</summary>
+    public static bool IsAllCaps(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return true;
         var letters = text.Where(char.IsLetter).ToList();

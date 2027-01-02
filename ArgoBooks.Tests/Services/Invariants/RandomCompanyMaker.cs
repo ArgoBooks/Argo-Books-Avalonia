@@ -143,7 +143,7 @@ internal static class RandomCompanyMaker
             _data.Settings.Company = new CompanyInfo
             {
                 Name = $"Invariant Company {_seed}",
-                BusinessType = "Retail & Services",
+                BusinessType = CompanyInfo.SoleProprietorship,
                 Industry = "Technology",
                 Email = "owner@example.com",
                 Phone = "+1 5551000000",
@@ -413,7 +413,7 @@ internal static class RandomCompanyMaker
             {
                 invoice.Status = InvoiceStatus.Sent;
                 invoice.History.Add(new Core.Models.Common.InvoiceHistoryEntry { Action = "Sent", Details = "Invoice sent", Timestamp = DateTime.UtcNow });
-                InvoiceModalsViewModel.CreateRevenueFromInvoice(invoice, _data);
+                InvoiceSendService.CreateRevenueFromInvoice(invoice, _data);
             }
             else
                 Count("draft invoices");

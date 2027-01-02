@@ -1,6 +1,4 @@
-using System.Globalization;
 using CsvHelper;
-using CsvHelper.Configuration;
 
 namespace ArgoBooks.Core.Services;
 
@@ -30,21 +28,27 @@ public static class CsvReader
     /// <summary>Splits CSV text into rows, keeping a quoted field that runs over several lines in one row.</summary>
     internal static List<string[]> ParseRows(string text, char delimiter)
     {
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+        var options = new CsvReaderOptions
         {
-            Delimiter = delimiter.ToString(),
-            HasHeaderRecord = false,
-            BadDataFound = null,
-            TrimOptions = TrimOptions.Trim,
-            DetectColumnCountChanges = false,
+            Separator = delimiter,
+            HasHeader = false,
+            AllowLineBreaksInQuotes = true,
+            SkipEmptyLines = true,
+            TrimWhitespace = true,
+            MalformedData = CsvMalformedDataHandling.Recover,
+            FieldCountMismatch = CsvFieldCountHandling.Allow,
         };
 
-        using var reader = new StringReader(text);
-        using var csv = new CsvParser(reader, config);
+        using var csv = global::CsvHelper.CsvReader.FromText(text, options);
 
         var rows = new List<string[]>();
         while (csv.Read())
-            rows.Add(csv.Record ?? []);
+        {
+            var row = new string[csv.FieldCount];
+            for (var i = 0; i < row.Length; i++)
+                row[i] = csv.GetString(i);
+            rows.Add(row);
+        }
         return rows;
     }
 

@@ -205,6 +205,13 @@
                                                  HorizontalAlignment="Right"
                                                  MaxLength="13" />
                                     </Grid>
+                                    <TextBlock Text="{Binding ShippingCostError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="End"
+                                               HorizontalAlignment="Right"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding ShippingCostError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4" />
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Total'}" FontWeight="SemiBold" FontSize="16" />
@@ -324,7 +331,7 @@
                                                         <Grid ColumnDefinitions="2*,*,*,*">
                                                             <StackPanel Grid.Column="0">
                                                                 <TextBlock Text="{Binding ProductName}" FontWeight="Medium" />
-                                                                <TextBlock Text="{Binding ProductSku}" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                <TextBlock Text="{Binding ProductSku}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
                                                             </StackPanel>
                                                             <TextBlock Grid.Column="1" Text="{Binding QuantityDisplay}" VerticalAlignment="Center" />
                                                             <TextBlock Grid.Column="2" Text="{Binding UnitCostDisplay}" VerticalAlignment="Center" />
@@ -732,7 +739,7 @@
                                         <TextBlock x:Name="SendPdfPreviewZoomText"
                                                    Text="100%"
                                                    VerticalAlignment="Center"
-                                                   FontSize="11"
+                                                   FontSize="12"
                                                    Width="38"
                                                    TextAlignment="Center"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />

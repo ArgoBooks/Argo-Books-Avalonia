@@ -2,6 +2,8 @@ using System.Windows.Input;
 using ArgoBooks.Controls.ColumnWidths;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.VisualTree;
 
 namespace ArgoBooks.Controls.ArgoTable;
 
@@ -160,4 +162,14 @@ public partial class ArgoTableHeader : UserControl
     {
         InitializeComponent();
     }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WidthProperty)
+            RelayoutRow(this);
+    }
+
+    // A row measured again in the same pass for the table's new width misses its columns' new widths and keeps them in their old places.
+    internal static void RelayoutRow(Control column) => (column.GetVisualParent() as Layoutable)?.InvalidateMeasure();
 }

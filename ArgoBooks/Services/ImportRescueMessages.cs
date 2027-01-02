@@ -17,6 +17,16 @@ public static class ImportRescueMessages
     public static string UnreadableFile =>
         "This file couldn't be opened. Some apps save .xlsx files in a layout Argo Books can't read. Open it in Excel, Numbers or Google Sheets and save it again as .xlsx or .csv, then try once more.".Translate();
 
+    /// <summary>What to tell the owner when a bank statement file can't be read, which for a Norma 43 file says why.</summary>
+    public static string UnreadableStatement(Core.Services.UnreadableStatementFileException ex) => ex switch
+    {
+        Core.Services.Spain.Norma43FileException { Accounts.Count: > 1 } several =>
+            "This Norma 43 file holds the movements of {0} accounts: {1}. Download each account from your bank as its own file and import them one at a time."
+                .TranslateFormat(several.Accounts.Count, string.Join(", ", several.Accounts)),
+        Core.Services.Spain.Norma43FileException => "A line in this Norma 43 file can't be read. Download the file from your bank again and try once more.".Translate(),
+        _ => UnreadableFile
+    };
+
     public static string ForReason(ImportRescueRejectionReason reason) => reason switch
     {
         ImportRescueRejectionReason.SummaryOrReport =>

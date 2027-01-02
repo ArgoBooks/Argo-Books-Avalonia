@@ -1,0 +1,257 @@
+{
+  "formatVersion": 1,
+  "country": "DK",
+  "name": "Denmark",
+  "memberOf": "EU",
+  "revision": 2,
+  "currency": "DKK",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "dk-skat",
+      "name": "Skattestyrelsen",
+      "currency": "DKK",
+      "frequencies": [ "Monthly", "Quarterly", "HalfYearly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25,
+          "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 18 } ]
+        },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 3, "day": 1 },
+        { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 3, "day": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "dk-vat-25",
+      "name": "VAT",
+      "agencyId": "dk-skat",
+      "rates": [ { "from": "1992-01-01", "percent": 25 } ],
+      "aliases": [ "Moms", "Merværdiafgift" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "dk-vat-25" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt export, Article 146 of Directive 2006/112/EC" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "VAT exempt" },
+    { "id": "healthcare", "name": "Exempt healthcare", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false, "invoiceNote": "VAT exempt, Article 132(1)(b) and (c) of Directive 2006/112/EC" },
+    { "id": "education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education", "forPurchases": false, "invoiceNote": "VAT exempt, Article 132(1)(i) and (j) of Directive 2006/112/EC" },
+    { "id": "financial-services", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(b) to (g) of Directive 2006/112/EC" },
+    { "id": "insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(a) of Directive 2006/112/EC" },
+    { "id": "residential-rent", "name": "Exempt rent", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(l) of Directive 2006/112/EC" },
+    { "id": "land", "name": "Exempt sale of property", "treatment": "Exempt", "productKind": "land", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(j) and (k) of Directive 2006/112/EC" },
+    { "id": "passenger-transport", "name": "Exempt passenger transport", "treatment": "Exempt", "productKind": "passengerTransport", "forPurchases": false, "invoiceNote": "Momsfri personbefordring, momsloven § 13, stk. 1, nr. 15" },
+    {
+      "id": "meals",
+      "name": "VAT {rate} (restaurant meals, 25% claimable)",
+      "treatment": "PartlyClaimable",
+      "parts": [ { "partId": "dk-vat-25", "claimableShare": 0.25 } ],
+      "purchaseKind": "meals",
+      "forSales": false
+    },
+    {
+      "id": "entertainment",
+      "name": "VAT {rate} (entertainment, not claimable)",
+      "treatment": "PartlyClaimable",
+      "parts": [ { "partId": "dk-vat-25", "claimableShare": 0 } ],
+      "purchaseKind": "entertainment",
+      "forSales": false
+    },
+    {
+      "id": "gifts",
+      "name": "VAT {rate} (gifts, not claimable)",
+      "treatment": "PartlyClaimable",
+      "parts": [ { "partId": "dk-vat-25", "claimableShare": 0 } ],
+      "purchaseKind": "gifts",
+      "forSales": false
+    },
+    {
+      "id": "car-purchase",
+      "name": "VAT {rate} (passenger car, not claimable)",
+      "treatment": "PartlyClaimable",
+      "parts": [ { "partId": "dk-vat-25", "claimableShare": 0 } ],
+      "purchaseKind": "vehicles",
+      "forSales": false
+    },
+    {
+      "id": "reverse-charge-purchase",
+      "name": "Reverse charge VAT {rate}",
+      "treatment": "ReverseCharge",
+      "parts": [ { "partId": "dk-vat-25" } ],
+      "forSales": false
+    },
+    {
+      "id": "reverse-charge-sale",
+      "name": "Reverse charge (sale to a business in another EU country)",
+      "treatment": "ZeroRated",
+      "forPurchases": false,
+      "invoiceNote": "Omvendt betalingspligt (reverse charge)"
+    },
+    {
+      "id": "non-eu-business-services",
+      "name": "Services to a business outside the EU (no Danish VAT)",
+      "treatment": "OutOfScope",
+      "forPurchases": false
+    },
+    {
+      "id": "domestic-reverse-charge-purchase",
+      "name": "Reverse charge VAT {rate} (gold, scrap metal, mobile phones and similar, in Denmark)",
+      "treatment": "ReverseCharge",
+      "parts": [ { "partId": "dk-vat-25" } ],
+      "forSales": false
+    },
+    {
+      "id": "domestic-reverse-charge-sale",
+      "name": "Reverse charge (gold, scrap metal, mobile phones and similar, in Denmark)",
+      "treatment": "ZeroRated",
+      "forPurchases": false,
+      "invoiceNote": "Omvendt betalingspligt (reverse charge)"
+    }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "businessServicesOutsideBlocCode": "non-eu-business-services",
+    "importedServicesCode": "reverse-charge-purchase",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ]
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    {
+      "id": "regular",
+      "name": "Regular VAT return. Half-yearly up to DKK 5 million of yearly taxable sales, quarterly up to DKK 50 million, monthly above that. New businesses start quarterly",
+      "kind": "Regular",
+      "isDefault": true,
+      "cashBasisAllowed": false
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "dk-skat",
+      "amount": 50000,
+      "currency": "DKK",
+      "basis": "calendarYear",
+      "text": "Denmark asks businesses to register for VAT once their taxable sales pass DKK 50,000 in a calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Momsloven, LBK nr 209 af 27/02/2024 (par 13, 33, 34, 42, 46, 48, 57)",
+      "edition": "As in force 2026-12-22, amended to LOV nr 1001 af 17/11/2026",
+      "url": "https://www.retsinformation.dk/eli/lta/2024/209",
+      "file": "DK/momsloven-lbk209-2024.txt"
+    },
+    {
+      "title": "Den juridiske vejledning D.A.9 Momssatsen ML par 33",
+      "edition": "Version 3.17, 2026-2",
+      "url": "https://info.skat.dk/data.aspx?oid=1921136",
+      "file": "DK/jv-1921136.txt"
+    },
+    {
+      "title": "Skattestyrelsen Frister: Indberet og betal moms",
+      "edition": "Read 2026-12-22, tables 2027/28",
+      "url": "https://skat.dk/erhverv/moms/frister-indberet-og-betal-moms",
+      "file": "DK/frister-indberet-og-betal-moms.txt"
+    },
+    {
+      "title": "Skattestyrelsen I gang med moms",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/i-gang-med-moms",
+      "file": "DK/i-gang-med-moms.txt"
+    },
+    {
+      "title": "Skattestyrelsen Sådan registrerer du din virksomhed for moms",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/moms-saadan-goer-du/saadan-registrerer-du-din-virksomhed-for-moms",
+      "file": "DK/moms-saadan-goer-du_saadan-registrerer-du-din-virksomhed-for-moms.txt"
+    },
+    {
+      "title": "Skattestyrelsen Momsfrie ydelser",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/moms-saadan-goer-du/momsfrie-ydelser-saadan-indberetter-du",
+      "file": "DK/moms-saadan-goer-du_momsfrie-ydelser-saadan-indberetter-du.txt"
+    },
+    {
+      "title": "Skattestyrelsen Momsfradrag for forplejning og hotel",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/fradrag-for-moms/udgifter-du-kan-faa-momsfradrag-for/momsfradrag-for-forplejning-og-hotel",
+      "file": "DK/momsfradrag-forplejning-hotel.txt"
+    },
+    {
+      "title": "Skattestyrelsen Momsfradrag for køretøjer",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/fradrag-for-moms/udgifter-du-kan-faa-momsfradrag-for/fradrag-for-moms-af-biludgifter",
+      "file": "DK/fradrag-biludgifter.txt"
+    },
+    {
+      "title": "Skattestyrelsen Moms ved salg af varer og ydelser i EU",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/moms-ved-handel-med-udlandet/moms-ved-handel-med-virksomheder/moms-ved-handel-med-lande-i-eu/moms-ved-salg-af-varer-og-ydelser-i-eu",
+      "file": "DK/eu-salg.txt"
+    },
+    {
+      "title": "Skattestyrelsen Moms ved køb af varer og ydelser i EU",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/moms-ved-handel-med-udlandet/moms-ved-handel-med-virksomheder/moms-ved-handel-med-lande-i-eu/moms-ved-koeb-af-varer-og-ydelser-i-eu",
+      "file": "DK/eu-koeb.txt"
+    },
+    {
+      "title": "Skattestyrelsen Moms ved salg af varer og ydelser i lande uden for EU",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/moms-ved-handel-med-udlandet/moms-ved-handel-med-virksomheder/moms-ved-handel-med-lande-uden-for-eu/moms-ved-salg-af-varer-og-ydelser-i-lande-uden-for-eu",
+      "file": "DK/ikkeeu-salg.txt"
+    },
+    {
+      "title": "Skattestyrelsen Moms ved køb af varer og ydelser i lande uden for EU",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/moms-ved-handel-med-udlandet/moms-ved-handel-med-virksomheder/moms-ved-handel-med-lande-uden-for-eu/moms-ved-koeb-af-varer-og-ydelser-i-lande-uden-for-eu",
+      "file": "DK/ikkeeu-koeb.txt"
+    },
+    {
+      "title": "Skattestyrelsen Salg til private uden for EU",
+      "edition": "Read 2026-12-22",
+      "url": "https://skat.dk/erhverv/moms/moms-ved-handel-med-udlandet/moms-ved-salg-til-private/salg-til-private-uden-for-eu",
+      "file": "DK/salg-private-uden-for-eu.txt"
+    },
+    {
+      "title": "Den juridiske vejledning D.A.13.2.2.7 Metalskrot ML par 46 stk 1 nr 7",
+      "edition": "2026-2",
+      "url": "https://info.skat.dk/data.aspx?oid=2062887",
+      "file": "DK/jv-2062887.txt"
+    },
+    {
+      "title": "Den juridiske vejledning D.A.13.2.2.8 Mobiltelefoner mv. ML par 46 stk 1 nr 8-10",
+      "edition": "2026-2",
+      "url": "https://info.skat.dk/data.aspx?oid=2133870",
+      "file": "DK/jv-2133870.txt"
+    },
+    {
+      "title": "Forbrugerombudsmanden Angivelse af priser med og uden moms",
+      "edition": "Read 2026-12-22",
+      "url": "https://forbrugerombudsmanden.dk/find-sager/sager/markedsfoeringsloven/sager-efter-markedsfoeringsloven/vildledning/angivelse-af-priser-med-og-uden-moms",
+      "file": "DK/fo-priser-moms.txt"
+    },
+    {
+      "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132, 135, 138, 146 and 226(11) (exemptions and the reference an invoice gives)",
+      "edition": "Consolidated 14.04.2025",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414",
+      "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt"
+    }
+  ]
+}

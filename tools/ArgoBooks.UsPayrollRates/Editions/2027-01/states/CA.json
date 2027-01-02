@@ -1,0 +1,1568 @@
+{
+ "state": "CA",
+ "name": "California",
+ "hasIncomeTax": true,
+ "implemented": true,
+ "usesFederalW4": false,
+ "carriedForward": false,
+ "withholdingAgency": {
+  "id": "state:CA",
+  "name": "California Employment Development Department"
+ },
+ "unemploymentAgency": {
+  "id": "sui:CA",
+  "name": "California Employment Development Department"
+ },
+ "newHire": {
+  "url": "https://edd.ca.gov/en/payroll_taxes/new_hire_reporting/",
+  "days": 20
+ },
+ "deposits": [
+  {
+   "frequency": "Semiweekly",
+   "due": {
+    "rule": "semiweeklyFederal"
+   }
+  },
+  {
+   "frequency": "Monthly",
+   "due": {
+    "rule": "dayOfNextMonth",
+    "day": 15
+   }
+  },
+  {
+   "frequency": "Quarterly",
+   "due": {
+    "rule": "lastDayOfMonthAfterQuarter"
+   }
+  }
+ ],
+ "unemployment": {
+  "wageBase": 7000,
+  "newEmployerRate": 0.034,
+  "employeeRate": 0,
+  "employeeWageBase": 0,
+  "due": {
+   "rule": "lastDayOfMonthAfterQuarter"
+  }
+ },
+ "programs": [
+  {
+   "code": "SDI",
+   "name": "California State Disability Insurance",
+   "employeeExemption": true,
+   "agency": {
+    "id": "state:CA",
+    "name": "California Employment Development Department"
+   },
+   "employeeRate": 0.014,
+   "employerRate": 0
+  },
+  {
+   "code": "ETT",
+   "name": "California Employment Training Tax",
+   "agency": {
+    "id": "sui:CA",
+    "name": "California Employment Development Department"
+   },
+   "employeeRate": 0,
+   "employerRate": 0.001,
+   "wageBase": 7000
+  }
+ ],
+ "reciprocity": [],
+ "residentCredit": false,
+ "deductionTaxability": {
+  "Hsa": {
+   "state": false
+  }
+ },
+ "withholding": {
+  "periods": {
+   "weekly": {
+    "periodsPerYear": 52,
+    "lowIncome": {
+     "single": 376.0,
+     "married01": 376.0,
+     "married2": 751.0,
+     "headOfHousehold": 751.0
+    },
+    "standardDeduction": {
+     "single": 113.0,
+     "married01": 113.0,
+     "married2": 227.0,
+     "headOfHousehold": 227.0
+    },
+    "estimatedDeduction": [
+     19.0,
+     38.0,
+     58.0,
+     77.0,
+     96.0,
+     115.0,
+     135.0,
+     154.0,
+     173.0,
+     192.0
+    ],
+    "exemptionAllowance": [
+     0.0,
+     3.34,
+     6.68,
+     10.03,
+     13.37,
+     16.71,
+     20.05,
+     23.4,
+     26.74,
+     30.08,
+     33.42
+    ],
+    "brackets": {
+     "single": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 220.0,
+       "rate": 0.022,
+       "plus": 2.42
+      },
+      {
+       "over": 522.0,
+       "rate": 0.044,
+       "plus": 9.06
+      },
+      {
+       "over": 824.0,
+       "rate": 0.066,
+       "plus": 22.35
+      },
+      {
+       "over": 1144.0,
+       "rate": 0.088,
+       "plus": 43.47
+      },
+      {
+       "over": 1446.0,
+       "rate": 0.1023,
+       "plus": 70.05
+      },
+      {
+       "over": 7387.0,
+       "rate": 0.1133,
+       "plus": 677.81
+      },
+      {
+       "over": 8864.0,
+       "rate": 0.1243,
+       "plus": 845.15
+      },
+      {
+       "over": 14773.0,
+       "rate": 0.1353,
+       "plus": 1579.64
+      },
+      {
+       "over": 19231.0,
+       "rate": 0.1463,
+       "plus": 2182.81
+      }
+     ],
+     "married": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 440.0,
+       "rate": 0.022,
+       "plus": 4.84
+      },
+      {
+       "over": 1044.0,
+       "rate": 0.044,
+       "plus": 18.13
+      },
+      {
+       "over": 1648.0,
+       "rate": 0.066,
+       "plus": 44.71
+      },
+      {
+       "over": 2288.0,
+       "rate": 0.088,
+       "plus": 86.95
+      },
+      {
+       "over": 2892.0,
+       "rate": 0.1023,
+       "plus": 140.1
+      },
+      {
+       "over": 14774.0,
+       "rate": 0.1133,
+       "plus": 1355.63
+      },
+      {
+       "over": 17728.0,
+       "rate": 0.1243,
+       "plus": 1690.32
+      },
+      {
+       "over": 19231.0,
+       "rate": 0.1353,
+       "plus": 1877.14
+      },
+      {
+       "over": 29547.0,
+       "rate": 0.1463,
+       "plus": 3272.89
+      }
+     ],
+     "headOfHousehold": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 441.0,
+       "rate": 0.022,
+       "plus": 4.85
+      },
+      {
+       "over": 1045.0,
+       "rate": 0.044,
+       "plus": 18.14
+      },
+      {
+       "over": 1347.0,
+       "rate": 0.066,
+       "plus": 31.43
+      },
+      {
+       "over": 1666.0,
+       "rate": 0.088,
+       "plus": 52.48
+      },
+      {
+       "over": 1968.0,
+       "rate": 0.1023,
+       "plus": 79.06
+      },
+      {
+       "over": 10046.0,
+       "rate": 0.1133,
+       "plus": 905.44
+      },
+      {
+       "over": 12055.0,
+       "rate": 0.1243,
+       "plus": 1133.06
+      },
+      {
+       "over": 19231.0,
+       "rate": 0.1353,
+       "plus": 2025.04
+      },
+      {
+       "over": 19885.0,
+       "rate": 0.1463,
+       "plus": 2113.53
+      }
+     ]
+    }
+   },
+   "biweekly": {
+    "periodsPerYear": 26,
+    "lowIncome": {
+     "single": 751.0,
+     "married01": 751.0,
+     "married2": 1502.0,
+     "headOfHousehold": 1502.0
+    },
+    "standardDeduction": {
+     "single": 227.0,
+     "married01": 227.0,
+     "married2": 454.0,
+     "headOfHousehold": 454.0
+    },
+    "estimatedDeduction": [
+     38.0,
+     77.0,
+     115.0,
+     154.0,
+     192.0,
+     231.0,
+     269.0,
+     308.0,
+     346.0,
+     385.0
+    ],
+    "exemptionAllowance": [
+     0.0,
+     6.68,
+     13.37,
+     20.05,
+     26.74,
+     33.42,
+     40.11,
+     46.79,
+     53.48,
+     60.16,
+     66.85
+    ],
+    "brackets": {
+     "single": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 440.0,
+       "rate": 0.022,
+       "plus": 4.84
+      },
+      {
+       "over": 1044.0,
+       "rate": 0.044,
+       "plus": 18.13
+      },
+      {
+       "over": 1648.0,
+       "rate": 0.066,
+       "plus": 44.71
+      },
+      {
+       "over": 2288.0,
+       "rate": 0.088,
+       "plus": 86.95
+      },
+      {
+       "over": 2892.0,
+       "rate": 0.1023,
+       "plus": 140.1
+      },
+      {
+       "over": 14774.0,
+       "rate": 0.1133,
+       "plus": 1355.63
+      },
+      {
+       "over": 17728.0,
+       "rate": 0.1243,
+       "plus": 1690.32
+      },
+      {
+       "over": 29546.0,
+       "rate": 0.1353,
+       "plus": 3159.3
+      },
+      {
+       "over": 38462.0,
+       "rate": 0.1463,
+       "plus": 4365.63
+      }
+     ],
+     "married": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 880.0,
+       "rate": 0.022,
+       "plus": 9.68
+      },
+      {
+       "over": 2088.0,
+       "rate": 0.044,
+       "plus": 36.26
+      },
+      {
+       "over": 3296.0,
+       "rate": 0.066,
+       "plus": 89.41
+      },
+      {
+       "over": 4576.0,
+       "rate": 0.088,
+       "plus": 173.89
+      },
+      {
+       "over": 5784.0,
+       "rate": 0.1023,
+       "plus": 280.19
+      },
+      {
+       "over": 29548.0,
+       "rate": 0.1133,
+       "plus": 2711.25
+      },
+      {
+       "over": 35456.0,
+       "rate": 0.1243,
+       "plus": 3380.63
+      },
+      {
+       "over": 38462.0,
+       "rate": 0.1353,
+       "plus": 3754.28
+      },
+      {
+       "over": 59094.0,
+       "rate": 0.1463,
+       "plus": 6545.79
+      }
+     ],
+     "headOfHousehold": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 882.0,
+       "rate": 0.022,
+       "plus": 9.7
+      },
+      {
+       "over": 2090.0,
+       "rate": 0.044,
+       "plus": 36.28
+      },
+      {
+       "over": 2694.0,
+       "rate": 0.066,
+       "plus": 62.86
+      },
+      {
+       "over": 3332.0,
+       "rate": 0.088,
+       "plus": 104.97
+      },
+      {
+       "over": 3936.0,
+       "rate": 0.1023,
+       "plus": 158.12
+      },
+      {
+       "over": 20092.0,
+       "rate": 0.1133,
+       "plus": 1810.88
+      },
+      {
+       "over": 24110.0,
+       "rate": 0.1243,
+       "plus": 2266.12
+      },
+      {
+       "over": 38462.0,
+       "rate": 0.1353,
+       "plus": 4050.07
+      },
+      {
+       "over": 39770.0,
+       "rate": 0.1463,
+       "plus": 4227.04
+      }
+     ]
+    }
+   },
+   "semiMonthly": {
+    "periodsPerYear": 24,
+    "lowIncome": {
+     "single": 814.0,
+     "married01": 814.0,
+     "married2": 1627.0,
+     "headOfHousehold": 1627.0
+    },
+    "standardDeduction": {
+     "single": 246.0,
+     "married01": 246.0,
+     "married2": 492.0,
+     "headOfHousehold": 492.0
+    },
+    "estimatedDeduction": [
+     42.0,
+     83.0,
+     125.0,
+     167.0,
+     208.0,
+     250.0,
+     292.0,
+     333.0,
+     375.0,
+     417.0
+    ],
+    "exemptionAllowance": [
+     0.0,
+     7.24,
+     14.48,
+     21.73,
+     28.97,
+     36.21,
+     43.45,
+     50.69,
+     57.93,
+     65.18,
+     72.42
+    ],
+    "brackets": {
+     "single": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 477.0,
+       "rate": 0.022,
+       "plus": 5.25
+      },
+      {
+       "over": 1132.0,
+       "rate": 0.044,
+       "plus": 19.66
+      },
+      {
+       "over": 1786.0,
+       "rate": 0.066,
+       "plus": 48.44
+      },
+      {
+       "over": 2479.0,
+       "rate": 0.088,
+       "plus": 94.18
+      },
+      {
+       "over": 3133.0,
+       "rate": 0.1023,
+       "plus": 151.73
+      },
+      {
+       "over": 16005.0,
+       "rate": 0.1133,
+       "plus": 1468.54
+      },
+      {
+       "over": 19205.0,
+       "rate": 0.1243,
+       "plus": 1831.1
+      },
+      {
+       "over": 32009.0,
+       "rate": 0.1353,
+       "plus": 3422.64
+      },
+      {
+       "over": 41667.0,
+       "rate": 0.1463,
+       "plus": 4729.37
+      }
+     ],
+     "married": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 954.0,
+       "rate": 0.022,
+       "plus": 10.49
+      },
+      {
+       "over": 2264.0,
+       "rate": 0.044,
+       "plus": 39.31
+      },
+      {
+       "over": 3572.0,
+       "rate": 0.066,
+       "plus": 96.86
+      },
+      {
+       "over": 4958.0,
+       "rate": 0.088,
+       "plus": 188.34
+      },
+      {
+       "over": 6266.0,
+       "rate": 0.1023,
+       "plus": 303.44
+      },
+      {
+       "over": 32010.0,
+       "rate": 0.1133,
+       "plus": 2937.05
+      },
+      {
+       "over": 38410.0,
+       "rate": 0.1243,
+       "plus": 3662.17
+      },
+      {
+       "over": 41667.0,
+       "rate": 0.1353,
+       "plus": 4067.02
+      },
+      {
+       "over": 64018.0,
+       "rate": 0.1463,
+       "plus": 7091.11
+      }
+     ],
+     "headOfHousehold": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 955.0,
+       "rate": 0.022,
+       "plus": 10.51
+      },
+      {
+       "over": 2263.0,
+       "rate": 0.044,
+       "plus": 39.29
+      },
+      {
+       "over": 2917.0,
+       "rate": 0.066,
+       "plus": 68.07
+      },
+      {
+       "over": 3611.0,
+       "rate": 0.088,
+       "plus": 113.87
+      },
+      {
+       "over": 4265.0,
+       "rate": 0.1023,
+       "plus": 171.42
+      },
+      {
+       "over": 21766.0,
+       "rate": 0.1133,
+       "plus": 1961.77
+      },
+      {
+       "over": 26119.0,
+       "rate": 0.1243,
+       "plus": 2454.96
+      },
+      {
+       "over": 41667.0,
+       "rate": 0.1353,
+       "plus": 4387.58
+      },
+      {
+       "over": 43083.0,
+       "rate": 0.1463,
+       "plus": 4579.16
+      }
+     ]
+    }
+   },
+   "monthly": {
+    "periodsPerYear": 12,
+    "lowIncome": {
+     "single": 1627.0,
+     "married01": 1627.0,
+     "married2": 3255.0,
+     "headOfHousehold": 3255.0
+    },
+    "standardDeduction": {
+     "single": 492.0,
+     "married01": 492.0,
+     "married2": 983.0,
+     "headOfHousehold": 983.0
+    },
+    "estimatedDeduction": [
+     83.0,
+     167.0,
+     250.0,
+     333.0,
+     417.0,
+     500.0,
+     583.0,
+     667.0,
+     750.0,
+     833.0
+    ],
+    "exemptionAllowance": [
+     0.0,
+     14.48,
+     28.97,
+     43.45,
+     57.93,
+     72.42,
+     86.9,
+     101.38,
+     115.87,
+     130.35,
+     144.83
+    ],
+    "brackets": {
+     "single": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 954.0,
+       "rate": 0.022,
+       "plus": 10.49
+      },
+      {
+       "over": 2264.0,
+       "rate": 0.044,
+       "plus": 39.31
+      },
+      {
+       "over": 3572.0,
+       "rate": 0.066,
+       "plus": 96.86
+      },
+      {
+       "over": 4958.0,
+       "rate": 0.088,
+       "plus": 188.34
+      },
+      {
+       "over": 6266.0,
+       "rate": 0.1023,
+       "plus": 303.44
+      },
+      {
+       "over": 32010.0,
+       "rate": 0.1133,
+       "plus": 2937.05
+      },
+      {
+       "over": 38410.0,
+       "rate": 0.1243,
+       "plus": 3662.17
+      },
+      {
+       "over": 64018.0,
+       "rate": 0.1353,
+       "plus": 6845.24
+      },
+      {
+       "over": 83334.0,
+       "rate": 0.1463,
+       "plus": 9458.69
+      }
+     ],
+     "married": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 1908.0,
+       "rate": 0.022,
+       "plus": 20.99
+      },
+      {
+       "over": 4528.0,
+       "rate": 0.044,
+       "plus": 78.63
+      },
+      {
+       "over": 7144.0,
+       "rate": 0.066,
+       "plus": 193.73
+      },
+      {
+       "over": 9916.0,
+       "rate": 0.088,
+       "plus": 376.68
+      },
+      {
+       "over": 12532.0,
+       "rate": 0.1023,
+       "plus": 606.89
+      },
+      {
+       "over": 64020.0,
+       "rate": 0.1133,
+       "plus": 5874.11
+      },
+      {
+       "over": 76820.0,
+       "rate": 0.1243,
+       "plus": 7324.35
+      },
+      {
+       "over": 83334.0,
+       "rate": 0.1353,
+       "plus": 8134.04
+      },
+      {
+       "over": 128036.0,
+       "rate": 0.1463,
+       "plus": 14182.22
+      }
+     ],
+     "headOfHousehold": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 1910.0,
+       "rate": 0.022,
+       "plus": 21.01
+      },
+      {
+       "over": 4526.0,
+       "rate": 0.044,
+       "plus": 78.56
+      },
+      {
+       "over": 5834.0,
+       "rate": 0.066,
+       "plus": 136.11
+      },
+      {
+       "over": 7222.0,
+       "rate": 0.088,
+       "plus": 227.72
+      },
+      {
+       "over": 8530.0,
+       "rate": 0.1023,
+       "plus": 342.82
+      },
+      {
+       "over": 43532.0,
+       "rate": 0.1133,
+       "plus": 3923.52
+      },
+      {
+       "over": 52238.0,
+       "rate": 0.1243,
+       "plus": 4909.91
+      },
+      {
+       "over": 83334.0,
+       "rate": 0.1353,
+       "plus": 8775.14
+      },
+      {
+       "over": 86166.0,
+       "rate": 0.1463,
+       "plus": 9158.31
+      }
+     ]
+    }
+   },
+   "quarterly": {
+    "periodsPerYear": 4,
+    "lowIncome": {
+     "single": 4882.0,
+     "married01": 4882.0,
+     "married2": 9764.0,
+     "headOfHousehold": 9764.0
+    },
+    "standardDeduction": {
+     "single": 1475.0,
+     "married01": 1475.0,
+     "married2": 2950.0,
+     "headOfHousehold": 2950.0
+    },
+    "estimatedDeduction": [
+     250.0,
+     500.0,
+     750.0,
+     1000.0,
+     1250.0,
+     1500.0,
+     1750.0,
+     2000.0,
+     2250.0,
+     2500.0
+    ],
+    "exemptionAllowance": [
+     0.0,
+     43.45,
+     86.9,
+     130.35,
+     173.8,
+     217.25,
+     260.7,
+     304.15,
+     347.6,
+     391.05,
+     434.5
+    ],
+    "brackets": {
+     "single": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 2864.0,
+       "rate": 0.022,
+       "plus": 31.5
+      },
+      {
+       "over": 6789.0,
+       "rate": 0.044,
+       "plus": 117.85
+      },
+      {
+       "over": 10715.0,
+       "rate": 0.066,
+       "plus": 290.59
+      },
+      {
+       "over": 14875.0,
+       "rate": 0.088,
+       "plus": 565.15
+      },
+      {
+       "over": 18799.0,
+       "rate": 0.1023,
+       "plus": 910.46
+      },
+      {
+       "over": 96027.0,
+       "rate": 0.1133,
+       "plus": 8810.88
+      },
+      {
+       "over": 115232.0,
+       "rate": 0.1243,
+       "plus": 10986.81
+      },
+      {
+       "over": 192053.0,
+       "rate": 0.1353,
+       "plus": 20535.66
+      },
+      {
+       "over": 250000.0,
+       "rate": 0.1463,
+       "plus": 28375.89
+      }
+     ],
+     "married": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 5728.0,
+       "rate": 0.022,
+       "plus": 63.01
+      },
+      {
+       "over": 13578.0,
+       "rate": 0.044,
+       "plus": 235.71
+      },
+      {
+       "over": 21430.0,
+       "rate": 0.066,
+       "plus": 581.2
+      },
+      {
+       "over": 29750.0,
+       "rate": 0.088,
+       "plus": 1130.32
+      },
+      {
+       "over": 37598.0,
+       "rate": 0.1023,
+       "plus": 1820.94
+      },
+      {
+       "over": 192054.0,
+       "rate": 0.1133,
+       "plus": 17621.79
+      },
+      {
+       "over": 230464.0,
+       "rate": 0.1243,
+       "plus": 21973.64
+      },
+      {
+       "over": 250000.0,
+       "rate": 0.1353,
+       "plus": 24401.96
+      },
+      {
+       "over": 384107.0,
+       "rate": 0.1463,
+       "plus": 42546.64
+      }
+     ],
+     "headOfHousehold": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 5732.0,
+       "rate": 0.022,
+       "plus": 63.05
+      },
+      {
+       "over": 13579.0,
+       "rate": 0.044,
+       "plus": 235.68
+      },
+      {
+       "over": 17505.0,
+       "rate": 0.066,
+       "plus": 408.42
+      },
+      {
+       "over": 21664.0,
+       "rate": 0.088,
+       "plus": 682.91
+      },
+      {
+       "over": 25589.0,
+       "rate": 0.1023,
+       "plus": 1028.31
+      },
+      {
+       "over": 130596.0,
+       "rate": 0.1133,
+       "plus": 11770.53
+      },
+      {
+       "over": 156716.0,
+       "rate": 0.1243,
+       "plus": 14729.93
+      },
+      {
+       "over": 250000.0,
+       "rate": 0.1353,
+       "plus": 26325.13
+      },
+      {
+       "over": 258500.0,
+       "rate": 0.1463,
+       "plus": 27475.18
+      }
+     ]
+    }
+   },
+   "semiAnnual": {
+    "periodsPerYear": 2,
+    "lowIncome": {
+     "single": 9764.0,
+     "married01": 9764.0,
+     "married2": 19528.0,
+     "headOfHousehold": 19528.0
+    },
+    "standardDeduction": {
+     "single": 2950.0,
+     "married01": 2950.0,
+     "married2": 5900.0,
+     "headOfHousehold": 5900.0
+    },
+    "estimatedDeduction": [
+     500.0,
+     1000.0,
+     1500.0,
+     2000.0,
+     2500.0,
+     3000.0,
+     3500.0,
+     4000.0,
+     4500.0,
+     5000.0
+    ],
+    "exemptionAllowance": [
+     0.0,
+     86.9,
+     173.8,
+     260.7,
+     347.6,
+     434.5,
+     521.4,
+     608.3,
+     695.2,
+     782.1,
+     869.0
+    ],
+    "brackets": {
+     "single": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 5728.0,
+       "rate": 0.022,
+       "plus": 63.01
+      },
+      {
+       "over": 13578.0,
+       "rate": 0.044,
+       "plus": 235.71
+      },
+      {
+       "over": 21430.0,
+       "rate": 0.066,
+       "plus": 581.2
+      },
+      {
+       "over": 29750.0,
+       "rate": 0.088,
+       "plus": 1130.32
+      },
+      {
+       "over": 37598.0,
+       "rate": 0.1023,
+       "plus": 1820.94
+      },
+      {
+       "over": 192054.0,
+       "rate": 0.1133,
+       "plus": 17621.79
+      },
+      {
+       "over": 230464.0,
+       "rate": 0.1243,
+       "plus": 21973.64
+      },
+      {
+       "over": 384106.0,
+       "rate": 0.1353,
+       "plus": 41071.34
+      },
+      {
+       "over": 500000.0,
+       "rate": 0.1463,
+       "plus": 56751.8
+      }
+     ],
+     "married": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 11456.0,
+       "rate": 0.022,
+       "plus": 126.02
+      },
+      {
+       "over": 27156.0,
+       "rate": 0.044,
+       "plus": 471.42
+      },
+      {
+       "over": 42860.0,
+       "rate": 0.066,
+       "plus": 1162.4
+      },
+      {
+       "over": 59500.0,
+       "rate": 0.088,
+       "plus": 2260.64
+      },
+      {
+       "over": 75196.0,
+       "rate": 0.1023,
+       "plus": 3641.89
+      },
+      {
+       "over": 384108.0,
+       "rate": 0.1133,
+       "plus": 35243.59
+      },
+      {
+       "over": 460928.0,
+       "rate": 0.1243,
+       "plus": 43947.3
+      },
+      {
+       "over": 500000.0,
+       "rate": 0.1353,
+       "plus": 48803.95
+      },
+      {
+       "over": 768214.0,
+       "rate": 0.1463,
+       "plus": 85093.3
+      }
+     ],
+     "headOfHousehold": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 11464.0,
+       "rate": 0.022,
+       "plus": 126.1
+      },
+      {
+       "over": 27158.0,
+       "rate": 0.044,
+       "plus": 471.37
+      },
+      {
+       "over": 35010.0,
+       "rate": 0.066,
+       "plus": 816.86
+      },
+      {
+       "over": 43328.0,
+       "rate": 0.088,
+       "plus": 1365.85
+      },
+      {
+       "over": 51178.0,
+       "rate": 0.1023,
+       "plus": 2056.65
+      },
+      {
+       "over": 261192.0,
+       "rate": 0.1133,
+       "plus": 23541.08
+      },
+      {
+       "over": 313432.0,
+       "rate": 0.1243,
+       "plus": 29459.87
+      },
+      {
+       "over": 500000.0,
+       "rate": 0.1353,
+       "plus": 52650.27
+      },
+      {
+       "over": 517000.0,
+       "rate": 0.1463,
+       "plus": 54950.37
+      }
+     ]
+    }
+   },
+   "annual": {
+    "periodsPerYear": 1,
+    "lowIncome": {
+     "single": 19528.0,
+     "married01": 19528.0,
+     "married2": 39056.0,
+     "headOfHousehold": 39056.0
+    },
+    "standardDeduction": {
+     "single": 5900.0,
+     "married01": 5900.0,
+     "married2": 11800.0,
+     "headOfHousehold": 11800.0
+    },
+    "estimatedDeduction": [
+     1000.0,
+     2000.0,
+     3000.0,
+     4000.0,
+     5000.0,
+     6000.0,
+     7000.0,
+     8000.0,
+     9000.0,
+     10000.0
+    ],
+    "exemptionAllowance": [
+     0.0,
+     173.8,
+     347.6,
+     521.4,
+     695.2,
+     869.0,
+     1042.8,
+     1216.6,
+     1390.4,
+     1564.2,
+     1738.0
+    ],
+    "brackets": {
+     "single": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 11456.0,
+       "rate": 0.022,
+       "plus": 126.02
+      },
+      {
+       "over": 27157.0,
+       "rate": 0.044,
+       "plus": 471.44
+      },
+      {
+       "over": 42861.0,
+       "rate": 0.066,
+       "plus": 1162.42
+      },
+      {
+       "over": 59498.0,
+       "rate": 0.088,
+       "plus": 2260.46
+      },
+      {
+       "over": 75197.0,
+       "rate": 0.1023,
+       "plus": 3641.97
+      },
+      {
+       "over": 384109.0,
+       "rate": 0.1133,
+       "plus": 35243.67
+      },
+      {
+       "over": 460927.0,
+       "rate": 0.1243,
+       "plus": 43947.15
+      },
+      {
+       "over": 768213.0,
+       "rate": 0.1353,
+       "plus": 82142.8
+      },
+      {
+       "over": 1000000.0,
+       "rate": 0.1463,
+       "plus": 113503.58
+      }
+     ],
+     "married": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 22912.0,
+       "rate": 0.022,
+       "plus": 252.03
+      },
+      {
+       "over": 54314.0,
+       "rate": 0.044,
+       "plus": 942.87
+      },
+      {
+       "over": 85722.0,
+       "rate": 0.066,
+       "plus": 2324.82
+      },
+      {
+       "over": 118996.0,
+       "rate": 0.088,
+       "plus": 4520.9
+      },
+      {
+       "over": 150394.0,
+       "rate": 0.1023,
+       "plus": 7283.92
+      },
+      {
+       "over": 768218.0,
+       "rate": 0.1133,
+       "plus": 70487.32
+      },
+      {
+       "over": 921854.0,
+       "rate": 0.1243,
+       "plus": 87894.28
+      },
+      {
+       "over": 1000000.0,
+       "rate": 0.1353,
+       "plus": 97607.83
+      },
+      {
+       "over": 1536426.0,
+       "rate": 0.1463,
+       "plus": 170186.27
+      }
+     ],
+     "headOfHousehold": [
+      {
+       "over": 0.0,
+       "rate": 0.011,
+       "plus": 0.0
+      },
+      {
+       "over": 22927.0,
+       "rate": 0.022,
+       "plus": 252.2
+      },
+      {
+       "over": 54316.0,
+       "rate": 0.044,
+       "plus": 942.76
+      },
+      {
+       "over": 70018.0,
+       "rate": 0.066,
+       "plus": 1633.65
+      },
+      {
+       "over": 86654.0,
+       "rate": 0.088,
+       "plus": 2731.63
+      },
+      {
+       "over": 102356.0,
+       "rate": 0.1023,
+       "plus": 4113.41
+      },
+      {
+       "over": 522385.0,
+       "rate": 0.1133,
+       "plus": 47082.38
+      },
+      {
+       "over": 626864.0,
+       "rate": 0.1243,
+       "plus": 58919.85
+      },
+      {
+       "over": 1000000.0,
+       "rate": 0.1353,
+       "plus": 105300.65
+      },
+      {
+       "over": 1034000.0,
+       "rate": 0.1463,
+       "plus": 109900.85
+      }
+     ]
+    }
+   }
+  }
+ },
+ "incomeTax": {
+  "year": 2026,
+  "base": "federalAgi",
+  "standardDeduction": 5900,
+  "brackets": [
+   {
+    "over": 0,
+    "rate": 0.01
+   },
+   {
+    "over": 11456,
+    "rate": 0.02
+   },
+   {
+    "over": 27157,
+    "rate": 0.04
+   },
+   {
+    "over": 42861,
+    "rate": 0.06
+   },
+   {
+    "over": 59498,
+    "rate": 0.08
+   },
+   {
+    "over": 75197,
+    "rate": 0.093
+   },
+   {
+    "over": 384109,
+    "rate": 0.103
+   },
+   {
+    "over": 460927,
+    "rate": 0.113
+   },
+   {
+    "over": 768213,
+    "rate": 0.123
+   },
+   {
+    "over": 1000000,
+    "rate": 0.133
+   }
+  ],
+  "personalCredit": 158,
+  "personalCreditPhaseout": {
+   "from": 260778,
+   "to": 326611,
+   "minimum": 0
+  },
+  "sources": [
+   {
+    "title": "FTB Tax News, 2026 Indexing: 2026 single standard deduction $5,900, personal exemption credit $158, Schedule X 2026 tax rate schedule (1% to $11,456, 2% to $27,157, 4% to $42,861, 6% to $59,498, 8% to $75,197, 9.3% to $384,109, 10.3% to $460,927, 11.3% to $768,213, 12.3% above); CCPI 3.4%",
+    "edition": "October 2026",
+    "url": "https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html"
+   },
+   {
+    "title": "2026 California Tax Table (Form 540, taxable income up to $100,000; single $5,615 at $99,951-$100,000, consistent with Schedule X)",
+    "edition": "2026",
+    "url": "https://www.ftb.ca.gov/forms/2026/2026-540-taxtable.pdf"
+   },
+   {
+    "title": "2026 California 2EZ Table Single (built in: $5,900 standard deduction, $158 personal exemption credit)",
+    "edition": "2026",
+    "url": "https://www.ftb.ca.gov/forms/2026/2026-540-2ez-taxtable-single.pdf"
+   },
+   {
+    "title": "2025 Form 540 booklet: AGI Limitation Worksheet (exemption credits reduced $6 for each $2,500 or fraction of federal AGI over $252,203 single), line 62 Behavioral Health Services Tax 1% of taxable income over $1,000,000, Schedule CA line 15 deductible part of SE tax allowed",
+    "edition": "Tax year 2025",
+    "url": "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.pdf"
+   }
+  ]
+ },
+ "sources": [
+  {
+   "title": "2027 Withholding Schedules, Method B (Exact Calculation Method)",
+   "edition": "2027",
+   "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/27methb.pdf"
+  },
+  {
+   "title": "California Employer's Guide (DE 44), supplemental wages, deposits and new hire reporting",
+   "edition": "Rev. 52 (4-26)",
+   "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de44.pdf"
+  },
+  {
+   "title": "Employee's Withholding Allowance Certificate (DE 4)",
+   "edition": "Rev. 56 (1-26)",
+   "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de4.pdf"
+  },
+  {
+   "title": "EDD rates and withholding page (2027 SDI 1.4 percent, ETT 0.1 percent, UI wage limit 7,000)",
+   "edition": "2027",
+   "url": "https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/"
+  }
+ ]
+}

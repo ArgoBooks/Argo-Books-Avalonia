@@ -19,5 +19,6 @@ public partial class SplashWindow : Window
     {
         InitializeComponent();
         Utilities.AppWindowIcon.Apply(this);
+        Localization.RightToLeftLayout.Follow(this);
     }
 }

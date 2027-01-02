@@ -20,7 +20,13 @@ public class PairingOutcome
     /// <summary>A user-facing error message, set only on failure.</summary>
     public string? Error { get; init; }
 
+    /// <summary>The paired company's uid, set on success by the v2 pairing.</summary>
+    public string? CompanyUid { get; init; }
+
     public static PairingOutcome Ok(string companyLabel) => new() { Success = true, CompanyLabel = companyLabel };
+
+    public static PairingOutcome Ok(string companyLabel, string companyUid) =>
+        new() { Success = true, CompanyLabel = companyLabel, CompanyUid = companyUid };
 
     public static PairingOutcome Fail(string error) => new() { Success = false, Error = error };
 }

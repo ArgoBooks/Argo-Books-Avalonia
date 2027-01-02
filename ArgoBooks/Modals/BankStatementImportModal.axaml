@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ArgoBooks.ViewModels"
              xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:local="using:ArgoBooks.Converters"
              xmlns:loc="using:ArgoBooks.Localization"
@@ -32,6 +33,9 @@
         <Style Selector="Border.import-modal">
             <Setter Property="MaxWidth" Value="960" />
         </Style>
+        <Style Selector="Border.import-modal.with-tax">
+            <Setter Property="MaxWidth" Value="1140" />
+        </Style>
         <Style Selector="Border.import-modal.loading">
             <Setter Property="MaxWidth" Value="440" />
         </Style>
@@ -43,9 +47,10 @@
         <controls:ModalOverlay.ModalContent>
             <Border Classes="modal-card import-modal"
                     Classes.loading="{Binding IsLoading}"
+                    Classes.with-tax="{Binding ShowTaxCodes}"
                     MaxHeight="700"
                     HorizontalAlignment="Stretch">
-                <Grid RowDefinitions="Auto,*,Auto">
+                <Grid RowDefinitions="Auto,Auto,*,Auto">
 
                     <!-- Header -->
                     <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Import bank statement'}" CloseCommand="{Binding CancelCommand}">
@@ -56,7 +61,24 @@
                                    IsVisible="{Binding FileName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </controls:ModalHeader>
 
-                    <Panel Grid.Row="1">
+                    <Panel Grid.Row="1" IsVisible="{Binding !IsLoading}">
+                        <Border Background="{DynamicResource SuccessLightBrush}" CornerRadius="6" Padding="12,8" Margin="24,16,24,0"
+                                IsVisible="{Binding RecognizedFormat, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <Grid ColumnDefinitions="Auto,8,*">
+                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="13" Height="13"
+                                          VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource SuccessBrush}" />
+                                <StackPanel Grid.Column="2" Spacing="2">
+                                    <TextBlock Text="{Binding RecognizedFormat}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{Binding RecognizedDetail}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Panel>
+
+                    <Panel Grid.Row="2">
                         <!-- Loading state (while parsing + AI categorization run) -->
                         <controls:LoadingState IsVisible="{Binding IsLoading}"
                                                Message="{Binding LoadingMessage}"
@@ -74,7 +96,7 @@
 
                             <!-- Column header labels — same column layout as data rows.
                                  Trailing 16px column is a gutter so the row scrollbar doesn't overlap the Supplier/Customer box. -->
-                            <Grid Grid.Row="0" ColumnDefinitions="28,90,230,185,110,245,16" Margin="0,0,0,6">
+                            <Grid Grid.Row="0" ColumnDefinitions="28,90,230,185,110,245,Auto,16" Margin="0,0,0,6">
                                 <TextBlock Grid.Column="1"
                                            Text="{loc:Loc Date}"
                                            FontSize="12" FontWeight="SemiBold"
@@ -95,6 +117,11 @@
                                            Text="{loc:Loc 'Supplier / Customer'}"
                                            FontSize="12" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Grid.Column="6" Margin="8,0,0,0" Width="172"
+                                           Text="{loc:Loc 'Tax code'}"
+                                           IsVisible="{Binding ShowTaxCodes}"
+                                           FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
                             </Grid>
 
                             <ScrollViewer Grid.Row="1"
@@ -109,7 +136,7 @@
                                                 BorderBrush="{DynamicResource BorderBrush}"
                                                 BorderThickness="0,0,0,1">
                                             <!-- Same columns as the header row above. Row 0 holds the aligned controls; row 1 holds the notes under them. -->
-                                            <Grid ColumnDefinitions="28,90,230,185,110,245" RowDefinitions="Auto,Auto">
+                                            <Grid ColumnDefinitions="28,90,230,185,110,245,Auto" RowDefinitions="Auto,Auto">
 
                                                 <!-- Include checkbox -->
                                                 <CheckBox Grid.Column="0"
@@ -127,7 +154,7 @@
                                                 <TextBlock Grid.Row="1" Grid.Column="1"
                                                            Text="{loc:Loc 'Already imported'}"
                                                            IsVisible="{Binding AlreadyImported}"
-                                                           FontSize="11"
+                                                           FontSize="12"
                                                            Foreground="{DynamicResource WarningBrush}"
                                                            VerticalAlignment="Top"
                                                            Margin="0,2,0,0" />
@@ -148,7 +175,7 @@
                                                 <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="8,2,0,0"
                                                             IsVisible="{Binding !IsOwnerMoney}">
                                                     <Border Classes="new-badge" IsVisible="{Binding IsNewProduct}">
-                                                        <TextBlock Text="{loc:Loc 'New'}" FontSize="11" FontWeight="SemiBold"
+                                                        <TextBlock Text="{loc:Loc 'New'}" FontSize="12" FontWeight="SemiBold"
                                                                    Foreground="{DynamicResource PrimaryBrush}" />
                                                     </Border>
                                                     <!-- Validation message here (not inside the picker) so it doesn't push the picker up -->
@@ -187,7 +214,7 @@
                                                             <Binding Path="!IsOwnerMoney" />
                                                         </MultiBinding>
                                                     </Border.IsVisible>
-                                                    <TextBlock Text="{loc:Loc 'New'}" FontSize="11" FontWeight="SemiBold"
+                                                    <TextBlock Text="{loc:Loc 'New'}" FontSize="12" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource PrimaryBrush}" />
                                                 </Border>
 
@@ -275,7 +302,7 @@
                                                     <Border Classes="new-badge"
                                                             HorizontalAlignment="Left"
                                                             IsVisible="{Binding NewCounterpartyName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                                        <TextBlock Text="{loc:Loc 'New'}" FontSize="11" FontWeight="SemiBold"
+                                                        <TextBlock Text="{loc:Loc 'New'}" FontSize="12" FontWeight="SemiBold"
                                                                    Foreground="{DynamicResource PrimaryBrush}" />
                                                     </Border>
                                                     <!-- Validation -->
@@ -309,6 +336,24 @@
                                                             VerticalAlignment="Top" />
                                                 </Grid>
 
+                                                <!-- Tax code. A bank line gives only the total, so its tax is worked out from inside it with this code, which follows the supplier or customer, product and category until one is picked. -->
+                                                <controls:SearchableDropdown
+                                                    Grid.Row="0" Grid.Column="6" Margin="8,0,0,0" Width="172" VerticalAlignment="Center"
+                                                    Classes="compact"
+                                                    Placeholder="{loc:Loc 'Search tax codes'}"
+                                                    EmptyMessage="{loc:Loc 'No tax codes found.'}"
+                                                    EnterSelectsBestMatch="True"
+                                                    ItemsSource="{Binding TaxCodeOptions}"
+                                                    SelectedItem="{Binding SelectedTaxCode, Mode=TwoWay}"
+                                                    DisplayMemberPath="Display">
+                                                    <controls:SearchableDropdown.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="$parent[ItemsControl].((vm:BankStatementImportModalViewModel)DataContext).ShowTaxCodes" />
+                                                            <Binding Path="!IsOwnerMoney" />
+                                                        </MultiBinding>
+                                                    </controls:SearchableDropdown.IsVisible>
+                                                </controls:SearchableDropdown>
+
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -321,7 +366,7 @@
                     </Panel>
 
                     <!-- Footer -->
-                    <Border Classes="modal-footer" Grid.Row="2">
+                    <Border Classes="modal-footer" Grid.Row="3">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                             <TextBlock Grid.Column="0"
                                        Text="{loc:Loc 'Please enter all required fields'}"

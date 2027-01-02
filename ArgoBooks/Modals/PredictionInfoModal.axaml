@@ -285,21 +285,21 @@
                                     <StackPanel HorizontalAlignment="Center" Spacing="4">
                                         <TextBlock Text="{loc:Loc 'High'}" FontSize="16" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" />
                                         <TextBlock Text="80%+" FontSize="13" Foreground="White" Opacity="0.9" HorizontalAlignment="Center" />
-                                        <TextBlock Text="{loc:Loc 'Strong pattern'}" FontSize="11" Foreground="White" Opacity="0.7" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{loc:Loc 'Strong pattern'}" FontSize="12" Foreground="White" Opacity="0.7" HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="1" Background="{DynamicResource WarningDarkBrush}" CornerRadius="6" Padding="12" Margin="2,0">
                                     <StackPanel HorizontalAlignment="Center" Spacing="4">
                                         <TextBlock Text="{loc:Loc 'Medium'}" FontSize="16" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" />
                                         <TextBlock Text="50-79%" FontSize="13" Foreground="White" Opacity="0.9" HorizontalAlignment="Center" />
-                                        <TextBlock Text="{loc:Loc 'Use as guide'}" FontSize="11" Foreground="White" Opacity="0.7" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{loc:Loc 'Use as guide'}" FontSize="12" Foreground="White" Opacity="0.7" HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="2" Background="{DynamicResource ErrorDarkBrush}" CornerRadius="6" Padding="12" Margin="4,0,0,0">
                                     <StackPanel HorizontalAlignment="Center" Spacing="4">
                                         <TextBlock Text="{loc:Loc 'Low'}" FontSize="16" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" />
                                         <TextBlock Text="&lt;50%" FontSize="13" Foreground="White" Opacity="0.9" HorizontalAlignment="Center" />
-                                        <TextBlock Text="{loc:Loc 'Limited data'}" FontSize="11" Foreground="White" Opacity="0.7" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{loc:Loc 'Limited data'}" FontSize="12" Foreground="White" Opacity="0.7" HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </Border>
                             </Grid>

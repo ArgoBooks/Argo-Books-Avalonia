@@ -87,6 +87,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     private string? _addModalError;
 
     [ObservableProperty]
+    private string? _shippingCostError;
+
+    [ObservableProperty]
     private bool _hasSupplierError;
 
     private sealed record LineState(string ProductId, string Quantity, string UnitCost);
@@ -459,6 +462,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     private async Task<string?> TrySaveOrder()
     {
         AddModalError = null;
+        ShippingCostError = null;
         HasSupplierError = false;
 
         foreach (var li in LineItems)
@@ -503,7 +507,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
 
         if (!decimal.TryParse(ShippingCost, out var shipping) || shipping < 0)
         {
-            AddModalError = "Please enter a valid shipping cost.".Translate();
+            ShippingCostError = "Please enter a valid shipping cost.".Translate();
             hasErrors = true;
         }
 
@@ -613,7 +617,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     {
         var order = companyData.PurchaseOrders.FirstOrDefault(o => o.Id == EditingOrderId);
         if (order == null) return null;
+        if (!HasEditModalChanges) return order.Id;
 
+        var history = HistoryFields.PurchaseOrder.Capture(order);
         // Store old values for undo
         var oldSupplierId = order.SupplierId;
         var oldOrderDate = order.OrderDate;
@@ -662,6 +668,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var newOriginalCurrency = order.OriginalCurrency;
         var newTotalUSD = order.TotalUSD;
         var newIsPendingConversion = order.IsPendingConversion;
+        HistoryFields.PurchaseOrder.Note(history, order);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit order '{order.PoNumber}'",
             () =>
@@ -728,6 +735,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         ShippingCost = "0";
         Notes = string.Empty;
         AddModalError = null;
+        ShippingCostError = null;
         HasSupplierError = false;
         _orderCurrency = null;
         foreach (var li in LineItems)
@@ -855,6 +863,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == ReceivingOrder.Id);
         if (companyData == null || order == null) return;
 
+        var history = HistoryFields.PurchaseOrder.Capture(order);
         // Store old values for undo
         var oldLineItemReceived = order.LineItems.Select(li => li.QuantityReceived).ToList();
         var oldStatus = order.Status;
@@ -891,6 +900,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var newLineItemReceived = order.LineItems.Select(li => li.QuantityReceived).ToList();
         var newStatus = order.Status;
 
+        HistoryFields.PurchaseOrder.Note(history, order);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Receive items for '{order.PoNumber}'",
             () =>
@@ -1228,7 +1238,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
             var companyData = App.CompanyManager?.CompanyData;
             if (companyData == null) return;
 
-            _sendPdfBytes ??= PurchaseOrderPdfRenderer.Render(SendingOrder, companyData);
+            _sendPdfBytes ??= PurchaseOrderPdfRenderer.Render(SendingOrder, companyData, freePlanLine: !App.HasPremiumFeatures);
 
             var topLevel = App.DesktopMainWindow;
 
@@ -1314,7 +1324,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         {
             try
             {
-                _sendPdfBytes = PurchaseOrderPdfRenderer.Render(SendingOrder, companyData);
+                _sendPdfBytes = PurchaseOrderPdfRenderer.Render(SendingOrder, companyData, freePlanLine: !App.HasPremiumFeatures);
             }
             catch (Exception ex)
             {
@@ -1356,12 +1366,14 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                 return;
             }
 
+            var history = HistoryFields.PurchaseOrder.Capture(SendingOrder);
             var oldStatus = SendingOrder.Status;
             SendingOrder.Status = PurchaseOrderStatus.Sent;
             SendingOrder.UpdatedAt = DateTime.UtcNow;
             companyData.MarkAsModified();
 
             var sentOrder = SendingOrder;
+            HistoryFields.PurchaseOrder.Note(history, sentOrder);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 $"Send order '{sentOrder.PoNumber}'",
                 () =>
@@ -1386,6 +1398,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                 supplierToUpdate.UpdatedAt = DateTime.UtcNow;
                 companyData.MarkAsModified();
 
+                HistoryFields.Note(new() { ["Email"] = new() { OldValue = oldEmail, NewValue = newEmail } });
                 App.UndoRedoManager.RecordAction(new DelegateAction(
                     $"Update supplier '{supplierToUpdate.Name}' email",
                     () =>
@@ -1418,7 +1431,8 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     {
         try
         {
-            var bytes = await Task.Run(() => PurchaseOrderPdfRenderer.Render(order, companyData));
+            var freePlanLine = !App.HasPremiumFeatures;
+            var bytes = await Task.Run(() => PurchaseOrderPdfRenderer.Render(order, companyData, freePlanLine));
             if (render != _sendRender) return;
             _sendPdfBytes = bytes;
 

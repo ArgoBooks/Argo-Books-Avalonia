@@ -15,7 +15,7 @@ namespace ArgoBooks.Core.Services;
 /// Service for communicating with the payment portal API on argorobots.com.
 /// Handles publishing invoices, syncing payments, and checking portal status.
 /// </summary>
-public class PaymentPortalService : IDisposable
+public class PaymentPortalService : IInvoicePortal, IDisposable
 {
     private static readonly JsonSerializerOptions SerializeOptions = new()
     {
@@ -47,6 +47,12 @@ public class PaymentPortalService : IDisposable
     {
         _httpClient = httpClient;
     }
+
+    /// <summary>Whether the business is on the free plan now, asked each time an invoice or quote is published.</summary>
+    public Func<bool>? IsOnFreePlan { get; init; }
+
+    /// <summary>The plan to send with a document, once the line is released; until then the request carries none, as before.</summary>
+    private bool? FreePlanToSend => MadeWithLineRelease.Ready ? IsOnFreePlan?.Invoke() : null;
 
     #region Portal Status
 
@@ -106,13 +112,13 @@ public class PaymentPortalService : IDisposable
     /// The invoice's figures as the portal shows them to the customer. An invoice saved by an older
     /// build can store a negative subtotal, tax or total, which the invoice itself prints as zero.
     /// </summary>
-    public static PortalPublishRequest BuildPublishRequest(Invoice invoice, CompanyData companyData, Models.Entities.Customer customer) => new()
+    public static PortalPublishRequest BuildPublishRequest(Invoice invoice, CompanyData companyData, Models.Entities.Customer customer, string? recipientEmail = null) => new()
     {
         InvoiceId = invoice.Id,
         InvoiceNumber = invoice.InvoiceNumber,
         CustomerId = invoice.CustomerId,
         CustomerName = customer.Name,
-        CustomerEmail = customer.Email,
+        CustomerEmail = recipientEmail ?? customer.Email,
         CompanyName = companyData.Settings.Company.Name,
         IssueDate = invoice.IssueDate,
         DueDate = invoice.DueDate,
@@ -126,7 +132,7 @@ public class PaymentPortalService : IDisposable
         Currency = invoice.OriginalCurrency,
         Notes = invoice.Notes,
         Status = PortalStatusOf(invoice),
-        SendEmail = !string.IsNullOrWhiteSpace(customer.Email),
+        SendEmail = !string.IsNullOrWhiteSpace(recipientEmail ?? customer.Email),
         // Per-invoice override wins over the template's setting.
         // Per-invoice setting (default on).
         PassProcessingFee = invoice.PassProcessingFee ?? true,
@@ -149,6 +155,9 @@ public class PaymentPortalService : IDisposable
             ? "cancelled"
             : (invoice.Status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : invoice.Status).ToString().ToLowerInvariant();
 
+    /// <summary>Whether this company is registered with the portal, which publishing needs.</summary>
+    public bool IsConfigured => PortalSettings.IsConfigured;
+
     /// <summary>
     /// Publishes an invoice to the payment portal so customers can view and pay it online.
     /// </summary>
@@ -157,7 +166,10 @@ public class PaymentPortalService : IDisposable
         CompanyData companyData,
         InvoiceTemplate? template = null,
         string currencySymbol = "$",
-        CancellationToken cancellationToken = default)
+        string? recipientEmail = null,
+        CancellationToken cancellationToken = default,
+        string? emailKey = null,
+        bool emailRepeatOnly = false)
     {
         if (!PortalSettings.IsConfigured)
         {
@@ -182,11 +194,21 @@ public class PaymentPortalService : IDisposable
 
         try
         {
-            var publishRequest = BuildPublishRequest(invoice, companyData, customer);
+            var publishRequest = BuildPublishRequest(invoice, companyData, customer, recipientEmail);
+            publishRequest.EmailKey = emailKey;
+            publishRequest.EmailRepeatOnly = emailRepeatOnly;
+            publishRequest.FreePlan = FreePlanToSend;
+            // A Gulf invoice is the printout the law asks for, so the customer's email carries it rather than only a link.
+            if (publishRequest.SendEmail && !emailRepeatOnly && EInvoicing.Printing.GulfPdfFiles.EmailFiles(companyData, invoice) is { Pdf: { } pdf } files)
+            {
+                publishRequest.PdfAttachment = Convert.ToBase64String(pdf);
+                publishRequest.PdfFilename = files.PdfName;
+            }
 
             // Render the invoice HTML so the portal displays the exact desktop template
             if (template != null)
             {
+                await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData);
                 var renderer = new InvoiceHtmlRenderer();
                 publishRequest.CustomInvoiceHtml = renderer.RenderInvoice(
                     invoice, template, companyData, currencySymbol);
@@ -336,6 +358,7 @@ public class PaymentPortalService : IDisposable
         try
         {
             var publishRequest = BuildQuotePublishRequest(quote, companyData, customer, sendEmail, message, status, revision);
+            publishRequest.FreePlan = FreePlanToSend;
 
             // Render with the user's own template so the portal page and the email look like the
             // invoices this customer already receives.
@@ -728,6 +751,7 @@ public class PaymentPortalService : IDisposable
                 PaymentProviders.Stripe => PaymentMethod.Stripe,
                 PaymentProviders.PayPal => PaymentMethod.PayPal,
                 PaymentProviders.Square => PaymentMethod.Square,
+                PaymentProviders.Razorpay => PaymentMethod.Razorpay,
                 _ => PaymentMethod.Other
             };
 
@@ -737,6 +761,7 @@ public class PaymentPortalService : IDisposable
                 PaymentProviders.Stripe => "Stripe",
                 PaymentProviders.PayPal => "PayPal",
                 PaymentProviders.Square => "Square",
+                PaymentProviders.Razorpay => "Razorpay",
                 _ => portalPayment.PaymentMethod
             };
 
@@ -1264,11 +1289,22 @@ public class PaymentPortalService : IDisposable
             DueDate = invoice.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Cancelled = invoice.Status is InvoiceStatus.Cancelled or InvoiceStatus.WrittenOff,
             // The HTML is by far the largest thing in this payload, and the copy of an invoice nobody has paid or changed is still accurate.
-            CustomInvoiceHtml = paymentsChanged || invoice.AmountPaid > 0 || invoice.AmountCredited > 0
+            CustomInvoiceHtml = RendersHtml(invoice, paymentsChanged)
                 ? RenderInvoiceHtml(invoice, companyData, invoiceCurrency)
                 : null,
         };
     }
+
+    /// <summary>Builds the item after fetching any exchange rate its new copy of the invoice needs, so that copy keeps the tax in the seller's currency.</summary>
+    public static async Task<PortalBalanceSyncItem> BuildBalanceSyncItemAsync(Invoice invoice, CompanyData companyData, bool paymentsChanged = false)
+    {
+        if (RendersHtml(invoice, paymentsChanged))
+            await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData);
+        return BuildBalanceSyncItem(invoice, companyData, paymentsChanged);
+    }
+
+    private static bool RendersHtml(Invoice invoice, bool paymentsChanged) =>
+        paymentsChanged || invoice.AmountPaid > 0 || invoice.AmountCredited > 0;
 
     /// <summary>
     /// Renders an invoice with the template it was created with, matching the

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -10,11 +11,13 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Rentals;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Contractors;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.SalesTax;
 using ClosedXML.Excel;
 using static ArgoBooks.Core.Services.SpreadsheetRowReader;
 
@@ -70,6 +73,9 @@ public class ImportOptions
     /// collection-size delta.
     /// </summary>
     internal int InsertedCount { get; set; }
+
+    /// <summary>The customers, suppliers and employees the company had when the import began, shared by every sheet of one import.</summary>
+    internal ImportNameMatcher? NameMatcher { get; set; }
 
     /// <summary>
     /// Per-row currency resolved deterministically from the amount cells before import
@@ -186,6 +192,9 @@ public class SpreadsheetImportService
     /// </summary>
     private ExchangeRateService? ExchangeRates => _exchangeRateService ?? ExchangeRateService.Instance;
 
+    /// <summary>The rules imported sales, purchases and invoices take their tax codes from; null uses the app's shared rules.</summary>
+    public SalesTaxRulesService? SalesTaxRules { get; init; }
+
     /// <summary>
     /// Per-import context carrying the name-to-id indexes used to resolve references by NAME
     /// before falling back to creating placeholder stubs, plus a sink for any warnings raised
@@ -198,33 +207,92 @@ public class SpreadsheetImportService
     {
         public required Dictionary<string, string> CustomerIndex { get; init; }
         public required Dictionary<string, string> SupplierIndex { get; init; }
+        public required ImportNameMatcher Names { get; init; }
         public List<string> Warnings { get; } = [];
 
-        public static ReferenceResolutionContext Build(CompanyData data) => new()
+        public static ReferenceResolutionContext Build(CompanyData data, ImportNameMatcher names) => new()
         {
             CustomerIndex = BuildCustomerIndex(data),
-            SupplierIndex = ReferenceResolver.BuildIndex(data.Suppliers.Select(s => (s.Id, s.Name)))
+            SupplierIndex = BuildSupplierIndex(data),
+            Names = names
         };
 
         // A business customer is often filed under its contact, with the business the name other records use.
         public static Dictionary<string, string> BuildCustomerIndex(CompanyData data) =>
             ReferenceResolver.BuildIndex(data.Customers.Select(c => (c.Id, c.Name))
                 .Concat(data.Customers.Where(c => !string.IsNullOrWhiteSpace(c.CompanyName)).Select(c => (c.Id, c.CompanyName!))));
+
+        public static Dictionary<string, string> BuildSupplierIndex(CompanyData data) =>
+            ReferenceResolver.BuildIndex(data.Suppliers.Select(s => (s.Id, s.Name)));
     }
 
-    /// <summary>The company's customers by id and by name, built once for a sheet whose rows name customers.</summary>
-    private sealed class CustomerLookup(CompanyData data)
+    /// <summary>The company's customers or suppliers by id and by name, built once for a sheet whose rows name them.</summary>
+    private sealed class ContactLookup(SpreadsheetSheetType type, HashSet<string> ids, Dictionary<string, string> index, ImportNameMatcher? names)
     {
-        private readonly HashSet<string> _ids = data.Customers.Select(c => c.Id).ToHashSet();
-        private readonly Dictionary<string, string> _index = ReferenceResolutionContext.BuildCustomerIndex(data);
+        public static ContactLookup Customers(CompanyData data, ImportNameMatcher? names = null) =>
+            new(SpreadsheetSheetType.Customers, data.Customers.Select(c => c.Id).ToHashSet(), ReferenceResolutionContext.BuildCustomerIndex(data), names);
 
-        /// <summary>The id of the customer a sheet names, or the reference as it was when nobody matches it.</summary>
-        public string Find(string reference)
+        public static ContactLookup Suppliers(CompanyData data, ImportNameMatcher? names = null) =>
+            new(SpreadsheetSheetType.Suppliers, data.Suppliers.Select(s => s.Id).ToHashSet(), ReferenceResolutionContext.BuildSupplierIndex(data), names);
+
+        /// <summary>The id of the customer or supplier a sheet names, or the reference as it was when nobody matches it.</summary>
+        [return: NotNullIfNotNull(nameof(reference))]
+        public string? Find(string? reference)
         {
-            if (string.IsNullOrEmpty(reference) || _ids.Contains(reference)) return reference;
-            return ReferenceResolver.Resolve(reference, _index).MatchedId ?? reference;
+            if (string.IsNullOrEmpty(reference) || ids.Contains(reference)) return reference;
+            return names?.Resolve(type, reference) ?? ReferenceResolver.Resolve(reference, index).MatchedId ?? reference;
         }
     }
+
+    /// <summary>The import's name matcher, kept on its options so every sheet of one import matches against the company as it was before the first.</summary>
+    private static ImportNameMatcher NameMatcherFor(CompanyData data, ImportOptions? options) =>
+        options == null ? new ImportNameMatcher(data) : options.NameMatcher ??= new ImportNameMatcher(data);
+
+    /// <summary>The name a customer, supplier or employee row gives.</summary>
+    private static string RowName(SpreadsheetSheetType type, List<object?> row, List<string> headers)
+    {
+        var name = GetString(row, headers, "Name");
+
+        // A single Name column is what this app exports, but almost nothing else does: payroll systems and HR exports split the name in two.
+        if (type == SpreadsheetSheetType.Employees && string.IsNullOrWhiteSpace(name))
+        {
+            name = string.Join(' ', new[]
+            {
+                GetString(row, headers, "First Name"),
+                GetString(row, headers, "Last Name"),
+            }.Where(part => !string.IsNullOrWhiteSpace(part))).Trim();
+        }
+
+        return name;
+    }
+
+    /// <summary>The existing customer, supplier or employee a row stands for, by its id or else by its name.</summary>
+    private static IRecord? ExistingPerson(CompanyData data, ImportNameMatcher names, SpreadsheetSheetType type, string? rowId, string? name) => type switch
+    {
+        SpreadsheetSheetType.Customers => names.Existing(data.Customers, type, rowId, name),
+        SpreadsheetSheetType.Suppliers => names.Existing(data.Suppliers, type, rowId, name),
+        SpreadsheetSheetType.Employees => names.Existing(data.Employees, type, rowId, name),
+        _ => null
+    };
+
+    /// <summary>Counts the names on every people sheet of an import and matches their rows before any sheet goes in, so a sheet that refers to a matched row finds it whichever sheet comes first.</summary>
+    private static void MatchNamesAhead(CompanyData data, IEnumerable<ImportSheet> sheets, ImportOptions options)
+    {
+        var names = NameMatcherFor(data, options);
+        var people = sheets.Where(s => ImportNameMatcher.Covers(s.Type)).ToList();
+        foreach (var sheet in people)
+        {
+            foreach (var row in sheet.Rows)
+                names.CountRow(sheet.Type, RowName(sheet.Type, row, sheet.Headers));
+        }
+
+        foreach (var sheet in people)
+        {
+            foreach (var row in sheet.Rows)
+                ExistingPerson(data, names, sheet.Type, GetString(row, sheet.Headers, "ID"), RowName(sheet.Type, row, sheet.Headers));
+        }
+    }
+
     /// <summary>
     /// Validates an Excel file before importing, checking for missing references.
     /// </summary>
@@ -295,6 +363,7 @@ public class SpreadsheetImportService
                     .OfType<ImportSheet>()
                     .ToList();
                 ReserveIdNumbers(companyData, sheets);
+                MatchNamesAhead(companyData, sheets, options);
 
                 // If auto-creating references, do that first
                 if (options.AutoCreateMissingReferences || options.AutoCreateTypes.Count > 0)
@@ -359,6 +428,7 @@ public class SpreadsheetImportService
                 var worksheets = workbook.Worksheets.ToList();
                 var sheets = worksheets.Select(ws => ReadMappedSheet(ws, analysis, result)).ToList();
                 ReserveIdNumbers(companyData, sheets.OfType<ImportSheet>());
+                MatchNamesAhead(companyData, sheets.OfType<ImportSheet>(), options);
 
                 if (options.AutoCreateMissingReferences || options.AutoCreateTypes.Count > 0)
                 {
@@ -450,6 +520,7 @@ public class SpreadsheetImportService
 
                     var csvSheet = new ImportSheet(csvSheetName, sheetType, headers, rows);
                     ReserveIdNumbers(companyData, [csvSheet]);
+                    MatchNamesAhead(companyData, [csvSheet], options);
                     if (options.AutoCreateMissingReferences || options.AutoCreateTypes.Count > 0)
                         CreateMissingReferences(csvSheet, companyData, options);
 
@@ -641,7 +712,8 @@ public class SpreadsheetImportService
 
         // Build the name->id indexes once for this import so reference resolution can link a
         // by-name reference to an existing customer/supplier instead of creating a placeholder.
-        var refContext = ReferenceResolutionContext.Build(companyData);
+        var names = NameMatcherFor(companyData, options);
+        var refContext = ReferenceResolutionContext.Build(companyData, names);
 
         // Deduplicate entities across chunks by ID, later chunks win on conflict. The LLM processes chunks independently and may produce duplicate IDs, especially at chunk boundaries.
         var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -709,6 +781,12 @@ public class SpreadsheetImportService
 
         int reimportMatches = 0;
 
+        foreach (var (chunkEntityType, entityJson, _) in deduplicatedEntities)
+        {
+            if (ImportNameMatcher.Covers(chunkEntityType))
+                names.CountRow(chunkEntityType, JsonText(entityJson, "name"));
+        }
+
         foreach (var (chunkEntityType, entityJson, madeUpId) in deduplicatedEntities)
         {
             var existingId = ExtractEntityId(entityJson);
@@ -717,6 +795,16 @@ public class SpreadsheetImportService
             var madeUpIdTaken = madeUpId && !string.IsNullOrEmpty(existingId)
                 && ExistingIdsFor(chunkEntityType).Contains(existingId)
                 && !IsSameRecord(entityJson, ExistingRecordJson(companyData, chunkEntityType, existingId));
+
+            // Other sheets can refer to a person only by an id the sheet gave, never by one the AI made up.
+            if (ImportNameMatcher.Covers(chunkEntityType)
+                && ExistingPerson(companyData, names, chunkEntityType, madeUpId ? null : existingId, JsonText(entityJson, "name")) is { } person
+                && person.Id != existingId)
+            {
+                entitiesToImport.Add((chunkEntityType, WithId(entityJson, person.Id), false));
+                continue;
+            }
+
             if (!string.IsNullOrEmpty(existingId) && !madeUpIdTaken)
             {
                 // Real id (the common case): flow through unchanged. Count a re-import match if
@@ -1127,12 +1215,20 @@ public class SpreadsheetImportService
         return true;
     }
 
+    /// <summary>Whether a row changes a loss whose taken-back tax a filed return counted, or moves such a loss to a day in a filed period.</summary>
+    private static bool LossTouchesFiledPeriod(CompanyData data, LostDamaged? existing, DateTime? newDate) =>
+        existing is { ReversedTax.Count: > 0 } && TouchesFiledPeriod(data, FiledPeriodLock.LossLockingFiling(data, existing) != null, newDate);
+
+    /// <summary>The day a lost or damaged row says the loss was found, from its own column or else the plain date column.</summary>
+    private DateTime LossFoundOn(List<object?> row, List<string> headers) =>
+        GetDateTime(row, headers, "Date Discovered") is var found && found != DateTime.MinValue ? found : GetDateTime(row, headers, "Date");
+
     /// <summary>The rows of a sheet the import would leave out as being in a filed period; the company is not changed.</summary>
     public int CountFiledPeriodRows(CompanyData data, SpreadsheetSheetType type, List<string> headers, List<List<object?>> rows)
     {
         ArgumentNullException.ThrowIfNull(data);
         if (data.SalesTaxFilings.All(f => f.Unlocked) || type is not (SpreadsheetSheetType.Expenses or SpreadsheetSheetType.Revenue
-                or SpreadsheetSheetType.Payments or SpreadsheetSheetType.Invoices))
+                or SpreadsheetSheetType.Payments or SpreadsheetSheetType.Invoices or SpreadsheetSheetType.LostDamaged))
             return 0;
 
         BeginSheet(rows);
@@ -1147,12 +1243,14 @@ public class SpreadsheetImportService
             var touches = type switch
             {
                 SpreadsheetSheetType.Expenses => data.Expenses.FirstOrDefault(e => hasId && e.Id == id) is var expense
-                    && TouchesFiledPeriod(data, expense != null && FiledPeriodLock.IsLocked(data, expense.Date), GetDateTime(row, headers, "Date")),
+                    && TouchesFiledPeriod(data, expense != null && FiledPeriodLock.IsLocked(data, expense), GetDateTime(row, headers, "Date")),
                 SpreadsheetSheetType.Revenue => data.Revenues.FirstOrDefault(r => hasId && r.Id == id) is var revenue
-                    && TouchesFiledPeriod(data, revenue != null && FiledPeriodLock.IsLocked(data, revenue.Date), GetDateTime(row, headers, "Date")),
+                    && TouchesFiledPeriod(data, revenue != null && FiledPeriodLock.IsLocked(data, revenue), GetDateTime(row, headers, "Date")),
                 SpreadsheetSheetType.Payments => data.Payments.FirstOrDefault(p => hasId && p.Id == id) is var payment
-                    && TouchesFiledPeriod(data, payment is { IsRefund: true } && FiledPeriodLock.IsLocked(data, payment.Date),
+                    && TouchesFiledPeriod(data, payment is { IsRefund: true } && FiledPeriodLock.IsLocked(data, payment),
                         payment is { IsRefund: true } ? GetDateTime(row, headers, "Date") : null),
+                SpreadsheetSheetType.LostDamaged => LossTouchesFiledPeriod(data, data.LostDamaged.FirstOrDefault(l => hasId && l.Id == id),
+                    headers.Contains("Date Discovered") || headers.Contains("Date") ? LossFoundOn(row, headers) : null),
                 _ => data.Invoices.FirstOrDefault(i => hasId && i.Id == id) is var invoice
                     && TouchesFiledPeriod(data, invoice != null && FiledPeriodLock.IsInvoiceLocked(data, invoice), GetDateTime(row, headers, "Issue Date"))
             };
@@ -1190,21 +1288,27 @@ public class SpreadsheetImportService
                 {
                     if (JsonSerializer.Deserialize<Expense>(raw, ImportJsonOptions) is not { } expense) return false;
                     var existing = string.IsNullOrEmpty(expense.Id) ? null : data.Expenses.FirstOrDefault(e => e.Id == expense.Id);
-                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), given.Contains("date") ? expense.Date : null);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing), given.Contains("date") ? expense.Date : null);
                 }
                 case SpreadsheetSheetType.Revenue:
                 {
                     if (JsonSerializer.Deserialize<Revenue>(raw, ImportJsonOptions) is not { } revenue) return false;
                     var existing = string.IsNullOrEmpty(revenue.Id) ? null : data.Revenues.FirstOrDefault(r => r.Id == revenue.Id);
-                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), given.Contains("date") ? revenue.Date : null);
+                    return TouchesFiledPeriod(data, existing != null && FiledPeriodLock.IsLocked(data, existing), given.Contains("date") ? revenue.Date : null);
                 }
                 case SpreadsheetSheetType.Payments:
                 {
                     if (JsonSerializer.Deserialize<Payment>(raw, ImportJsonOptions) is not { } payment) return false;
                     var existing = string.IsNullOrEmpty(payment.Id) ? null : data.Payments.FirstOrDefault(p => p.Id == payment.Id);
                     var isRefund = payment.IsRefund || existing is { IsRefund: true };
-                    return TouchesFiledPeriod(data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing.Date),
+                    return TouchesFiledPeriod(data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing),
                         isRefund && given.Contains("date") ? payment.Date : null);
+                }
+                case SpreadsheetSheetType.LostDamaged:
+                {
+                    if (JsonSerializer.Deserialize<LostDamaged>(raw, ImportJsonOptions) is not { } loss) return false;
+                    var existing = string.IsNullOrEmpty(loss.Id) ? null : data.LostDamaged.FirstOrDefault(l => l.Id == loss.Id);
+                    return LossTouchesFiledPeriod(data, existing, given.Contains("dateDiscovered") ? loss.DateDiscovered : null);
                 }
                 case SpreadsheetSheetType.Invoices:
                 {
@@ -1489,6 +1593,9 @@ public class SpreadsheetImportService
     /// </summary>
     private readonly List<(Revenue Revenue, bool IsNew, string? InvoiceBefore, bool AmountDerived)> _revenuesNamingAnInvoice = [];
 
+    /// <summary>Expenses the current import brought in or changed, given their TDS by <see cref="FinishImport"/>.</summary>
+    private readonly List<Expense> _expensesImported = [];
+
     /// <summary>Existing products the current import updated, with their thresholds before it, carried to their stock by <see cref="FinishImport"/>.</summary>
     private readonly Dictionary<string, (decimal ReorderPoint, decimal OverstockThreshold)> _productThresholdsBefore = [];
 
@@ -1512,6 +1619,7 @@ public class SpreadsheetImportService
     {
         UpdateIdCounters(data);
 
+        var invoiceCodes = SetImportedInvoiceTax(data);
         foreach (var (revenue, isNew, invoiceBefore, amountDerived) in _revenuesNamingAnInvoice)
         {
             if (!data.Revenues.Contains(revenue))
@@ -1553,17 +1661,48 @@ public class SpreadsheetImportService
 
             if (amountDerived)
                 revenue.Amount = DerivedAmount(revenue);
+
+            if (takesLines && !revenue.IsKeptDeposit)
+                TakeInvoiceTax(data, revenue, invoice, invoiceCodes.GetValueOrDefault(invoice));
         }
         _revenuesNamingAnInvoice.Clear();
 
         foreach (var awaiting in _invoicesAwaitingRevenue)
         {
             if (data.Invoices.Contains(awaiting))
-                AddAutoRevenueForInvoice(data, awaiting);
+                AddAutoRevenueForInvoice(data, awaiting, invoiceCodes.GetValueOrDefault(awaiting));
         }
         _invoicesAwaitingRevenue.Clear();
 
+        SetImportedTds(data);
         CarryProductThresholdsToStock(data);
+        _taxCodes = null;
+    }
+
+    /// <summary>Works out the TDS on each expense the import brought in from an Indian company's supplier, oldest first, as a bill's TDS depends on the supplier's earlier bills.</summary>
+    private void SetImportedTds(CompanyData data)
+    {
+        if (India.IndiaCompany.Is(data))
+        {
+            var inBooks = data.Expenses.ToHashSet(ReferenceEqualityComparer.Instance);
+            foreach (var expense in _expensesImported.Where(inBooks.Contains).OrderBy(e => e.Date).ThenBy(e => e.CreatedAt))
+                expense.Tds = India.SupplierTds.DeductionFor(data, expense);
+        }
+        _expensesImported.Clear();
+    }
+
+    /// <summary>Gives a sale made from an invoice the invoice's code and parts, scaled to the sale's own tax when it pays part of the invoice.</summary>
+    private void TakeInvoiceTax(CompanyData data, Revenue revenue, Invoice invoice, string? chosenCode)
+    {
+        var codeId = invoice.LineItems.Select(l => l.TaxCodeId).FirstOrDefault(id => id != null) ?? chosenCode;
+        if (codeId == null || (invoice.TaxParts.Count == 0 && revenue.TaxAmount != 0))
+            return;
+
+        var parts = invoice.TaxParts.Select(p => p.Clone()).ToList();
+        revenue.TaxCodeId = codeId;
+        revenue.TaxParts = TaxPartMath.Tax(parts) == revenue.TaxAmount ? parts : TaxPartMath.ScaleChargedTo(parts, revenue.TaxAmount);
+        revenue.SupplyPlace = invoice.SupplyPlace == null ? null : new SupplyPlace { Country = invoice.SupplyPlace.Country, Region = invoice.SupplyPlace.Region };
+        TaxCodesFor(data).Chooser.Remember(revenue);
     }
 
     /// <summary>Gives a product's new thresholds to its stock records still at the old ones, as editing the product in the app does.</summary>
@@ -1609,7 +1748,7 @@ public class SpreadsheetImportService
     /// rate the gate missed), the Revenue is created pending and enqueued so it converts at the
     /// exact date later, instead of storing the native amount as if it were USD.
     /// </summary>
-    private static void AddAutoRevenueForInvoice(CompanyData data, Invoice invoice)
+    private static void AddAutoRevenueForInvoice(CompanyData data, Invoice invoice, string? chosenCode = null)
     {
         var isPaid = invoice.Status == InvoiceStatus.Paid || invoice.Balance <= 0;
 
@@ -1653,6 +1792,11 @@ public class SpreadsheetImportService
             Amount = invoice.Subtotal,
             TaxRate = invoice.TaxRate,
             TaxAmount = invoice.TaxAmount,
+            // The revenue reports the invoice's tax, so it carries the parts the invoice charged.
+            TaxCodeId = invoice.LineItems.Select(l => l.TaxCodeId).FirstOrDefault(id => id != null) ?? chosenCode,
+            TaxParts = [.. invoice.TaxParts.Select(p => p.Clone())],
+            PricesIncludeTax = invoice.PricesIncludeTax,
+            SupplyPlace = invoice.SupplyPlace == null ? null : new SupplyPlace { Country = invoice.SupplyPlace.Country, Region = invoice.SupplyPlace.Region },
             Fee = InvoiceMath.CustomFee(invoice.Subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent) + invoice.ShippingAmount,
             Discount = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent),
             // The deposit is held for the customer, not earned, so it stays out of the revenue (docs/Calculations.md §4).
@@ -1680,6 +1824,7 @@ public class SpreadsheetImportService
             Quantity = li.Quantity,
             UnitPrice = li.UnitPrice,
             TaxRate = li.TaxRate,
+            TaxCodeId = li.TaxCodeId,
             Discount = li.Discount
         }).ToList();
 
@@ -1852,6 +1997,7 @@ public class SpreadsheetImportService
         SpreadsheetSheetType.Payments => "PAY",
         SpreadsheetSheetType.Customers => "CUS",
         SpreadsheetSheetType.Suppliers => "SUP",
+        SpreadsheetSheetType.Employees => "EMP",
         SpreadsheetSheetType.Products => "PRD",
         _ => type.ToString().ToUpperInvariant()
     };
@@ -1894,6 +2040,7 @@ public class SpreadsheetImportService
     {
         SpreadsheetSheetType.Customers => data.Customers,
         SpreadsheetSheetType.Suppliers => data.Suppliers,
+        SpreadsheetSheetType.Employees => data.Employees,
         SpreadsheetSheetType.Products => data.Products,
         SpreadsheetSheetType.Invoices => data.Invoices,
         SpreadsheetSheetType.Expenses => data.Expenses,
@@ -2040,7 +2187,10 @@ public class SpreadsheetImportService
                     if (Changes(existing, ["customerId"]))
                         invoice.CustomerId = EnsureCustomerExists(data, invoice.CustomerId, refContext) ?? invoice.CustomerId;
 
-                    _invoicesAwaitingRevenue.Add(data.Invoices.AddOrUpdate(existing, invoice));
+                    var liveInvoice = data.Invoices.AddOrUpdate(existing, invoice);
+                    TaxCodesFor(data).Chooser.Remember(liveInvoice);
+                    _invoicesAwaitingRevenue.Add(liveInvoice);
+                    NoteInvoiceTax(liveInvoice, existing == null, given.Contains("taxAmount"));
 
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
@@ -2070,9 +2220,10 @@ public class SpreadsheetImportService
                         expense.SupplierId = EnsureSupplierExists(data, expense.SupplierId, refContext);
 
                     SetImportedLines(data, expense, existing, entityJson, given, isPurchase: true);
+                    SetImportedTax(data, expense, existing == null ? null : SavedTax.Of(existing), RowTaxOf(expense, given));
 
                     expense.ImportSource = existing == null ? options?.ImportSource : existing.ImportSource;
-                    data.Expenses.AddOrUpdate(existing, expense);
+                    _expensesImported.Add(data.Expenses.AddOrUpdate(existing, expense));
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
                 return ImportEntityResult.Failed;
@@ -2103,10 +2254,12 @@ public class SpreadsheetImportService
                     // Revenue from an invoice takes the invoice's lines instead, once every sheet is in.
                     if (string.IsNullOrEmpty(revenue.InvoiceId))
                         SetImportedLines(data, revenue, existing, entityJson, given, isPurchase: false);
+                    SetImportedTax(data, revenue, existing == null ? null : SavedTax.Of(existing), RowTaxOf(revenue, given));
 
                     var invoiceBefore = existing?.InvoiceId;
                     revenue.ImportSource = existing == null ? options?.ImportSource : existing.ImportSource;
                     var liveRevenue = data.Revenues.AddOrUpdate(existing, revenue);
+                    TaxCodesFor(data).Chooser.Remember(liveRevenue);
                     NoteRevenueNamingAnInvoice(liveRevenue, existing == null, invoiceBefore, revenueAmountDerived);
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
@@ -2251,6 +2404,7 @@ public class SpreadsheetImportService
                                         ?? data.Invoices.FirstOrDefault(i => i.InvoiceNumber == lineInvoiceId);
                     if (parentInvoice != null)
                     {
+                        invoiceLineItem.TaxCodeId = ImportedTax.KnownCode(TaxCodesFor(data).Catalog, invoiceLineItem.TaxCodeId, parentInvoice.IssueDate, sale: true);
                         parentInvoice.LineItems.Add(invoiceLineItem);
                         return ImportEntityResult.Inserted;
                     }
@@ -2549,19 +2703,25 @@ public class SpreadsheetImportService
         ImportValidationResult result)
     {
         // Count new vs updated records
-        var idColumn = SpreadsheetSheetTypeExtensions.ParseSheetName(sheetName) == SpreadsheetSheetType.Invoices
+        var sheetType = SpreadsheetSheetTypeExtensions.ParseSheetName(sheetName);
+        var idColumn = sheetType == SpreadsheetSheetType.Invoices
             ? "Invoice #"
             : "ID";
 
-        if (headers.Contains(idColumn))
+        // A customer, supplier or employee row with no id the company knows can still be someone it has, found by name.
+        var names = ImportNameMatcher.Covers(sheetType) ? new ImportNameMatcher(data) : null;
+        if (headers.Contains(idColumn) || names != null)
         {
             var summary = new ImportSummary { TotalInFile = rows.Count };
             var existingIds = GetExistingIds(sheetName, data);
+            foreach (var row in rows)
+                names?.CountRow(sheetType, RowName(sheetType, row, headers));
 
             foreach (var row in rows)
             {
                 var id = GetString(row, headers, idColumn);
-                if (existingIds.Contains(id))
+                if (existingIds.Contains(id)
+                    || (names != null && ExistingPerson(data, names, sheetType, id, RowName(sheetType, row, headers)) != null))
                     summary.UpdatedRecords++;
                 else
                     summary.NewRecords++;
@@ -2571,7 +2731,6 @@ public class SpreadsheetImportService
         }
 
         // Validate references based on sheet type
-        var sheetType = SpreadsheetSheetTypeExtensions.ParseSheetName(sheetName);
         switch (sheetType)
         {
             case SpreadsheetSheetType.Products:
@@ -2628,6 +2787,7 @@ public class SpreadsheetImportService
         {
             SpreadsheetSheetType.Customers => data.Customers.Select(c => c.Id).ToHashSet(),
             SpreadsheetSheetType.Suppliers => data.Suppliers.Select(s => s.Id).ToHashSet(),
+            SpreadsheetSheetType.Employees => data.Employees.Select(e => e.Id).ToHashSet(),
             SpreadsheetSheetType.Products => data.Products.Select(p => p.Id).ToHashSet(),
             SpreadsheetSheetType.Categories => data.Categories.Select(c => c.Id).ToHashSet(),
             SpreadsheetSheetType.Locations => data.Locations.Select(l => l.Id).ToHashSet(),
@@ -3292,7 +3452,7 @@ public class SpreadsheetImportService
                 break;
 
             case "Suppliers":
-                if (data.Suppliers.All(s => s.Id != id))
+                if (data.Suppliers.All(s => s.Id != id) && ContactLookup.Suppliers(data).Find(id) == id)
                 {
                     data.Suppliers.Add(new Supplier
                     {
@@ -3303,7 +3463,7 @@ public class SpreadsheetImportService
                 break;
 
             case "Customers":
-                if (data.Customers.All(c => c.Id != id) && new CustomerLookup(data).Find(id) == id)
+                if (data.Customers.All(c => c.Id != id) && ContactLookup.Customers(data).Find(id) == id)
                 {
                     data.Customers.Add(new Customer
                     {
@@ -3885,6 +4045,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportCustomers(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Customers.Select(c => c.Id), headers, rows, "ID");
+        var names = NameMatcherFor(data, options);
 
         foreach (var row in rows)
         {
@@ -3895,12 +4056,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(name))
                 continue;
 
+            var existing = names.Existing(data.Customers, SpreadsheetSheetType.Customers, id, name);
+
             // Blank ID: mint a unique one so distinct rows aren't collapsed into a single record
             // (or skipped as "already exists"). Mirrors ImportPurchases/ImportPayments/ImportSales.
-            if (string.IsNullOrWhiteSpace(id))
+            if (existing == null && string.IsNullOrWhiteSpace(id))
                 id = new IdGenerator(data).NextCustomerId(takenIds);
 
-            var existing = data.Customers.FirstOrDefault(c => c.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
 
             var customer = existing ?? new Customer();
@@ -3908,11 +4070,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // Updating a customer changes only what the sheet has columns for; a new one takes every field.
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
 
-            customer.Id = id;
+            customer.Id = existing?.Id ?? id;
             if (Set("Name"))
                 customer.Name = NameOrUnknown(name);
             if (Set("Company"))
                 customer.CompanyName = GetNullableString(row, headers, "Company");
+            if (Set("Tax Number"))
+                customer.TaxNumber = GetNullableString(row, headers, "Tax Number");
             if (Set("Email"))
                 customer.Email = GetString(row, headers, "Email");
             if (Set("Phone"))
@@ -3941,7 +4105,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     {
         // Numbers too: a row with only a number is identified by it, and line items match on either.
         var takenIds = TakenIds(data.Invoices.SelectMany(i => new[] { i.Id, i.InvoiceNumber }), headers, rows, "ID", "Invoice #");
-        var customers = new CustomerLookup(data);
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -3970,11 +4134,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 continue;
 
             // Blank on both: mint a unique one so distinct rows aren't collapsed into a single record.
+            Models.Invoices.SeriesNumber? mintedSeries = null;
             if (string.IsNullOrWhiteSpace(invoiceId))
             {
                 var ids = new IdGenerator(data);
-                invoiceId = ids.NextInvoiceId(takenIds);
+                invoiceId = ids.NextInvoiceId(takenIds, issueDate == DateTime.MinValue ? null : issueDate);
                 invoiceNumber = ids.NextInvoiceNumber();
+                mintedSeries = ids.LastInvoiceSeries;
             }
 
             var existing = data.Invoices.FirstOrDefault(i => i.Id == invoiceId);
@@ -3989,6 +4155,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             invoice.Id = invoiceId;
             if (Set("Invoice #"))
                 invoice.InvoiceNumber = invoiceNumber;
+            if (mintedSeries != null)
+                invoice.Series = mintedSeries;
             if (Set("Customer ID"))
                 invoice.CustomerId = customerId;
             if (Set("Issue Date") && (existing == null || issueDate != DateTime.MinValue))
@@ -3999,6 +4167,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 invoice.Subtotal = GetDecimal(row, headers, "Subtotal");
             if (Set("Tax"))
                 invoice.TaxAmount = GetDecimal(row, headers, "Tax");
+            if (headers.Contains("Prices Include Tax") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Prices Include Tax")))
+                invoice.PricesIncludeTax = ReadBool(row, headers, "Prices Include Tax");
             if (Set("Total"))
                 invoice.Total = total;
             // An open invoices report gives only what is still owed, so that stands as the invoice's total, and an invoice someone owes has been sent.
@@ -4039,13 +4209,16 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             else if (options != null)
                 options.UpdatedCount++;
 
+            TaxCodesFor(data).Chooser.Remember(invoice);
             _invoicesAwaitingRevenue.Add(invoice);
+            NoteInvoiceTax(invoice, existing == null, headers.Contains("Tax") && SpreadsheetRowReader.GetNullableDecimal(row, headers, "Tax") != null);
         }
     }
 
     private void ImportPurchases(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Expenses.Select(e => e.Id), headers, rows, "ID");
+        var suppliers = ContactLookup.Suppliers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -4058,7 +4231,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 description = GetString(row, headers, "Description");
 
             var date = GetDateTime(row, headers, "Date");
-            var supplierId = GetNullableString(row, headers, "Supplier ID");
+            var supplierId = suppliers.Find(GetNullableString(row, headers, "Supplier ID"));
 
             // Skip summary/blank rows (e.g. "Subtotal", "Grand Total") that carry an amount but no
             // real expense content, so they aren't imported as junk records.
@@ -4076,10 +4249,11 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Expenses.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
-            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), date)) continue;
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing), date)) continue;
 
             var purchase = existing ?? new Expense { ImportSource = options?.ImportSource };
             (DateTime Date, string Currency)? costedAt = existing == null ? null : CostedAt(existing);
+            var taxBefore = existing == null ? null : SavedTax.Of(existing);
 
             // Updating an expense changes only what the sheet has columns for; a new one takes every field.
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
@@ -4126,11 +4300,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 ApplyTransactionCurrency(purchase, rowIndex, data, existing?.OriginalCurrency);
 
             SetSingleLine(data, purchase, existing?.LineItems, ColumnLineFields(headers), isPurchase: true, costedAt: costedAt);
+            SetImportedTax(data, purchase, taxBefore, RowTaxOf(row, headers));
 
             if (existing == null)
                 data.Expenses.Add(purchase);
             else if (options != null)
                 options.UpdatedCount++;
+            _expensesImported.Add(purchase);
         }
     }
 
@@ -4144,6 +4320,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         var suppliersByName = new Dictionary<string, Supplier>(StringComparer.OrdinalIgnoreCase);
         foreach (var s in data.Suppliers)
             suppliersByName.TryAdd(s.Name, s);
+        var suppliers = ContactLookup.Suppliers(data, NameMatcherFor(data, options));
         var categoriesById = data.Categories.ToDictionary(c => c.Id, c => c);
         var takenIds = TakenIds(data.Products.Select(p => p.Id), headers, rows, "ID");
 
@@ -4235,7 +4412,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 product.CategoryId = categoryId;
 
             // Handle Supplier - prefer ID, fall back to name lookup
-            var supplierId = GetNullableString(row, headers, "Supplier ID");
+            var supplierId = suppliers.Find(GetNullableString(row, headers, "Supplier ID"));
             if (string.IsNullOrEmpty(supplierId))
             {
                 var supplierName = GetNullableString(row, headers, "Supplier Name");
@@ -4246,6 +4423,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             }
             if (Set("Supplier ID", "Supplier Name"))
                 product.SupplierId = supplierId;
+
+            // A blank price keeps the current one, so a supplier list with gaps doesn't wipe prices.
+            if (Set("Unit Price") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Unit Price")))
+                product.UnitPrice = GetDecimal(row, headers, "Unit Price");
+            if (Set("Cost Price") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Cost Price")))
+                product.CostPrice = GetDecimal(row, headers, "Cost Price");
 
             // Handle Reorder Point and Overstock Threshold
             if (existing != null)
@@ -4339,6 +4522,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportPayments(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Payments.Select(p => p.Id), headers, rows, "ID");
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -4347,7 +4531,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var date = GetDateTime(row, headers, "Date");
             var amount = GetDecimal(row, headers, "Amount");
-            var customerId = GetString(row, headers, "Customer ID");
+            var customerId = customers.Find(GetString(row, headers, "Customer ID"));
             var invoiceId = GetString(row, headers, "Invoice ID");
 
             // Skip summary/blank rows that carry no real payment content.
@@ -4365,7 +4549,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Payments.FirstOrDefault(p => p.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
-            if (SkipsForFiledPeriod(options, data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing.Date), existing is { IsRefund: true } ? date : null)) continue;
+            if (SkipsForFiledPeriod(options, data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing), existing is { IsRefund: true } ? date : null)) continue;
 
             var payment = existing ?? new Payment();
 
@@ -4404,6 +4588,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportSuppliers(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Suppliers.Select(s => s.Id), headers, rows, "ID");
+        var names = NameMatcherFor(data, options);
 
         foreach (var row in rows)
         {
@@ -4414,11 +4599,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(name))
                 continue;
 
+            var existing = names.Existing(data.Suppliers, SpreadsheetSheetType.Suppliers, id, name);
+
             // Blank ID: mint a unique one so distinct rows aren't collapsed into a single record.
-            if (string.IsNullOrWhiteSpace(id))
+            if (existing == null && string.IsNullOrWhiteSpace(id))
                 id = new IdGenerator(data).NextSupplierId(takenIds);
 
-            var existing = data.Suppliers.FirstOrDefault(s => s.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
 
             var supplier = existing ?? new Supplier();
@@ -4426,7 +4612,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // Updating a supplier changes only what the sheet has columns for; a new one takes every field.
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
 
-            supplier.Id = id;
+            supplier.Id = existing?.Id ?? id;
             if (Set("Name"))
                 supplier.Name = name;
             if (Set("Email"))
@@ -4471,31 +4657,23 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportEmployees(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Employees.Select(e => e.Id), headers, rows, "ID");
+        var names = NameMatcherFor(data, options);
 
         foreach (var row in rows)
         {
             var id = GetString(row, headers, "ID");
-            var name = GetString(row, headers, "Name");
-
-            // A single Name column is what this app exports, but almost nothing else does: payroll systems and HR exports split the name in two.
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                name = string.Join(' ', new[]
-                {
-                    GetString(row, headers, "First Name"),
-                    GetString(row, headers, "Last Name"),
-                }.Where(part => !string.IsNullOrWhiteSpace(part))).Trim();
-            }
+            var name = RowName(SpreadsheetSheetType.Employees, row, headers);
 
             // Skip fully-empty rows so trailing/blank template rows aren't imported as junk records.
             if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(name))
                 continue;
 
+            var existing = names.Existing(data.Employees, SpreadsheetSheetType.Employees, id, name);
+
             // Blank ID: mint a unique one so distinct rows aren't collapsed into a single record.
-            if (string.IsNullOrWhiteSpace(id))
+            if (existing == null && string.IsNullOrWhiteSpace(id))
                 id = new IdGenerator(data).NextEmployeeId(takenIds);
 
-            var existing = data.Employees.FirstOrDefault(e => e.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
 
             var employee = existing ?? new Models.Payroll.Employee();
@@ -4503,7 +4681,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // A column the sheet does not carry leaves the stored value alone.
             bool Has(params string[] columns) => columns.Any(headers.Contains);
 
-            employee.Id = id;
+            employee.Id = existing?.Id ?? id;
             if (Has("Name", "First Name", "Last Name"))
                 employee.Name = name;
 
@@ -4807,7 +4985,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportSales(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Revenues.Select(r => r.Id), headers, rows, "ID");
-        var customers = new CustomerLookup(data);
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -4838,10 +5016,11 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var existing = data.Revenues.FirstOrDefault(s => s.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
-            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing.Date), date)) continue;
+            if (SkipsForFiledPeriod(options, data, existing != null && FiledPeriodLock.IsLocked(data, existing), date)) continue;
 
             var revenue = existing ?? new Revenue { ImportSource = options?.ImportSource };
             var invoiceBefore = existing?.InvoiceId;
+            var taxBefore = existing == null ? null : SavedTax.Of(existing);
 
             // Updating a revenue changes only what the sheet has columns for; a new one takes every
             // field. Without this an update read a missing Payment Status as Paid.
@@ -4893,6 +5072,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 NoteRevenueNamingAnInvoice(revenue, existing == null, invoiceBefore, Set("Quantity", "Unit Price"));
             else
                 SetSingleLine(data, revenue, existing?.LineItems, ColumnLineFields(headers), isPurchase: false);
+            SetImportedTax(data, revenue, taxBefore, RowTaxOf(row, headers));
 
             if (existing == null)
                 data.Revenues.Add(revenue);
@@ -4920,6 +5100,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
         if (ctx != null)
         {
+            if (ctx.Names.Resolve(SpreadsheetSheetType.Customers, customerId) is { } rowMatched)
+                return rowMatched;
+
             var (matchedId, isAmbiguous) = ReferenceResolver.Resolve(customerId, ctx.CustomerIndex);
             if (matchedId != null)
                 return matchedId; // link to the existing record; no placeholder
@@ -4945,6 +5128,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
         if (ctx != null)
         {
+            if (ctx.Names.Resolve(SpreadsheetSheetType.Suppliers, supplierId) is { } rowMatched)
+                return rowMatched;
+
             var (matchedId, isAmbiguous) = ReferenceResolver.Resolve(supplierId, ctx.SupplierIndex);
             if (matchedId != null)
                 return matchedId; // link to the existing record; no placeholder
@@ -5108,6 +5294,100 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
         bool Same(string? name) => string.Equals(name?.Trim(), text.Trim(), StringComparison.OrdinalIgnoreCase);
         return Same(line.Description) || Same(data.GetProduct(line.ProductId)?.Name);
+    }
+
+    /// <summary>A saved record's code, parts, place, tax and whether its prices hold the tax, taken before a row changes it.</summary>
+    private sealed record SavedTax(string? CodeId, List<RecordedTaxPart> Parts, SupplyPlace? Place, decimal Tax, bool Inside)
+    {
+        public static SavedTax Of(Transaction txn) => new(txn.TaxCodeId, [.. txn.TaxParts.Select(p => p.Clone())], txn.SupplyPlace, txn.TaxAmount, txn.PricesIncludeTax);
+    }
+
+    /// <summary>What a row says about its tax: the code it names, whether its prices hold the tax, and whether it has a tax figure.</summary>
+    private readonly record struct RowTax(string? Code, bool? Inside, bool TaxGiven);
+
+    private static RowTax RowTaxOf(List<object?> row, List<string> headers) => new(
+        headers.Contains("Tax Code") ? GetNullableString(row, headers, "Tax Code") : null,
+        headers.Contains("Prices Include Tax") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Prices Include Tax"))
+            ? ReadBool(row, headers, "Prices Include Tax")
+            : null,
+        headers.Contains("Tax") && SpreadsheetRowReader.GetNullableDecimal(row, headers, "Tax") != null);
+
+    private static RowTax RowTaxOf(Transaction txn, HashSet<string> given) => new(
+        given.Contains("taxCodeId") ? txn.TaxCodeId : null,
+        given.Contains("pricesIncludeTax") ? txn.PricesIncludeTax : null,
+        given.Contains("taxAmount"));
+
+    /// <summary>Gives an imported revenue or expense its tax code and parts (docs/Calculations.md §4); a saved one changes only when the row changes its tax.</summary>
+    private void SetImportedTax(CompanyData data, Transaction txn, SavedTax? saved, RowTax row)
+    {
+        var taxCodes = TaxCodesFor(data);
+        var named = ImportedTax.KnownCode(taxCodes.Catalog, row.Code, txn.Date, txn is Revenue);
+        if (saved != null)
+        {
+            var inside = row.Inside ?? saved.Inside;
+            if ((named == null || named == saved.CodeId) && txn.TaxAmount == saved.Tax && inside == saved.Inside)
+            {
+                txn.TaxCodeId = saved.CodeId;
+                txn.TaxParts = saved.Parts;
+                txn.SupplyPlace = saved.Place;
+                txn.PricesIncludeTax = saved.Inside;
+                if (txn is Revenue revenue)
+                    taxCodes.Chooser.Remember(revenue);
+                return;
+            }
+
+            ImportedTax.Apply(taxCodes, txn, named ?? saved.CodeId, inside);
+            return;
+        }
+
+        var taxBefore = txn.TaxAmount;
+        ImportedTax.Apply(taxCodes, txn, named, row.Inside, row.TaxGiven);
+        if (txn.TaxAmount == taxBefore)
+            return;
+
+        if (txn.LineItems.Count == 1)
+            txn.LineItems[0].TaxRate = txn.Amount > 0 ? txn.TaxAmount / txn.Amount : 0;
+        ApplyTransactionCurrencyCode(txn, string.IsNullOrEmpty(txn.OriginalCurrency) ? CompanyCurrency(data) : txn.OriginalCurrency, data);
+    }
+
+    /// <summary>The tax code catalog and chooser the current import shares across its rows.</summary>
+    private ImportTaxContext? _taxCodes;
+
+    private ImportTaxContext TaxCodesFor(CompanyData data) =>
+        _taxCodes is { } shared && ReferenceEquals(shared.Data, data) ? shared : _taxCodes = new ImportTaxContext(data, SalesTaxRules);
+
+    /// <summary>Imported invoices with whether each is new and has a tax figure, given their codes by <see cref="SetImportedInvoiceTax"/>.</summary>
+    private readonly Dictionary<Invoice, (bool IsNew, bool TaxGiven)> _invoiceTaxes = [];
+
+    private void NoteInvoiceTax(Invoice invoice, bool isNew, bool taxGiven) => _invoiceTaxes.TryAdd(invoice, (isNew, taxGiven));
+
+    /// <summary>Gives each new imported invoice its code and parts, scales a saved invoice's parts to a tax the import changed, and returns each new invoice's code.</summary>
+    private Dictionary<Invoice, string> SetImportedInvoiceTax(CompanyData data)
+    {
+        var codes = new Dictionary<Invoice, string>();
+        foreach (var (invoice, (isNew, taxGiven)) in _invoiceTaxes)
+        {
+            if (!data.Invoices.Contains(invoice))
+                continue;
+
+            if (isNew)
+            {
+                var taxBefore = invoice.TaxAmount;
+                // Lines that all name one code are taxed under it, so the invoice's parts follow that code rather than the chooser's.
+                var lineCodes = invoice.LineItems.Select(l => l.TaxCodeId).Where(c => !string.IsNullOrEmpty(c)).Distinct().ToList();
+                if (ImportedTax.ApplyToInvoice(TaxCodesFor(data), invoice, lineCodes.Count == 1 ? lineCodes[0] : null, taxGiven: taxGiven) is { } code)
+                    codes[invoice] = code;
+                if (invoice.TaxAmount != taxBefore)
+                    ApplyInvoiceCurrencyCode(invoice, string.IsNullOrEmpty(invoice.OriginalCurrency) ? CompanyCurrency(data) : invoice.OriginalCurrency, data);
+            }
+            else if (invoice.TaxParts.Count > 0 && TaxPartMath.Tax(invoice.TaxParts) != invoice.TaxAmount)
+            {
+                invoice.TaxParts = TaxPartMath.ScaleChargedTo(invoice.TaxParts, invoice.TaxAmount);
+            }
+        }
+
+        _invoiceTaxes.Clear();
+        return codes;
     }
 
     /// <summary>
@@ -5274,6 +5554,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             groupedRows[id].Add(row);
         }
 
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
         foreach (var (id, idRows) in groupedRows)
         {
             var existing = data.Rentals.FirstOrDefault(r => r.Id == id);
@@ -5288,7 +5569,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // Use first row for shared record fields
             var firstRow = idRows[0];
             if (Set("Customer ID"))
-                record.CustomerId = GetString(firstRow, headers, "Customer ID");
+                record.CustomerId = customers.Find(GetString(firstRow, headers, "Customer ID"));
             if (Set("Start Date"))
                 record.StartDate = GetDateTime(firstRow, headers, "Start Date");
             if (Set("Due Date"))
@@ -5458,11 +5739,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportRecurringInvoices(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.RecurringInvoices.Select(r => r.Id), headers, rows, "ID");
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
 
         foreach (var row in rows)
         {
             var id = GetString(row, headers, "ID");
-            var customerId = GetString(row, headers, "Customer ID");
+            var customerId = customers.Find(GetString(row, headers, "Customer ID"));
             var amount = GetDecimal(row, headers, "Amount");
             var description = GetString(row, headers, "Description");
 
@@ -5575,12 +5857,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportPurchaseOrders(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.PurchaseOrders.SelectMany(p => new[] { p.Id, p.PoNumber }), headers, rows, "ID", "PO Number");
+        var suppliers = ContactLookup.Suppliers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
             var row = rows[rowIndex];
             var id = GetString(row, headers, "ID");
-            var supplierId = GetString(row, headers, "Supplier ID");
+            var supplierId = suppliers.Find(GetString(row, headers, "Supplier ID"));
             var orderDate = GetDateTime(row, headers, "Order Date");
             var total = GetDecimal(row, headers, "Total");
 
@@ -5656,6 +5939,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportInvoiceLineItems(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var lineItemsByInvoice = new Dictionary<string, List<LineItem>>(StringComparer.Ordinal);
+        var codeText = new Dictionary<LineItem, string?>(ReferenceEqualityComparer.Instance);
+        bool codesGiven = headers.Contains("Tax Code");
 
         foreach (var row in rows)
         {
@@ -5671,6 +5956,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 TaxRate = GetDecimal(row, headers, "Tax Rate"),
                 Discount = GetDecimal(row, headers, "Discount")
             };
+            if (codesGiven)
+                codeText[lineItem] = GetNullableString(row, headers, "Tax Code");
 
             if (!lineItemsByInvoice.ContainsKey(invoiceId))
                 lineItemsByInvoice[invoiceId] = [];
@@ -5695,6 +5982,14 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             }
 
             bool hadLineItems = invoice.LineItems.Count > 0;
+            // A line's code decides the invoice's tax parts, so a sheet without a code column keeps the codes the replaced lines had.
+            for (int i = 0; i < lineItems.Count; i++)
+            {
+                var line = lineItems[i];
+                line.TaxCodeId = codesGiven
+                    ? ImportedTax.KnownCode(TaxCodesFor(data).Catalog, codeText[line], invoice.IssueDate, sale: true)
+                    : SameLine(invoice.LineItems, i, line)?.TaxCodeId;
+            }
             invoice.LineItems = lineItems;
 
             // The invoice's own totals are NOT recalculated from these lines.
@@ -5705,6 +6000,14 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 else options.InsertedCount += lineItems.Count;
             }
         }
+    }
+
+    /// <summary>The saved line a re-imported line replaces: the one at the same place, unless that one is for another product, else one for the same product.</summary>
+    private static LineItem? SameLine(List<LineItem> saved, int index, LineItem line)
+    {
+        if (index < saved.Count && (string.IsNullOrEmpty(line.ProductId) || string.IsNullOrEmpty(saved[index].ProductId) || saved[index].ProductId == line.ProductId))
+            return saved[index];
+        return string.IsNullOrEmpty(line.ProductId) ? null : saved.FirstOrDefault(l => l.ProductId == line.ProductId);
     }
 
     private void ImportPurchaseOrderLineItems(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
@@ -5764,6 +6067,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportReturns(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Returns.Select(r => r.Id), headers, rows, "ID");
+        var names = NameMatcherFor(data, options);
+        var customers = ContactLookup.Customers(data, names);
+        var suppliers = ContactLookup.Suppliers(data, names);
 
         foreach (var row in rows)
         {
@@ -5797,9 +6103,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                     returnRecord.ReturnType = "Customer";
             }
             if (Set("Customer ID"))
-                returnRecord.CustomerId = GetString(row, headers, "Customer ID");
+                returnRecord.CustomerId = customers.Find(GetString(row, headers, "Customer ID"));
             if (Set("Supplier ID"))
-                returnRecord.SupplierId = GetString(row, headers, "Supplier ID");
+                returnRecord.SupplierId = suppliers.Find(GetString(row, headers, "Supplier ID"));
             if (Set("Return Date"))
                 returnRecord.ReturnDate = GetDateTime(row, headers, "Return Date");
             if (Set("Refund Amount"))
@@ -5869,10 +6175,17 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             var existing = data.LostDamaged.FirstOrDefault(ld => ld.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
 
-            var lostDamaged = existing ?? new LostDamaged();
-
             // Updating a loss changes only what the sheet has columns for; a new one takes every field.
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
+
+            if (options?.SkipFiledPeriods == true
+                && LossTouchesFiledPeriod(data, existing, Set("Date Discovered", "Date") ? LossFoundOn(row, headers) : null))
+            {
+                options.LockedSkippedCount++;
+                continue;
+            }
+
+            var lostDamaged = existing ?? new LostDamaged();
 
             lostDamaged.Id = id;
 
@@ -5904,11 +6217,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (Set("Reason"))
                 lostDamaged.Reason = ParseEnum(GetString(row, headers, "Reason"), LostDamagedReason.Damaged);
             if (Set("Date Discovered", "Date"))
-            {
-                lostDamaged.DateDiscovered = GetDateTime(row, headers, "Date Discovered");
-                if (lostDamaged.DateDiscovered == DateTime.MinValue)
-                    lostDamaged.DateDiscovered = GetDateTime(row, headers, "Date");
-            }
+                lostDamaged.DateDiscovered = LossFoundOn(row, headers);
             if (Set("Value Lost"))
                 lostDamaged.ValueLost = GetDecimal(row, headers, "Value Lost");
             if (Set("Notes"))

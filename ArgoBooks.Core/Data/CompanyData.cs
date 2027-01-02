@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Insights;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
@@ -62,6 +63,79 @@ public class CompanyData
     [JsonPropertyName("payRuns")]
     public List<Models.Payroll.PayRun> PayRuns { get; init; } = [];
 
+    /// <summary>The US payroll forms the business has filed. Null until the first one is filed.</summary>
+    [JsonPropertyName("usFiledForms")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<UsFiledForm>? UsFiledForms { get; set; }
+
+    /// <summary>The Indian GST returns the business has marked as filed. Null until the first one is.</summary>
+    [JsonPropertyName("gstFiledReturns")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.SalesTax.GstFiledReturn>? GstFiledReturns { get; set; }
+
+    /// <summary>The Spanish returns the business has marked as filed with the AEAT. Null until the first one is.</summary>
+    [JsonPropertyName("spainFiledReturns")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.Spain.SpainFiledReturn>? SpainFiledReturns { get; set; }
+
+    /// <summary>The GSTR-2B statements the business has imported, with the choices made matching them. Null until the first import.</summary>
+    [JsonPropertyName("gstr2bStatements")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.India.Gstr2bStatement>? Gstr2bStatements { get; set; }
+    /// <summary>The Indian company's supplier TDS deposits, filed Form 140 statements and certificates sent. Null until the first is recorded.</summary>
+    [JsonPropertyName("supplierTds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.India.SupplierTdsRecords? SupplierTds { get; set; }
+    /// <summary>The Indian company's salary TDS challans and the payroll returns it marked as filed: Form 138 and the state Professional Tax and welfare fund returns. Null until the first is recorded.</summary>
+    [JsonPropertyName("indiaPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.India.IndiaPayrollFilingRecords? IndiaPayrollFilings { get; set; }
+    /// <summary>The South African company's payroll payments and the returns it marked as filed. Null until the first is recorded.</summary>
+    [JsonPropertyName("zaPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.Za.ZaPayrollFilingRecords? ZaPayrollFilings { get; set; }
+    /// <summary>The Singapore company's payroll payments and the returns it marked as filed. Null until the first is recorded.</summary>
+    [JsonPropertyName("sgPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.Sg.SgPayrollFilingRecords? SgPayrollFilings { get; set; }
+    /// <summary>The Irish company's RPN and AEPN imports, Revenue submissions with their responses, MyFutureFund and Enhanced Reporting files, statements accepted and payments recorded. Null until the first is recorded.</summary>
+    [JsonPropertyName("iePayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.Ie.IePayrollFilingRecords? IePayrollFilings { get; set; }
+    /// <summary>The Colombian company's nómina electrónica documents and its PILA and withholding payments. Null until the first is recorded.</summary>
+    [JsonPropertyName("coPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.Co.CoPayrollFilingRecords? CoPayrollFilings { get; set; }
+
+    /// <summary>A franchisor's template, locations and the monthly reports they sent. Null for every company that is not a head office.</summary>
+    [JsonPropertyName("franchise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Franchise.FranchiseBooks? Franchise { get; set; }
+    /// <summary>A nonprofit's funds, grants, donation receipts and Gift Aid declarations. Null until the first fund is set up.</summary>
+    [JsonPropertyName("nonprofit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Nonprofit.NonprofitBooks? Nonprofit { get; set; }
+    /// <summary>The credit and debit notes and corrective documents the business has made, saved as gstNotes.json. Null until the first one is.</summary>
+    [JsonPropertyName("gstNotes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.Invoices.CorrectionNote>? CorrectionNotes { get; set; }
+    /// <summary>E-invoices waiting to be sent or asked about. Null until the first one is queued.</summary>
+    [JsonPropertyName("eInvoiceOutbox")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Outbox.EInvoiceOutboxItem>? EInvoiceOutbox { get; set; }
+    /// <summary>Supplier e-invoices fetched or added, whether or not they became expenses yet. Null until the first arrives.</summary>
+    [JsonPropertyName("incomingEInvoices")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Incoming.IncomingEInvoice>? IncomingEInvoices { get; set; }
+    /// <summary>A Singapore business's sales and purchase data passed to IRAS under the GST InvoiceNow Requirement, saved as irasInvoiceData.json. Null until the first is.</summary>
+    [JsonPropertyName("irasInvoiceData")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Singapore.IrasDataSubmission>? IrasData { get; set; }
+    /// <summary>The Spanish business's VERI*FACTU records in the order they were made, each chained to the one before. Null until the first.</summary>
+    [JsonPropertyName("verifactu")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Spanish.VerifactuLink>? Verifactu { get; set; }
+
     /// <summary>
     /// All categories (revenue, expense, rental).
     /// </summary>
@@ -91,6 +165,10 @@ public class CompanyData
     /// </summary>
     [JsonPropertyName("salesTaxFilings")]
     public List<SalesTaxFiling> SalesTaxFilings { get; init; } = [];
+
+    /// <summary>The tax codes the company made itself, with ids custom:{id}.</summary>
+    [JsonPropertyName("taxCodes")]
+    public List<Models.SalesTax.TaxCode> TaxCodes { get; init; } = [];
 
     /// <summary>
     /// Money the owner put into the business or took out of it.
@@ -264,6 +342,10 @@ public class CompanyData
     [JsonPropertyName("ingestedScanUids")]
     public List<string> IngestedScanUids { get; set; } = [];
 
+    /// <summary>What this file has done with the ops its phones sent (phoneSync.json).</summary>
+    [JsonPropertyName("phoneSync")]
+    public PhoneSyncState PhoneSync { get; set; } = new();
+
     #endregion
 
     #region Invoice Templates
@@ -305,6 +387,14 @@ public class CompanyData
     /// </summary>
     [JsonPropertyName("eventLog")]
     public List<AuditEvent> EventLog { get; init; } = [];
+
+    #endregion
+
+    #region Accountant's Copy
+
+    /// <summary>Inside an accountant's copy, its records as the client made it, which the accountant's changes are found against (accountantBaseline.json).</summary>
+    [JsonPropertyName("accountantBaseline")]
+    public Services.Accountant.CopyBaseline? AccountantBaseline { get; set; }
 
     #endregion
 

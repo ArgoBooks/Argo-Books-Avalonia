@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Telemetry;
@@ -20,7 +21,11 @@ namespace ArgoBooks.ViewModels;
 /// </summary>
 public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<RevenueDisplayItem, RevenueLineItem>
 {
-    public RevenueModalsViewModel()
+    public RevenueModalsViewModel() : this(null)
+    {
+    }
+
+    public RevenueModalsViewModel(SalesTaxRulesService? rules) : base(rules)
     {
         StatusFilterOptions.Insert(2, "Unpaid");
         StatusFilterOptions.Insert(3, "Partially Refunded");
@@ -99,6 +104,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         "Damaged in transit",
         "Defective product",
         "Lost in warehouse",
+        "Stolen",
         "Damaged during storage",
         "Customer damaged",
         "Other"
@@ -283,7 +289,9 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         if (sale == null || !string.IsNullOrEmpty(sale.InvoiceId) || RevenueAggregator.IsCollected(sale)) return;
 
         var before = sale.PaymentStatus;
+        var history = HistoryFields.Revenue.Capture(sale);
         sale.PaymentStatus = RevenuePaymentStatus.Paid;
+        HistoryFields.Revenue.Note(history, sale);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Mark revenue {sale.Id} as paid",
             () => { sale.PaymentStatus = before; RaiseTransactionSaved(); },
@@ -310,121 +318,6 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         return $"{item.Id} - {item.ProductDescription}";
     }
 
-    protected override void ConfirmItemStatus()
-    {
-        if (ItemStatusItem == null)
-        {
-            CloseItemStatusModal();
-            return;
-        }
-
-        if (string.IsNullOrEmpty(SelectedItemStatusReason))
-        {
-            HasItemStatusReasonError = true;
-            ItemStatusReasonErrorMessage = "Please select a reason".Translate();
-            return;
-        }
-
-        HasItemStatusReasonError = false;
-        ItemStatusReasonErrorMessage = string.Empty;
-
-        var companyData = App.CompanyManager?.CompanyData;
-        if (companyData == null)
-        {
-            CloseItemStatusModal();
-            return;
-        }
-
-        var revenue = companyData.Revenues.FirstOrDefault(s => s.Id == ItemStatusItem.Id);
-        if (revenue == null)
-        {
-            CloseItemStatusModal();
-            return;
-        }
-
-        if (!Enum.TryParse<ItemStatusAction>(ItemStatusAction, out var parsedAction))
-        {
-            CloseItemStatusModal();
-            return;
-        }
-
-        switch (parsedAction)
-        {
-            case ArgoBooks.Core.Enums.ItemStatusAction.LostDamaged:
-            {
-                var record = CreateLostDamagedRecord(companyData, revenue);
-                App.UndoRedoManager.RecordAction(new DelegateAction(
-                    $"Mark revenue '{revenue.Id}' as lost/damaged",
-                    () =>
-                    {
-                        companyData.LostDamaged.RemoveRecord(record);
-                        companyData.MarkAsModified();
-                        RaiseTransactionSaved();
-                    },
-                    () =>
-                    {
-                        companyData.LostDamaged.RestoreRecord(record);
-                        companyData.MarkAsModified();
-                        RaiseTransactionSaved();
-                    }));
-                break;
-            }
-            case ArgoBooks.Core.Enums.ItemStatusAction.UndoLostDamaged:
-            {
-                var record = companyData.LostDamaged.FirstOrDefault(ld => ld.InventoryItemId == revenue.Id);
-                if (record != null)
-                {
-                    companyData.LostDamaged.RemoveRecord(record);
-                    RecordStatusUndo(new DelegateAction(
-                        $"Undo lost/damaged status for revenue '{revenue.Id}'",
-                        () =>
-                        {
-                            companyData.LostDamaged.RestoreRecord(record);
-                            companyData.MarkAsModified();
-                            RaiseTransactionSaved();
-                        },
-                        () =>
-                        {
-                            companyData.LostDamaged.RemoveRecord(record);
-                            companyData.MarkAsModified();
-                            RaiseTransactionSaved();
-                        }));
-                }
-                break;
-            }
-        }
-
-        App.CompanyManager?.MarkAsChanged();
-        CloseItemStatusModal();
-        RaiseTransactionSaved();
-    }
-
-    private LostDamaged CreateLostDamagedRecord(CompanyData companyData, Revenue revenue)
-    {
-        var reason = MapToLostDamagedReason(SelectedItemStatusReason ?? "Other");
-        var productId = revenue.LineItems.FirstOrDefault()?.ProductId ?? "";
-        // Use pre-tax subtotal: the actual product value, not tax/shipping/fees
-        var valueLost = revenue.Subtotal > 0 ? revenue.Subtotal : revenue.Amount;
-
-        var lostDamaged = new LostDamaged
-        {
-            Id = new IdGenerator(companyData).NextLostDamagedId(),
-            ProductId = productId,
-            InventoryItemId = revenue.Id,
-            Quantity = revenue.Quantity,
-            Reason = reason,
-            DateDiscovered = DateTime.Now,
-            ValueLost = valueLost,
-            Notes = $"From revenue {revenue.Id}. {ItemStatusNotes}".Trim(),
-            InsuranceClaim = false,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        companyData.LostDamaged.Add(lostDamaged);
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.LostDamagedRecorded);
-        return lostDamaged;
-    }
-
     #endregion
 
     #region Save Implementation
@@ -448,8 +341,12 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
             UnitPrice = averageUnitPrice,
             Amount = Subtotal,
             Subtotal = Subtotal,
-            TaxRate = Subtotal > 0 ? (TaxAmount / Subtotal) * 100 : 0,
+            TaxRate = TaxRateToSave(),
             TaxAmount = TaxAmount,
+            TaxCodeId = ModalTaxCodeId,
+            TaxParts = TaxPartsToSave(),
+            PricesIncludeTax = ModalPricesIncludeTax,
+            SupplyPlace = SupplyPlaceToSave(),
             ShippingCost = ModalShipping,
             Discount = ModalDiscount,
             Fee = ModalFee,
@@ -465,6 +362,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         UsdConversion.Apply(companyData, revenue, SaveRate);
 
         var (addedReceipts, _) = ApplyAttachments(companyData, revenue, "Revenue", SelectedCustomer?.Name ?? "");
+        Nonprofit.ApplyTo(revenue);
 
         companyData.Revenues.Add(revenue);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.RevenueCreated);
@@ -509,6 +407,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         var revenue = companyData.Revenues.FirstOrDefault(s => s.Id == EditingTransactionId);
         if (revenue == null) return false;
 
+        var history = HistoryFields.Revenue.Capture(revenue);
         var oldId = revenue.Id;
         var renamedId = RequestedId ?? oldId;
         if (renamedId != oldId)
@@ -536,8 +435,12 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         // A return or a loss reads Subtotal first, so an edit that left it alone recorded the
         // amount from before the edit.
         revenue.Subtotal = Subtotal;
-        revenue.TaxRate = Subtotal > 0 ? (TaxAmount / Subtotal) * 100 : 0;
+        revenue.TaxRate = TaxRateToSave();
         revenue.TaxAmount = TaxAmount;
+        revenue.TaxCodeId = ModalTaxCodeId;
+        revenue.TaxParts = TaxPartsToSave();
+        revenue.PricesIncludeTax = ModalPricesIncludeTax;
+        revenue.SupplyPlace = SupplyPlaceToSave();
         revenue.ShippingCost = ModalShipping;
         revenue.Discount = ModalDiscount;
         revenue.Fee = ModalFee;
@@ -548,6 +451,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         if (ModalPaid != RevenueAggregator.IsCollected(revenue))
             revenue.PaymentStatus = ModalPaid ? RevenuePaymentStatus.Paid : RevenuePaymentStatus.Unpaid;
         revenue.Notes = ModalNotes;
+        Nonprofit.ApplyTo(revenue);
         revenue.UpdatedAt = DateTime.UtcNow;
         revenue.OriginalCurrency = SaveCurrency;
         // A kept deposit converts at its invoice's rate, as when it was created (Rule 4).
@@ -599,6 +503,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
                 RaiseTransactionSaved();
             });
 
+        HistoryFields.Revenue.Note(history, revenue);
         App.UndoRedoManager.RecordAction(action);
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
@@ -659,6 +564,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         var state = TransactionState.Capture(revenue, revenue.CustomerId);
         state.Subtotal = revenue.Subtotal;
         state.PaymentStatus = revenue.PaymentStatus;
+        state.Gift = revenue.Gift;
         return state;
     }
 
@@ -668,6 +574,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         revenue.CustomerId = state.CounterpartyId;
         revenue.Subtotal = state.Subtotal;
         revenue.PaymentStatus = state.PaymentStatus;
+        revenue.Gift = state.Gift;
     }
 
     #endregion

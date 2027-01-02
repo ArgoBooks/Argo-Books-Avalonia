@@ -358,4 +358,122 @@ public class InvoiceModalsViewModelTests : ModalViewModelTestBase
         vm.OpenWriteOffModal(new InvoiceDisplayItem { Id = "INV-2" }, null);
         Assert.DoesNotContain("sales tax", vm.WriteOffMessage);
     }
+
+    private InvoiceModalsViewModel OntarioEditor()
+    {
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = "ON";
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true, Frequency = SalesTaxFrequency.Quarterly
+        });
+        Company.Customers.Add(new Customer { Id = "CUS-1", Name = "Acme", Address = new ArgoBooks.Core.Models.Common.Address { Country = "Canada", State = "ON" } });
+        var vm = new InvoiceModalsViewModel(ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA"));
+        vm.OpenCreateModal();
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-1");
+        vm.LineItems[0].Quantity = 1;
+        vm.LineItems[0].UnitPrice = 100m;
+        return vm;
+    }
+
+    [Fact]
+    public async Task SavingADraft_KeepsLineCodesAndParts_AndUndoPutsThemBack()
+    {
+        var vm = OntarioEditor();
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+        var invoice = Assert.Single(Company.Invoices);
+        Assert.Equal("CA:hst-on", Assert.Single(invoice.LineItems).TaxCodeId);
+        Assert.Equal(13.00m, Assert.Single(invoice.TaxParts).Amount);
+
+        vm.ContinueDraftInvoice(new InvoiceDisplayItem { Id = invoice.Id });
+        vm.SelectTaxCodeForLine(0, "CA:zero");
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+        Assert.Equal("CA:zero", Assert.Single(invoice.LineItems).TaxCodeId);
+        Assert.Empty(invoice.TaxParts);
+        Assert.Equal(0m, invoice.TaxAmount);
+
+        Undo();
+
+        Assert.Equal("CA:hst-on", Assert.Single(invoice.LineItems).TaxCodeId);
+        Assert.Equal(13.00m, Assert.Single(invoice.TaxParts).Amount);
+        Assert.Equal(113.00m, invoice.Total);
+    }
+
+    [Fact]
+    public void ChangingALinesCode_DropsATypedTax()
+    {
+        var vm = OntarioEditor();
+        vm.ApplyPaperEdit("taxAmountValue", null, "12.00");
+        Assert.Equal(12.00m, vm.TaxAmount);
+
+        vm.SelectTaxCodeForLine(0, "CA:gst");
+
+        Assert.Equal(5.00m, vm.TaxAmount);
+    }
+
+    [Fact]
+    public void PricesIncludingTax_WorksTheTaxOutFromInsideAndDoesNotAddIt()
+    {
+        var vm = OntarioEditor();
+        vm.LineItems[0].UnitPrice = 113m;
+
+        vm.PricesIncludeTax = true;
+
+        Assert.Equal(13.00m, vm.TaxAmount);
+        Assert.Equal(113.00m, vm.Total);
+    }
+
+    [Fact]
+    public void AddingACodeFromALine_GivesThatLineTheNewCode()
+    {
+        var vm = OntarioEditor();
+
+        vm.CreateTaxCodeForLine(0);
+        Assert.True(vm.TaxPicker.IsFormOpen);
+        vm.TaxPicker.FormName = "Tax at 9%";
+        vm.TaxPicker.FormParts[0].Percent = "9";
+        vm.TaxPicker.SaveCodeCommand.Execute(null);
+
+        var code = Assert.Single(Company.TaxCodes);
+        Assert.Equal(code.Id, vm.LineItems[0].TaxCodeId);
+        Assert.Equal(9.00m, vm.TaxAmount);
+        Assert.False(vm.TaxPicker.IsFormOpen);
+    }
+
+    /// <summary>A US code starts from the state's own agency, so two city rates in one state are two codes owed to it.</summary>
+    [Fact]
+    public void TwoTexasCityCodes_AreTwoCodesOwedToTexas()
+    {
+        Company.Settings.Company.Country = "United States";
+        Company.Settings.Company.ProvinceState = "TX";
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "US", AgencyId = "us-tx", IsHome = true, Frequency = SalesTaxFrequency.Quarterly
+        });
+        var vm = new InvoiceModalsViewModel(ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service());
+        vm.OpenCreateModal();
+
+        foreach (var city in new[] { "Texas, Austin", "Texas, Dallas" })
+        {
+            vm.TaxPicker.OpenAddForm();
+            Assert.Equal("us-tx", vm.TaxPicker.FormParts.Single().Agency?.Id);
+            vm.TaxPicker.FormName = city;
+            vm.TaxPicker.FormParts[0].Percent = "8.25";
+            vm.TaxPicker.SaveCodeCommand.Execute(null);
+        }
+
+        Assert.Equal(new[] { "Texas, Austin 8.25%", "Texas, Dallas 8.25%" }, Company.TaxCodes.Select(c => c.Name));
+        Assert.Equal(2, Company.TaxCodes.Select(c => c.Id).Distinct().Count());
+        Assert.All(Company.TaxCodes, c =>
+        {
+            Assert.StartsWith("custom:", c.Id);
+            Assert.Equal("US", c.Country);
+            Assert.Equal("TX", c.Region);
+            var part = Assert.Single(c.Parts);
+            Assert.Equal("us-tx", part.AgencyId);
+            Assert.Equal(8.25m, part.Percent);
+            Assert.Equal(0m, part.ClaimableShare);
+            Assert.False(string.IsNullOrEmpty(part.Id));
+        });
+    }
 }

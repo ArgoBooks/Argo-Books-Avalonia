@@ -133,7 +133,7 @@
         <Setter Property="FontSize" Value="14" />
         <Setter Property="MinHeight" Value="{StaticResource FormControlHeightCompact}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="TextAlignment" Value="Left" />
+        <Setter Property="TextAlignment" Value="Start" />
     </Style>
 
     <!-- Virtualized Table Rows: gives ItemsControl its own ScrollViewer + VirtualizingStackPanel

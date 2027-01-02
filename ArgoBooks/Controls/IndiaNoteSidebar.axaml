@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="320" d:DesignHeight="760"
+             x:Class="ArgoBooks.Controls.IndiaNoteSidebar"
+             x:DataType="vm:GstNoteModalViewModel">
+
+    <Design.DataContext>
+        <vm:GstNoteModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.sidebar-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The note editor's sidebar: the invoice being corrected, why, and what the note does to the balance. -->
+    <StackPanel Margin="16" Spacing="16">
+
+        <StackPanel>
+            <TextBlock Text="{loc:Loc 'ORIGINAL INVOICE'}" Classes="sidebar-label" />
+            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="12,10">
+                <StackPanel Spacing="3">
+                    <TextBlock Text="{Binding NoteOriginalNumber}" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding NoteOriginalDate}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding NoteOriginalParty}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="10">
+            <StackPanel>
+                <TextBlock Text="{loc:Loc 'REASON'}" Classes="sidebar-label" />
+                <ComboBox ItemsSource="{Binding NoteReasons}" SelectedItem="{Binding NoteReason}" IsEnabled="{Binding IsEditing}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <TextBox Text="{Binding OtherReason}" IsVisible="{Binding IsOtherReason}" IsReadOnly="{Binding IsViewOnly}"
+                     Classes="form-input" PlaceholderText="{loc:Loc 'Reason to print on the note'}" />
+            <CheckBox IsChecked="{Binding PutBackInStock}" IsVisible="{Binding CanPutBackInStock}" IsEnabled="{Binding IsEditing}"
+                      Content="{loc:Loc 'Put returned goods back in stock'}" />
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Text="{loc:Loc 'DATE'}" Classes="sidebar-label" />
+            <DatePicker SelectedDate="{Binding NoteDate}" IsEnabled="{Binding IsEditing}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="8" Padding="12" IsVisible="{Binding HasGstNotice}">
+            <Grid ColumnDefinitions="Auto,8,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
+                          Foreground="{DynamicResource WarningNoticeTextBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                <TextBlock Grid.Column="2" Text="{Binding GstNotice}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource WarningNoticeTextBrush}" />
+            </Grid>
+        </Border>
+
+        <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1" CornerRadius="8" Padding="12">
+            <Grid ColumnDefinitions="Auto,8,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                          Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                <TextBlock Grid.Column="2" Text="{Binding NoteEffect}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Grid>
+        </Border>
+
+        <TextBlock Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource ErrorTextBrush}" />
+
+        <StackPanel Spacing="8" Margin="0,4,0,0">
+            <Button Classes="secondary-button" HorizontalAlignment="Stretch" Content="{loc:Loc 'Save as draft'}"
+                    IsVisible="{Binding IsEditing}" Click="OnSaveAsDraftClick" />
+            <Button Classes="secondary-button" HorizontalAlignment="Stretch" Click="OnDownloadPdfClick">
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <PathIcon Data="{x:Static icons:Icons.Download}" Width="15" Height="15" />
+                    <TextBlock Text="{loc:Loc 'Download PDF'}" />
+                </StackPanel>
+            </Button>
+            <Button Classes="primary-button" HorizontalAlignment="Stretch" IsVisible="{Binding IsEditing}" Click="OnCreateAndSendClick">
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <PathIcon Data="{x:Static icons:Icons.Send}" Width="15" Height="15" />
+                    <TextBlock Text="{loc:Loc 'Create &amp; send'}" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

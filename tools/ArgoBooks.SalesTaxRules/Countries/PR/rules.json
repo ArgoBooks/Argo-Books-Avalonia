@@ -1,0 +1,104 @@
+{
+  "formatVersion": 1,
+  "country": "PR",
+  "name": "Puerto Rico",
+  "revision": 2,
+  "currency": "USD",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "pr-hacienda",
+      "name": "Departamento de Hacienda (state IVU)",
+      "currency": "USD",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ]
+    },
+    {
+      "id": "pr-municipal",
+      "name": "Municipal IVU (filed in SURI; Bayamón, Carolina, Guaynabo, Mayagüez and San Juan file with the municipality)",
+      "currency": "USD",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "pr-ivu-state",
+      "name": "State IVU",
+      "agencyId": "pr-hacienda",
+      "rates": [
+        { "from": "2014-02-01", "percent": 6 },
+        { "from": "2015-07-01", "percent": 10.5 }
+      ],
+      "claimableShare": 0,
+      "aliases": [ "IVU", "IVU Estatal" ]
+    },
+    {
+      "id": "pr-ivu-municipal",
+      "name": "Municipal IVU",
+      "agencyId": "pr-municipal",
+      "rates": [ { "from": "2015-07-01", "percent": 1 } ],
+      "claimableShare": 0,
+      "aliases": [ "IVU Municipal" ]
+    },
+    {
+      "id": "pr-ivu-b2b",
+      "name": "Special IVU (services to merchants)",
+      "agencyId": "pr-hacienda",
+      "rates": [ { "from": "2015-10-01", "percent": 4 } ],
+      "claimableShare": 0,
+      "aliases": [ "IVU-Especial" ]
+    },
+    {
+      "id": "pr-ivu-state-restaurant",
+      "name": "State IVU (prepared food, certified restaurants)",
+      "agencyId": "pr-hacienda",
+      "rates": [ { "from": "2019-10-01", "percent": 6 } ],
+      "claimableShare": 0,
+      "aliases": [ "Tasa Reducida de IVU" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "IVU {rate} (state {rate:pr-ivu-state} + municipal {rate:pr-ivu-municipal})", "treatment": "Standard", "parts": [ { "partId": "pr-ivu-state" }, { "partId": "pr-ivu-municipal" } ], "isDefault": true },
+    { "id": "restaurant-certified", "name": "IVU {rate} (prepared food from a restaurant with the Hacienda certificate SC 2995; not alcohol)", "treatment": "Reduced", "parts": [ { "partId": "pr-ivu-state-restaurant" }, { "partId": "pr-ivu-municipal" } ] },
+    { "id": "b2b-services", "name": "Special IVU {rate} (services to merchants and designated professional services)", "treatment": "Reduced", "parts": [ { "partId": "pr-ivu-b2b" } ] },
+    { "id": "b2b-exempt", "name": "Exempt services (provider with the non-retaining agent certificate)", "treatment": "Exempt", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Exempt export", "treatment": "Exempt", "forPurchases": false },
+    { "id": "groceries", "name": "Exempt food", "treatment": "Exempt", "productKind": "groceries" },
+    { "id": "medicine", "name": "Exempt prescription medicine", "treatment": "Exempt", "productKind": "medicine" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular monthly return (SC 2915)", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "Hacienda Código de Rentas Internas de 2011, enmendado hasta la Ley 1-2016 (Subtítulo D: sections 4020.03, 4030.03, 4030.11, 4030.12, 4050.04)", "edition": "Amended through Ley 1-2016", "url": "https://hacienda.pr.gov/sites/default/files/codigo_de_rentas_internas_pr_2011_enmendado_hasta_la_ley_1-2016.pdf", "file": "PR/PR-Codigo-Rentas-Internas-2011-hasta-Ley-1-2016.pdf" },
+    { "title": "Hacienda Determinación Administrativa 15-10 (state IVU 6% to 10.5% from 2015-07-01; municipal stays 1%)", "edition": "2015", "url": "https://hacienda.pr.gov/publicaciones/determinacion-administrativa-num-15-10", "file": "PR/determinacion-administrativa-num-15-10.html" },
+    { "title": "Hacienda Carta Circular de Política Contributiva 15-11 (4% on services to merchants from 2015-10-01, no municipal IVU)", "edition": "2015", "url": "https://hacienda.pr.gov/publicaciones/carta-circular-de-politica-contributiva-num-15-11", "file": "PR/carta-circular-de-politica-contributiva-num-15-11.html" },
+    { "title": "Hacienda Determinación Administrativa 15-17 (IVU-Básico 11.5% and IVU-Especial 4% on services)", "edition": "2015", "url": "https://hacienda.pr.gov/publicaciones/determinacion-administrativa-num-15-17", "file": "PR/determinacion-administrativa-num-15-17.html" },
+    { "title": "Hacienda Carta Circular de Rentas Internas 16-13 (rates, return due the 20th of the following month)", "edition": "2016-10-21", "url": "https://hacienda.pr.gov/publicaciones/carta-circular-de-rentas-internas-num-16-13-ri-cc-ri-16-13", "file": "PR/carta-circular-de-rentas-internas-num-16-13-ri-cc-ri-16-13.html" },
+    { "title": "Hacienda Carta Circular de Rentas Internas 19-05 (exemption for B2B and professional services providers with annual volume up to 200,000 USD)", "edition": "2019-02-26", "url": "https://hacienda.pr.gov/publicaciones/carta-circular-de-rentas-internas-num-19-05-cc-ri-19-05", "file": "PR/carta-circular-de-rentas-internas-num-19-05-cc-ri-19-05.html" },
+    { "title": "Hacienda Carta Circular de Rentas Internas 26-13 (municipal IVU 1% in SURI, new monthly return SC 2915, July 2026 return due 2026-08-20)", "edition": "2026-06-30", "url": "https://hacienda.pr.gov/publicaciones/carta-circular-de-rentas-internas-num-26-13-cc-ri-26-13", "file": "PR/carta-circular-de-rentas-internas-num-26-13-cc-ri-26-13.html" },
+    { "title": "Hacienda Boletín Informativo de Rentas Internas 26-02 (municipal IVU fixed at 1% for 2026-2027)", "edition": "2026-03-12", "url": "https://hacienda.pr.gov/publicaciones/boletin-informativo-de-rentas-internas-num-26-02-bi-ri-26-02", "file": "PR/boletin-informativo-de-rentas-internas-num-26-02-bi-ri-26-02.html" },
+    { "title": "Hacienda Determinación Administrativa 19-03 (restaurants with the certificate SC 2995 charge 7% instead of 11.5% on prepared food from 2019-10-01; eligibility: NAICS 7223x/72241/72251, returns filed, no tax debt, fiscal terminal; not alcohol)", "edition": "2019-08-02, read 2026-12-25", "url": "https://hacienda.pr.gov/publicaciones/determinacion-administrativa-num-19-03", "file": "PR/determinacion-administrativa-num-19-03.html" },
+    { "title": "Hacienda Determinación Administrativa 19-06 (reduced 7% IVU is 6% state + 1% municipal; alcohol and combos with alcohol stay 11.5%)", "edition": "2019-10-22, read 2026-12-25", "url": "https://hacienda.pr.gov/sites/default/files/publicaciones/2019/10/da_19-06_alimentos_preparados_transacciones_combinadas_y_to-go_final_10-16-19.pdf", "file": "PR/DA-19-06-alimentos-preparados.pdf" },
+    { "title": "Hacienda Certificado de Tasa Reducida de 7% del IVU en alimentos preparados (certificate per location, effective 2019-10-01)", "edition": "Read 2026-12-25", "url": "https://hacienda.pr.gov/certificado-de-tasa-reducida-de-7-del-ivu-en-alimentos-preparados-0", "file": "PR/certificado-de-tasa-reducida-de-7-del-ivu-en-alimentos-preparados.html" }
+  ]
+}

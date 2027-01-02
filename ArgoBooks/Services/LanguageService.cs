@@ -5,6 +5,8 @@ using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Data;
 using ArgoBooks.Helpers;
+using ArgoBooks.Shared.Localization;
+using Avalonia.Media;
 
 namespace ArgoBooks.Services;
 
@@ -59,6 +61,17 @@ public partial class LanguageService
     public string CurrentIsoCode { get; private set; } = "en";
 
     /// <summary>
+    /// Which way the app's screens run in the current language.
+    /// </summary>
+    public FlowDirection FlowDirection => FlowDirectionFor(CurrentIsoCode);
+
+    /// <summary>
+    /// Which way the app's screens run in the language with this ISO code.
+    /// </summary>
+    public static FlowDirection FlowDirectionFor(string isoCode) =>
+        Languages.IsRightToLeft(isoCode) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+    /// <summary>
     /// Whether the last download failed because the server has no file for this language and version,
     /// rather than because it couldn't be reached.
     /// </summary>
@@ -73,12 +86,6 @@ public partial class LanguageService
     /// Event raised when translations are being downloaded.
     /// </summary>
     public event EventHandler<TranslationProgressEventArgs>? TranslationProgress;
-
-    /// <summary>
-    /// Regex for extracting string key from text.
-    /// </summary>
-    [GeneratedRegex(@"[^\w{}]")]
-    private static partial Regex NonWordCharactersRegex();
 
     /// <summary>
     /// Private constructor for singleton pattern.
@@ -258,6 +265,7 @@ public partial class LanguageService
 
         CurrentLanguage = languageName;
         CurrentIsoCode = isoCode;
+        ShapedText.Language = isoCode;
 
         // Fire language changed event
         if (previousLanguage != languageName)
@@ -459,104 +467,36 @@ public partial class LanguageService
         if (string.IsNullOrEmpty(text))
             return text;
 
-        // If English, return original text (or lookup from English cache if needed)
-        if (CurrentIsoCode == "en")
-        {
-            var englishKey = GetStringKey(text);
-            if (_englishCache.TryGetValue(englishKey, out var englishValue))
-            {
-                // Decode HTML entities in case the translation file contains encoded characters
-                return DecodeHtmlEntities(englishValue);
-            }
-            return DecodeHtmlEntities(text);
-        }
+        var decoded = TranslationText.DecodeHtmlEntities(text);
 
-        // Look up in translation cache
-        var key = GetStringKey(text);
-        var result = GetCachedTranslationByKey(CurrentIsoCode, key);
+        // English shows the caller's own text, since several spellings of a label share one key.
+        if (CurrentIsoCode == "en")
+            return decoded;
+
+        EnsureLanguageLoaded(CurrentIsoCode);
+        var result = TranslationText.Find(text, CurrentIsoCode, _currentLanguageCache, _englishCache);
 
         // Log missing translations to console
-        if (result == null && text.Length < 100)
+        if (result == null)
         {
-            Console.WriteLine($"[TRANSLATE] Missing: '{DecodeHtmlEntities(text)}' (key: {key}) for {CurrentIsoCode}");
-            return DecodeHtmlEntities(text);
+            if (text.Length < 100)
+                Console.WriteLine($"[TRANSLATE] Missing: '{decoded}' (key: {GetStringKey(text)}) for {CurrentIsoCode}");
+            return decoded;
         }
 
-        return result ?? DecodeHtmlEntities(text);
+        return result;
     }
 
-    /// <summary>
-    /// Gets a cached translation by key directly.
-    /// </summary>
-    private string? GetCachedTranslationByKey(string isoCode, string key)
-    {
-        if (isoCode == "en")
-        {
-            if (_englishCache.TryGetValue(key, out var cachedTranslation))
-            {
-                return DecodeHtmlEntities(cachedTranslation);
-            }
-        }
-        else
-        {
-            EnsureLanguageLoaded(isoCode);
-            if (_currentLanguageCache.TryGetValue(key, out var cachedTranslation))
-            {
-                return DecodeHtmlEntities(cachedTranslation);
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Decodes common HTML/XML entities that may come from XAML markup extensions.
-    /// </summary>
-    private static string DecodeHtmlEntities(string text)
-    {
-        if (string.IsNullOrEmpty(text) || !text.Contains('&'))
-            return text;
-
-        return text
-            .Replace("&amp;", "&")
-            .Replace("&lt;", "<")
-            .Replace("&gt;", ">")
-            .Replace("&quot;", "\"")
-            .Replace("&apos;", "'");
-    }
+    /// <summary>Fits a translation to another spelling of its label that shares the key, keeping the caller's marks and capitals.</summary>
+    public static string MatchVariant(string translation, string english, string text, string isoCode) =>
+        TranslationText.MatchVariant(translation, english, text, isoCode);
 
     /// <summary>
     /// Gets a unique key for a string using text content.
     /// </summary>
     /// <param name="text">The text to generate a key for.</param>
     /// <returns>A unique key for the string.</returns>
-    public static string GetStringKey(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return "";
-
-        // Decode HTML/XML entities that may not be decoded by XAML parser in markup extensions
-        var decodedText = text
-            .Replace("&amp;", "&")
-            .Replace("&lt;", "<")
-            .Replace("&gt;", ">")
-            .Replace("&quot;", "\"")
-            .Replace("&apos;", "'");
-
-        // Replace & with "amp" to match server-side key generation
-        var processedText = decodedText.ToLowerInvariant().Replace("&", "amp");
-
-        // Remove non-word characters (except placeholders like {0})
-        var cleanText = NonWordCharactersRegex().Replace(processedText, "");
-
-        // Limit length to avoid extremely long keys
-        if (cleanText.Length > 50)
-        {
-            cleanText = cleanText[..50];
-        }
-
-        return $"str_{cleanText}";
-    }
+    public static string GetStringKey(string text) => TranslationText.GetStringKey(text);
 
 }
 

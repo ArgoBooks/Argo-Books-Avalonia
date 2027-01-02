@@ -81,6 +81,8 @@ public abstract class IntegrationImportCreation
 
     public void Redo(CompanyData data)
     {
+        BeforeRedo(data);
+
         // Entities first: revenues and expenses reference them, and re-adding in
         // the other order would briefly leave dangling ids for anything watching.
         foreach (var ent in Entities)
@@ -109,6 +111,9 @@ public abstract class IntegrationImportCreation
         data.IdCounters.RaiseTo(Post);
         data.MarkAsModified();
     }
+
+    /// <summary>Takes out what the import replaced, before its own records go back, so two records never share an id.</summary>
+    protected virtual void BeforeRedo(CompanyData data) { }
 
     /// <summary>Puts the integration's own sync state back to how it was before the import.</summary>
     protected abstract void UndoIntegrationState(CompanyData data);

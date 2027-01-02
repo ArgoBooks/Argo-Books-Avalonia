@@ -129,14 +129,21 @@ public static class LevenshteinDistance
         if (searchLower.Length < 3)
             return -1;
 
+        // Text that differs from the search in as many letters as the search has is no typo of it, as "tax" is not of "track".
+        double TypoSimilarity(string text)
+        {
+            var distance = Compute(searchLower, text);
+            return distance < searchLower.Length ? 1.0 - (double)distance / Math.Max(searchLower.Length, text.Length) : 0.0;
+        }
+
         // Fuzzy match using normalized similarity
-        var similarity = NormalizedSimilarity(searchLower, targetLower);
+        var similarity = TypoSimilarity(targetLower);
 
         // Also check similarity against individual words
         var maxWordSimilarity = 0.0;
         foreach (var word in words)
         {
-            var wordSimilarity = NormalizedSimilarity(searchLower, word);
+            var wordSimilarity = TypoSimilarity(word);
             maxWordSimilarity = Math.Max(maxWordSimilarity, wordSimilarity);
         }
 
@@ -165,7 +172,8 @@ public static class LevenshteinDistance
 
     /// <summary>
     /// Keeps the items where any field matches the search and orders them by their best score.
-    /// Ties keep their original order, and an empty search returns the items unchanged.
+    /// When any item contains the search as typed, only those are kept. Ties keep their original
+    /// order, and an empty search returns the items unchanged.
     /// </summary>
     public static IEnumerable<T> RankBySearch<T>(this IEnumerable<T> items, string? searchTerm, Func<T, string?[]> fields)
     {
@@ -173,10 +181,24 @@ public static class LevenshteinDistance
         if (string.IsNullOrEmpty(term))
             return items;
 
-        return items
+        var matches = items
             .Select(item => (Item: item, Score: BestScore(term, fields(item))))
             .Where(x => x.Score >= 0)
+            .ToList();
+
+        return KeepLiteralMatchesIfAny(matches, x => x.Score)
             .OrderByDescending(x => x.Score)
             .Select(x => x.Item);
+    }
+
+    /// <summary>
+    /// Removes the near spellings from the matches when any match contains the search as typed,
+    /// so a search for "Claude" does not also list "Cloud". Returns the same list.
+    /// </summary>
+    public static List<T> KeepLiteralMatchesIfAny<T>(List<T> matches, Func<T, double> score)
+    {
+        if (matches.Exists(m => score(m) >= StrongMatchScore))
+            matches.RemoveAll(m => score(m) < StrongMatchScore);
+        return matches;
     }
 }

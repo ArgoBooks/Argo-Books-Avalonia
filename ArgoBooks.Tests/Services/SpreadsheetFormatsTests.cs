@@ -170,4 +170,63 @@ public class SpreadsheetFormatsTests : IDisposable
         Assert.Equal(delimited, SpreadsheetFiles.IsDelimitedText(path));
         Assert.Equal(converted, SpreadsheetFiles.NeedsConversion(path));
     }
+
+    /// <summary>An .xlsx whose cell formats point at a font the file does not hold, which Excel opens and ClosedXML refuses.</summary>
+    private string WriteXlsxWithMissingFont()
+    {
+        var path = TempPath(".xlsx");
+        using (var workbook = new XLWorkbook())
+        {
+            var sheet = workbook.Worksheets.Add("Bank");
+            sheet.Cell(1, 1).Value = "Date";
+            sheet.Cell(1, 2).Value = "Amount";
+            sheet.Cell(1, 3).Value = "Description";
+            sheet.Cell(2, 1).Value = new DateTime(2026, 12, 1);
+            sheet.Cell(2, 2).Value = 42.5;
+            sheet.Cell(2, 3).Value = "Coffee beans";
+            workbook.SaveAs(path);
+        }
+
+        using (var zip = ZipFile.Open(path, ZipArchiveMode.Update))
+        {
+            var entry = zip.GetEntry("xl/styles.xml")!;
+            string styles;
+            using (var reader = new StreamReader(entry.Open()))
+                styles = reader.ReadToEnd();
+            entry.Delete();
+            using var writer = new StreamWriter(zip.CreateEntry("xl/styles.xml").Open());
+            writer.Write(styles.Replace("fontId=\"0\"", "fontId=\"99\""));
+        }
+
+        return path;
+    }
+
+    [Fact]
+    public void AWorkbookClosedXmlRefuses_IsRewrittenWithItsValues()
+    {
+        var path = WriteXlsxWithMissingFont();
+        Assert.ThrowsAny<ArgumentOutOfRangeException>(() => new XLWorkbook(path).Dispose());
+
+        var rewritten = SpreadsheetFiles.RewriteIfUnopenable(path);
+        Assert.NotNull(rewritten);
+        _files.Add(rewritten);
+
+        using var workbook = new XLWorkbook(rewritten);
+        var sheet = workbook.Worksheet("Bank");
+        var rows = SpreadsheetAnalysisService.GetAllRowsAsStrings(sheet, SpreadsheetAnalysisService.GetHeaders(sheet).Count);
+        Assert.Equal(["2026-12-01", "42.5", "Coffee beans"], rows.Single());
+    }
+
+    [Fact]
+    public void AWorkbookClosedXmlOpens_IsNotRewritten()
+    {
+        var path = TempPath(".xlsx");
+        using (var workbook = new XLWorkbook())
+        {
+            workbook.Worksheets.Add("Bank").Cell(1, 1).Value = "Date";
+            workbook.SaveAs(path);
+        }
+
+        Assert.Null(SpreadsheetFiles.RewriteIfUnopenable(path));
+    }
 }

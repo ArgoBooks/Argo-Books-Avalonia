@@ -1,0 +1,54 @@
+{
+"inputFields": {
+
+  "employerReg": "1234567T",
+  "periodStartDate": "2025-12-12",
+  "periodEndDate": "2025-12-24",
+  "softwareUsed": "Payroll Software",
+  "softwareVersion": "1.2.2",
+  "agentTAIN": "99999A"
+ },
+"data" :{
+  "periodSummary": {
+  "countPayrollRuns": 1,
+  "totalEEContributions": 848.46,
+  "totalERContributions": 848.46
+ },
+ "payrollRunDetails": [
+  {
+    "payrollRunReference": "Week_01",
+    "taxYear":2025,
+    "contributionSubmissionDate": "2025-12-12",
+    "countLineItemsWithSuccess": 10,
+    "countLineItemsWithError": 10,
+    "totalEEContributionsWithSuccess ": 424.23,
+    "totalERContributionsWithSuccess ": 424.23,
+    "totalEEContributionsWithError ": 424.23,
+    "totalERContributionsWithError ": 424.23
+  },
+  {
+   "payrollRunReference": "Week_02",
+    "taxYear":2025,
+    "contributionSubmissionDate": "2025-12-19",
+    "countLineItemsWithSuccess": 10,
+    "countLineItemsWithError": 10,
+    "totalEEContributionsWithSuccess ": 424.23,
+    "totalERContributionsWithSuccess ": 424.23,
+    "totalEEContributionsWithError ": 424.23,
+    "totalERContributionsWithError ": 424.23
+}
+
+]
+
+},
+  "errors": {
+     "empty": true,
+     "errorDetails": [
+        {
+          "errorCode": "",
+          "message": ""
+        }
+     ]
+  }
+
+}

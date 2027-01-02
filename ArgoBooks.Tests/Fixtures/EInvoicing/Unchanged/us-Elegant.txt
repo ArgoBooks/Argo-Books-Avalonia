@@ -1,0 +1,33 @@
+Invoice
+==================================================
+
+Lone Star Supply
+100 Main St
+
+Invoice #: #INV-2027-00002
+Date: March 10, 2027
+Due Date: April 9, 2027
+
+BILL TO:
+Buyer LLC
+5 Elm St, Austin, TX, 78702, United States
+ap@buyer.test
+
+--------------------------------------------------
+ITEMS:
+--------------------------------------------------
+Widgets
+  4 Box x $25.00 = $100.00
+Install
+  1 x $60.00 = $60.00
+--------------------------------------------------
+Subtotal: $160.00
+Sales Tax (8.25%): $13.20
+Shipping: $12.00
+TOTAL: $185.20
+
+NOTES:
+Thanks for your business.
+
+==================================================
+Thank you for your business!

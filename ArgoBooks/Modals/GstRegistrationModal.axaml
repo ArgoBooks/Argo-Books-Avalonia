@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.GstRegistrationModal"
+             x:DataType="vm:GstRegistrationModalViewModel">
+
+    <Design.DataContext>
+        <vm:GstRegistrationModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}"
+                               ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="560" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'GST registration'}"
+                                              Subtitle="{loc:Loc 'Your GSTIN, and how you charge and file GST'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16" Spacing="16">
+
+                                <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,6,Auto">
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label">
+                                            <Run Text="{loc:Loc GSTIN}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <TextBox Classes="form-input" Text="{Binding Gstin, Mode=TwoWay}" MaxLength="15" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Registered from'}" />
+                                        <DatePicker SelectedDate="{Binding RegisteredFrom}" Classes="form-datepicker"
+                                                    MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6"
+                                                IsVisible="{Binding GstinCheck, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="13" Height="13"
+                                                  Foreground="{DynamicResource SuccessBrush}" />
+                                        <TextBlock Text="{Binding GstinCheck}" FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding GstinError}" FontSize="12"
+                                               TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding GstinError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Legal name'}" />
+                                        <TextBox Classes="form-input" Text="{Binding LegalName, Mode=TwoWay}" MaxLength="100" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Trade name'}" />
+                                        <TextBox Classes="form-input" Text="{Binding TradeName, Mode=TwoWay}" MaxLength="100" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc Scheme}" />
+                                    <RadioButton GroupName="GstScheme" IsChecked="{Binding IsRegularScheme, Mode=TwoWay}">
+                                        <TextBlock Text="{loc:Loc 'Regular: you charge GST on sales and claim credit on purchases'}" TextWrapping="Wrap" />
+                                    </RadioButton>
+                                    <RadioButton GroupName="GstScheme" IsChecked="{Binding IsCompositionScheme, Mode=TwoWay}">
+                                        <TextBlock Text="{loc:Loc 'Composition: you pay a small flat rate and can\'t charge GST'}" TextWrapping="Wrap" />
+                                    </RadioButton>
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Composition from'}" />
+                                            <DatePicker SelectedDate="{Binding CompositionFrom}" Classes="form-datepicker"
+                                                        MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowCompositionUntil}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Composition until'}" />
+                                            <DatePicker SelectedDate="{Binding CompositionUntil}" Classes="form-datepicker"
+                                                        MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Classes="help" Text="{Binding CompositionDatesHelp}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding ShowCompositionRate}">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Composition rate'}" />
+                                    <ComboBox ItemsSource="{Binding CompositionRates}" SelectedItem="{Binding CompositionRate}"
+                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                        IsVisible="{Binding IsCompositionScheme}">
+                                    <Grid ColumnDefinitions="Auto,8,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningNoticeTextBrush}"
+                                                   Text="{loc:Loc 'Under composition you can\'t sell to other states, charge GST or claim credit on purchases. Your invoices become bills of supply.'}" />
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Spacing="8" IsVisible="{Binding ShowFilingFrequency}">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'How often you file'}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="24">
+                                        <RadioButton GroupName="GstFrequency" IsChecked="{Binding FilesMonthly, Mode=TwoWay}"
+                                                     Content="{loc:Loc Monthly}" />
+                                        <RadioButton GroupName="GstFrequency" IsChecked="{Binding FilesQuarterly, Mode=TwoWay}"
+                                                     Content="{loc:Loc 'Quarterly (QRMP scheme)'}" IsEnabled="{Binding CanFileQuarterly}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="help" IsVisible="{Binding !CanFileQuarterly}"
+                                               Text="{loc:Loc 'Quarterly filing is open only to businesses with turnover up to ₹5 crore.'}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8" IsVisible="{Binding ShowMonthlyPayment}">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Monthly tax payment'}" />
+                                    <RadioButton GroupName="GstMonthlyPayment" IsChecked="{Binding PaysFixedSum, Mode=TwoWay}">
+                                        <TextBlock Text="{loc:Loc 'Fixed sum: 35% of last quarter\'s cash payment, worked out by the portal'}" TextWrapping="Wrap" />
+                                    </RadioButton>
+                                    <RadioButton GroupName="GstMonthlyPayment" IsChecked="{Binding PaysSelfAssessed, Mode=TwoWay}">
+                                        <TextBlock Text="{loc:Loc 'Self-assessed: what you actually owe each month'}" TextWrapping="Wrap" />
+                                    </RadioButton>
+                                    <TextBlock Classes="help"
+                                               Text="{loc:Loc 'You still pay tax every month by the 25th. Sales to businesses can be reported each month through IFF so your customers get their credit sooner.'}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding ShowLut}">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'LUT for exports'}" />
+                                    <TextBox Classes="form-input" Text="{Binding LutArn, Mode=TwoWay}"
+                                             PlaceholderText="{loc:Loc 'Optional'}" MaxLength="20" />
+                                    <TextBlock Classes="help"
+                                               Text="{loc:Loc 'If you export without charging IGST, enter this year\'s Letter of Undertaking ARN. It prints on export invoices.'}" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="12,10">
+                                    <Grid ColumnDefinitions="Auto,8,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.InfoOutline}" Width="14" Height="14"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding TurnoverNote}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <TextBlock Grid.Column="0" Text="{Binding Error}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Margin="0,0,12,0" Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <Button Grid.Column="1" Classes="secondary-button" Margin="0,0,8,0"
+                                        Command="{Binding CloseCommand}">
+                                    <TextBlock Text="{loc:Loc Cancel}" />
+                                </Button>
+                                <Button Grid.Column="2" Classes="primary-button"
+                                        Command="{Binding SaveCommand}">
+                                    <TextBlock Text="{loc:Loc Save}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

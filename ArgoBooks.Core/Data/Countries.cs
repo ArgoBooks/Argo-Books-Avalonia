@@ -36,7 +36,7 @@ public static class Countries
         new("AG", "Antigua and Barbuda", "+1", "XXX-XXXX"),
         new("AR", "Argentina", "+54", "XX XXXX-XXXX"),
         new("AM", "Armenia", "+374", "XX XXX XXX"),
-        new("AU", "Australia", "+61", "XXXX XXX XXX"),
+        new("AU", "Australia", "+61", "XXX XXX XXX"),
         new("AT", "Austria", "+43", "XXX XXXXXXX"),
         new("AZ", "Azerbaijan", "+994", "XX XXX XX XX"),
         new("BS", "Bahamas", "+1", "XXX-XXXX"),
@@ -147,7 +147,7 @@ public static class Countries
         new("NA", "Namibia", "+264", "XX XXX XXXX"),
         new("NR", "Nauru", "+674", "XXX XXXX"),
         new("NP", "Nepal", "+977", "XX XXX XXXX"),
-        new("NL", "Netherlands", "+31", "XX XXXXXXXX"),
+        new("NL", "Netherlands", "+31", "X XXXXXXXX"),
         new("NZ", "New Zealand", "+64", "XX XXX XXXX"),
         new("NI", "Nicaragua", "+505", "XXXX XXXX"),
         new("NE", "Niger", "+227", "XX XX XX XX"),
@@ -165,6 +165,7 @@ public static class Countries
         new("PH", "Philippines", "+63", "XXX XXX XXXX"),
         new("PL", "Poland", "+48", "XXX XXX XXX"),
         new("PT", "Portugal", "+351", "XXX XXX XXX"),
+        new("PR", "Puerto Rico", "+1", "(XXX) XXX-XXXX"),
         new("QA", "Qatar", "+974", "XXXX XXXX"),
         new("RO", "Romania", "+40", "XXX XXX XXX"),
         new("RU", "Russia", "+7", "XXX XXX-XX-XX"),
@@ -212,7 +213,7 @@ public static class Countries
         new("UG", "Uganda", "+256", "XXX XXXXXX"),
         new("UA", "Ukraine", "+380", "XX XXX XX XX"),
         new("AE", "United Arab Emirates", "+971", "XX XXX XXXX"),
-        new("GB", "United Kingdom", "+44", "XXXX XXX XXXX", "United Kingdom of Great Britain and Northern Ireland"),
+        new("GB", "United Kingdom", "+44", "XXXX XXXXXX", "United Kingdom of Great Britain and Northern Ireland"),
         new("US", "United States", "+1", "(XXX) XXX-XXXX", "United States of America"),
         new("UY", "Uruguay", "+598", "X XXX XXXX"),
         new("UZ", "Uzbekistan", "+998", "XX XXX XX XX"),
@@ -639,14 +640,14 @@ public static class Countries
         var trimmed = input.Trim();
 
         // First check if it's already a canonical name
-        if (All.Any(c => c.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
-            return All.First(c => c.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase)).Name;
+        if (ByName.Value.TryGetValue(trimmed, out var named))
+            return named.Name;
 
         // Check aliases
         if (CountryAliases.TryGetValue(trimmed, out var canonicalName))
             return canonicalName;
 
-        if (trimmed.Length == 2 && All.FirstOrDefault(c => c.Code.Equals(trimmed, StringComparison.OrdinalIgnoreCase)) is { } byCode)
+        if (trimmed.Length == 2 && ByCode.Value.TryGetValue(trimmed, out var byCode))
             return byCode.Name;
 
         if (trimmed.Length == 3 && GetByAlpha3Code(trimmed) is { } byAlpha3)
@@ -656,11 +657,15 @@ public static class Countries
         return null;
     }
 
+    /// <summary>A number's digits without the leading 0 written for calls inside the country, which isn't dialled after the country code.</summary>
+    public static string WithoutTrunkZero(string phoneFormat, string digits) =>
+        digits.Length > phoneFormat.Count(c => c == 'X') && digits.StartsWith('0') ? digits[1..] : digits;
+
     /// <summary>
     /// The country for a name, alias, or 2- or 3-letter ISO code, or null if not recognised.
     /// </summary>
     public static CountryInfo? Find(string? input) =>
-        NormalizeCountry(input) is { } name ? All.FirstOrDefault(c => c.Name == name) : null;
+        NormalizeCountry(input) is { } name ? ByExactName.Value.GetValueOrDefault(name) : null;
 
     /// <summary>
     /// Uppercase ISO 3166-1 alpha-3 code for a country's alpha-2 code, or null if unknown.
@@ -702,6 +707,21 @@ public static class Countries
         }
         return map;
     });
+
+    // Reports look a country up for every record, so the first country with each name and code is indexed.
+    private static readonly Lazy<Dictionary<string, CountryInfo>> ByName = new(() => FirstBy(c => c.Name, StringComparer.OrdinalIgnoreCase));
+
+    private static readonly Lazy<Dictionary<string, CountryInfo>> ByExactName = new(() => FirstBy(c => c.Name, StringComparer.Ordinal));
+
+    private static readonly Lazy<Dictionary<string, CountryInfo>> ByCode = new(() => FirstBy(c => c.Code, StringComparer.OrdinalIgnoreCase));
+
+    private static Dictionary<string, CountryInfo> FirstBy(Func<CountryInfo, string> key, StringComparer comparer)
+    {
+        var map = new Dictionary<string, CountryInfo>(comparer);
+        foreach (var country in All)
+            map.TryAdd(key(country), country);
+        return map;
+    }
 
     private static readonly Lazy<Dictionary<string, CountryInfo>> CountryByAlpha3 = new(() =>
         All.Where(c => Alpha3ByAlpha2.Value.ContainsKey(c.Code))

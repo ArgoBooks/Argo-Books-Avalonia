@@ -238,6 +238,7 @@ public partial class RevenuePageViewModel : SortablePageViewModelBase
         entry.NeedsReview = false;
         item.NeedsReview = false;
 
+        HistoryFields.Note(HistoryFields.OneChange("Needs review", "Yes", "No"));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Accept {entry.Id}",
             () => { entry.NeedsReview = true; item.NeedsReview = true; },
@@ -259,6 +260,7 @@ public partial class RevenuePageViewModel : SortablePageViewModelBase
         foreach (var entry in accepted)
             entry.NeedsReview = false;
 
+        HistoryFields.Note(HistoryFields.ForEach(accepted.Select(e => (e.Id, HistoryFields.OneChange("Needs review", "Yes", "No")))));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Accept {accepted.Count} generated entries",
             () => { foreach (var entry in accepted) entry.NeedsReview = true; },
@@ -292,7 +294,11 @@ public RevenuePageViewModel()
             onNavigatedHere: () =>
             {
                 _ = CheckStripePendingAsync();
+                _ = CheckShopifyPendingAsync();
+                _ = CheckSallaPendingAsync();
+                _ = CheckSteamPendingAsync();
                 _ = CheckArgoApiPendingAsync();
+                _ = SquareFeedSchedule.RefreshBannerAsync();
             });
 
         // Subscribe to revenue modal events to refresh data
@@ -385,7 +391,7 @@ public RevenuePageViewModel()
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterRevenue();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.RevenueModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -403,7 +409,7 @@ public RevenuePageViewModel()
         FilterDateTo = null;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterRevenue();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -575,17 +581,20 @@ public RevenuePageViewModel()
                 UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, revenue.Id),
                 Total = netTotal,
                 TotalUSD = revenue.Total != 0 ? revenue.EffectiveTotalUSD * (netTotal / revenue.Total) : revenue.EffectiveTotalUSD,
-                AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * (revenue.Amount / revenue.Total) : 0,
+                AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * revenue.BeforeTax(revenue.Amount) / revenue.Total : 0,
                 TaxAmountUSD = revenue.TaxAmountUSD > 0 ? revenue.TaxAmountUSD : revenue.TaxAmount,
                 ShippingCostUSD = revenue.EffectiveShippingCostUSD,
                 DiscountUSD = revenue.DiscountUSD > 0 ? revenue.DiscountUSD : revenue.Discount,
                 UnitPriceUSD = revenue.EffectiveUnitPriceUSD,
                 StatusDisplay = statusDisplay,
+                HasReturn = returned.ContainsKey(revenue.Id),
+                HasLeft = companyData == null || (!returned.ContainsKey(revenue.Id) && !lostDamagedIds.Contains(revenue.Id))
+                          || TransactionReturns.HasLeft(companyData, revenue),
                 Paid = RevenueAggregator.IsCollected(revenue),
                 Notes = revenue.Notes,
                 CustomerId = revenue.CustomerId,
                 CategoryId = categoryId,
-                Amount = revenue.Amount,
+                Amount = revenue.BeforeTax(revenue.Amount),
                 TaxAmount = revenue.TaxAmount,
                 TaxRate = revenue.TaxRate,
                 ShippingCost = revenue.ShippingCost,
@@ -957,6 +966,214 @@ public RevenuePageViewModel()
 
     #endregion
 
+    #region Shopify sync banner
+
+    [ObservableProperty]
+    private bool _shopifyBannerVisible;
+
+    [ObservableProperty]
+    private string _shopifyBannerText = string.Empty;
+
+    /// <summary>Checks what the store has waiting and shows the banner when there is any; a store that can't be reached leaves the banner as it was.</summary>
+    private async Task CheckShopifyPendingAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var counts = await ShopifyPendingNotice.CheckCountsAsync(data, App.SharedHttpClient);
+        if (counts == null)
+        {
+            if (data?.Settings.Integrations.Shopify.Connected != true)
+                ShopifyBannerVisible = false;
+            return;
+        }
+
+        ShopifyBannerText = ArgoBooks.Services.ShopifyBannerText.For(counts.Orders, counts.Refunds, counts.Payouts);
+        ShopifyBannerVisible = counts.Orders + counts.Refunds + counts.Payouts > 0;
+    }
+
+    /// <summary>Runs the same store check the page runs when it is opened, for a link that lands while the page is already showing.</summary>
+    public Task CheckShopifyPendingNowAsync() => CheckShopifyPendingAsync();
+
+    [ObservableProperty]
+    private bool _isSyncingShopify;
+
+    [ObservableProperty]
+    private string _shopifySyncStatus = string.Empty;
+
+    [RelayCommand]
+    private async Task SyncShopifyFromBannerAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var shopify = data?.Settings.Integrations.Shopify;
+        if (data == null || shopify is not { Connected: true } || App.SharedHttpClient == null) return;
+
+        IsSyncingShopify = true;
+        try
+        {
+            await IntegrationImportFlow.RunShopifyAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => ShopifySyncStatus = v,
+                SetBusy = busy => IsSyncingShopify = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue,
+                AfterQueueChange = RefreshShopifyQueueAsync
+            });
+        }
+        finally
+        {
+            IsSyncingShopify = false;
+            ShopifySyncStatus = string.Empty;
+            // An ended connection is reconnected from Settings, so the banner has nothing more to offer.
+            if (!shopify.Connected)
+                ShopifyBannerVisible = false;
+        }
+    }
+
+    /// <summary>Re-reads what waits, announcing the count again even if it matches the last one, since after an undo it returns to what it was before the import.</summary>
+    private Task RefreshShopifyQueueAsync()
+    {
+        ShopifyPendingNotice.Forget();
+        return CheckShopifyPendingAsync();
+    }
+
+    [RelayCommand]
+    private void DismissShopifyBanner() => ShopifyBannerVisible = false;
+
+    #endregion
+
+    #region Square sync banner
+
+    [ObservableProperty]
+    private bool _squareBannerVisible;
+
+    [ObservableProperty]
+    private string _squareBannerText = string.Empty;
+
+    /// <summary>Says what Square has waiting, or hides the banner when there is nothing.</summary>
+    public void ShowSquareBanner(int days, int payouts)
+    {
+        SquareBannerVisible = days + payouts > 0;
+        SquareBannerText = payouts == 0
+            ? "Square has {0} ready to bring in.".TranslateFormat(days == 1 ? "1 day of sales".Translate() : "{0} days of sales".TranslateFormat(days))
+            : "Square has {0} and {1} ready to bring in.".TranslateFormat(
+                days == 1 ? "1 day of sales".Translate() : "{0} days of sales".TranslateFormat(days),
+                payouts == 1 ? "1 payout".Translate() : "{0} payouts".TranslateFormat(payouts));
+    }
+
+    [ObservableProperty]
+    private bool _isSyncingSquare;
+
+    [ObservableProperty]
+    private string _squareSyncStatus = string.Empty;
+
+    [RelayCommand]
+    private async Task ReviewSquareFromBannerAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (!FeedsRelease.Ready || IsSyncingSquare || data == null || !data.Settings.Integrations.Square.Connected || App.SharedHttpClient is not { } http)
+            return;
+
+        IsSyncingSquare = true;
+        try
+        {
+            await IntegrationImportFlow.RunSquareAsync(data, new FeedApiClient(http), new IntegrationImportFlow.Host
+            {
+                SetStatus = v => SquareSyncStatus = v,
+                SetBusy = busy => IsSyncingSquare = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue
+            }, SquareFeedSchedule.Kept(data));
+        }
+        finally
+        {
+            IsSyncingSquare = false;
+            SquareSyncStatus = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private void DismissSquareBanner() => SquareBannerVisible = false;
+
+    #endregion
+
+    #region Steam sync banner
+
+    [ObservableProperty]
+    private bool _steamBannerVisible;
+
+    [ObservableProperty]
+    private int _steamPendingCount;
+
+    public string SteamBannerText => "Steam: new sales are ready to sync.".Translate();
+
+    private int _lastNotifiedSteamPending;
+
+    /// <summary>Checks whether Steam has changed days waiting and shows the banner if so; a Steam that can't be reached leaves the banner as it was.</summary>
+    private async Task CheckSteamPendingAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var count = await SteamPendingCheck.CountAsync(data, App.SharedHttpClient);
+        if (count == null)
+        {
+            if (data?.Settings.Integrations.Steam.Connected != true)
+                SteamBannerVisible = false;
+            return;
+        }
+
+        SteamPendingCount = count.Value;
+        SteamBannerVisible = count > 0;
+
+        if (count > 0 && count != _lastNotifiedSteamPending)
+        {
+            _lastNotifiedSteamPending = count.Value;
+            App.AddNotification(
+                "Steam".Translate(),
+                "New Steam sales are ready to sync.".Translate(),
+                NotificationType.Info,
+                () => _ = App.OpenRevenueImportAsync(revenue => revenue.SyncSteamFromBannerCommand));
+        }
+        else if (count == 0)
+        {
+            _lastNotifiedSteamPending = 0;
+        }
+    }
+
+    [ObservableProperty]
+    private bool _isSyncingSteam;
+
+    [ObservableProperty]
+    private string _steamSyncStatus = string.Empty;
+
+    [RelayCommand]
+    private async Task SyncSteamFromBannerAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var steam = data?.Settings.Integrations.Steam;
+        if (data == null || steam is not { Connected: true } || App.SharedHttpClient == null) return;
+
+        IsSyncingSteam = true;
+        try
+        {
+            await IntegrationImportFlow.RunSteamAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => SteamSyncStatus = v,
+                SetBusy = busy => IsSyncingSteam = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue,
+                AfterQueueChange = CheckSteamPendingAsync
+            });
+        }
+        finally
+        {
+            IsSyncingSteam = false;
+            SteamSyncStatus = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private void DismissSteamBanner() => SteamBannerVisible = false;
+
+    #endregion
+
     #region Argo Books API sync banner
 
     [ObservableProperty]
@@ -1187,11 +1404,16 @@ public partial class RevenueDisplayItem : ObservableObject, ISelectableRow
     public bool IsLostDamaged => StatusDisplay == "Lost / Damaged";
     public bool IsRefunded => StatusDisplay == "Refunded" || StatusDisplay == "Partially Refunded";
 
+    /// <summary>Whether the sale has a return, which its status doesn't show once some of it is lost.</summary>
+    public bool HasReturn { get; init; }
+
+    /// <summary>Whether some of it is neither returned nor lost yet, so more of it can be returned or marked lost.</summary>
+    public bool HasLeft { get; init; } = true;
+
     // Hide Lost/Returned controls for refunded rows, refund is its own
     // terminal state and shouldn't be intermixed with returns/loss tracking.
-    public bool HasReturn => IsReturned || IsPartialReturn;
-    public bool CanMarkAsReturned => !IsReturned && !IsLostDamaged && !IsRefunded;
-    public bool CanMarkAsLostDamaged => !HasReturn && !IsLostDamaged && !IsRefunded;
+    public bool CanMarkAsReturned => HasLeft && !IsRefunded;
+    public bool CanMarkAsLostDamaged => HasLeft && !IsRefunded;
 
     /// <summary>A sale with a return keeps its lines as they were, since the return points at them.</summary>
     public bool CanEdit => !IsFromPortal && !HasReturn;

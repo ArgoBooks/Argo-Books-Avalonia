@@ -1,0 +1,169 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="680" d:DesignHeight="900"
+             x:Class="ArgoBooks.Controls.RoyaltyStatementView"
+             x:DataType="vm:RoyaltyStatementParts">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.detail">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.amount">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.box">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+        <Style Selector="Border.rule">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="Margin" Value="0,4" />
+        </Style>
+        <Style Selector="Border.high">
+            <Setter Property="Background" Value="{DynamicResource WarningLightBrush}" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,1" />
+        </Style>
+        <Style Selector="Border.high > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="16">
+
+        <!-- Gross sales -->
+        <Border Classes="box">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="heading" Text="{loc:Loc 'GROSS SALES'}" />
+                <ItemsControl ItemsSource="{Binding SalesRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatementRow">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                                <TextBlock Grid.Column="0" Classes="label" Text="{Binding Label}" />
+                                <TextBlock Grid.Column="1" Classes="amount" Text="{Binding Amount}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Classes="rule" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="label total" Text="{loc:Loc 'Gross sales'}" />
+                    <TextBlock Grid.Column="1" Classes="amount total" Text="{Binding GrossSales}" />
+                </Grid>
+
+                <StackPanel Spacing="6" Margin="0,8,0,0" IsVisible="{Binding HasLeftOut}">
+                    <TextBlock Classes="detail" FontWeight="Medium" Text="{loc:Loc 'Left out of gross sales, as the agreement says'}" />
+                    <ItemsControl ItemsSource="{Binding LeftOutRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StatementRow">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                                    <StackPanel Grid.Column="0" Spacing="1">
+                                        <TextBlock Classes="label" Text="{Binding Label}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Classes="detail" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Classes="amount" Text="{Binding Amount}" VerticalAlignment="Top"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Fees -->
+        <Border Classes="box">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="heading" Text="{loc:Loc 'FEES'}" />
+                <ItemsControl ItemsSource="{Binding FeeRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatementRow">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Classes="label" Text="{Binding Label}" />
+                                    <TextBlock Classes="detail" Text="{Binding Detail}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="amount" Text="{Binding Amount}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Classes="rule" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{loc:Loc 'Fees before tax'}" />
+                    <TextBlock Grid.Column="1" Classes="amount" Text="{Binding FeesBeforeTax}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="label" Text="{Binding TaxLabel}" />
+                    <TextBlock Grid.Column="1" Classes="amount" Text="{Binding Tax}" />
+                </Grid>
+                <Border Classes="rule" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="label total" FontSize="15" Text="{loc:Loc 'Total for the month'}" />
+                    <TextBlock Grid.Column="1" Classes="amount total" FontSize="15" Text="{Binding Total}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Payment -->
+        <Border Classes="status-panel" BorderBrush="{DynamicResource InfoBrush}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="18" Height="18"
+                          VerticalAlignment="Top" Foreground="{DynamicResource InfoBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding PaymentText}" FontSize="13" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Grid>
+        </Border>
+
+        <!-- Profit and loss by the template's lines -->
+        <Border Classes="box" IsVisible="{Binding HasProfitAndLoss}">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="heading" Text="{loc:Loc 'PROFIT AND LOSS FOR THE MONTH'}" />
+                <ItemsControl ItemsSource="{Binding LayoutRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:StatementRow">
+                            <Grid ColumnDefinitions="*,120,70,110" Margin="0,3">
+                                <TextBlock Grid.Column="0" Classes="label" Classes.total="{Binding IsTotal}" Text="{Binding Label}" />
+                                <TextBlock Grid.Column="1" Classes="amount" Classes.total="{Binding IsTotal}" Text="{Binding Amount}" />
+                                <Border Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Classes.high="{Binding IsHigh}"
+                                        IsVisible="{Binding HasShare}">
+                                    <TextBlock Classes="amount" Text="{Binding Share}" FontSize="12" />
+                                </Border>
+                                <TextBlock Grid.Column="3" Classes="detail" Text="{Binding Compare}" HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" IsVisible="{Binding HasCompare}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

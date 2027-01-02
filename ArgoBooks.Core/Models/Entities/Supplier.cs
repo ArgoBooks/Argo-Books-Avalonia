@@ -68,6 +68,11 @@ public class Supplier : BaseEntity, IAvatarOwner
     [JsonPropertyName("taxNumber")]
     public string TaxNumber { get; set; } = string.Empty;
 
+    /// <summary>An Indian company's supplier's GST status, GSTIN, reverse-charge supply, PAN and TDS.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.SupplierIndia? India { get; set; }
+
     /// <summary>
     /// Relative path (within the company temp directory) to the supplier's avatar image,
     /// or null if no avatar is set. May be a user-uploaded file or a favicon auto-fetched
@@ -75,4 +80,14 @@ public class Supplier : BaseEntity, IAvatarOwner
     /// </summary>
     [JsonPropertyName("avatarFileName")]
     public string? AvatarFileName { get; set; }
+
+    /// <summary>A Philippine company's withholding on this supplier: whether it keeps back tax from each payment, the ATC, and a person's registered name.</summary>
+    [JsonPropertyName("philippines")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.SupplierPhilippines? Philippines { get; set; }
+
+    /// <summary>True for Singapore Customs, whose import permits carry the import GST to IRAS, so its bills stay out of the InvoiceNow data the business sends.</summary>
+    [JsonPropertyName("singaporeCustoms")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsSingaporeCustoms { get; set; }
 }

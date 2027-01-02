@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO.Compression;
+using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -34,6 +35,13 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
 
     public bool HasFiles => FileCount > 0;
 
+    /// <summary>Says why a chosen file was not added, such as a QuickBooks company file only QuickBooks can open.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    private string? _notice;
+
+    public bool HasNotice => !string.IsNullOrEmpty(Notice);
+
     public string FileSummary => FileCount == 1
         ? "1 file ready".Translate()
         : "{0} files ready".TranslateFormat(FileCount);
@@ -60,10 +68,22 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
 
     private static readonly string[] ReportExtensions = [".xlsx", ".xls", ".csv"];
 
+    /// <summary>QuickBooks company, backup and accountant's copy files, which people often pick first.</summary>
+    public static readonly string[] UnreadableExtensions = [".qbw", ".qbb", ".qbm", ".qbx", ".qba", ".qby"];
+
     public static bool IsAccepted(string? path) =>
         !string.IsNullOrWhiteSpace(path)
-        && (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+        && (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || IsIif(path)
             || ReportExtensions.Any(e => path.EndsWith(e, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>An IIF export from QuickBooks Desktop or Reckon Accounts, which is read as it is rather than as a report.</summary>
+    public static bool IsIif(string? path) =>
+        path?.EndsWith(".iif", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Files the window takes so it can explain them, though they are never imported.</summary>
+    public static bool IsExplained(string? path) =>
+        !string.IsNullOrWhiteSpace(path)
+        && UnreadableExtensions.Any(e => path.EndsWith(e, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Lists first, so transactions find their customers and suppliers instead of creating them, and
@@ -73,6 +93,7 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
         paths.OrderBy(path =>
         {
             var name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+            if (IsIif(path)) return -1;
             if (name.Contains("invoice")) return 2;
             string[] transactions = ["detail", "transaction", "profit", "sales", "expense"];
             string[] lists = ["customer", "vendor", "supplier", "employee", "item", "product", "list"];
@@ -103,6 +124,7 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
     {
         DiscardUnpacked();
         Files.Clear();
+        Notice = null;
         IsOnlineSelected = true;
         IsOpen = true;
     }
@@ -119,11 +141,29 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
     [RelayCommand]
     private void ChooseFiles() => FilesRequested?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>Adds one batch of chosen or dropped files, and says which of them can't be imported.</summary>
+    public void AddFiles(IEnumerable<string> paths)
+    {
+        var notices = new List<string>();
+        foreach (var path in paths)
+        {
+            if (IsExplained(path))
+                notices.Add(Explain(path));
+            else
+                AddFile(path);
+        }
+
+        Notice = notices.Count > 0 ? string.Join(Environment.NewLine, notices) : null;
+    }
+
+    private static string Explain(string path) =>
+        "{0} is a QuickBooks company file, which only QuickBooks can open. Open it in QuickBooks and export the reports in the steps above.".TranslateFormat(Path.GetFileName(path));
+
     /// <summary>
     /// Adds a chosen export, ignoring one that is already in the list. Picking the
     /// same folder twice is easy to do when the files were exported one at a time.
     /// </summary>
-    public void AddFile(string path)
+    private void AddFile(string path)
     {
         if (!IsAccepted(path)) return;
 
@@ -204,6 +244,11 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
             var caution = "An Excel export of this report reads more reliably".Translate();
             detail = detail.Length > 0 ? $"{detail} · {caution}" : caution;
         }
+        else if (IsIif(path))
+        {
+            var note = "IIF file, shown to you before anything is saved".Translate();
+            detail = detail.Length > 0 ? $"{detail} · {note}" : note;
+        }
 
         return detail;
     }
@@ -219,6 +264,16 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
 
     [RelayCommand]
     private void Continue() => ImportRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>The offer under the drop zone, repeated beside a QuickBooks import that fails.</summary>
+    public static string HelpOffer => "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.".Translate();
+
+    /// <summary>Opens a new email to Argo Books, so someone stuck partway off QuickBooks can send their exports in.</summary>
+    public static void EmailForHelp() =>
+        UrlHelper.SafeOpenUrl("mailto:contact@argorobots.com?subject=" + Uri.EscapeDataString("QuickBooks import"));
+
+    [RelayCommand]
+    private void EmailUs() => EmailForHelp();
 
     #region Events
 

@@ -1,0 +1,80 @@
+{
+  "formatVersion": 1,
+  "country": "ZW",
+  "name": "Zimbabwe",
+  "revision": 2,
+  "currency": "ZWG",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-03-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "zw-zimra",
+      "name": "Zimbabwe Revenue Authority",
+      "currency": "ZWG",
+      "paidInCurrencies": [ "USD" ],
+      "frequencies": [ "Monthly", "TwoMonthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 10 },
+        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 10 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "zw-vat",
+      "name": "VAT",
+      "agencyId": "zw-zimra",
+      "rates": [
+        { "from": "2020-01-01", "percent": 15 },
+        { "from": "2026-01-01", "percent": 15.5 }
+      ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "zw-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "services-abroad", "name": "Zero-rated services to a non-resident abroad", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt-healthcare", "name": "Exempt medical services", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-dwelling-rent", "name": "Exempt dwelling rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "reverse-charge", "name": "Imported services, VAT {rate} self-accounted", "treatment": "ReverseCharge", "parts": [ { "partId": "zw-vat" } ], "forSales": false },
+    { "id": "meals", "name": "VAT {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "zw-vat", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "zw-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "services-abroad",
+    "importedServicesCode": "reverse-charge"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "zw-zimra", "amount": 25000, "currency": "USD", "basis": "previous12Months", "text": "ZIMRA asks traders to register for VAT once taxable supplies pass US$25,000 (or the ZiG equivalent) in 12 months." }
+  ],
+  "sources": [
+    { "title": "ZIMRA Public Notice 24 of 2022, declaration and payment of tax in foreign currency (VAT Act s.38(4): tax is paid in the currency of the transaction)", "edition": "Issued 2022-04-01", "url": "https://www.zimra.co.zw/public-notices?download=2161%3Apublic-notice-24-of-2022-declaration-of-tax-in-foreign-currency", "file": "ZW/zimra-public-notice-24-of-2022.pdf" },
+    { "title": "Value Added Tax Act [Chapter 23:12]", "edition": "ZIMRA updated copy, amended to Act 11 of 2014", "url": "https://www.zimra.co.zw/legislation/17-acts?download=187%3Avalue-added-tax-act-chapter-23-12-updated&start=40", "file": "ZW/vat-act.pdf" },
+    { "title": "ZIMRA Mechanics of VAT", "edition": "Read 2026-12-22", "url": "https://www.zimra.co.zw/domestic-taxes/vat/mechanics-of-vat", "file": "ZW/mechanics-of-vat.html" },
+    { "title": "ZIMRA Public Notice 7 of 2026, change of VAT rate to 15.5%", "edition": "Issued 2026-02-09", "url": "https://www.zimra.co.zw/public-notices?download=4441%3Apublic-notice-07-of-2026-change-of-vat-rate-on-submission-of-return-category-a", "file": "ZW/public-notice-07-2026-vat-rate-change.pdf" },
+    { "title": "ZIMRA Public Notice 5 of 2026, Digital Services Tax (VAT)", "edition": "2026-01", "url": "https://www.zimra.co.zw/public-notices?download=4438%3Apublic-notice-05-of-2026-digital-services-tax-vat", "file": "ZW/public-notice-05-2026-digital-services-vat.pdf" },
+    { "title": "ZIMRA Public Notice 34 of 2026, VAT returns due 10 June 2026", "edition": "Issued 2026-06-10", "url": "https://www.zimra.co.zw/public-notices?download=4515%3Apublic-notice-34-of-2026-submission-of-vat-and-digital-services-withholding-tax-returns-due-dates-10-june-2026", "file": "ZW/public-notice-34-2026-vat-returns-june.pdf" },
+    { "title": "ZIMRA Public Notice 11 of 2026, VAT returns due 10 February 2026", "edition": "2026-02", "url": "https://www.zimra.co.zw/public-notices?download=4447%3Apublic-notice-11-of-2026-submission-of-vat-returns-and-payments-categories-a-c-due-dates-february-2026", "file": "ZW/pn-11-2026-vat-returns-february.pdf" },
+    { "title": "ZIMRA Public Notice 1 of 2026, VAT returns due 10 January 2026", "edition": "Issued 2026-01-02", "url": "https://www.zimra.co.zw/public-notices?download=4426%3Apublic-notice-1-of-2026-vat-returns-and-payments-categories-b-and-c-due-date-10-january-2026", "file": "ZW/pn-01-2026-vat-returns-january.pdf" },
+    { "title": "ZIMRA FAQ, How do I know my VAT category", "edition": "Read 2026-12-22", "url": "https://www.zimra.co.zw/frequently-asked-questions/1953-how-do-i-know-my-vat-category", "file": "ZW/faq-vat-category.txt" }
+  ]
+}

@@ -120,5 +120,9 @@ public partial class ArgoTableCell : UserControl, INotifyPropertyChanged
         {
             RaisePropertyChanged(nameof(HasCustomContent));
         }
+        else if (change.Property == WidthProperty)
+        {
+            ArgoTableHeader.RelayoutRow(this);
+        }
     }
 }

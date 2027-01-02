@@ -1,4 +1,3 @@
-#pragma warning disable CS0618 // LabelVisual is obsolete, DrawnLabelVisual is not API-compatible
 using System.Collections.ObjectModel;
 using ArgoBooks.Controls;
 using ArgoBooks.Core;
@@ -13,7 +12,6 @@ using LiveChartsCore.Defaults;
 using LiveChartsCore.Drawing;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.VisualElements;
 using SkiaSharp;
 
 namespace ArgoBooks.Services;
@@ -88,15 +86,15 @@ public class ChartLoaderService
     /// Creates a chart title visual element with consistent styling.
     /// </summary>
     /// <param name="text">The title text.</param>
-    /// <returns>A configured LabelVisual for use as a chart title.</returns>
-    public static LabelVisual CreateChartTitle(string text) =>
+    /// <returns>A configured title visual for use as a chart title.</returns>
+    public static ChartTitleVisual CreateChartTitle(string text) =>
         CreateChartTitle(text, new Padding(15, 12));
 
     /// <summary>
     /// Creates a chart title with a custom padding. Pass a smaller vertical padding
     /// to let the title sit higher and give the plot area more room.
     /// </summary>
-    public static LabelVisual CreateChartTitle(string text, Padding padding)
+    public static ChartTitleVisual CreateChartTitle(string text, Padding padding)
     {
         var isDarkTheme = ThemeService.Instance.IsDarkTheme;
         var textColor = isDarkTheme ? SKColor.Parse(AppColors.TextDark) : SKColor.Parse(AppColors.TextLight);
@@ -104,7 +102,7 @@ public class ChartLoaderService
         // A title may already be translated or carry a value, so text after a colon is left alone and only the label before it is translated.
         var translatedText = TranslateChartTitle(text);
 
-        return new LabelVisual
+        return new ChartTitleVisual
         {
             Text = translatedText,
             TextSize = 16,
@@ -128,8 +126,8 @@ public class ChartLoaderService
             var label = text[..colonIndex].Trim();
             var value = text[(colonIndex + 1)..].Trim();
 
-            // Only translate the label part if the value looks like a number/currency
-            if (value.Length > 0 && (char.IsDigit(value[0]) || value[0] == '$' || value[0] == '-' || value[0] == '+'))
+            // Any currency symbol can come before the amount, so a digit anywhere marks it as one.
+            if (value.Any(char.IsDigit))
             {
                 var translatedLabel = LanguageService.Instance.Translate(label);
                 return $"{translatedLabel}: {value}";
@@ -308,89 +306,72 @@ public class ChartLoaderService
     }
 
     /// <summary>
-    /// Creates a date-time series colored by chart semantics: column bars split
-    /// positive vs negative via <see cref="ChartColors.ForValue"/>; line/area/scatter
-    /// use a single representative color from the same mapping.
+    /// Creates a date-time series whose values above and below zero take the colors
+    /// <see cref="ChartColors.ForValue"/> gives them. Lines and areas change color where
+    /// they cross zero; columns and scatter dots split into a positive and a negative series.
     /// </summary>
     private IEnumerable<ISeries> CreateSignedValueDateTimeSeries(
         DateTime[] dates, double[] values, string name,
         ChartDataType chartType, string negativeSuffix,
-        bool convertFromUSD = true)
-        => CreateSignedValueDateTimeSeries(dates, values, name,
-            positiveColor: ChartColors.ForValue(chartType, 1),
-            negativeColor: ChartColors.ForValue(chartType, -1),
-            negativeSuffix: negativeSuffix,
-            lineColor: ChartColors.ForValue(chartType, 0),
-            convertFromUSD: convertFromUSD);
-
-    /// <summary>
-    /// Creates a date-time series where positive and negative values get distinct colors
-    /// (column charts split into two series; line/area/scatter use a single line color).
-    /// </summary>
-    private IEnumerable<ISeries> CreateSignedValueDateTimeSeries(
-        DateTime[] dates, double[] values, string name,
-        SKColor positiveColor, SKColor negativeColor,
-        string negativeSuffix, SKColor lineColor,
         bool convertFromUSD = true)
     {
         // Values are USD-aggregated currency unless the caller already converted them. When converting here, do it per bucket at its OWN date (docs/Calculations.md Rule 4), not today's rate.
         if (convertFromUSD)
             values = ConvertUSDValuesToDisplay(values, dates);
 
-        var isColumnStyle = SelectedChartStyle != ChartStyle.Line &&
-                           SelectedChartStyle != ChartStyle.StepLine &&
-                           SelectedChartStyle != ChartStyle.Area &&
-                           SelectedChartStyle != ChartStyle.Scatter;
+        var positiveColor = ChartColors.ForValue(chartType, 1);
+        var negativeColor = ChartColors.ForValue(chartType, -1);
+        var points = dates.Zip(values, (d, v) => new ObservablePoint(d.ToOADate(), v)).ToArray();
 
-        if (isColumnStyle)
+        if (SelectedChartStyle is ChartStyle.Line or ChartStyle.Area)
         {
-            var positivePoints = new List<ObservablePoint>();
-            var negativePoints = new List<ObservablePoint>();
-
-            for (int i = 0; i < dates.Length; i++)
+            yield return new SignedLineSeries(positiveColor, negativeColor, filled: SelectedChartStyle == ChartStyle.Area)
             {
-                var x = dates[i].ToOADate();
-                var y = values[i];
-
-                if (y >= 0)
-                    positivePoints.Add(new ObservablePoint(x, y));
-                else
-                    negativePoints.Add(new ObservablePoint(x, y));
-            }
-
-            if (positivePoints.Count > 0)
-            {
-                yield return new ColumnSeries<ObservablePoint>
-                {
-                    Values = positivePoints,
-                    Name = name,
-                    Fill = new SolidColorPaint(positiveColor),
-                    Stroke = null,
-                    MaxBarWidth = 100,
-                    IgnoresBarPosition = true
-                };
-            }
-
-            if (negativePoints.Count > 0)
-            {
-                yield return new ColumnSeries<ObservablePoint>
-                {
-                    Values = negativePoints,
-                    Name = $"{name} {negativeSuffix}",
-                    Fill = new SolidColorPaint(negativeColor),
-                    Stroke = null,
-                    MaxBarWidth = 100,
-                    IgnoresBarPosition = true
-                };
-            }
-
+                Values = points,
+                Name = name,
+                GeometrySize = 6
+            };
             yield break;
         }
 
-        // Values were already converted to display currency above, so
-        // skip the conversion inside CreateDateTimeSeries.
-        yield return CreateDateTimeSeries(dates, values, name, lineColor, convertFromUSD: false);
+        if (SelectedChartStyle == ChartStyle.StepLine)
+        {
+            yield return new SignedStepLineSeries(positiveColor, negativeColor)
+            {
+                Values = points,
+                Name = name,
+                GeometrySize = 6
+            };
+            yield break;
+        }
+
+        // Both halves are returned even when one is empty, so zooming can still move a re-bucketed total into the other half.
+        yield return CreateSignedHalfSeries(points.Where(p => p.Y >= 0).ToArray(), name, positiveColor);
+        yield return CreateSignedHalfSeries(points.Where(p => p.Y < 0).ToArray(), $"{name} {negativeSuffix}", negativeColor);
     }
+
+    /// <summary>
+    /// Creates the columns or scatter dots for the values on one side of zero.
+    /// </summary>
+    private ISeries CreateSignedHalfSeries(ObservablePoint[] points, string name, SKColor color) =>
+        SelectedChartStyle == ChartStyle.Scatter
+            ? new ScatterSeries<ObservablePoint>
+            {
+                Values = points,
+                Name = name,
+                Stroke = new SolidColorPaint(color, 2),
+                Fill = new SolidColorPaint(color),
+                GeometrySize = 10
+            }
+            : new ColumnSeries<ObservablePoint>
+            {
+                Values = points,
+                Name = name,
+                Fill = new SolidColorPaint(color),
+                Stroke = null,
+                MaxBarWidth = 100,
+                IgnoresBarPosition = true
+            };
 
     /// <summary>
     /// Updates theme colors based on the current application theme.
@@ -503,12 +484,14 @@ public class ChartLoaderService
     /// <returns>Configured Y-axis array.</returns>
     public Axis[] CreateCurrencyYAxes(string currencySymbol = "$")
     {
+        // Rupees are grouped in lakhs and crores, the way India writes them.
+        var lakhs = MoneyFormat.IsRupees(CurrencyService.CurrentCurrencyCode) ? MoneyFormat.NumbersFor("INR") : null;
         var axis = new Axis
         {
             TextSize = AxisTextSize,
             LabelsPaint = new SolidColorPaint(_textColor),
             SeparatorsPaint = new SolidColorPaint(_gridColor) { StrokeThickness = 1 },
-            Labeler = value => $"{currencySymbol}{value:N2}"
+            Labeler = value => lakhs == null ? $"{currencySymbol}{value:N2}" : currencySymbol + value.ToString("N2", lakhs)
         };
 
         return [axis];
@@ -639,7 +622,7 @@ public class ChartLoaderService
         _isUpdatingFromZoom = true;
         try
         {
-            // Signed-value charts in column mode split into positive/negative series
+            // Signed-value charts in column and scatter mode split into positive/negative series
             if (chartType is (ChartDataType.TotalProfits or ChartDataType.TaxLiabilityTrend) && series.Count > 1)
             {
                 var posPoints = points.Where(p => p.Y is not null && p.Y >= 0).ToArray();
@@ -2492,12 +2475,13 @@ public class ChartLoaderService
     }
 
     /// <summary>
-    /// Loads tax collected vs tax paid chart with two series over time.
+    /// Loads tax collected vs tax paid chart over time, with the tax collected as one series per agency when <paramref name="byAgency"/> is set.
     /// </summary>
     public (ObservableCollection<ISeries> Series, DateTime[] Dates) LoadTaxCollectedVsPaidChart(
         CompanyData? companyData,
         DateTime? startDate = null,
-        DateTime? endDate = null)
+        DateTime? endDate = null,
+        bool byAgency = false)
     {
         var series = new ObservableCollection<ISeries>();
         var dates = Array.Empty<DateTime>();
@@ -2506,7 +2490,7 @@ public class ChartLoaderService
         var dataService = new ReportChartDataService(companyData, filters);
 
         // Monthly buckets, so each row converts at its own date inside the data service.
-        var seriesData = dataService.GetTaxCollectedVsPaid(CurrencyService.GetDisplayAmount);
+        var seriesData = dataService.GetTaxCollectedVsPaid(CurrencyService.GetDisplayAmount, byAgency);
 
         if (seriesData.Count == 0)
         {
@@ -2521,7 +2505,8 @@ public class ChartLoaderService
             return (series, dates);
         }
 
-        var taxCollected = seriesData.FirstOrDefault(s => s.Name == "Tax Collected");
+        var collectedSeries = seriesData.Where(s => s.Name != "Tax Paid").ToList();
+        var taxCollected = collectedSeries.FirstOrDefault();
         var taxPaid = seriesData.FirstOrDefault(s => s.Name == "Tax Paid");
 
         if (taxCollected == null || taxCollected.DataPoints.Count == 0)
@@ -2544,7 +2529,12 @@ public class ChartLoaderService
 
         if (dates.Length > 0)
         {
-            series.Add(CreateDateTimeSeries(dates, collectedValues, "Tax Collected", ChartColors.Revenue, convertFromUSD: false));
+            for (var i = 0; i < collectedSeries.Count; i++)
+            {
+                // Without the split the one collected series keeps the revenue colour; agencies take the palette.
+                var color = collectedSeries.Count == 1 && collectedSeries[i].Name == "Tax Collected" ? ChartColors.Revenue : SKColor.Parse(GetColorHexForIndex(i));
+                series.Add(CreateDateTimeSeries(dates, collectedSeries[i].DataPoints.Select(p => p.Value).ToArray(), collectedSeries[i].Name, color, convertFromUSD: false));
+            }
             if (paidValues.Length > 0)
             {
                 series.Add(CreateDateTimeSeries(dates, paidValues, "Tax Paid", ChartColors.Expense, convertFromUSD: false));
@@ -2557,8 +2547,10 @@ public class ChartLoaderService
             ChartType = ChartType.Comparison,
             Labels = labels,
             Values = collectedValues,
-            SeriesName = "Tax Collected",
-            AdditionalSeries = paidValues.Length > 0 ? [("Tax Paid", paidValues)] : []
+            SeriesName = taxCollected.Name,
+            AdditionalSeries = collectedSeries.Skip(1).Select(c => (c.Name, c.DataPoints.Select(p => p.Value).ToArray()))
+                .Concat(paidValues.Length > 0 ? [("Tax Paid", paidValues)] : [])
+                .ToList()
         };
 
         return (series, dates);

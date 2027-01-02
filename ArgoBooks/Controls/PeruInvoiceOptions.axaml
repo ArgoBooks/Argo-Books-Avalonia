@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="288" d:DesignHeight="480"
+             x:Class="ArgoBooks.Controls.PeruInvoiceOptions"
+             x:DataType="vm:InvoiceModalsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.sidebar-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The editor sidebar's comprobante section for a Peruvian invoice, between CURRENCY and DISPLAY. -->
+    <StackPanel Spacing="10">
+        <TextBlock Text="{loc:Loc 'COMPROBANTE'}" Classes="sidebar-label" Margin="0" />
+        <Grid ColumnDefinitions="*,8,*">
+            <RadioButton GroupName="PeruType" IsChecked="{Binding IsPeruFactura}" Content="Factura" />
+            <RadioButton Grid.Column="2" GroupName="PeruType" IsChecked="{Binding IsPeruBoleta}" Content="Boleta" />
+        </Grid>
+        <TextBlock Text="{Binding PeruCustomerLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6" IsVisible="{Binding PeruNeedsDni}">
+            <TextBlock Text="{loc:Loc 'Over S/ 700, a boleta has to name the customer. Add their DNI to the customer.'}" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource WarningNoticeTextBrush}" />
+        </Border>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Series'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding PeruSeriesChoices}" SelectedItem="{Binding PeruSerie}" Classes="form-combobox" HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Payment'}" Classes="field-label" />
+            <Grid ColumnDefinitions="*,8,*">
+                <RadioButton GroupName="PeruPayment" IsChecked="{Binding PeruCash}" Content="Contado" />
+                <RadioButton Grid.Column="2" GroupName="PeruPayment" IsChecked="{Binding PeruOnCredit}" Content="Crédito" IsEnabled="{Binding IsPeruFactura}" />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding PeruCash}">
+            <TextBlock Text="{loc:Loc 'Paid with'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding PeruPaidWithChoices}" SelectedItem="{Binding PeruPaidWith}" Classes="form-combobox" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <TextBlock Text="{Binding PeruCreditLine}" IsVisible="{Binding PeruOnCredit}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Table or order (optional)'}" Classes="field-label" />
+            <TextBox Text="{Binding PeruTableNote}" Classes="form-input" MaxLength="40" />
+        </StackPanel>
+
+        <Border Background="{DynamicResource PrimaryIconBgBrush}" CornerRadius="6" Padding="8,6">
+            <Grid ColumnDefinitions="Auto,6,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                          Foreground="{DynamicResource InfoBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding PeruSendLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

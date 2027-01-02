@@ -25,6 +25,7 @@
             <table:ArgoTable Grid.Row="0"
                                 Title="{Binding IsExpensesTabSelected, Converter={x:Static local:BoolConverters.ToExpenseOrRevenueCategories}}"
                                 ItemsSource="{Binding CurrentCategories}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search categories...'}"
                                 ShowFilterButton="False"
@@ -96,12 +97,19 @@
                                                                    HorizontalAlignment="Center"
                                                                    VerticalAlignment="Center" />
                                                     </Border>
-                                                    <TextBlock Grid.Column="1" Text="{Binding Name}"
-                                                               FontSize="14"
-                                                               FontWeight="Medium"
-                                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                                               VerticalAlignment="Center"
-                                                               TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="14"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsFromTemplate}">
+                                                            <PathIcon Data="{x:Static icons:Icons.Lock}" Width="10" Height="10"
+                                                                      Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            <TextBlock Text="{Binding TemplateText}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
                                                 </Grid>
                                             </table:ArgoTableCell.CellContent>
                                         </table:ArgoTableCell>
@@ -136,6 +144,7 @@
                                                     <!-- Move to different parent/make sub-category -->
                                                     <Button Classes="icon-button"
                                                             ToolTip.Tip="{loc:Loc 'Move to different category'}"
+                                                            IsVisible="{Binding !IsFromTemplate}"
                                                             Command="{Binding $parent[ItemsControl].((vm:CategoriesPageViewModel)DataContext).OpenMoveModalCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.ChevronRight}"
@@ -150,6 +159,7 @@
                                                     </Button>
                                                     <Button Classes="icon-button danger"
                                                             ToolTip.Tip="{loc:Loc Delete}"
+                                                            IsVisible="{Binding !IsFromTemplate}"
                                                             Command="{Binding $parent[ItemsControl].((vm:CategoriesPageViewModel)DataContext).OpenDeleteConfirmCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Delete}"

@@ -77,6 +77,11 @@ public class LineItem
     [JsonPropertyName("unit")]
     public string Unit { get; set; } = string.Empty;
 
+    /// <summary>The UN/ECE Recommendation 20 code for <see cref="Unit"/>, copied from the product with it; null when the unit's code is known.</summary>
+    [JsonPropertyName("unitCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UnitCode { get; set; }
+
     /// <summary>
     /// Unit price or rate per item.
     /// </summary>
@@ -88,6 +93,31 @@ public class LineItem
     /// </summary>
     [JsonPropertyName("taxRate")]
     public decimal TaxRate { get; set; }
+
+    /// <summary>The tax code that decides this line's tax: {CC}:{id} from a rules file, or custom:{id}.</summary>
+    [JsonPropertyName("taxCodeId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxCodeId { get; set; }
+
+    /// <summary>The HSN or SAC code an Indian invoice prints on the line, or a Pakistani invoice's HS code, copied from the product and changeable on the line.</summary>
+    [JsonPropertyName("hsnCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HsnCode { get; set; }
+
+    /// <summary>The GST unit quantity code an Indian invoice prints, such as NOS.</summary>
+    [JsonPropertyName("gstUnit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? GstUnit { get; set; }
+
+    /// <summary>The product's GST rate in percent, kept on the line because an export or reverse-charge code charges none on the invoice.</summary>
+    [JsonPropertyName("gstRate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? GstRate { get; set; }
+
+    /// <summary>The retail price printed on one unit, copied from the product, on which Pakistan taxes Third Schedule goods.</summary>
+    [JsonPropertyName("retailPrice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? RetailPrice { get; set; }
 
     /// <summary>
     /// Discount amount applied to this line item.

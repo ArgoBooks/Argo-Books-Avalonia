@@ -24,7 +24,7 @@ public static class RoePdfRenderer
     {
         ArgumentNullException.ThrowIfNull(sheet);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 
@@ -204,6 +204,7 @@ public static class RoePdfRenderer
         PayFrequency.Weekly => "Weekly",
         PayFrequency.SemiMonthly => "Semi-monthly",
         PayFrequency.Monthly => "Monthly",
+        PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
         _ => "Biweekly",
     };
 

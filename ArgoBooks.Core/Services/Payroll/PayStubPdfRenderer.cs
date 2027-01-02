@@ -19,7 +19,7 @@ public static class PayStubPdfRenderer
     public static byte[] Render(PayRun run, PayRunLine line, PayrollYearToDate ytd,
                                 CompanyData companyData, string currencySymbol = "$")
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 

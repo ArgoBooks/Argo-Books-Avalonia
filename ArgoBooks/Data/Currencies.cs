@@ -29,6 +29,7 @@ public static class Currencies
         "BDT - Bangladeshi Taka (Tk)",
         "BGN - Bulgarian Lev (лв)",
         "BRL - Brazilian Real (R$)",
+        "BWP - Botswana Pula (P)",
         "BYN - Belarusian Ruble (Br)",
         "CAD - Canadian Dollar ($)",
         "CHF - Swiss Franc (CHF)",
@@ -47,6 +48,7 @@ public static class Currencies
         "ILS - Israeli Shekel (ILS)",
         "INR - Indian Rupee (₹)",
         "ISK - Icelandic Króna (kr)",
+        "JMD - Jamaican Dollar (J$)",
         "JPY - Japanese Yen (¥)",
         "KES - Kenyan Shilling (KSh)",
         "KRW - South Korean Won (₩)",
@@ -71,10 +73,12 @@ public static class Currencies
         "SGD - Singapore Dollar (S$)",
         "THB - Thai Baht (THB)",
         "TRY - Turkish Lira (₺)",
+        "TTD - Trinidad and Tobago Dollar (TT$)",
         "TWD - Taiwan Dollar (NT$)",
         "UAH - Ukrainian Hryvnia (₴)",
         "USD - US Dollar ($)",
         "VND - Vietnamese Dong (₫)",
-        "ZAR - South African Rand (R)"
+        "ZAR - South African Rand (R)",
+        "ZWG - Zimbabwe Gold (ZiG)"
     ];
 }

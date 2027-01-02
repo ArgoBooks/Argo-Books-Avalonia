@@ -1,0 +1,245 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:views="using:ArgoBooks.Views"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="ArgoBooks.Views.DonationReceiptsPage"
+             x:DataType="vm:DonationReceiptsPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip.ok"><Setter Property="Background" Value="{DynamicResource SuccessLightBrush}" /></Style>
+        <Style Selector="Border.chip.ok > TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" /></Style>
+        <Style Selector="Border.chip.warn"><Setter Property="Background" Value="{DynamicResource WarningLightBrush}" /></Style>
+        <Style Selector="Border.chip.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" /></Style>
+        <Style Selector="Border.chip.info"><Setter Property="Background" Value="{DynamicResource InfoLightBrush}" /></Style>
+        <Style Selector="Border.chip.info > TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" /></Style>
+        <Style Selector="Border.chip.bad"><Setter Property="Background" Value="{DynamicResource ErrorLightBrush}" /></Style>
+        <Style Selector="Border.chip.bad > TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" /></Style>
+        <Style Selector="Border.chip.primary"><Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" /></Style>
+        <Style Selector="Border.chip.primary > TextBlock"><Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" /></Style>
+        <Style Selector="TextBlock.sub">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="24">
+        <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+            <controls:StatCard Label="{loc:Loc 'Gifts received'}"
+                               Value="{Binding GiftsText}"
+                               SecondaryText="{Binding GiftsDetail}"
+                               Icon="{x:Static icons:Icons.Heart}"
+                               IconColor="Primary" />
+            <controls:StatCard Label="{Binding IssuedLabel}"
+                               Value="{Binding IssuedText}"
+                               SecondaryText="{Binding IssuedDetail}"
+                               Icon="{x:Static icons:Icons.CircleCheck}"
+                               IconColor="Success" />
+            <controls:StatCard Label="{Binding ReadyLabel}"
+                               Value="{Binding ReadyText}"
+                               SecondaryText="{Binding ReadyDetail}"
+                               Icon="{x:Static icons:Icons.Send}"
+                               IconColor="Info" />
+            <controls:StatCard Label="{Binding AttentionLabel}"
+                               Value="{Binding AttentionText}"
+                               SecondaryText="{Binding AttentionDetail}"
+                               Icon="{x:Static icons:Icons.Warning}"
+                               IconColor="Warning" />
+        </controls:StatCardsRow>
+
+        <!-- Shown only where the country has a yearly report of gifts to file with its tax authority -->
+        <Border Grid.Row="1" Margin="0,0,0,16" Padding="16,12" CornerRadius="8" IsVisible="{Binding HasYearlyReport}"
+                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,12,*,Auto">
+                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource InfoIconBgBrush}" VerticalAlignment="Center">
+                    <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="18" Height="18" Foreground="{DynamicResource InfoBrush}" />
+                </Border>
+                <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding YearlyReportTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding YearlyReportDetail}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <Button Grid.Column="3" Classes="secondary-button" Command="{Binding ExportYearlyReportCommand}" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
+                        <TextBlock Text="{Binding YearlyReportButton}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <table:ArgoTable Grid.Row="2"
+                         Title="{Binding TableTitle}"
+                         ItemsSource="{Binding Receipts}"
+                         IsLoading="{Binding IsTableLoading}"
+                         SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
+                         SearchPlaceholder="{loc:Loc 'Search donors...'}"
+                         AddCommand="{Binding IssueCommand}"
+                         AddButtonText="{Binding IssueButtonText}"
+                         AddButtonTooltip="{loc:Loc 'Number, sign and send every receipt that is ready'}"
+                         EmptyIcon="{x:Static icons:Icons.Heart}"
+                         EmptyTitle="{loc:Loc 'No gifts this year'}"
+                         EmptyMessage="{loc:Loc 'Mark a revenue entry as a donation and it shows here for its receipt.'}"
+                         ShowFilterButton="False"
+                         ColumnWidthsManager="{Binding ColumnWidths}"
+                         CurrentPage="{Binding CurrentPage, Mode=TwoWay}"
+                         TotalPages="{Binding TotalPages}"
+                         PageSize="{Binding PageSize, Mode=TwoWay}"
+                         PaginationText="{Binding PaginationText}"
+                         GoToPageCommand="{Binding GoToPageCommand}"
+                         GoToPreviousPageCommand="{Binding GoToPreviousPageCommand}"
+                         GoToNextPageCommand="{Binding GoToNextPageCommand}"
+                         ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}">
+
+            <table:ArgoTable.ExtraButtonsContent>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <ComboBox ItemsSource="{Binding AvailableYears}"
+                              SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                              Classes="form-combobox"
+                              MinWidth="100" />
+                    <ComboBox ItemsSource="{Binding StatusChoices}"
+                              SelectedIndex="{Binding StatusIndex, Mode=TwoWay}"
+                              Classes="form-combobox"
+                              MinWidth="150" />
+                    <Button Classes="secondary-button"
+                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                            Command="{Binding OpenSetupCommand}"
+                            ToolTip.Tip="{loc:Loc 'Registration number, signature and numbering'}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.Settings}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc Setup}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </table:ArgoTable.ExtraButtonsContent>
+
+            <table:ArgoTable.InfoBannerContent>
+                <views:NonprofitUpgradeBanner DataContext="{Binding Plan}" />
+            </table:ArgoTable.InfoBannerContent>
+
+            <table:ArgoTable.HeaderContent>
+                <StackPanel Orientation="Horizontal">
+                        <table:ArgoTableHeader Header="{loc:Loc Donor}" ColumnName="Donor"
+                                               ColumnWidth="{Binding ColumnWidths.DonorColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{Binding ReceiptHeader}" ColumnName="Receipt"
+                                               ColumnWidth="{Binding ColumnWidths.ReceiptColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Gifts}" ColumnName="Gifts"
+                                               ColumnWidth="{Binding ColumnWidths.GiftsColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{Binding AmountHeader}" ColumnName="Amount"
+                                               ColumnWidth="{Binding ColumnWidths.AmountColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{Binding AdvantageHeader}" ColumnName="Advantage"
+                                               ColumnWidth="{Binding ColumnWidths.AdvantageColumnWidth}"
+                                               IsColumnVisible="{Binding ShowsEligible}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{Binding EligibleHeader}" ColumnName="Eligible"
+                                               ColumnWidth="{Binding ColumnWidths.EligibleColumnWidth}"
+                                               IsColumnVisible="{Binding ShowsEligible}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status"
+                                               ColumnWidth="{Binding ColumnWidths.StatusColumnWidth}"
+                                               IsSortable="False" ColumnWidths="{Binding ColumnWidths}" />
+
+                        <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
+                                               ColumnWidth="{Binding ColumnWidths.ActionsColumnWidth}"
+                                               IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                </StackPanel>
+            </table:ArgoTable.HeaderContent>
+
+            <table:ArgoTable.RowsContent>
+                <ItemsControl Classes="table-rows" ItemsSource="{Binding Receipts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DonationReceiptDisplayItem">
+                            <Border Padding="24,0,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" MinHeight="56">
+                                <StackPanel Orientation="Horizontal">
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ColumnWidths.DonorColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding DonorName}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Classes="sub" Text="{Binding DonorDetail}" />
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+
+                                    <table:ArgoTableCell Text="{Binding ReceiptText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ColumnWidths.ReceiptColumnWidth}" />
+
+                                    <table:ArgoTableCell Text="{Binding GiftsText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ColumnWidths.GiftsColumnWidth}" />
+
+                                    <table:ArgoTableCell Text="{Binding AmountText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ColumnWidths.AmountColumnWidth}" />
+
+                                    <table:ArgoTableCell Text="{Binding AdvantageText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ColumnWidths.AdvantageColumnWidth}"
+                                                         IsColumnVisible="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ShowsEligible}" />
+
+                                    <table:ArgoTableCell Text="{Binding EligibleText}" ColumnWidth="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ColumnWidths.EligibleColumnWidth}"
+                                                         IsColumnVisible="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ShowsEligible}" />
+
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ColumnWidths.StatusColumnWidth}">
+                                        <table:ArgoTableCell.CellContent>
+                                            <Border Classes="chip" Classes.ok="{Binding IsIssued}" Classes.info="{Binding IsReady}" Classes.warn="{Binding IsWarning}" Classes.bad="{Binding IsDanger}">
+                                                <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                                            </Border>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).ColumnWidths.ActionsColumnWidth}" ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Save as PDF'}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).SavePdfCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanView}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{Binding EmailTip}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).EmailCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanEmail}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Send}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc 'Cancel and replace'}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:DonationReceiptsPageViewModel)DataContext).CancelAndReplaceCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanCancel}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Block}" Width="16" Height="16" />
+                                                    </Button>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </table:ArgoTable.RowsContent>
+        </table:ArgoTable>
+    </Grid>
+</UserControl>

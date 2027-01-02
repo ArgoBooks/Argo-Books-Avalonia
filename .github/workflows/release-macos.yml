@@ -1,7 +1,7 @@
 name: Build macOS app
 
 # Manual trigger only: Actions tab -> "Build macOS app" -> Run workflow.
-# Runs packaging/macos/build-app.sh for Apple silicon and Intel and uploads both zips and the update files as one artifact.
+# Runs packaging/macos/build-app.sh for Apple silicon and Intel and uploads both zips, both disk images and the update files as one artifact.
 on:
   workflow_dispatch:
   workflow_call:
@@ -131,13 +131,15 @@ jobs:
             echo "The secrets are described in docs/setup/OneTimeReleaseSetup.md."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload zips and update files
+      - name: Upload zips, disk images and update files
         uses: actions/upload-artifact@v7
         with:
           name: ArgoBooks-${{ steps.version.outputs.version }}-macos${{ steps.secrets.outputs.signed != 'true' && '-UNSIGNED' || '' }}
           path: |
             publish/ArgoBooks-*-osx-arm64.zip
             publish/ArgoBooks-*-osx-x64.zip
+            publish/ArgoBooks-*-osx-arm64.dmg
+            publish/ArgoBooks-*-osx-x64.dmg
             publish/velopack/osx-arm64/
             publish/velopack/osx-x64/
           if-no-files-found: error

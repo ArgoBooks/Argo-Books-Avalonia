@@ -1,0 +1,73 @@
+{
+  "formatVersion": 1,
+  "country": "ID",
+  "name": "Indonesia",
+  "revision": 1,
+  "currency": "IDR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-01",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "id-djp",
+      "name": "Directorate General of Taxes (DJP)",
+      "currency": "IDR",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "id-ppn",
+      "name": "PPN",
+      "agencyId": "id-djp",
+      "rates": [ { "from": "2022-04-01", "percent": 11 } ],
+      "aliases": [ "PPN", "VAT", "Pajak Pertambahan Nilai" ]
+    },
+    {
+      "id": "id-ppn-luxury",
+      "name": "PPN (luxury goods)",
+      "agencyId": "id-djp",
+      "rates": [ { "from": "2025-01-01", "percent": 12 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "PPN {rate} (12% on an 11/12 base)", "treatment": "Standard", "parts": [ { "partId": "id-ppn" } ], "isDefault": true },
+    { "id": "luxury", "name": "PPN {rate} (luxury goods taxed with PPnBM)", "treatment": "Standard", "parts": [ { "partId": "id-ppn-luxury" } ] },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "reverse-charge-purchase", "name": "Self-assessed PPN {rate} (imported services)", "treatment": "ReverseCharge", "parts": [ { "partId": "id-ppn" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "id-djp", "amount": 4800000000, "currency": "IDR", "basis": "calendarYear", "text": "Indonesia asks sellers to register as a PKP for VAT once turnover in a tax year passes IDR 4,800,000,000." }
+  ],
+  "sources": [
+    { "title": "DJP Coretaxpedia: Batas waktu pelaporan dan pembayaran (PPN paid and SPT Masa PPN filed by the end of the following month)", "edition": "updated 2025-09-17, read 2026-12-25", "url": "https://pajak.go.id/id/coretaxpedia/batas-waktu-pelaporan-pembayaran", "file": "ID/djp-coretaxpedia-batas-waktu.html" },
+    { "title": "PMK 81 Tahun 2024 (tax provisions under the core tax system, replaces PMK 242/2014)", "edition": "in force 2025-01-01, read 2026-12-25", "url": "https://jdih.kemenkeu.go.id/download/372ac3d7-b7ee-404e-8ffd-096ec5e19304/81%20Tahun%202024.pdf", "file": "ID/pmk-81-2024.pdf" },
+    { "title": "PMK 131 Tahun 2024 (VAT rate 12%, other value 11/12, full price for PPnBM luxury goods), Pasal 2 to 6", "edition": "in force 2025-01-01, read 2026-12-22", "url": "https://peraturan.bpk.go.id/Details/311485/pmk-no-131-tahun-2024", "file": "ID/bpk-pmk-131-2024-tarif-ppn-12-nilai-lain-11-12.txt" },
+    { "title": "PMK 197/PMK.03/2013 (small business limit IDR 4,800,000,000)", "edition": "in force 2014-01-01, read 2026-12-22", "url": "https://peraturan.bpk.go.id/Details/150339/pmk-no-197pmk032013", "file": "ID/bpk-pmk-197-2013-batasan-pengusaha-kecil-4-8-miliar.txt" },
+    { "title": "PMK 60/PMK.03/2022 (PPN on digital goods and services sold through electronic systems by foreign sellers)", "edition": "read 2026-12-22", "url": "https://peraturan.bpk.go.id/Read/209780/60_PMK.03_2022.pdf", "file": "ID/bpk-pmk-60-2022-pmse-ppn-excerpt.txt" },
+    { "title": "PwC Worldwide Tax Summaries, Indonesia other taxes (exports zero-rated, self-assessed PPN on imported services, monthly filing and payment)", "edition": "read 2026-12-25", "url": "https://taxsummaries.pwc.com/indonesia/corporate/other-taxes", "file": "ID/pwc-indonesia-other-taxes.html" },
+    { "title": "Ortax: Tarif PPN terbaru pasca UU HPP (11% from 2022-04-01, 0% on exports of goods, intangibles and services)", "edition": "read 2026-12-25", "url": "https://ortax.org/subjek-pilihan/1/tarif-ppn-terbaru-pasca-uu-hpp", "file": "ID/ortax-tarif-ppn-uu-hpp.html" },
+    { "title": "DDTCNews: UU HPP Pasal 7 ayat (1) huruf a, PPN 11% from 2022-04-01", "edition": "read 2026-12-25", "url": "https://news.ddtc.co.id/berita/nasional/37467/begini-aturan-penyesuaian-kenaikan-tarif-ppn-di-uu-hpp", "file": "ID/ddtc-tarif-ppn-uu-hpp.html" }
+  ]
+}

@@ -1,0 +1,715 @@
+{
+  "sources": [
+    "https://file.go.gov.sg/ir8a-import-template.xlsx",
+    "https://file.go.gov.sg/aisapi2-dataitems.xlsx",
+    "https://www.iras.gov.sg/taxes/individual-income-tax/employers/auto-inclusion-scheme-(ais)-for-employment-income",
+    "https://www.iras.gov.sg/taxes/individual-income-tax/employers/auto-inclusion-scheme-(ais)-for-employment-income/submit-employment-income-records",
+    "https://www.iras.gov.sg/taxes/individual-income-tax/employers/auto-inclusion-scheme-(ais)-for-employment-income/reporting-employee-earnings-(ir8a-appendix-8a-appendix-8b)"
+  ],
+  "templateUrl": "https://file.go.gov.sg/ir8a-import-template.xlsx",
+  "templateVersion": "version 1.0",
+  "headers": [
+    "*Record No.",
+    "*ID Type [Choose option]",
+    "*ID No.",
+    "*Full Name of Employee as per NRIC/FIN",
+    "*Sex [Choose option]",
+    "*Date of Birth (YYYY-MM-DD)",
+    "Designation",
+    "Residential Address [Choose option]",
+    "Address Details",
+    "Postal Code",
+    "Country/ Region [Choose option]",
+    "Date of Commencement (YYYY-MM-DD)",
+    "Date of Cessation/posted overseas (YYYY-MM-DD)",
+    "Bank salary is credited to [Choose option]",
+    "a) Gross Salary",
+    "b) Bonus",
+    "Date of bonus paid (YYYY-MM-DD)",
+    "c) Director's fee",
+    "Date of director's fee approved (YYYY-MM-DD)",
+    "Total of items d1 to d8 (excluding 3b & 7b) <Amount is automatically computed after record import to digital service>",
+    "d1) Allowances",
+    "d2) Gross Commission",
+    "d4.1(i) Gratuity/ Notice Pay/ Ex-gratia payment/ Others indicator <Indicator is automatically prefilled when applicable after record import to digital service>",
+    "d3(a) Gratuity/ Notice Pay/ Ex-gratia payment/ Others",
+    " Compensation for loss of office indicator <Indicator is automatically prefilled when applicable after record import to digital service>",
+    "d3(b) Compensation for loss of office",
+    "d4(a) Retirement benefits including gratuities/ pension/ commutation of pension/ lump sum payments, etc from pension/ provident fund <Name of fund>",
+    "d4(b) Amount accrued from 01/01/1993",
+    "d5) Contributions made by employer to any Pension/Provident Fund constituted outside Singapore without tax concession",
+    "d6) Excess / voluntary contribution to CPF by employer ",
+    "d7(a) Gains & profits via share options for Sec.10(1)(b) [This item is computed automatically after record import into digital service]",
+    "d7(b) Gains & profits via share options for Sec.10(1)(g) [This item is computed automatically after record import into digital service]",
+    "d8) Value of benefits-in-kind <This item is computed automatically after record import into digital service>",
+    "d9(ii) Appendix 8A indicator <This item to be entered after record import into digital service>",
+    "e(i) Remission/ Overseas Posting/ Exempt Indicator [choose option]",
+    "e(ii) Amount of income for the Remission/ Overseas Posting/ Exempt Indicator selected",
+    "f) Employee's income tax borne by employer? [Choose option]",
+    "f(i) Amount of income for which tax is borne by employer",
+    "f(ii) Fixed amount of tax for which tax is borne by employee",
+    "g) Section 45 (applicable to non-resident director) [Choose option]",
+    "Employee's compulsory CPF contribution",
+    "DONATIONS deducted from salaries for Yayasan Mendaki Fund/Community Chest of Singapore/SINDA/CDAC/ECF/Other tax exempt donations",
+    "CONTRIBUTIONS deducted from salaries to Mosque Building Fund",
+    "LIFE INSURANCE PREMIUMS deducted from salaries  "
+  ],
+  "banks": [
+    {
+      "name": "ALLIED IRISH BANKS PLC",
+      "code": "8262"
+    },
+    {
+      "name": "AMERICAN EXPRESS BANK LTD",
+      "code": "7454"
+    },
+    {
+      "name": "ANEXT BANK",
+      "code": "9742"
+    },
+    {
+      "name": "ANZ",
+      "code": "7931"
+    },
+    {
+      "name": "ARAB BANK LTD",
+      "code": "8253"
+    },
+    {
+      "name": "ARAB BANKING CORPORATION BSC",
+      "code": "8217"
+    },
+    {
+      "name": "BAN HIN LEE BANK BERHAD",
+      "code": "7038"
+    },
+    {
+      "name": "BANCA COMMERCIAL ITALIANA",
+      "code": "7436"
+    },
+    {
+      "name": "BANCA NAZIONAL DEL LAVORO",
+      "code": "8332"
+    },
+    {
+      "name": "BANCO DO BRASIL SA",
+      "code": "7825"
+    },
+    {
+      "name": "BANGKOK BANK PUBLIC CO. LTD",
+      "code": "7047"
+    },
+    {
+      "name": "BANK OF AMERICA NT & SA",
+      "code": "7065"
+    },
+    {
+      "name": "BANK OF CHINA",
+      "code": "7083"
+    },
+    {
+      "name": "BANK OF HAWAII",
+      "code": "8642"
+    },
+    {
+      "name": "BANK OF INDIA",
+      "code": "7108"
+    },
+    {
+      "name": "BANK OF MONTREAL",
+      "code": "7612"
+    },
+    {
+      "name": "BANK OF NEW ZEALAND",
+      "code": "8129"
+    },
+    {
+      "name": "BANK OF SINGAPORE LIMITED",
+      "code": "7117"
+    },
+    {
+      "name": "BANK OF TOKYO-MITSUBISHI",
+      "code": "7126"
+    },
+    {
+      "name": "BANK ONE",
+      "code": "8952"
+    },
+    {
+      "name": "BANKERS TRUST COMPANY",
+      "code": "7560"
+    },
+    {
+      "name": "BANQUE BRUXELLES LAMBERT S A",
+      "code": "8068"
+    },
+    {
+      "name": "BANQUE FRANCAISE DU COMM EXT",
+      "code": "8156"
+    },
+    {
+      "name": "BANQUE INT L A LUXEMBOURG SA",
+      "code": "8581"
+    },
+    {
+      "name": "BANQUE PARIBAS",
+      "code": "8059"
+    },
+    {
+      "name": "BANQUE WORMS",
+      "code": "8244"
+    },
+    {
+      "name": "BARCLAYS BANK PLC",
+      "code": "7533"
+    },
+    {
+      "name": "BAYERISCHE LANDESBANK G",
+      "code": "7445"
+    },
+    {
+      "name": "BERLINER HANDELS UND FRANK  B",
+      "code": "8369"
+    },
+    {
+      "name": "BNP PARIBAS",
+      "code": "7418"
+    },
+    {
+      "name": "C ITALIANO",
+      "code": "8767"
+    },
+    {
+      "name": "CANADIAN IMPERIAL BANK OF C",
+      "code": "7773"
+    },
+    {
+      "name": "CHEMICAL BANK",
+      "code": "7597"
+    },
+    {
+      "name": "CHIAO TUNG BANK",
+      "code": "8235"
+    },
+    {
+      "name": "CHINA CITIC -SG",
+      "code": "9423"
+    },
+    {
+      "name": "CHINATRUST COMMERCIAL BANK CO. LTD",
+      "code": "9353"
+    },
+    {
+      "name": "CHIRSTIANIA BANK O KERDITKASSE",
+      "code": "8457"
+    },
+    {
+      "name": "CHO HUNG BANK",
+      "code": "8615"
+    },
+    {
+      "name": "CHUNG KHIAW BANK LIMITED",
+      "code": "7162"
+    },
+    {
+      "name": "CIMB BANK BERHAD",
+      "code": "7986"
+    },
+    {
+      "name": "CITIBANK NA",
+      "code": "7214"
+    },
+    {
+      "name": "CITIBANK SINGAPORE LTD",
+      "code": "9201"
+    },
+    {
+      "name": "COMMERZBANK AG, SINGAPORE",
+      "code": "8606"
+    },
+    {
+      "name": "COMMONWEALTH BANK OF AUSTRALIA",
+      "code": "8208"
+    },
+    {
+      "name": "COMPAGNIE FINANCIERE DE CIC ET",
+      "code": "8299"
+    },
+    {
+      "name": "CREDIT AGRICOLE CORP & INVEST",
+      "code": "7135"
+    },
+    {
+      "name": "CREDIT LYONNAIS",
+      "code": "7861"
+    },
+    {
+      "name": "CREDIT SUISSE",
+      "code": "7481"
+    },
+    {
+      "name": "DAI ICHI KANGYO BANK LTD",
+      "code": "7755"
+    },
+    {
+      "name": "DBS FINANCE LTD",
+      "code": "5034"
+    },
+    {
+      "name": "DBS/POSB",
+      "code": "7171"
+    },
+    {
+      "name": "DEN DANSKE BANK AKTIESELSKAB",
+      "code": "8138"
+    },
+    {
+      "name": "DEUTSCHE BANK AG",
+      "code": "7463"
+    },
+    {
+      "name": "DNB NOR BANK ASA",
+      "code": "7737"
+    },
+    {
+      "name": "DRESDNER BANK AG",
+      "code": "7393"
+    },
+    {
+      "name": "FAR EASTERN BANK LTD",
+      "code": "7199"
+    },
+    {
+      "name": "FIRST COMMERCIAL BANK",
+      "code": "7764"
+    },
+    {
+      "name": "FIRST NATIONAL BANK OF BOSTON",
+      "code": "7843"
+    },
+    {
+      "name": "FOUR SEAS BANK LTD",
+      "code": "7223"
+    },
+    {
+      "name": "GREAT PACIFIC FINANCE LTD",
+      "code": "5006"
+    },
+    {
+      "name": "GXS BANK PTE. LTD",
+      "code": "9751"
+    },
+    {
+      "name": "HABIB BANK LIMITED",
+      "code": "7409"
+    },
+    {
+      "name": "HANIL BANK",
+      "code": "8758"
+    },
+    {
+      "name": "HILL SAMUEL BANK",
+      "code": "8633"
+    },
+    {
+      "name": "HL BANK",
+      "code": "7287"
+    },
+    {
+      "name": "HONG LEONG FINANCE",
+      "code": "5027"
+    },
+    {
+      "name": "HSBC BANK (SINGAPORE) LIMITED",
+      "code": "9548"
+    },
+    {
+      "name": "HSBC SINGAPORE BRANCH",
+      "code": "7232"
+    },
+    {
+      "name": "ICICI BANK",
+      "code": "9186"
+    },
+    {
+      "name": "INDIAN BANK",
+      "code": "7241"
+    },
+    {
+      "name": "INDIAN OVERSEAS BANK",
+      "code": "7250"
+    },
+    {
+      "name": "INDUSTRIAL AND COMMERCIAL BANK",
+      "code": "7269"
+    },
+    {
+      "name": "INDUSTRIAL AND COMMERICAL BOC",
+      "code": "8712"
+    },
+    {
+      "name": "INDUSTRIAL BANK OF KOREA",
+      "code": "8730"
+    },
+    {
+      "name": "INTERNATIONAL BANK SINGAPORE",
+      "code": "7676"
+    },
+    {
+      "name": "INTERNATIONAL NEDERLANDEN",
+      "code": "8509"
+    },
+    {
+      "name": "INTESA SANPAOLO S.P.A.",
+      "code": "8350"
+    },
+    {
+      "name": "JPMORGAN CHASE BANK",
+      "code": "7153"
+    },
+    {
+      "name": "KANSALLIS OSAKE PANKKI",
+      "code": "8448"
+    },
+    {
+      "name": "KEPPEL TAT LEE BANK",
+      "code": "7029"
+    },
+    {
+      "name": "KOREA EXCHANGE BANK",
+      "code": "7490"
+    },
+    {
+      "name": "KOREA FIRST BANK",
+      "code": "8660"
+    },
+    {
+      "name": "KREDIETBK",
+      "code": "8703"
+    },
+    {
+      "name": "KRUNG THAI BANK PCL",
+      "code": "8785"
+    },
+    {
+      "name": "LANDESBANK BADEN-WURTTEMBERG",
+      "code": "8873"
+    },
+    {
+      "name": "LEE WAH BANK LIMITED",
+      "code": "7296"
+    },
+    {
+      "name": "LONG TERM CREDIT BANK OF JAPAN",
+      "code": "8022"
+    },
+    {
+      "name": "MALAYAN BANKING BERHAD",
+      "code": "9636"
+    },
+    {
+      "name": "MARIBANK SINGAPORE PTE LTD",
+      "code": "9779"
+    },
+    {
+      "name": "MAYBANK SINGAPORE LIMITED",
+      "code": "7302"
+    },
+    {
+      "name": "MEES PIERSO NV",
+      "code": "8697"
+    },
+    {
+      "name": "MITSUBISHI TRUST AND BANKING",
+      "code": "8475"
+    },
+    {
+      "name": "MIZUHO CORP BANK",
+      "code": "7621"
+    },
+    {
+      "name": "MONETARY AUTHORITY SINGAPORE",
+      "code": "9803"
+    },
+    {
+      "name": "MONTE DEI PASCHI DI SIENA",
+      "code": "8411"
+    },
+    {
+      "name": "MORGAN GRENFELL AND CO LTD",
+      "code": "8536"
+    },
+    {
+      "name": "MORGAN GUARANTY TRUST CO OF NY",
+      "code": "7694"
+    },
+    {
+      "name": "MOSCOW NARODNY BANK LIMITED",
+      "code": "7427"
+    },
+    {
+      "name": "NAT CANADA",
+      "code": "8679"
+    },
+    {
+      "name": "NATIONAL AUSTRALIA BANK LTD",
+      "code": "8077"
+    },
+    {
+      "name": "NATIONAL BANK OF KUWAIT S A K",
+      "code": "8280"
+    },
+    {
+      "name": "NATIONAL WESTMINSTER BANK PLC",
+      "code": "7551"
+    },
+    {
+      "name": "NATIONSBANK OF NTH CAROLINA NA",
+      "code": "7700"
+    },
+    {
+      "name": "NORDEA BANK AB S'PORE BRANCH",
+      "code": "8518"
+    },
+    {
+      "name": "NORW B MIN",
+      "code": "8651"
+    },
+    {
+      "name": "OCBC",
+      "code": "7339"
+    },
+    {
+      "name": "OTHERS",
+      "code": "1111"
+    },
+    {
+      "name": "OVERSEA  UNION BANK LTD",
+      "code": "7348"
+    },
+    {
+      "name": "PHILIPPINE NATIONAL BANK",
+      "code": "7870"
+    },
+    {
+      "name": "POST OFFICE SAVINGS BANK",
+      "code": "9812"
+    },
+    {
+      "name": "POSTIPANKK",
+      "code": "8721"
+    },
+    {
+      "name": "PT BANK EKSPOR IMPOR INDONESIA",
+      "code": "8749"
+    },
+    {
+      "name": "PT BANK NEGARA INDONESIA",
+      "code": "7056"
+    },
+    {
+      "name": "QATAR NATIONAL BANK SAQ",
+      "code": "9326"
+    },
+    {
+      "name": "RABOBANK NEDERLAND",
+      "code": "8439"
+    },
+    {
+      "name": "RBS",
+      "code": "7010"
+    },
+    {
+      "name": "REPUBLIC NATIONAL BANK OF NY",
+      "code": "8563"
+    },
+    {
+      "name": "RHB BANK BERHAD",
+      "code": "7366"
+    },
+    {
+      "name": "SAKURA BANK",
+      "code": "7320"
+    },
+    {
+      "name": "SING INVESTMENTS & FINANCE LTD",
+      "code": "5033"
+    },
+    {
+      "name": "SINGAPURA FINANCE",
+      "code": "5029"
+    },
+    {
+      "name": "SKANDINAVISKA ENSKILDA BANKER",
+      "code": "8527"
+    },
+    {
+      "name": "SOCIETE GENERALE",
+      "code": "7852"
+    },
+    {
+      "name": "STANDARD CHARTERED BANK",
+      "code": "7144"
+    },
+    {
+      "name": "STANDARD CHARTERED BANK (SG)",
+      "code": "9496"
+    },
+    {
+      "name": "STATE BANK OF INDIA",
+      "code": "7791"
+    },
+    {
+      "name": "SUMITOMO MITSUI BANKING CORP",
+      "code": "7472"
+    },
+    {
+      "name": "SUMITOMO TRUST AND BANKING",
+      "code": "8101"
+    },
+    {
+      "name": "SVENSKA HANDALSBANKEN",
+      "code": "8493"
+    },
+    {
+      "name": "TAT LEE BANK LTD",
+      "code": "7588"
+    },
+    {
+      "name": "THAI FARMERS BANK PCL",
+      "code": "8776"
+    },
+    {
+      "name": "THE ASAHI BANK LIMITED",
+      "code": "8305"
+    },
+    {
+      "name": "THE BANK OF EAST ASIA LTD",
+      "code": "7092"
+    },
+    {
+      "name": "THE BANK OF NEW YORK",
+      "code": "7728"
+    },
+    {
+      "name": "THE BANK OF NOVE SCOTTA",
+      "code": "7658"
+    },
+    {
+      "name": "THE BANK OF YOKOHAMA LTD",
+      "code": "8484"
+    },
+    {
+      "name": "THE COMMERCIAL BANK OF KOREA L",
+      "code": "7995"
+    },
+    {
+      "name": "THE DAIWA BANK LTD",
+      "code": "7922"
+    },
+    {
+      "name": "THE HOKKAIDO TAKUSHOKU BANK L",
+      "code": "8323"
+    },
+    {
+      "name": "THE INDUSTRIAL BANK JAPAN LTD",
+      "code": "7816"
+    },
+    {
+      "name": "THE KHANGTUNG PROVINCIAL BANK",
+      "code": "7278"
+    },
+    {
+      "name": "THE MITSUBISHI BANK LIMITED",
+      "code": "7506"
+    },
+    {
+      "name": "THE MITSUI TRUST AND BANK LTD",
+      "code": "8095"
+    },
+    {
+      "name": "THE NIPPON CREDIT BANK LTD",
+      "code": "8378"
+    },
+    {
+      "name": "THE NORINCHU KIN BANK",
+      "code": "8688"
+    },
+    {
+      "name": "THE ROYAL BANK OF CANADA",
+      "code": "7667"
+    },
+    {
+      "name": "THE ROYAL BANK OF SCOTLAND PLC",
+      "code": "8271"
+    },
+    {
+      "name": "THE TOKAI BANK LTD",
+      "code": "7834"
+    },
+    {
+      "name": "THE TOYO TRUST  BANKING CO LTD",
+      "code": "8396"
+    },
+    {
+      "name": "TRUST BANK SINGAPORE LIMITED",
+      "code": "9801"
+    },
+    {
+      "name": "UBS AG",
+      "code": "7685"
+    },
+    {
+      "name": "UCO BANK",
+      "code": "7357"
+    },
+    {
+      "name": "UFJ BANK LIMITED",
+      "code": "7807"
+    },
+    {
+      "name": "UMBC FINANCE LTD",
+      "code": "5031"
+    },
+    {
+      "name": "UNIBANK OF DENMARK AS",
+      "code": "8554"
+    },
+    {
+      "name": "UNICREDIT BANK AG",
+      "code": "8855"
+    },
+    {
+      "name": "UNION BANK OF SWITZERLAND",
+      "code": "7904"
+    },
+    {
+      "name": "UNION DE BANQUE ARABES ET F U",
+      "code": "8110"
+    },
+    {
+      "name": "UNITED OVERSEAS FINANCE LTD",
+      "code": "5032"
+    },
+    {
+      "name": "UOB",
+      "code": "7375"
+    },
+    {
+      "name": "WESTDEUTSCHE LANDESBANK G",
+      "code": "8624"
+    },
+    {
+      "name": "WESTPAC BANKING CORPORATION",
+      "code": "7889"
+    },
+    {
+      "name": "YASUDA TRUST AND BANKING LTD",
+      "code": "8387"
+    }
+  ],
+  "aisThreshold": 5,
+  "dueMonth": 3,
+  "dueDay": 1,
+  "maxRecordsPerFile": 200
+}

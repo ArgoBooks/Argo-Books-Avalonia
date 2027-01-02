@@ -1,0 +1,14 @@
+{
+  "id": "5b45453c-cdd0-11ed-afa1-0242ac120002",
+  "status": "OK",
+  "workflow_id": "186522a6-e697-4e34-8498-eee961bcb845",
+  "silo_entry_id": "75fa764a-cdd0-11ed-afa1-0242ac120002",
+  "completed_at": "2024-07-12T10:00:04.000Z",
+  "faults": [
+    {
+      "provider": "ilyda.send",
+      "code": "",
+      "message": "Fatal error 301: Invoice with ΜΑΡΚ 400001932212332 not found for VAT number 177472438"
+    }
+  ]
+}

@@ -1,11 +1,14 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.TaxReturn;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.TaxReturn;
+using ArgoBooks.Core.Services.TaxReturn.India;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -17,9 +20,10 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>A tax year's income and expenses on the lines of the T2125 or Schedule C, ready to type into tax software.</summary>
+/// <summary>A tax year's income and expenses on the lines of the company's tax form, ready to type into tax software.</summary>
 public partial class TaxSummaryModalViewModel : ViewModelBase
 {
+    /// <summary>The form the shown year is on, which for a UK business can change with the year's turnover.</summary>
     private TaxForm? _form;
     private TaxSummary? _summary;
     private List<int> _activeYears = [];
@@ -28,15 +32,103 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isOpen;
 
+    /// <summary>What the window covers and who the form is for.</summary>
     [ObservableProperty]
-    private bool _isT2125 = true;
+    private string _introText = string.Empty;
+
+    /// <summary>Set when the business files a return the summary doesn't cover, in place of the form's figures.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasForm))]
+    private string? _otherReturnText;
+
+    /// <summary>A line about who the form is for, such as a partner's share, when the business type calls for one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFormNote))]
+    private string? _formNote;
+
+    /// <summary>Which of the UK's self-employment pages the year is on, and why.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPagesText))]
+    private string? _pagesText;
+
+    public bool HasForm => OtherReturnText == null;
+
+    public bool HasFormNote => !string.IsNullOrEmpty(FormNote);
+
+    public bool HasPagesText => !string.IsNullOrEmpty(PagesText);
+
+    public static string IntroFor(TaxForm form) => form switch
+    {
+        TaxForm.T2125 => "Your business income and expenses on the lines of form T2125. For sole proprietors and partners. A corporation files a T2 instead.".Translate(),
+        TaxForm.SA103S or TaxForm.SA103F => "Your business income and expenses on the boxes of the Self Assessment self-employment pages. For sole traders. A partnership, LLP or limited company files another return.".Translate(),
+        TaxForm.BpiSchedule => "Your business income and expenses on the labels of the business and professional items schedule (item P8). For sole traders. A partnership, company or trust lodges its own return.".Translate(),
+        TaxForm.IR3B => "Your business income and expenses on the boxes of the IR3B schedule of business income, which goes with your IR3. For sole traders. A partnership, look-through company, company or trust files another return.".Translate(),
+        TaxForm.Form11 => "Your business income and expenses on the extracts from accounts of Form 11, with the adjustments and capital allowances. For sole traders. A partnership or company files another return.".Translate(),
+        _ => "Your business income and expenses on the lines of Schedule C. For sole proprietors and single-member LLCs.".Translate()
+    };
+
+    /// <summary>The line naming the UK pages the year is on and why, or null for any other form.</summary>
+    public static string? PagesTextFor(TaxSummary summary)
+    {
+        string limit = "£90,000";
+        return summary.Form switch
+        {
+            TaxForm.SA103S => "Your turnover for {0} is under {1}, so this is the short version of the self-employment pages (SA103S).".TranslateFormat(summary.YearName, limit),
+            TaxForm.SA103F => "Your turnover for {0} is {1} or more, so this is the full version of the self-employment pages (SA103F).".TranslateFormat(summary.YearName, limit),
+            _ => null
+        };
+    }
+
+    public static string OtherReturnNote(OtherTaxReturn? other) => other switch
+    {
+        OtherTaxReturn.CanadianCorporation => "Corporations report their income on a corporate tax return (T2), which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.CanadianCoOperative => "Co-operatives report their income on a corporate tax return (T2), which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.CanadianNonProfit => "Non-profits file a T1044 information return, or a T3010 if they are a registered charity. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UsPartnership => "Partnerships report their income on Form 1065, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UsSCorporation => "S corporations report their income on Form 1120-S, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UsCCorporation => "C corporations report their income on Form 1120, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UsNonProfit => "Non-profits report to the IRS on Form 990, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UkPartnership => "Partnerships and LLPs file a Partnership Tax Return (SA800), and each partner reports their share on the partnership pages (SA104) of their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UkLimitedCompany => "Limited companies report their income on a Company Tax Return (CT600), which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UkCharity => "Charities file a Company Tax Return (CT600), or a Trust and Estate Tax Return (SA900) if they are a trust, when HMRC asks for one. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.AuPartnership => "Partnerships lodge a partnership tax return, and each partner reports their share on their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.AuCompany => "Companies lodge a company tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.AuTrust => "Trusts lodge a trust tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.AuNonProfit => "Non-profits lodge a company tax return only if their income is taxable, and many lodge a yearly self-review return instead. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.NzPartnership => "Partnerships and look-through companies file an IR7, and each partner or owner reports their share on their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.NzCompany => "Companies report their income on an IR4, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.NzTrust => "Trusts report their income on an IR6, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.NzNonProfit => "Non-profits file their own return, such as a club or society return (IR9), unless they are exempt as a registered charity. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.IePartnership => "Partnerships file a Form 1 (Firms), and each partner also files their own Form 11. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.IeCompany => "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.IeCharity => "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.IndiaFirm => "Partnership firms and LLPs file ITR-5, which Argo Books doesn't prepare. Your chartered accountant can use the Income Statement and Balance Sheet.".Translate(),
+        OtherTaxReturn.IndiaCompany => "Companies file ITR-6, which Argo Books doesn't prepare. Your chartered accountant can use the Income Statement and Balance Sheet.".Translate(),
+        OtherTaxReturn.IndiaNonProfit => "Trusts and societies file ITR-7, which Argo Books doesn't prepare. Your chartered accountant can use the Income Statement and Balance Sheet.".Translate(),
+        _ => string.Empty
+    };
+
+    public static string? FormNoteFor(TaxForm form, string? businessType) => form switch
+    {
+        TaxForm.T2125 when BusinessTypes.Is(businessType, CompanyInfo.Partnership) =>
+            "Each partner reports their share of the profit on their own T2125.".Translate(),
+        TaxForm.ScheduleC when BusinessTypes.Is(businessType, CompanyInfo.Llc) =>
+            "This is for an LLC with one owner. An LLC with several owners files Form 1065 instead.".Translate(),
+        _ => null
+    };
 
     /// <summary>Nullable because the year list pushes null back while it is being refilled.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EmptyTitle), nameof(EmptyText), nameof(WaitingText), nameof(NoCategoriesText), nameof(FooterText))]
+    [NotifyPropertyChangedFor(nameof(SelectedYearChoice), nameof(EmptyTitle), nameof(EmptyText), nameof(WaitingText), nameof(NoCategoriesText), nameof(FooterText))]
     private int? _selectedYear;
 
-    public ObservableCollection<int> AvailableYears { get; } = [];
+    public ObservableCollection<TaxYearChoice> AvailableYears { get; } = [];
+
+    public TaxYearChoice? SelectedYearChoice
+    {
+        get => AvailableYears.FirstOrDefault(c => c.Year == SelectedYear);
+        set => SelectedYear = value?.Year;
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSummaryTab), nameof(IsCategoriesTab))]
@@ -74,11 +166,20 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
     public bool ShowsVehicle => ShowsFigures && _summary is { ShowsVehicle: true };
 
-    public bool ShowsHomePercent => ShowsFigures && IsT2125 && _summary is { ShowsHome: true };
+    public bool ShowsHomePercent => ShowsFigures && _summary is { ShowsHome: true } && _summary.Profile.Home != HomeClaim.SquareFeet;
 
-    public bool ShowsSquareFeet => ShowsFigures && !IsT2125;
+    public bool ShowsSquareFeet => ShowsFigures && _summary?.Profile.Home == HomeClaim.SquareFeet;
 
-    public bool ShowsStandardRate => ShowsFigures && !IsT2125;
+    public bool ShowsStandardRate => ShowsFigures && _summary?.Profile.MileageRate is MileageRateSource.Irs or MileageRateSource.Published;
+
+    /// <summary>The mileage rate box's label, in the words of the form's country.</summary>
+    public string StandardRateText => _summary?.Profile.Country switch
+    {
+        "GB" => "Use the simplified expenses mileage rate".Translate(),
+        "AU" => "Use the cents per kilometre method".Translate(),
+        "NZ" => "Use IRD's kilometre rates".Translate(),
+        _ => "Use the standard mileage rate".Translate()
+    };
 
     public bool ShowsBusinessUse => ShowsVehicle || ShowsHomePercent || ShowsSquareFeet || ShowsStandardRate;
 
@@ -107,7 +208,9 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
     public string FooterText => "Enter these in your tax software with your {0} return.".TranslateFormat(YearShown);
 
-    private int YearShown => SelectedYear ?? DateTime.Today.Year;
+    private string YearShown => YearName(SelectedYear ?? DateTime.Today.Year);
+
+    private string YearName(int year) => _form is { } form ? TaxFormProfile.For(form).YearName(year) : year.ToString(CultureInfo.InvariantCulture);
 
     [ObservableProperty]
     private string _statusMessage = string.Empty;
@@ -154,11 +257,11 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
             Dispatcher.UIThread.Post(CommitInputs);
     }
 
-    /// <summary>Closes the window, which records the edit, then shows the year's trips.</summary>
+    /// <summary>Closes the window, which records the edit, then shows the trips of the calendar year the business use comes from.</summary>
     [RelayCommand]
     private void OpenMileage()
     {
-        int year = YearShown;
+        int year = _summary?.Mileage?.Year ?? SelectedYear ?? DateTime.Today.Year;
         Close();
         App.NavigationService?.NavigateTo(PageNames.Mileage, year);
     }
@@ -224,15 +327,35 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
     #region Opening and closing
 
-    /// <summary>Opens the window on the newest tax year that has ended.</summary>
+    /// <summary>Opens the window on the newest tax year that has ended, or on a note naming the return a business that doesn't file the form uses.</summary>
     public void Open()
     {
-        if (App.CompanyManager?.CompanyData is not { } data || TaxSummaryService.FormFor(data) is not { } form)
+        if (App.CompanyManager?.CompanyData is not { } data || !TaxSummaryService.HasSummary(data))
             return;
 
+        if (IndiaIncomeTax.IsIndia(data))
+        {
+            App.IndiaTaxSummaryModalViewModel?.Open();
+            return;
+        }
+
+        if (TaxSummaryService.FormFor(data) is not { } form)
+        {
+            _form = null;
+            OtherReturnText = OtherReturnNote(TaxSummaryService.OtherReturnFor(data));
+            FormNote = null;
+            PagesText = null;
+            Refresh();
+            IsOpen = true;
+            return;
+        }
+
         _form = form;
-        IsT2125 = form == TaxForm.T2125;
-        string formCurrency = IsT2125 ? "CAD" : "USD";
+        OtherReturnText = null;
+        FormNote = FormNoteFor(form, data.Settings.Company.BusinessType);
+        PagesText = null;
+        IntroText = IntroFor(form);
+        string formCurrency = TaxFormProfile.For(form).Currency;
         string booksCurrency = data.Settings.Localization.Currency;
         CurrencyText = string.Equals(booksCurrency, formCurrency, StringComparison.OrdinalIgnoreCase)
             ? "Amounts in {0}.".TranslateFormat(formCurrency)
@@ -250,19 +373,21 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
         foreach (int year in _activeYears)
         {
-            AvailableYears.Add(year);
+            AvailableYears.Add(new TaxYearChoice(year, YearName(year)));
         }
 
         if (AvailableYears.Count == 0)
         {
-            AvailableYears.Add(DateTime.Today.Year);
+            int current = TaxSummaryService.CurrentYear(data);
+            AvailableYears.Add(new TaxYearChoice(current, YearName(current)));
         }
 
         _stateOnOpen = StoredState(data);
+        _historyOnOpen = HistoryFields.CaptureTaxSummary(data);
 
         // Reselect before lifting the guard, so the refill produces one rebuild here rather than one from the setter as well.
         SelectedYear = null;
-        SelectedYear = AvailableYears.FirstOrDefault(y => y < DateTime.Today.Year, AvailableYears[0]);
+        SelectedYear = AvailableYears.FirstOrDefault(y => y.Year < TaxSummaryService.CurrentYear(data), AvailableYears[0]).Year;
         _refillingYears = false;
 
         if (App.PendingConversionService is { } conversions)
@@ -353,6 +478,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     }
 
     private StoredChoices? _stateOnOpen;
+    private HistoryFields.TaxSummaryState? _historyOnOpen;
 
     private static StoredChoices StoredState(CompanyData data) => new(
         data.TaxCategoryLines.Select(l => (l.CategoryId, l.Form, l.Line)).ToList(),
@@ -394,6 +520,9 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
             App.CompanyManager?.MarkAsChanged();
         }
 
+        if (_historyOnOpen is { } history)
+            HistoryFields.NoteTaxSummary(history, data, india: false);
+        _historyOnOpen = null;
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Edit tax return summary",
             () => Apply(before),
@@ -408,9 +537,11 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     {
         StatusMessage = string.Empty;
 
-        if (App.CompanyManager?.CompanyData is not { } data || _form is not { } form || SelectedYear is not { } year)
+        if (App.CompanyManager?.CompanyData is not { } data || _form == null || SelectedYear is not { } year
+            || TaxSummaryService.Build(data, year) is not { } summary)
         {
             _summary = null;
+            PagesText = null;
             Problems.Clear();
             Notes.Clear();
             Sections.Clear();
@@ -419,8 +550,15 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
             return;
         }
 
-        TaxSummary summary = TaxSummaryService.Build(data, form, year);
         _summary = summary;
+        // A UK year can be on the other pages from the last one shown, whose lines the category rows offer.
+        if (summary.Form != _form)
+        {
+            _form = summary.Form;
+            _lineOptions = OptionsFor(summary.Form);
+            Categories.Clear();
+        }
+        PagesText = summary.NeedsRates || !HasActivity ? null : PagesTextFor(summary);
 
         Problems.Clear();
         foreach (string problem in summary.Problems)
@@ -453,6 +591,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowsHomePercent));
         OnPropertyChanged(nameof(ShowsSquareFeet));
         OnPropertyChanged(nameof(ShowsStandardRate));
+        OnPropertyChanged(nameof(StandardRateText));
         OnPropertyChanged(nameof(ShowsBusinessUse));
         OnPropertyChanged(nameof(UsesMileageLog));
         OnPropertyChanged(nameof(MileageLogText));
@@ -550,12 +689,14 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Stores the choice under the form the profile keeps choices for, so the UK's short and full pages share them.</summary>
     private static void SetLine(CompanyData data, TaxForm form, string categoryId, string line)
     {
-        if (data.TaxCategoryLines.FirstOrDefault(l => l.Form == form && l.CategoryId == categoryId) is { } stored)
-            stored.Line = line;
+        TaxForm stored = TaxFormProfile.For(form).ChoiceForm;
+        if (data.TaxCategoryLines.FirstOrDefault(l => l.Form == stored && l.CategoryId == categoryId) is { } choice)
+            choice.Line = line;
         else
-            data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = categoryId, Form = form, Line = line });
+            data.TaxCategoryLines.Add(new TaxCategoryLine { CategoryId = categoryId, Form = stored, Line = line });
     }
 
     #endregion
@@ -661,6 +802,12 @@ public partial class TaxSummaryLineViewModel(
 
 /// <summary>A line a category can be put on, or the choice to leave it out.</summary>
 public sealed record TaxLineOption(string Code, string Number, string Name);
+
+/// <summary>A tax year in the year list, named as its return names it.</summary>
+public sealed record TaxYearChoice(int Year, string Name)
+{
+    public override string ToString() => Name;
+}
 
 /// <summary>One expense category on the Categories tab, with the line it goes on.</summary>
 public partial class TaxCategoryRowViewModel(

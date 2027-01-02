@@ -10,6 +10,7 @@
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:sys="using:System"
              xmlns:enums="using:ArgoBooks.Core.Enums"
+             xmlns:ph="using:ArgoBooks.Core.Services.Philippines"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="550"
              x:Class="ArgoBooks.Modals.CustomerModals"
              x:DataType="vm:CustomerModalsViewModel">
@@ -107,7 +108,66 @@
                             <!-- Company -->
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Company'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBox Text="{Binding ModalCompanyName, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter company name'}" MaxLength="100" />
+                                <TextBox Text="{Binding ModalCompanyName, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter company name'}" MaxLength="100" controls:FieldFocus.Name="Name" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding !IsIndia}">
+                                <TextBlock Text="{loc:Loc 'Tax number (VAT, GST or similar)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}">
+                                    <TextBlock.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="!EInvoicingFields.ShowBrazil" />
+                                            <Binding Path="!EInvoicingFields.ShowPakistan" />
+                                        </MultiBinding>
+                                    </TextBlock.IsVisible>
+                                </TextBlock>
+                                <TextBlock Text="{loc:Loc 'CNPJ, or CPF for a person'}" IsVisible="{Binding EInvoicingFields.ShowBrazil}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'NTN, or CNIC for a person'}" IsVisible="{Binding EInvoicingFields.ShowPakistan}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBox Text="{Binding ModalTaxNumber, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'For business customers'}" MaxLength="50" controls:FieldFocus.Name="TaxNumber" />
+                            </StackPanel>
+
+                            <!-- A Spanish professional's business customers withhold IRPF from every invoice. -->
+                            <StackPanel Spacing="4" IsVisible="{Binding ShowsSpainIrpf}">
+                                <CheckBox IsChecked="{Binding ModalWithholdsIrpf}" Content="{loc:Loc 'Withholds IRPF from my invoices'}" />
+                                <TextBlock Text="{loc:Loc 'Tick this for a business or professional in Spain. Private customers and customers abroad withhold nothing.'}"
+                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" Margin="28,0,0,0" />
+                            </StackPanel>
+
+                            <!-- An Indian company's customers have a GST status and GSTIN in place of the tax number -->
+                            <Panel IsVisible="{Binding IsIndia}">
+                                <controls:IndiaCustomerFields DataContext="{Binding India}" />
+                            </Panel>
+
+                            <Panel IsVisible="{Binding EInvoicingFields.IsShown}">
+                                <controls:CustomerEInvoicingFields DataContext="{Binding EInvoicingFields}" />
+                            </Panel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding IsBirCompany}">
+                                <CheckBox IsChecked="{Binding ModalWithholds, Mode=TwoWay}">
+                                    <TextBlock Text="{loc:Loc 'Withholds tax from what it pays you'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </CheckBox>
+                                <TextBlock Text="{loc:Loc 'Tax code (ATC) on its BIR Form 2307'}" IsVisible="{Binding ModalWithholds}" Margin="0,6,0,0"
+                                           FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding AtcOptions}" SelectedItem="{Binding ModalWithholdingAtc, Mode=TwoWay}" IsVisible="{Binding ModalWithholds}"
+                                          Classes="form-combobox" HorizontalAlignment="Stretch" PlaceholderText="{loc:Loc 'Choose a tax code'}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="ph:BirAtc">
+                                            <TextBlock Text="{Binding Converter={x:Static local:BirAtcLabelConverter.Instance}}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModalWithholds}">
+                                    <TextBox Text="{Binding ModalWithholdingPercent, Mode=TwoWay}" Classes="form-input" Width="90" MaxLength="5" />
+                                    <TextBlock Text="{loc:Loc '% of the amount before VAT'}" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                                <TextBlock Text="{loc:Loc 'Top withholding agents and government offices keep part of each payment for the BIR and give you a BIR Form 2307 for it. Invoices to this customer show the amount withheld, and Argo Books counts it as tax withheld rather than unpaid.'}"
+                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding DonorTaxId.IsShown}">
+                                <TextBlock Text="{Binding DonorTaxId.Label}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBox Text="{Binding DonorTaxId.Value, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                <TextBlock Text="{Binding DonorTaxId.Error}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" IsVisible="{Binding DonorTaxId.HasError}" />
+                                <TextBlock Text="{Binding DonorTaxId.Help}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
 
                             <StackPanel Spacing="6">

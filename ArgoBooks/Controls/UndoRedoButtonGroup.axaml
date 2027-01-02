@@ -131,7 +131,7 @@
                             Background="{DynamicResource SurfaceAltBrush}">
                         <TextBlock x:Name="UndoCountLabel"
                                    Text="{loc:Loc 'Hover to select actions'}"
-                                   FontSize="11"
+                                   FontSize="12"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                    HorizontalAlignment="Center" />
                     </Border>
@@ -191,7 +191,7 @@
                             Background="{DynamicResource SurfaceAltBrush}">
                         <TextBlock x:Name="RedoCountLabel"
                                    Text="{loc:Loc 'Hover to select actions'}"
-                                   FontSize="11"
+                                   FontSize="12"
                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                    HorizontalAlignment="Center" />
                     </Border>

@@ -1,0 +1,251 @@
+{
+  "state": "KA",
+  "cases": [
+    {
+      "name": "A plantation of four is inside the welfare fund",
+      "source": "Act s.2(4): factories, plantations, workshops and motor omnibus services at any size",
+      "company": { "staff": 4, "establishmentKind": "Plantation" },
+      "employees": [
+        {
+          "name": "Estate worker",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 30000, "lwf": 50, "lwfEmployer": 100 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Central para-military forces are exempt",
+      "source": "Notification FD 09 CPT 2023: Central Para-Military Force personnel",
+      "employees": [
+        {
+          "name": "CRPF member",
+          "joined": "2024-04-01",
+          "ptExemptReason": "CentralArmedPolice",
+          "months": [
+            { "month": "2026-06", "gross": 30000, "pt": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The business's own tax by kind, and an enrolment during the year",
+      "source": "Act 14 of 2023 Schedule entries 2, 6 and 10; s.10(2): before 30 April, or within one month of enrolling during the year",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-04-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "enrolled": "2026-06-10", "due": "2026-07-10" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Dealer", "amount": 2500 },
+        { "staff": 5, "kind": "ShopOrEstablishment", "amount": 0 },
+        { "staff": 6, "kind": "ShopOrEstablishment", "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "amount": 0 },
+        { "staff": 0, "kind": "Other", "amount": 0 }
+      ]
+    },
+    {
+      "name": "Worked year: five employees, 200 a month, 300 in February, welfare fund from December pay",
+      "source": "Karnataka research section 4; Act 33 of 2025 Schedule entry 1; Labour Welfare Fund Act s.7A(2) and (4)",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Asha, under the band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 18000, "pt": 0, "lwf": 50, "lwfEmployer": 100, "lwfAgency": "lwf:KA" },
+            { "month": "2027-01", "through": "2027-03", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Ravi, exactly 25,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 25000, "pt": 200, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:KA" },
+            { "month": "2026-05", "through": "2026-11", "gross": 25000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 25000, "pt": 200, "lwf": 50, "lwfEmployer": 100 },
+            { "month": "2027-01", "gross": 25000, "pt": 200, "lwf": 0 },
+            { "month": "2027-02", "gross": 25000, "pt": 300, "lwf": 0 },
+            { "month": "2027-03", "gross": 25000, "pt": 200, "lwf": 0 }
+          ] },
+        { "name": "Meera, top earner", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 200000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 200000, "pt": 200, "lwf": 50, "lwfEmployer": 100 },
+            { "month": "2027-01", "gross": 200000, "pt": 200, "lwf": 0 },
+            { "month": "2027-02", "gross": 200000, "pt": 300, "lwf": 0 },
+            { "month": "2027-03", "gross": 200000, "pt": 200, "lwf": 0 }
+          ] },
+        { "name": "Joseph, aged 63", "joined": "2024-04-01", "dateOfBirth": "1963-06-10",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 60000, "pt": 0, "lwf": 50, "lwfEmployer": 100 },
+            { "month": "2027-01", "through": "2027-03", "gross": 60000, "pt": 0, "lwf": 0 }
+          ] },
+        { "name": "Kiran, raised from 24,000 to 27,000 in October", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 24000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 27000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 27000, "pt": 200, "lwf": 50, "lwfEmployer": 100 },
+            { "month": "2027-01", "gross": 27000, "pt": 200, "lwf": 0 },
+            { "month": "2027-02", "gross": 27000, "pt": 300, "lwf": 0 },
+            { "month": "2027-03", "gross": 27000, "pt": 200, "lwf": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edge at 25,000, in December and in February",
+      "source": "Act 14 of 2023 Schedule entry 1 'Rs. 25,000-00 and above'; Act 33 of 2025",
+      "employees": [
+        { "name": "24,999 in December", "months": [ { "month": "2026-12", "gross": 24999, "pt": 0 } ] },
+        { "name": "25,000 in December", "months": [ { "month": "2026-12", "gross": 25000, "pt": 200 } ] },
+        { "name": "24,999 in February", "months": [ { "month": "2027-02", "gross": 24999, "pt": 0 } ] },
+        { "name": "25,000 in February", "months": [ { "month": "2027-02", "gross": 25000, "pt": 300 } ] }
+      ]
+    },
+    {
+      "name": "Senior citizen: no tax from the month of the 60th birthday",
+      "source": "s.3(2) first proviso, Act 6 of 2018",
+      "employees": [
+        { "name": "Turns 60 on 15 November", "joined": "2024-04-01", "dateOfBirth": "1966-11-15",
+          "months": [
+            { "month": "2026-10", "gross": 40000, "pt": 200 },
+            { "month": "2026-11", "through": "2026-12", "gross": 40000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Ticked exemptions still pay the welfare fund",
+      "source": "Notification-2 FD 09 CPT 2023 items 3, 6 and 10; Labour Welfare Fund Act s.2(2)",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Disability", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-12", "gross": 40000, "pt": 0, "lwf": 50, "lwfEmployer": 100 } ] },
+        { "name": "Armed forces", "joined": "2024-04-01", "ptExemptReason": "ArmedForces",
+          "months": [ { "month": "2027-02", "gross": 40000, "pt": 0 } ] }
+      ]
+    },
+    {
+      "name": "Employed 120 days or less in the year pays no tax",
+      "source": "s.3(2) third proviso",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Joined 2 December, 120 days", "joined": "2026-12-02",
+          "months": [
+            { "month": "2026-12", "gross": 40000, "pt": 0, "lwf": 50, "lwfEmployer": 100 },
+            { "month": "2027-01", "through": "2027-03", "gross": 40000, "pt": 0, "lwf": 0 }
+          ] },
+        { "name": "Joined 1 December, 121 days", "joined": "2026-12-01",
+          "months": [
+            { "month": "2026-12", "gross": 40000, "pt": 200, "lwf": 50, "lwfEmployer": 100 },
+            { "month": "2027-01", "gross": 40000, "pt": 200, "lwf": 0 },
+            { "month": "2027-02", "gross": 40000, "pt": 300, "lwf": 0 },
+            { "month": "2027-03", "gross": 40000, "pt": 200, "lwf": 0 }
+          ] },
+        { "name": "Joined 5 January, 86 days", "joined": "2027-01-05",
+          "months": [
+            { "month": "2027-01", "through": "2027-03", "gross": 40000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Left 15 July, 106 days", "joined": "2026-04-01", "left": "2026-07-15",
+          "months": [
+            { "month": "2026-04", "through": "2026-06", "gross": 40000, "pt": 0 },
+            { "month": "2026-07", "gross": 20000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Welfare fund follows the register on 31 December",
+      "source": "Labour Welfare Fund Act s.7A(2)",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Left on 15 December", "joined": "2024-04-01", "left": "2026-12-15",
+          "months": [ { "month": "2026-12", "gross": 30000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Joined on 31 December", "joined": "2026-12-31",
+          "months": [ { "month": "2026-12", "gross": 1300, "pt": 0, "lwf": 50, "lwfEmployer": 100 } ] }
+      ]
+    },
+    {
+      "name": "Nine persons are outside the welfare fund",
+      "source": "Act 5 of 2026, s.2(4)(iii) 'ten or more persons'",
+      "company": { "staff": 9 },
+      "employees": [
+        { "name": "Worker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 30000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Ten persons are inside the welfare fund",
+      "source": "Act 5 of 2026, s.2(4)(iii) 'ten or more persons'",
+      "company": { "staff": 10 },
+      "employees": [
+        { "name": "Worker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 30000, "pt": 200, "lwf": 50, "lwfEmployer": 100 } ] }
+      ]
+    },
+    {
+      "name": "Thirty persons: outside for 2025, inside for 2026",
+      "source": "s.2(4)(iii) 'more than fifty persons' until 6 January 2026, then 'ten or more persons'",
+      "company": { "staff": 30 },
+      "employees": [
+        { "name": "Worker", "joined": "2024-04-01",
+          "months": [
+            { "month": "2025-12", "gross": 30000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 30000, "pt": 200, "lwf": 50, "lwfEmployer": 100 }
+          ] }
+      ]
+    },
+    {
+      "name": "Fifty-one persons were already inside for 2025",
+      "source": "s.2(4)(iii) 'more than fifty persons'; Act 5 of 2025 amounts",
+      "company": { "staff": 51 },
+      "employees": [
+        { "name": "Worker", "joined": "2024-04-01",
+          "months": [ { "month": "2025-12", "gross": 30000, "pt": 200, "lwf": 50, "lwfEmployer": 100 } ] }
+      ]
+    },
+    {
+      "name": "A factory is inside the welfare fund at any size",
+      "source": "Labour Welfare Fund Act s.2(4)(i)",
+      "company": { "staff": 4, "factory": true },
+      "employees": [
+        { "name": "Worker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 50, "lwfEmployer": 100 } ] }
+      ]
+    },
+    {
+      "name": "A bonus counts as a twelfth in each month: 20,000 and a 20,000 bonus stay under the band",
+      "source": "s.2(j) Explanation spreads bonus over twelve months: 20,000 plus 20,000 / 12 is under 25,000",
+      "employees": [
+        { "name": "20,000 salary and a 20,000 October bonus", "joined": "2024-04-01",
+          "months": [ { "month": "2026-10", "gross": 40000, "payByKind": { "Bonus": 20000 }, "pt": 0 } ] }
+      ]
+    },
+    {
+      "name": "A bonus that lifts the whole year into the band: 24,000 a month and a 24,000 October bonus pay 2,500",
+      "source": "s.2(j) Explanation: 24,000 / 12 = 2,000 added to every month makes each 26,000; October takes its own 200 and April to September's 1,200",
+      "employees": [
+        { "name": "24,000 salary and a 24,000 October bonus", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 24000, "pt": 0 },
+            { "month": "2026-10", "gross": 48000, "payByKind": { "Bonus": 24000 }, "pt": 1400 },
+            { "month": "2026-11", "through": "2027-01", "gross": 24000, "pt": 200 },
+            { "month": "2027-02", "gross": 24000, "pt": 300 },
+            { "month": "2027-03", "gross": 24000, "pt": 200 }
+          ] }
+      ]
+    },
+    {
+      "name": "Due dates and the business's own PT",
+      "source": "PT Act s.6A(1), s.6(1), s.10(2)(a); PT Rules 11 and 11-A; Labour Welfare Fund Act s.7A(3)",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form 5-A", "due": "2027-01-20" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "PayAndFile", "form": "Form 5-A", "due": "2027-03-20" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "Form 5-A", "due": "2027-04-20" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form 5", "due": "2027-05-30" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "Pay", "due": "2027-01-15" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form D", "due": "2027-01-15" },
+        { "levy": "lwf", "wageMonth": "2025-12", "task": "Pay", "due": "2026-01-15" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "due": "2026-04-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-12", "task": "Pay", "due": "2027-04-29" }
+      ],
+      "businessOwnTax": [ { "staff": 12, "amount": 2500 }, { "staff": 3, "amount": 2500 } ]
+    }
+  ]
+}

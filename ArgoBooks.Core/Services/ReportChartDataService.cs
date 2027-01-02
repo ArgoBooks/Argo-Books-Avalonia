@@ -3,7 +3,10 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Charts;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -15,10 +18,13 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
     // Keyed on the level too, so a country result is never served to a request for states.
     private readonly Dictionary<(ChartDataType, GeoLevel), object> _cache = new();
 
+    /// <summary>The rules that name each agency in the tax charts; null uses the app's shared rules.</summary>
+    public SalesTaxRulesService? SalesTaxRules { get; init; }
+
     /// <summary>
     /// Gets the date range based on filters (delegates to shared ReportFilters.GetDateRange).
     /// </summary>
-    private (DateTime Start, DateTime End) GetDateRange() => filters.GetDateRange(companyData?.GetEarliestDate());
+    private (DateTime Start, DateTime End) GetDateRange() => filters.GetDateRange(companyData?.GetEarliestDate(), FinancialYear.For(companyData));
 
     #region Revenue Charts
 
@@ -1427,7 +1433,11 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
 
     private Dictionary<string, Invoice> InvoicesById => _invoicesById ??= ProfitCalculator.BuildInvoiceLookup(companyData!.Invoices);
 
-    private decimal RefundTaxUSD(Payment refund) => RefundAggregator.TaxPortionUSD(refund, InvoicesById);
+    private Dictionary<Payment, decimal>? _feesReturned;
+
+    // A refund that gave back its payment's processing fee handed back tax only on the rest, as the tax pages count it.
+    private decimal RefundTaxUSD(Payment refund) =>
+        RefundAggregator.TaxPortionUSD(refund, InvoicesById, (_feesReturned ??= RefundAggregator.FeesReturned(companyData!.Payments)).GetValueOrDefault(refund));
 
     private PurchaseTaxRule? _purchaseTaxRule;
 
@@ -1440,6 +1450,31 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
                - RefundAggregator.GetRefundedTaxInDateRangeDisplay(RefundAggregator.ForPaidSales(companyData!), InvoicesById, start, end, Display);
     }
 
+    /// <summary>The net tax collected in the window by agency, each record's tax shared over its parts by their amounts; tax on records without parts is under the empty key.</summary>
+    private Dictionary<string, decimal> NetTaxCollectedByAgency(DateTime start, DateTime end, Func<decimal, DateTime, decimal>? toDisplay)
+    {
+        decimal Display(decimal usd, DateTime date) => toDisplay != null ? toDisplay(usd, date) : usd;
+        var byAgency = new Dictionary<string, decimal>();
+        void Share(IReadOnlyList<RecordedTaxPart> parts, decimal amount)
+        {
+            var charged = parts.Where(p => !p.ReverseCharge && p.Amount != 0).ToList();
+            var whole = charged.Sum(p => p.Amount);
+            if (whole == 0)
+            {
+                byAgency[""] = byAgency.GetValueOrDefault("") + amount;
+                return;
+            }
+            foreach (var part in charged)
+                byAgency[part.AgencyId] = byAgency.GetValueOrDefault(part.AgencyId) + amount * part.Amount / whole;
+        }
+
+        foreach (var revenue in CollectedRevenues.Where(r => r.Date >= start && r.Date <= end))
+            Share(revenue.TaxParts, Display(revenue.EffectiveTaxAmountUSD, revenue.Date));
+        foreach (var refund in RefundAggregator.ForPaidSales(companyData!).Where(p => p.IsRefund && p.Date >= start && p.Date <= end))
+            Share(SalesTaxReturns.SaleOf(companyData!, refund, InvoicesById).Parts, -Display(RefundTaxUSD(refund), refund.Date));
+        return byAgency;
+    }
+
     private bool HasTaxData(DateTime start, DateTime end) =>
         CollectedRevenues.Any(r => r.Date >= start && r.Date <= end && (r.TaxAmountUSD > 0 || r.TaxAmount > 0)) ||
         companyData!.Expenses.Any(e => e.Date >= start && e.Date <= end && (e.TaxAmountUSD != 0 || e.TaxAmount != 0)) ||
@@ -1447,9 +1482,9 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
 
     /// <summary>
     /// Gets tax collected (from revenues) and tax paid (from expenses) over time.
-    /// Returns two series: "Tax Collected" and "Tax Paid".
+    /// Returns two series: "Tax Collected" and "Tax Paid"; by agency, the tax collected is one series per agency, named after it, with "Tax Collected" left for records without tax parts.
     /// </summary>
-    public List<ChartSeriesData> GetTaxCollectedVsPaid(Func<decimal, DateTime, decimal>? toDisplay = null)
+    public List<ChartSeriesData> GetTaxCollectedVsPaid(Func<decimal, DateTime, decimal>? toDisplay = null, bool byAgency = false)
     {
         if (companyData == null)
             return [];
@@ -1494,11 +1529,33 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
             };
         }).ToList();
 
-        return
-        [
-            new ChartSeriesData { Name = "Tax Collected", Color = "#22C55E", DataPoints = taxCollected },
-            new ChartSeriesData { Name = "Tax Paid", Color = "#EF4444", DataPoints = taxPaid }
-        ];
+        var paidSeries = new ChartSeriesData { Name = "Tax Paid", Color = "#EF4444", DataPoints = taxPaid };
+        if (!byAgency)
+            return [new ChartSeriesData { Name = "Tax Collected", Color = "#22C55E", DataPoints = taxCollected }, paidSeries];
+
+        var byMonth = monthsWithData.Select(month =>
+        {
+            var (clampedStart, clampedEnd) = MonthWindow(month, startDate, endDate);
+            return (Month: month, Amounts: NetTaxCollectedByAgency(clampedStart, clampedEnd, toDisplay));
+        }).ToList();
+        var agencies = byMonth.SelectMany(m => m.Amounts)
+            .GroupBy(a => a.Key)
+            .OrderByDescending(g => g.Sum(a => a.Value))
+            .Select(g => g.Key)
+            .ToList();
+
+        var series = agencies.Select(agency => new ChartSeriesData
+        {
+            Name = agency.Length == 0 ? "Tax Collected" : SalesTaxRegistrations.AgencyName(companyData, agency, SalesTaxRules),
+            DataPoints = byMonth.Select(m => new ChartDataPoint
+            {
+                Label = m.Month.ToString("MMM yyyy"),
+                Value = (double)m.Amounts.GetValueOrDefault(agency),
+                Date = m.Month
+            }).ToList()
+        }).ToList();
+        series.Add(paidSeries);
+        return series;
     }
 
     /// <summary>
@@ -1639,14 +1696,18 @@ public class ReportChartDataService(CompanyData? companyData, ReportFilters filt
                 ? t.TaxRate
                 : Math.Round(t.EffectiveTaxAmountUSD / t.EffectiveSubtotalUSD * 100, 2);
 
+        // A record with tax parts counts once at each part's rate, such as 5% GST and 7% PST, rather than at their sum.
+        static IEnumerable<decimal> RatesOf(Transaction t) =>
+            t.TaxParts.Where(p => !p.ReverseCharge).Select(p => p.Percent).Distinct().ToList() is { Count: > 0 } percents ? percents : [RateOf(t)];
+
         var revenueRates = companyData.Revenues
             .Where(r => r.Date >= startDate && r.Date <= endDate)
-            .Select(RateOf)
+            .SelectMany(RatesOf)
             .ToList();
 
         var expenseRates = PaidExpenses
             .Where(e => e.Date >= startDate && e.Date <= endDate)
-            .Select(RateOf)
+            .SelectMany(RatesOf)
             .ToList();
 
         if (revenueRates.Count == 0 && expenseRates.Count == 0)

@@ -67,6 +67,25 @@ public class SurveyPromptsTests
     }
 
     [Fact]
+    public void AnAppSumoBuyer_IsAskedForAReview_AsSoonAsTheyHaveFiveRecords()
+    {
+        bool Asked(ReviewPromptSettings prompt, DateTime? firstLaunch, int records = 5, bool sample = false) =>
+            SurveyPrompts.ShouldAskForReview(prompt, firstLaunch, records, sample, Now, boughtOnAppSumo: true);
+
+        Assert.True(Asked(new ReviewPromptSettings(), Now));
+        Assert.True(Asked(new ReviewPromptSettings(), null));
+        Assert.False(Asked(new ReviewPromptSettings(), Now, records: 4));
+        Assert.False(Asked(new ReviewPromptSettings(), Now, sample: true));
+        Assert.False(Asked(new ReviewPromptSettings { Opened = true }, Now));
+        Assert.False(Asked(new ReviewPromptSettings { Dismissed = true, DismissedUtc = Now.AddDays(-29) }, Now));
+        Assert.True(Asked(new ReviewPromptSettings { Dismissed = true, DismissedUtc = Now.AddDays(-30) }, Now));
+        Assert.False(Asked(new ReviewPromptSettings { Dismissed = true, DismissedAgain = true }, Now));
+
+        // Everyone else still waits the week.
+        Assert.False(SurveyPrompts.ShouldAskForReview(new ReviewPromptSettings(), Now, 5, false, Now));
+    }
+
+    [Fact]
     public void AReview_IsAskedOnceMore_AMonthAfterTheFirstNotNow_AndNeverAfterTheSecond()
     {
         bool Asked(ReviewPromptSettings prompt) =>

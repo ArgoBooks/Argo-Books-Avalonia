@@ -49,8 +49,8 @@ public static class CostOfGoodsAggregator
     {
         var linesSubtotal = lines.Sum(l => l.Subtotal);
         if (purchase is not Expense { StockCostAfterDiscount: true } || purchase.Discount == 0 || linesSubtotal == 0)
-            return line.Subtotal;
-        return Math.Max(0, line.Subtotal - purchase.Discount * line.Subtotal / linesSubtotal);
+            return purchase.BeforeTax(line.Subtotal);
+        return purchase.BeforeTax(Math.Max(0, line.Subtotal - purchase.Discount * line.Subtotal / linesSubtotal));
     }
 
     /// <summary>What one unit on a purchase line cost in the purchase's currency, the figure a product's cost price records.</summary>

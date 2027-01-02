@@ -1,0 +1,163 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:converters="using:ArgoBooks.Converters"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.ZaFinalPayModal"
+             x:DataType="vm:ZaFinalPayModalViewModel">
+
+    <Design.DataContext>
+        <vm:ZaFinalPayModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.line">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line.deduction">
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding Title}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="16">
+                                <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,12,Auto" IsEnabled="{Binding IsEditable}">
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Last day'}" Classes="label" />
+                                        <DatePicker SelectedDate="{Binding LastDay, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="{loc:Loc Reason}" Classes="label" />
+                                        <ComboBox ItemsSource="{Binding Reasons}" SelectedItem="{Binding Reason, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Pay date'}" Classes="label" />
+                                        <DatePicker SelectedDate="{Binding PayDate, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="10" IsEnabled="{Binding IsEditable}">
+                                    <CheckBox IsChecked="{Binding HasSeverance, Mode=TwoWay}"
+                                              Content="{loc:Loc 'Severance pay (needs a SARS directive)'}" />
+                                    <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,12,Auto" Margin="28,0,0,0" IsVisible="{Binding HasSeverance}">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                                            <TextBlock Text="{loc:Loc Amount}" Classes="label" />
+                                            <TextBox Classes="form-input" PlaceholderText="0.00" MaxLength="13"
+                                                     behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                     Text="{Binding SeveranceAmount, Mode=TwoWay, Converter={x:Static converters:OptionalDecimalConverter.Instance}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="2" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Directive number'}" Classes="label" />
+                                            <TextBox Classes="form-input" MaxLength="15" Text="{Binding DirectiveNumber, Mode=TwoWay}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Date SARS issued the directive'}" Classes="label" />
+                                            <DatePicker SelectedDate="{Binding DirectiveIssuedOn, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="2" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Tax on it from the directive'}" Classes="label" />
+                                            <TextBox Classes="form-input" PlaceholderText="0.00" MaxLength="13"
+                                                     behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                     Text="{Binding SeveranceTax, Mode=TwoWay, Converter={x:Static converters:OptionalDecimalConverter.Instance}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <CheckBox IsChecked="{Binding RecoverLoan, Mode=TwoWay}" IsVisible="{Binding HasLoan}"
+                                              Content="{Binding RecoverLoanText}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding Error}" FontSize="14" TextWrapping="Wrap" IsVisible="{Binding HasError}"
+                                           Foreground="{DynamicResource ErrorBrush}" />
+
+                                <StackPanel Spacing="6" IsVisible="{Binding HasDraft}">
+                                    <ItemsControl ItemsSource="{Binding Earnings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ZaFinalPayRow">
+                                                <StackPanel>
+                                                    <Border Height="1" Margin="0,4,0,6" Background="{DynamicResource BorderBrush}" IsVisible="{Binding IsTotal}" />
+                                                    <Grid ColumnDefinitions="*,24,Auto" Margin="0,3">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" TextWrapping="Wrap" Classes="line" Classes.total="{Binding IsTotal}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="line" Classes.total="{Binding IsTotal}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <ItemsControl ItemsSource="{Binding Deductions}" Margin="12,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ZaFinalPayRow">
+                                                <Grid ColumnDefinitions="*,24,Auto" Margin="0,3">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" TextWrapping="Wrap" Classes="line deduction" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="line deduction" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Height="1" Margin="0,6,0,4" Background="{DynamicResource BorderBrush}" />
+                                    <Grid ColumnDefinitions="*,24,Auto">
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Net pay'}" FontSize="16" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding NetPay}" FontSize="16" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <CheckBox IsChecked="{Binding PrintReason, Mode=TwoWay}" IsVisible="{Binding ShowsPrintReason}"
+                                          Content="{loc:Loc 'Print the reason on the certificate of service'}" />
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding HasPapersNote}">
+                                    <TextBlock Text="{Binding PapersNote}" FontSize="13" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Panel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsEditable}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
+                                            Command="{Binding CloseCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Approve final pay'}" Command="{Binding ApproveCommand}" />
+                                </StackPanel>
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding ShowsPapers}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Print IRP5'}" Command="{Binding PrintIrp5Command}" />
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Print UI-19'}" Command="{Binding PrintUi19Command}" />
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Print certificate of service'}"
+                                            Command="{Binding PrintServiceCertificateCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                </StackPanel>
+                            </Panel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

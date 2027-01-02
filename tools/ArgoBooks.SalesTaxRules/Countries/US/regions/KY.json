@@ -1,0 +1,109 @@
+{
+  "agencies": [
+    {
+      "id": "us-ky",
+      "name": "Kentucky Department of Revenue",
+      "region": "KY",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ky-state",
+      "name": "Kentucky sales tax",
+      "agencyId": "us-ky",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ky",
+      "name": "Kentucky {rate}",
+      "treatment": "Standard",
+      "region": "KY",
+      "parts": [
+        {
+          "partId": "us-ky-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "ky-groceries",
+      "name": "Kentucky exempt groceries",
+      "treatment": "Exempt",
+      "region": "KY",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ky-medicine",
+      "name": "Kentucky exempt medicine",
+      "treatment": "Exempt",
+      "region": "KY",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ky",
+      "region": "KY",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Kentucky asks remote retailers to register once sales into Kentucky reach US$100,000.00 or 200 sales in the previous or current calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Kentucky Department of Revenue: Sales and Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://revenue.ky.gov/Business/Sales-Use-Tax/Pages/default.aspx",
+      "file": "US/KY/KY-sales-use-tax.html"
+    },
+    {
+      "title": "Kentucky Department of Revenue: Retail Packet",
+      "edition": "Edition 11-17",
+      "url": "https://revenue.ky.gov/Business/Sales-Use-Tax/Documents/Retail%20Packet%20%2811-17%29.pdf",
+      "file": "US/KY/KY-retail-packet.pdf"
+    },
+    {
+      "title": "KRS 139.540 Taxes are due monthly",
+      "edition": "Effective June 20, 2005",
+      "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=28929",
+      "file": "US/KY/KY-KRS-139.540.pdf"
+    },
+    {
+      "title": "KRS 139.485 Exemption of food items -- Definitions",
+      "edition": "Read 2026-12-25",
+      "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=28898",
+      "file": "US/KY/KY-KRS-139.485.pdf"
+    },
+    {
+      "title": "KRS 139.472 Exemption for certain medical items (prescription drugs)",
+      "edition": "Read 2026-12-25",
+      "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=53349",
+      "file": "US/KY/KY-KRS-139.472.pdf"
+    }
+  ]
+}

@@ -38,7 +38,7 @@ public class MileagePageViewModelTests : ModalViewModelTestBase
     [Fact]
     public void OwedCard_CountsSomeoneWhoseTripsHaveNoRateYet()
     {
-        Company.Settings.Company.Country = "GB";
+        Company.Settings.Company.Country = "BR";
         Drive(AddCar("CAR-00001", CarKind.Personal, "Pat"));
 
         var (amount, people, canPayBack) = OnPage(p => (p.OwedText, p.OwedPeopleText, p.CanPayBack));

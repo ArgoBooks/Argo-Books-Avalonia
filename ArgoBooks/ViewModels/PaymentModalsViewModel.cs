@@ -2,6 +2,7 @@ using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
@@ -77,10 +78,17 @@ public partial class PaymentModalsViewModel : ViewModelBase
     private DateTimeOffset? _modalDate = DateTimeOffset.Now;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsUpiPayment))]
     private string _modalPaymentMethod = "Cash";
 
     [ObservableProperty]
     private string _modalReferenceNumber = string.Empty;
+
+    /// <summary>True when the payment came by UPI, so the form asks for the UTR in place of a general reference.</summary>
+    public bool IsUpiPayment => ModalPaymentMethod == PaymentMethod.Upi.GetDisplayName();
+
+    [ObservableProperty]
+    private string? _modalReferenceError;
 
     [ObservableProperty]
     private string _modalNotes = string.Empty;
@@ -103,22 +111,23 @@ public partial class PaymentModalsViewModel : ViewModelBase
     /// </summary>
     private Payment? _editingPayment;
 
-    private sealed record EditState(string? InvoiceId, DateTimeOffset? Date, string Amount, string PaymentMethod, string ReferenceNumber, string Notes, string Allocation);
+    private sealed record EditState(string? InvoiceId, DateTimeOffset? Date, string Amount, string PaymentMethod, string ReferenceNumber, string Notes, string Allocation,
+        string? PaymentForm);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
 
     private EditState Capture() => new(ModalInvoiceId, ModalDate, ModalAmount, ModalPaymentMethod, ModalReferenceNumber, ModalNotes,
-        string.Join(";", AllocationRows.Select(r => $"{r.InvoiceId}:{r.IsTicked}:{r.Applied}")));
+        string.Join(";", AllocationRows.Select(r => $"{r.InvoiceId}:{r.IsTicked}:{r.Applied}")), ComplementPaymentForm?.Value);
 
     /// <summary>The fields an edit changes on one part of a payment, for undo and redo to put back.</summary>
     private sealed record PartState(
         string InvoiceId, string CustomerId, DateTime Date, decimal Amount, PaymentMethod PaymentMethod, string? ReferenceNumber,
-        string Notes, string OriginalCurrency, decimal AmountUSD, bool IsPendingConversion, string? GroupId)
+        string Notes, string OriginalCurrency, decimal AmountUSD, bool IsPendingConversion, string? GroupId, string? MexicoPaymentForm)
     {
         public static PartState Of(Payment p) => new(
             p.InvoiceId, p.CustomerId, p.Date, p.Amount, p.PaymentMethod, p.ReferenceNumber,
-            p.Notes, p.OriginalCurrency, p.AmountUSD, p.IsPendingConversion, p.GroupId);
+            p.Notes, p.OriginalCurrency, p.AmountUSD, p.IsPendingConversion, p.GroupId, p.MexicoPaymentForm);
 
         public void WriteTo(Payment p)
         {
@@ -133,6 +142,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
             p.AmountUSD = AmountUSD;
             p.IsPendingConversion = IsPendingConversion;
             p.GroupId = GroupId;
+            p.MexicoPaymentForm = MexicoPaymentForm;
         }
     }
 
@@ -249,7 +259,11 @@ public partial class PaymentModalsViewModel : ViewModelBase
             string.IsNullOrEmpty(b.OriginalCurrency) ? "USD" : b.OriginalCurrency,
             StringComparison.OrdinalIgnoreCase);
 
-    partial void OnModalInvoiceIdChanged(string? value) => RebuildAllocationRows();
+    partial void OnModalInvoiceIdChanged(string? value)
+    {
+        RebuildAllocationRows();
+        RefreshComplement();
+    }
 
     private void RebuildAllocationRows()
     {
@@ -401,6 +415,20 @@ public partial class PaymentModalsViewModel : ViewModelBase
     }
 
     private static string IdsOf(IEnumerable<Payment> parts) => string.Join(", ", parts.Select(p => p.Id));
+
+    /// <summary>Hands the version history the fields of payments a step records, shown against blanks.</summary>
+    private static void NoteRecorded(IEnumerable<Payment> parts) =>
+        HistoryFields.Note(HistoryFields.ForEach(parts.Select(p =>
+        {
+            var changes = new Dictionary<string, FieldChange>();
+            HistoryFields.AddIfDifferent(changes, "Invoice", null, p.InvoiceId);
+            HistoryFields.AddIfDifferent(changes, "Date", null, DateFormatService.Format(p.Date));
+            HistoryFields.AddIfDifferent(changes, "Amount", null, HistoryFields.Money(p.Amount, p.OriginalCurrency));
+            HistoryFields.AddIfDifferent(changes, "Payment Method", null, p.PaymentMethod.GetDisplayName());
+            HistoryFields.AddIfDifferent(changes, "Reference", null, p.ReferenceNumber);
+            HistoryFields.AddIfDifferent(changes, "Notes", null, p.Notes);
+            return (p.Id, changes);
+        })));
 
     private static void RecalcInvoices(CompanyData companyData, IEnumerable<string> invoiceIds)
     {
@@ -569,10 +597,11 @@ public partial class PaymentModalsViewModel : ViewModelBase
             Date = paymentDate,
             Amount = parsedAmount,
             PaymentMethod = paymentMethod,
-            ReferenceNumber = string.IsNullOrWhiteSpace(ModalReferenceNumber) ? null : ModalReferenceNumber.Trim(),
+            ReferenceNumber = SavedReference(),
             Notes = ModalNotes.Trim(),
             CreatedAt = DateTime.UtcNow,
-            OriginalCurrency = currentCurrency
+            OriginalCurrency = currentCurrency,
+            MexicoPaymentForm = ComplementFormToSave
         };
 
         UsdConversion.Apply(companyData, newPayment, rate);
@@ -580,27 +609,36 @@ public partial class PaymentModalsViewModel : ViewModelBase
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentRecorded, "single");
         // Recalc the affected invoice's totals + status. Without this the invoice's AmountPaid / Balance / Status drift out of sync with the Payment list. See docs/Calculations.md §5.
         RecalcInvoiceTotals(companyData, newPayment.InvoiceId);
+        MexicoComplements.Issue(companyData, newPayment);
+        var complement = MexicoComplements.Snapshot(companyData, [newPayment]);
         companyData.MarkAsModified();
 
         var paymentToUndo = newPayment;
         var invoiceIdForRecalc = newPayment.InvoiceId;
-        App.UndoRedoManager.RecordAction(new DelegateAction(
+        NoteRecorded([newPayment]);
+        App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Record payment '{newPayment.Id}'",
             () =>
             {
+                if (!ComplementAllows([paymentToUndo], undoing: true))
+                    return false;
                 companyData.Payments.RemoveRecord(paymentToUndo);
                 ForgetConversion(companyData, paymentToUndo);
+                MexicoComplements.Withdraw(companyData, [paymentToUndo]);
                 RecalcInvoiceTotals(companyData, invoiceIdForRecalc);
                 companyData.MarkAsModified();
                 PaymentSaved?.Invoke(this, EventArgs.Empty);
+                return true;
             },
             () =>
             {
                 companyData.Payments.RestoreRecord(paymentToUndo);
                 QueueConversion(companyData, paymentToUndo);
+                complement.Restore(companyData);
                 RecalcInvoiceTotals(companyData, invoiceIdForRecalc);
                 companyData.MarkAsModified();
                 PaymentSaved?.Invoke(this, EventArgs.Empty);
+                return true;
             }));
 
         PaymentSaved?.Invoke(this, EventArgs.Empty);
@@ -614,8 +652,9 @@ public partial class PaymentModalsViewModel : ViewModelBase
         var date = ModalDate?.DateTime ?? DateTime.Today;
         var rate = await UsdConversion.FetchRateAsync(currency, date);
         var paymentMethod = PaymentMethodExtensions.ParseDisplayName(ModalPaymentMethod);
-        var referenceNumber = string.IsNullOrWhiteSpace(ModalReferenceNumber) ? null : ModalReferenceNumber.Trim();
+        var referenceNumber = SavedReference();
         var notes = ModalNotes.Trim();
+        var paymentForm = ComplementFormToSave;
         var ids = new IdGenerator(companyData);
 
         var parts = planned.Select(plan => new Payment
@@ -629,7 +668,8 @@ public partial class PaymentModalsViewModel : ViewModelBase
             ReferenceNumber = referenceNumber,
             Notes = notes,
             CreatedAt = DateTime.UtcNow,
-            OriginalCurrency = currency
+            OriginalCurrency = currency,
+            MexicoPaymentForm = paymentForm
         }).ToList();
 
         foreach (var part in parts)
@@ -641,20 +681,27 @@ public partial class PaymentModalsViewModel : ViewModelBase
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PaymentRecorded, parts.Count > 2 ? "grouped:3+" : "grouped:2");
         var invoiceIds = parts.Select(p => p.InvoiceId).ToList();
         RecalcInvoices(companyData, invoiceIds);
+        MexicoComplements.Issue(companyData, parts[0]);
+        var complement = MexicoComplements.Snapshot(companyData, parts);
         companyData.MarkAsModified();
 
-        App.UndoRedoManager.RecordAction(new DelegateAction(
+        NoteRecorded(parts);
+        App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Record payment '{IdsOf(parts)}'",
             () =>
             {
+                if (!ComplementAllows(parts, undoing: true))
+                    return false;
                 foreach (var part in parts)
                 {
                     companyData.Payments.RemoveRecord(part);
                     ForgetConversion(companyData, part);
                 }
+                MexicoComplements.Withdraw(companyData, parts);
                 RecalcInvoices(companyData, invoiceIds);
                 companyData.MarkAsModified();
                 PaymentSaved?.Invoke(this, EventArgs.Empty);
+                return true;
             },
             () =>
             {
@@ -663,9 +710,11 @@ public partial class PaymentModalsViewModel : ViewModelBase
                     companyData.Payments.RestoreRecord(part);
                     QueueConversion(companyData, part);
                 }
+                complement.Restore(companyData);
                 RecalcInvoices(companyData, invoiceIds);
                 companyData.MarkAsModified();
                 PaymentSaved?.Invoke(this, EventArgs.Empty);
+                return true;
             }));
 
         PaymentSaved?.Invoke(this, EventArgs.Empty);
@@ -697,10 +746,11 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalDate = new DateTimeOffset(payment.Date);
         IsPortalPayment = payment.Source == PaymentSource.Online;
         var paymentMethod = payment.PaymentMethod.GetDisplayName();
-        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, paymentMethod);
+        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, paymentMethod, OffersUpi);
         ModalPaymentMethod = paymentMethod;
         ModalReferenceNumber = payment.ReferenceNumber ?? string.Empty;
         ModalNotes = payment.Notes;
+        LoadComplement(companyData!, payment);
 
         // Rebuilt here as well, since reopening on the same invoice leaves ModalInvoiceId unchanged.
         RebuildAllocationRows();
@@ -744,8 +794,8 @@ public partial class PaymentModalsViewModel : ViewModelBase
         if (companyData == null)
             return;
 
-        // For portal payments, only notes can be edited
-        if (IsPortalPayment)
+        // For portal payments and payments whose complement the SAT holds, only notes can be edited
+        if (IsNotesOnly)
         {
             var oldNotes = _editingPayment.Notes;
             var newNotes = ModalNotes.Trim();
@@ -800,8 +850,9 @@ public partial class PaymentModalsViewModel : ViewModelBase
         var newCustomerId = ModalCustomerId ?? string.Empty;
         var newDate = ModalDate?.DateTime ?? DateTime.Today;
         var newPaymentMethod = PaymentMethodExtensions.ParseDisplayName(ModalPaymentMethod);
-        var newReferenceNumber = string.IsNullOrWhiteSpace(ModalReferenceNumber) ? null : ModalReferenceNumber.Trim();
+        var newReferenceNumber = SavedReference();
         var newNotesVal = ModalNotes.Trim();
+        var newPaymentForm = ComplementFormToSave;
 
         // A part stays the same record when its invoice is still paid, and a lone payment moved to another invoice stays itself.
         List<(Payment Part, string InvoiceId, decimal Amount)> kept = [];
@@ -834,7 +885,8 @@ public partial class PaymentModalsViewModel : ViewModelBase
             k.Part.Amount != k.Amount ||
             k.Part.PaymentMethod != newPaymentMethod ||
             k.Part.ReferenceNumber != newReferenceNumber ||
-            k.Part.Notes != newNotesVal);
+            k.Part.Notes != newNotesVal ||
+            k.Part.MexicoPaymentForm != newPaymentForm) || ComplementWaitsForFix(companyData, editedPayment);
 
         // If nothing changed, just close the modal without recording an action
         if (!hasChanges)
@@ -874,6 +926,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         var isGroup = kept.Count + added.Count > 1;
 
         var before = existing.ToDictionary(p => p, PartState.Of);
+        var complementBefore = MexicoComplements.Snapshot(companyData, existing.Concat(added));
         var queueKeys = existing.Concat(added).Select(UsdConversion.KeyOf).ToList();
         var originalQueued = UsdConversion.Snapshot(companyData, queueKeys);
         var touchedInvoiceIds = existing.Select(p => p.InvoiceId).Concat(planned.Select(p => p.InvoiceId)).Distinct().ToList();
@@ -887,6 +940,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
             part.PaymentMethod = newPaymentMethod;
             part.ReferenceNumber = newReferenceNumber;
             part.Notes = newNotesVal;
+            part.MexicoPaymentForm = newPaymentForm;
             part.OriginalCurrency = editCurrentCurrency;
             if (joinGroup)
                 part.GroupId = groupId;
@@ -910,12 +964,17 @@ public partial class PaymentModalsViewModel : ViewModelBase
         var editedQueued = UsdConversion.Snapshot(companyData, queueKeys);
 
         RecalcInvoices(companyData, touchedInvoiceIds);
+        MexicoComplements.Issue(companyData, kept.Count > 0 ? kept[0].Part : added[0]);
+        var complementAfter = MexicoComplements.Snapshot(companyData, existing.Concat(added));
         companyData.MarkAsModified();
 
-        App.UndoRedoManager.RecordAction(new DelegateAction(
-            $"Edit payment '{IdsOf(existing.Concat(added))}'",
+        var involved = existing.Concat(added).ToList();
+        App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
+            $"Edit payment '{IdsOf(involved)}'",
             () =>
             {
+                if (!ComplementAllows(involved, undoing: true))
+                    return false;
                 foreach (var part in added)
                     companyData.Payments.RemoveRecord(part);
                 foreach (var part in removed)
@@ -923,12 +982,16 @@ public partial class PaymentModalsViewModel : ViewModelBase
                 foreach (var (part, state) in before)
                     state.WriteTo(part);
                 UsdConversion.Restore(companyData, queueKeys, originalQueued);
+                complementBefore.Restore(companyData);
                 RecalcInvoices(companyData, touchedInvoiceIds);
                 companyData.MarkAsModified();
                 PaymentSaved?.Invoke(this, EventArgs.Empty);
+                return true;
             },
             () =>
             {
+                if (!ComplementAllows(involved, undoing: false))
+                    return false;
                 foreach (var part in removed)
                     companyData.Payments.RemoveRecord(part);
                 foreach (var part in added)
@@ -936,9 +999,11 @@ public partial class PaymentModalsViewModel : ViewModelBase
                 foreach (var (part, state) in after)
                     state.WriteTo(part);
                 UsdConversion.Restore(companyData, queueKeys, editedQueued);
+                complementAfter.Restore(companyData);
                 RecalcInvoices(companyData, touchedInvoiceIds);
                 companyData.MarkAsModified();
                 PaymentSaved?.Invoke(this, EventArgs.Empty);
+                return true;
             }));
 
         PaymentSaved?.Invoke(this, EventArgs.Empty);
@@ -962,6 +1027,8 @@ public partial class PaymentModalsViewModel : ViewModelBase
             var shownParts = shownData != null && shownPayment != null
                 ? PaymentGroups.Parts(shownData, PaymentGroups.RecordIdOf(shownPayment))
                 : [];
+            if (shownData != null && shownPayment != null && await DeletedThroughSatAsync(shownData, shownPayment))
+                return;
             var confirmed = shownParts.Count > 1
                 ? await ConfirmDeleteAsync("Delete Payment".Translate(),
                     "This payment covers {0} invoices: {1}. Deleting it removes it from all of them.".TranslateFormat(shownParts.Count, InvoiceNumbers(shownData!, shownParts)))
@@ -994,6 +1061,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
             var invoiceIdForRecalc = payment.InvoiceId;
             var queueKey = UsdConversion.KeyOf(payment);
             List<PendingConversion> queued = [];
+            var complement = MexicoComplements.Snapshot(companyData, [payment]);
 
             // The queued conversion leaves with the payment and comes back as it was, keeping the
             // date whose rate it waits for: a portal payment waits for its invoice's.
@@ -1004,11 +1072,13 @@ public partial class PaymentModalsViewModel : ViewModelBase
                 {
                     queued = UsdConversion.Snapshot(companyData, [queueKey]);
                     UsdConversion.Set(companyData, queueKey, null);
+                    MexicoComplements.Withdraw(companyData, [payment]);
                     RecalcInvoiceTotals(companyData, invoiceIdForRecalc);
                 },
                 onRestore: () =>
                 {
                     UsdConversion.Restore(companyData, [queueKey], queued);
+                    complement.Restore(companyData);
                     RecalcInvoiceTotals(companyData, invoiceIdForRecalc);
                 });
         }
@@ -1027,6 +1097,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         var queueKeys = parts.Select(UsdConversion.KeyOf).ToList();
         var invoiceIds = parts.Select(p => p.InvoiceId).ToList();
         List<PendingConversion> queued = [];
+        var complement = MexicoComplements.Snapshot(companyData, parts);
 
         void Remove()
         {
@@ -1034,6 +1105,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
                 companyData.Payments.RemoveRecord(part);
             queued = UsdConversion.Snapshot(companyData, queueKeys);
             UsdConversion.Restore(companyData, queueKeys, []);
+            MexicoComplements.Withdraw(companyData, parts);
             RecalcInvoices(companyData, invoiceIds);
             companyData.MarkAsModified();
         }
@@ -1046,6 +1118,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
                 foreach (var part in parts)
                     companyData.Payments.RestoreRecord(part);
                 UsdConversion.Restore(companyData, queueKeys, queued);
+                complement.Restore(companyData);
                 RecalcInvoices(companyData, invoiceIds);
                 companyData.MarkAsModified();
                 PaymentDeleted?.Invoke(this, EventArgs.Empty);
@@ -1128,6 +1201,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         }
         ModalAllocationError = null;
         FillAllocationRows();
+        RefreshComplement();
     }
 
     #endregion
@@ -1142,10 +1216,11 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalAmount = string.Empty;
         ModalDate = DateTimeOffset.Now;
         ModalPaymentMethod = "Cash";
-        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, ModalPaymentMethod);
+        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, ModalPaymentMethod, OffersUpi);
         ModalReferenceNumber = string.Empty;
         ModalNotes = string.Empty;
         IsPortalPayment = false;
+        ClearComplement();
         ClearModalErrors();
     }
 
@@ -1154,6 +1229,15 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalInvoiceError = null;
         ModalAmountError = null;
         ModalAllocationError = null;
+        ModalReferenceError = null;
+    }
+
+    private static bool OffersUpi => Core.Services.India.IndiaCompany.Is(App.CompanyManager?.CompanyData);
+
+    private string? SavedReference()
+    {
+        if (string.IsNullOrWhiteSpace(ModalReferenceNumber)) return null;
+        return IsUpiPayment ? Core.Services.India.UpiReferences.Clean(ModalReferenceNumber) : ModalReferenceNumber.Trim();
     }
 
     private bool ValidateModal()
@@ -1178,6 +1262,13 @@ public partial class PaymentModalsViewModel : ViewModelBase
         else if (!decimal.TryParse(ModalAmount, out var amount) || amount == 0)
         {
             ModalAmountError = "Please enter a valid amount.".Translate();
+            isValid = false;
+        }
+
+        if (IsUpiPayment && !string.IsNullOrWhiteSpace(ModalReferenceNumber)
+            && Core.Services.India.UpiReferences.Clean(ModalReferenceNumber) == null)
+        {
+            ModalReferenceError = Core.Services.India.UpiReferences.Message.Translate();
             isValid = false;
         }
 

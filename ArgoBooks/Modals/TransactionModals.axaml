@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ArgoBooks.ViewModels"
              xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:modals="using:ArgoBooks.Modals"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:local="using:ArgoBooks.Converters"
              xmlns:icons="using:ArgoBooks"
@@ -153,6 +154,21 @@
                                                                 AddNewCommand="{Binding OpenCreateCounterpartyCommand}" />
                                 </StackPanel>
                             </Grid>
+
+                            <!-- An Indian purchase keeps the supplier's own invoice number, which GSTR-2B matches it by. -->
+                            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IndiaExpense.IsShown, FallbackValue=False}">
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{loc:Loc 'Supplier\'s invoice no.'}" />
+                                    <TextBox Text="{Binding IndiaExpense.SupplierInvoiceNumber, FallbackValue='', Mode=TwoWay}"
+                                             Classes="form-input"
+                                             MaxLength="16" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Panel IsVisible="{Binding Nonprofit.IsShown}">
+                                <controls:NonprofitTransactionCard DataContext="{Binding Nonprofit}" />
+                            </Panel>
 
                             <!-- Line Items Section -->
                             <StackPanel x:Name="LineItemsSection" Spacing="12">
@@ -327,20 +343,53 @@
                                 </Button>
                             </StackPanel>
 
-                            <!-- Tax, Shipping, Discount, Fee Row -->
-                            <Grid ColumnDefinitions="*,16,*,16,*,16,*">
-                                <!-- Tax -->
-                                <StackPanel Grid.Column="0" Spacing="6">
-                                    <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Tax'}" /><Run Text="{Binding TaxCurrencyLabel}" /></TextBlock>
-                                    <TextBox Text="{Binding ModalTaxAmount, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
-                                             Classes="form-input"
-                                             HorizontalAlignment="Stretch"
-                                             behaviors:NumericInputBehavior.IsDecimalOnly="True"
-                                             MaxLength="13" />
-                                </StackPanel>
+                            <!-- Tax: the code is filled in from the customer or supplier, product and category, and the amount stays editable. -->
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" Text="{loc:Loc 'Tax code'}" />
+                                        <controls:TaxCodePicker DataContext="{Binding TaxPicker}"
+                                                                AddCodeCommand="{Binding $parent[UserControl].((vm:ITransactionModalsViewModel)DataContext).AddTaxCodeCommand}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Tax'}" /><Run Text="{Binding TaxCurrencyLabel}" /></TextBlock>
+                                        <TextBox Text="{Binding ModalTaxAmount, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
+                                                 Classes="form-input"
+                                                 HorizontalAlignment="Stretch"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                 MaxLength="13" />
+                                    </StackPanel>
+                                </Grid>
+                                <CheckBox IsChecked="{Binding ModalPricesIncludeTax}" Content="{loc:Loc 'Prices include tax'}" />
+                                <TextBlock Text="{Binding PricesIncludeTaxNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding PricesIncludeTaxNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
+                                        IsVisible="{Binding TaxCodeWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <Grid ColumnDefinitions="Auto,6,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding TaxCodeWarning}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
 
+                            <Panel IsVisible="{Binding IndiaExpense.ShowCard, FallbackValue=False}">
+                                <controls:ReverseChargeCard DataContext="{Binding IndiaExpense}" />
+                            </Panel>
+
+                            <Panel IsVisible="{Binding ItalySelfInvoice.IsShown, FallbackValue=False}">
+                                <controls:ItalySelfInvoiceCard DataContext="{Binding ItalySelfInvoice}" />
+                            </Panel>
+
+                            <Panel IsVisible="{Binding ColombiaSupportDocument.IsShown, FallbackValue=False}">
+                                <controls:ColombiaSupportDocumentCard DataContext="{Binding ColombiaSupportDocument}" />
+                            </Panel>
+
+                            <!-- Shipping, Discount, Fee Row -->
+                            <Grid ColumnDefinitions="*,16,*,16,*">
                                 <!-- Shipping -->
-                                <StackPanel Grid.Column="2" Spacing="6">
+                                <StackPanel Grid.Column="0" Spacing="6">
                                     <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Text="{loc:Loc 'Shipping'}" />
                                     <TextBox Text="{Binding ModalShipping, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
@@ -351,7 +400,7 @@
                                 </StackPanel>
 
                                 <!-- Discount -->
-                                <StackPanel Grid.Column="4" Spacing="6">
+                                <StackPanel Grid.Column="2" Spacing="6">
                                     <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Text="{loc:Loc 'Discount'}" />
                                     <TextBox Text="{Binding ModalDiscount, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
@@ -362,7 +411,7 @@
                                 </StackPanel>
 
                                 <!-- Fee (added to the total) -->
-                                <StackPanel Grid.Column="6" Spacing="6">
+                                <StackPanel Grid.Column="4" Spacing="6">
                                     <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Text="{loc:Loc 'Fee'}" />
                                     <TextBox Text="{Binding ModalFee, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
@@ -432,6 +481,14 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
+
+                            <!-- TDS taken from the supplier's bill (India) -->
+                            <controls:TdsOnBillCard DataContext="{Binding TdsCard}"
+                                                    IsVisible="{Binding IsShown, FallbackValue=False}" />
+
+                            <!-- Expanded withholding tax kept back from the supplier's bill (Philippines) -->
+                            <controls:BirWithholdingOnBillCard DataContext="{Binding BirEwtCard}"
+                                                               IsVisible="{Binding IsShown, FallbackValue=False}" />
 
                             <!-- Paid Checkbox (revenue) -->
                             <CheckBox IsChecked="{Binding ModalPaid}"
@@ -531,6 +588,11 @@
                                                          PlaceholderText="{loc:Loc 'e.g. 5'}"
                                                          behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                          MaxLength="5" />
+                                                <TextBlock Text="{Binding ModalAssetUsefulLifeError}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource ErrorBrush}"
+                                                           IsVisible="{Binding ModalAssetUsefulLifeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             </StackPanel>
                                         </Grid>
                                         <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
@@ -575,6 +637,16 @@
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Tax'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="1" Text="{Binding TaxAmountFormatted}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
                                     </Grid>
+                                    <ItemsControl ItemsSource="{Binding TaxPartLines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:TaxPartLine">
+                                                <Grid ColumnDefinitions="*,Auto" Margin="12,0,0,0">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Shipping'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="1" Text="{Binding ShippingAmountFormatted}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -717,6 +789,18 @@
                                                             ShowAddNew="False" />
                             </StackPanel>
 
+                            <!-- Supplier (expenses) -->
+                            <StackPanel Spacing="6" IsVisible="{Binding !IsRevenue}">
+                                <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Text="{loc:Loc 'Supplier'}" />
+                                <controls:SearchableDropdown ItemsSource="{Binding CounterpartyOptions}"
+                                                            SelectedItem="{Binding FilterSelectedCounterparty}"
+                                                            DisplayMemberPath="Name"
+                                                            SearchMemberPath="Id"
+                                                            Placeholder="{loc:Loc 'Search suppliers...'}"
+                                                            ShowAddNew="False" />
+                            </StackPanel>
+
                             <!-- Category -->
                             <StackPanel Spacing="6">
                                 <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
@@ -855,6 +939,73 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- How much of each line was lost -->
+                        <StackPanel Spacing="8" IsVisible="{Binding !IsUndoAction}">
+                            <Grid ColumnDefinitions="*,90,100">
+                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Item'}"
+                                           FontSize="12" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="{loc:Loc 'Lost'}"
+                                           FontSize="12" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <TextBlock Grid.Column="2" Text="{loc:Loc 'Value'}"
+                                           FontSize="12" FontWeight="Medium"
+                                           HorizontalAlignment="Right"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </Grid>
+                            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding LostLines}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="8" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ReturnLineRow">
+                                            <StackPanel Spacing="4">
+                                                <Grid ColumnDefinitions="*,90,100">
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                        <TextBlock Text="{Binding Description}"
+                                                                   FontSize="14"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding Description}" />
+                                                        <TextBlock Text="{Binding Detail}"
+                                                                   FontSize="12"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                    <TextBox Grid.Column="1"
+                                                             Text="{Binding Quantity, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}, ConverterParameter=0.###}"
+                                                             IsEnabled="{Binding HasLeft}"
+                                                             Classes="form-input"
+                                                             BorderBrush="{Binding HasQuantityError, Converter={x:Static local:BoolConverters.ToErrorBorderBrush}}"
+                                                             behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                             MaxLength="10"
+                                                             VerticalAlignment="Center"
+                                                             Margin="0,0,8,0" />
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="{Binding AmountText}"
+                                                               FontSize="14"
+                                                               HorizontalAlignment="Right"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding QuantityError}"
+                                                           IsVisible="{Binding HasQuantityError}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource ErrorBrush}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock TextWrapping="Wrap" Text="{Binding LostQuantityError}"
+                                       IsVisible="{Binding LostQuantityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource ErrorBrush}" />
+                        </StackPanel>
+
                         <!-- Reason Selection -->
                         <StackPanel Spacing="6">
                             <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}">
@@ -903,6 +1054,9 @@
                 </Border>
             </controls:ModalOverlay.ModalContent>
         </controls:ModalOverlay>
+
+        <!-- The add-a-code form, opened from the tax code picker; at the root so it covers the whole window. -->
+        <modals:TaxCodeFormModal DataContext="{Binding TaxPicker}" />
     </Panel>
 
 </UserControl>

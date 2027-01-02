@@ -421,4 +421,69 @@ public class MileageLogTests
         Assert.Equal("12.5 miles", MileageLog.FormatDistance(12.5m, DistanceUnit.Miles));
         Assert.Equal("2 miles", MileageLog.FormatDistance(2m, DistanceUnit.Miles));
     }
+
+    [Theory]
+    [InlineData("United States", DistanceUnit.Miles)]
+    [InlineData("United Kingdom", DistanceUnit.Miles)]
+    [InlineData("Canada", DistanceUnit.Kilometres)]
+    [InlineData("Australia", DistanceUnit.Kilometres)]
+    public void UnitFor_FollowsTheCountry(string country, DistanceUnit unit)
+    {
+        Assert.Equal(unit, MileageLog.UnitFor(Company(country)));
+    }
+
+    [Theory]
+    [InlineData("2.0.27", DistanceUnit.Kilometres)]
+    [InlineData("1.0.0", DistanceUnit.Kilometres)]
+    [InlineData("2.0.28", null)]
+    public void KeepKilometresFromBefore_OnlyForUkTripsLoggedBeforeMiles(string savedBy, DistanceUnit? kept)
+    {
+        var data = Company("United Kingdom");
+        data.Settings.AppVersion = savedBy;
+        Drive(data, AddCar(data, "Van"), new DateTime(2026, 6, 1), 10m);
+
+        MileageLog.KeepKilometresFromBefore(data);
+
+        Assert.Equal(kept, data.Settings.MileageUnit);
+    }
+
+    [Fact]
+    public void KeepKilometresFromBefore_LeavesOtherCompaniesAlone()
+    {
+        var empty = Company("United Kingdom");
+        empty.Settings.AppVersion = "2.0.27";
+        var canada = Company("Canada");
+        canada.Settings.AppVersion = "2.0.27";
+        Drive(canada, AddCar(canada, "Van"), new DateTime(2026, 6, 1), 10m);
+
+        MileageLog.KeepKilometresFromBefore(empty);
+        MileageLog.KeepKilometresFromBefore(canada);
+
+        Assert.Null(empty.Settings.MileageUnit);
+        Assert.Null(canada.Settings.MileageUnit);
+    }
+
+    [Fact]
+    public void KeepUnitAcrossCountryChange_KeepsTheUnitTheTripsWereLoggedIn()
+    {
+        var data = Company("Canada");
+        MileageLog.KeepUnitAcrossCountryChange(data, "Canada", "United Kingdom");
+        Assert.Null(data.Settings.MileageUnit);
+
+        Drive(data, AddCar(data, "Van"), new DateTime(2026, 6, 1), 10m);
+        MileageLog.KeepUnitAcrossCountryChange(data, "Canada", "Australia");
+        Assert.Null(data.Settings.MileageUnit);
+
+        MileageLog.KeepUnitAcrossCountryChange(data, "Canada", "United Kingdom");
+        data.Settings.Company.Country = "United Kingdom";
+        Assert.Equal(DistanceUnit.Kilometres, MileageLog.UnitFor(data));
+    }
+
+    [Fact]
+    public void Convert_BetweenMilesAndKilometres()
+    {
+        Assert.Equal(100m, MileageLog.Convert(160.9344m, DistanceUnit.Kilometres, DistanceUnit.Miles));
+        Assert.Equal(160.9344m, MileageLog.Convert(100m, DistanceUnit.Miles, DistanceUnit.Kilometres));
+        Assert.Equal(5m, MileageLog.Convert(5m, DistanceUnit.Miles, DistanceUnit.Miles));
+    }
 }

@@ -60,9 +60,9 @@ public partial class UpgradeModal : UserControl
     }
 
     /// <summary>
-    /// Slides the Premium price in from the side the billing toggle moved toward,
-    /// mirroring the website's cycle switch. Only the Premium card animates, the
-    /// Free card's $0 doesn't change.
+    /// Slides the Premium and payroll prices in from the side the billing toggle moved toward,
+    /// mirroring the website's cycle switch. Only the two paid cards animate, since the
+    /// Free card's $0 never changes.
     /// </summary>
     private async void PlayPriceSwapAnimation(bool toYearly)
     {
@@ -70,7 +70,7 @@ public partial class UpgradeModal : UserControl
         {
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
-                if (PremiumPriceBlock == null)
+                if (PremiumPriceBlock == null || PayrollPriceBlock == null)
                     return;
 
                 // Annual is the right-hand tab, so its price enters from the right.
@@ -104,7 +104,7 @@ public partial class UpgradeModal : UserControl
                     }
                 };
 
-                await animation.RunAsync(PremiumPriceBlock);
+                await Task.WhenAll(animation.RunAsync(PremiumPriceBlock), animation.RunAsync(PayrollPriceBlock));
             });
         }
         catch (Exception ex)

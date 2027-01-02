@@ -41,6 +41,10 @@ public class PortalPublishResponse
     [JsonPropertyName("emailSent")]
     public bool EmailSent { get; set; }
 
+    /// <summary>Whether the email key was used before, so this answer is the first send's and nothing new went out.</summary>
+    [JsonPropertyName("emailRepeat")]
+    public bool EmailRepeat { get; set; }
+
     /// <summary>
     /// The currently connected payment methods (e.g. ["stripe", "square"]).
     /// Returned by the server so the desktop app can stay in sync.
@@ -128,7 +132,7 @@ public class PortalPaymentRecord
     public string Currency { get; set; } = "USD";
 
     /// <summary>
-    /// The payment provider used: "stripe", "paypal", or "square".
+    /// The payment provider used: "stripe", "paypal", "square" or "razorpay".
     /// </summary>
     [JsonPropertyName("paymentMethod")]
     public string PaymentMethod { get; set; } = string.Empty;
@@ -465,6 +469,16 @@ public class PortalPublishRequest
     [JsonPropertyName("sendEmail")]
     public bool SendEmail { get; set; }
 
+    /// <summary>Names one send, so the portal emails it once however often the same send is retried.</summary>
+    [JsonPropertyName("emailKey")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EmailKey { get; set; }
+
+    /// <summary>Asks only whether the email key's email already went, so the portal saves and sends nothing.</summary>
+    [JsonPropertyName("emailRepeatOnly")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EmailRepeatOnly { get; set; }
+
     /// <summary>
     /// Pre-rendered invoice HTML from the desktop app's template engine.
     /// When present, the portal displays this in a sandboxed iframe instead of the generic template.
@@ -472,12 +486,26 @@ public class PortalPublishRequest
     [JsonPropertyName("customInvoiceHtml")]
     public string? CustomInvoiceHtml { get; set; }
 
+    /// <summary>The PDF the portal's email carries, base64, such as a Saudi or UAE invoice's printout in Arabic and English.</summary>
+    [JsonPropertyName("pdfAttachment")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PdfAttachment { get; set; }
+
+    [JsonPropertyName("pdfFilename")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PdfFilename { get; set; }
+
     /// <summary>
     /// Whether to pass payment processing fees to customers.
     /// When true, the portal adds a card processing fee to online payments.
     /// </summary>
     [JsonPropertyName("passProcessingFee")]
     public bool PassProcessingFee { get; set; } = true;
+
+    /// <summary>Whether the business is on the free plan, which the portal keeps with the invoice so its emails about it end with the "Made with Argo Books" line.</summary>
+    [JsonPropertyName("freePlan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? FreePlan { get; set; }
 }
 
 /// <summary>

@@ -1,0 +1,143 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="using:ArgoBooks.Mobile.UI"
+                    xmlns:ctl="using:ArgoBooks.Mobile.UI.Controls"
+                    xmlns:shell="using:ArgoBooks.Mobile.UI.Shell">
+
+  <ControlTheme x:Key="{x:Type ctl:TabPage}" TargetType="ctl:TabPage">
+    <Setter Property="Background" Value="{DynamicResource PageBackgroundBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="{TemplateBinding Background}">
+          <RefreshContainer Name="PART_Refresh">
+            <ScrollViewer Name="PART_Scroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
+              <DockPanel Name="PART_Body">
+                <shell:SafeAreaDecorator DockPanel.Dock="Top" Edges="Top">
+                  <Grid ColumnDefinitions="*,Auto" Margin="16,8,8,8" MinHeight="48">
+                    <Button Name="PART_TitleButton" Theme="{DynamicResource TitleButton}" Command="{TemplateBinding TitleCommand}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False">
+                      <!-- The chevron docks first, so a long company name is trimmed and the switcher's cue stays on screen. -->
+                      <DockPanel>
+                        <PathIcon Name="PART_TitleChevron" DockPanel.Dock="Right" Data="{x:Static ui:Icons.ExpandMore}" Width="24" Height="24" Margin="2,2,0,0"
+                                  Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="False" />
+                        <TextBlock Classes="title1" Text="{TemplateBinding Title}" MaxLines="1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      </DockPanel>
+                    </Button>
+                    <ContentPresenter Grid.Column="1" Content="{TemplateBinding HeaderTrailing}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                  </Grid>
+                </shell:SafeAreaDecorator>
+                <ContentPresenter DockPanel.Dock="Top" Content="{TemplateBinding HeaderContent}"
+                                  IsVisible="{TemplateBinding HeaderContent, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <shell:SafeAreaDecorator Name="PART_BottomSpace" DockPanel.Dock="Bottom" Edges="Bottom" Extra="0,0,0,16" />
+                <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
+              </DockPanel>
+            </ScrollViewer>
+          </RefreshContainer>
+          <StackPanel VerticalAlignment="Top">
+            <Border Background="{TemplateBinding Background}">
+              <shell:SafeAreaDecorator Edges="Top" />
+            </Border>
+            <Border Name="PART_CompactBar" Height="56" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource DividerBrush}"
+                    BorderThickness="0,0,0,1" Opacity="0" IsHitTestVisible="False">
+              <Border.Transitions>
+                <Transitions>
+                  <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+                </Transitions>
+              </Border.Transitions>
+              <TextBlock Classes="title3" Text="{TemplateBinding Title}" VerticalAlignment="Center" Margin="16,0" MaxLines="1" TextTrimming="CharacterEllipsis" />
+            </Border>
+          </StackPanel>
+          <shell:SafeAreaDecorator Edges="Bottom" Extra="0,0,16,16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                   IsVisible="{TemplateBinding Fab, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentPresenter Name="PART_Fab" Content="{TemplateBinding Fab}" />
+          </shell:SafeAreaDecorator>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:scrolled /template/ Border#PART_CompactBar">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="IsHitTestVisible" Value="True" />
+    </Style>
+    <Style Selector="^:title-command /template/ Button#PART_TitleButton">
+      <Setter Property="IsHitTestVisible" Value="True" />
+    </Style>
+    <Style Selector="^:title-command /template/ PathIcon#PART_TitleChevron">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:has-fab /template/ shell|SafeAreaDecorator#PART_BottomSpace">
+      <Setter Property="Extra" Value="0,0,0,88" />
+    </Style>
+    <Style Selector="^:noscroll /template/ ScrollViewer#PART_Scroll">
+      <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:DetailPage}" TargetType="ctl:DetailPage">
+    <Setter Property="Background" Value="{DynamicResource PageBackgroundBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel Background="{TemplateBinding Background}">
+          <Border Name="PART_AppBar" DockPanel.Dock="Top" Background="{TemplateBinding Background}"
+                  BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0">
+            <shell:SafeAreaDecorator Edges="Top">
+              <Grid Height="56" ColumnDefinitions="Auto,*,Auto" Margin="4,0">
+                <Button Name="PART_Back" Theme="{DynamicResource IconButton}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="title3" Text="{TemplateBinding Title}" VerticalAlignment="Center" Margin="4,0,8,0"
+                           MaxLines="1" TextTrimming="CharacterEllipsis" />
+                <ContentPresenter Grid.Column="2" Content="{TemplateBinding Actions}" VerticalAlignment="Center" />
+              </Grid>
+            </shell:SafeAreaDecorator>
+          </Border>
+          <Border Name="PART_Footer" DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource DividerBrush}"
+                  BorderThickness="0,1,0,0" IsVisible="False">
+            <shell:SafeAreaDecorator Edges="Bottom" Extra="16,12,16,12">
+              <ContentPresenter Content="{TemplateBinding Footer}" HorizontalContentAlignment="Stretch" />
+            </shell:SafeAreaDecorator>
+          </Border>
+          <Panel>
+            <RefreshContainer Name="PART_Refresh">
+              <ScrollViewer Name="PART_Scroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
+                <DockPanel>
+                  <shell:SafeAreaDecorator Name="PART_BottomSpace" DockPanel.Dock="Bottom" Edges="Bottom" Extra="0,0,0,16" />
+                  <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                </DockPanel>
+              </ScrollViewer>
+            </RefreshContainer>
+            <shell:SafeAreaDecorator Edges="Bottom" Extra="0,0,16,16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                     IsVisible="{TemplateBinding Fab, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <ContentPresenter Name="PART_Fab" Content="{TemplateBinding Fab}" />
+            </shell:SafeAreaDecorator>
+          </Panel>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:has-fab /template/ shell|SafeAreaDecorator#PART_BottomSpace">
+      <Setter Property="Extra" Value="0,0,0,88" />
+    </Style>
+    <Style Selector="^ /template/ Button#PART_Back">
+      <Setter Property="(ctl:ButtonAssist.Icon)" Value="{x:Static ui:Icons.ArrowBack}" />
+    </Style>
+    <Style Selector="^:close /template/ Button#PART_Back">
+      <Setter Property="(ctl:ButtonAssist.Icon)" Value="{x:Static ui:Icons.Close}" />
+    </Style>
+    <Style Selector="^:scrolled /template/ Border#PART_AppBar">
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="^:has-footer /template/ Border#PART_Footer">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:has-footer /template/ shell|SafeAreaDecorator#PART_BottomSpace">
+      <Setter Property="Edges" Value="None" />
+    </Style>
+    <Style Selector="^:noscroll /template/ ScrollViewer#PART_Scroll">
+      <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="^:noscroll /template/ shell|SafeAreaDecorator#PART_BottomSpace">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

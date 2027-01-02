@@ -9,9 +9,13 @@ namespace ArgoBooks.Core.Services;
 public interface ITelemetryManager
 {
     /// <summary>
-    /// Initializes the telemetry manager and starts a new session.
+    /// Initializes the telemetry manager and starts a new session. With usage data off it
+    /// starts nothing and deletes what earlier runs stored instead.
     /// </summary>
     Task InitializeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Turns usage data on or off at once. Off, nothing is recorded or sent, and what is already stored on this computer is deleted.</summary>
+    Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <summary>
     /// Ends the current session (called on app shutdown).

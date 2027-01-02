@@ -3,8 +3,10 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -201,6 +203,88 @@ public class SpreadsheetRoundTripFidelityTests : IDisposable
         Invoice invoice = Assert.Single(target.Invoices);
         Assert.Equal("INV-9", invoice.Id);
         Assert.Equal("INV-9", invoice.InvoiceNumber);
+    }
+
+    /// <summary>An Ontario company's invoice priced 113.00 with the 13.00 HST inside it, its line coded CA:hst-on.</summary>
+    private static CompanyData TaxInclusiveSource()
+    {
+        var data = new CompanyData();
+        data.Settings.Localization.Currency = "CAD";
+        data.Settings.Company.Country = "Canada";
+        data.Settings.Company.ProvinceState = "ON";
+        data.Customers.Add(new Customer { Id = "CUS-001", Name = "Jane Doe" });
+        data.Invoices.Add(new Invoice
+        {
+            Id = "INV-2026-00001", InvoiceNumber = "#INV-2026-00001", CustomerId = "CUS-001",
+            IssueDate = new DateTime(2026, 5, 4), DueDate = new DateTime(2026, 6, 4), OriginalCurrency = "CAD",
+            Subtotal = 113m, TaxAmount = 13m, Total = 113m, PricesIncludeTax = true, Status = Core.Enums.InvoiceStatus.Sent,
+            LineItems = { new LineItem { Description = "Consulting", Quantity = 1m, UnitPrice = 113m, TaxCodeId = "CA:hst-on" } },
+            TaxParts = [new RecordedTaxPart { AgencyId = "ca-cra", PartId = "ca-hst-on", Name = "HST", Percent = 13m, Taxable = 100m, Amount = 13m }],
+        });
+        return data;
+    }
+
+    private static CompanyData OntarioTarget()
+    {
+        var target = new CompanyData();
+        target.Settings.Localization.Currency = "CAD";
+        target.Settings.Company.Country = "Canada";
+        target.Settings.Company.ProvinceState = "ON";
+        return target;
+    }
+
+    [Fact]
+    public async Task ATaxInclusiveInvoice_ComesBackWithItsLineCodesAndPricesIncludingTax()
+    {
+        await new SpreadsheetExportService().ExportToExcelAsync(_path, TaxInclusiveSource(), ["Customers", "Invoices", "Invoice Line Items"], null, null);
+        CompanyData target = OntarioTarget();
+
+        await new SpreadsheetImportService().ImportFromExcelAsync(_path, target);
+
+        Invoice invoice = Assert.Single(target.Invoices);
+        Assert.True(invoice.PricesIncludeTax);
+        Assert.Equal("CA:hst-on", Assert.Single(invoice.LineItems).TaxCodeId);
+        Assert.Equal(13m, TaxPartMath.Tax(invoice.TaxParts));
+        Assert.Equal(113m, invoice.Total);
+    }
+
+    [Fact]
+    public async Task ReimportingOverASavedInvoice_KeepsItsLineCodes()
+    {
+        CompanyData source = TaxInclusiveSource();
+        await new SpreadsheetExportService().ExportToExcelAsync(_path, source, ["Customers", "Invoices", "Invoice Line Items"], null, null);
+
+        await new SpreadsheetImportService().ImportFromExcelAsync(_path, source);
+
+        Invoice invoice = Assert.Single(source.Invoices);
+        Assert.Equal("CA:hst-on", Assert.Single(invoice.LineItems).TaxCodeId);
+        Assert.True(invoice.PricesIncludeTax);
+    }
+
+    [Fact]
+    public async Task LinesFromASheetWithNoTaxCodeColumn_KeepTheCodesOfTheLinesTheyReplace()
+    {
+        CompanyData source = TaxInclusiveSource();
+        using (var workbook = new ClosedXML.Excel.XLWorkbook())
+        {
+            var sheet = workbook.AddWorksheet("Invoice Line Items");
+            string[] headers = ["Invoice ID", "Product ID", "Description", "Quantity", "Unit Price", "Tax Rate", "Discount"];
+            for (int c = 0; c < headers.Length; c++)
+                sheet.Cell(1, c + 1).Value = headers[c];
+            sheet.Cell(2, 1).Value = "INV-2026-00001";
+            sheet.Cell(2, 3).Value = "Consulting, revised";
+            sheet.Cell(2, 4).Value = 1;
+            sheet.Cell(2, 5).Value = 113;
+            sheet.Cell(2, 6).Value = 0;
+            sheet.Cell(2, 7).Value = 0;
+            workbook.SaveAs(_path);
+        }
+
+        await new SpreadsheetImportService().ImportFromExcelAsync(_path, source);
+
+        LineItem line = Assert.Single(Assert.Single(source.Invoices).LineItems);
+        Assert.Equal("Consulting, revised", line.Description);
+        Assert.Equal("CA:hst-on", line.TaxCodeId);
     }
 
     #endregion

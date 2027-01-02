@@ -86,14 +86,14 @@
                                                    Region="{Binding ModalStateProvince, Mode=TwoWay}"
                                                    City="{Binding ModalCity, Mode=TwoWay}"
                                                    PostalCode="{Binding ModalPostalCode, Mode=TwoWay}" />
-                           <!-- Contractor details for T4A and 1099-NEC slips, shown only for Canadian and US companies -->
+                           <!-- Contractor details for T4A and 1099-NEC slips and the Australian taxable payments report, shown only in those three countries -->
                            <StackPanel Spacing="12" IsVisible="{Binding ShowContractorSection}">
                                <CheckBox IsChecked="{Binding ModalIsContractor, Mode=TwoWay}" Content="{Binding ContractorLabel}" />
                                <StackPanel Spacing="12" IsVisible="{Binding ShowContractorFields}">
                                    <StackPanel Orientation="Horizontal" Spacing="20">
                                        <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A person'}" IsChecked="{Binding IsPersonContractor, Mode=TwoWay}" />
                                        <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A business'}" IsChecked="{Binding IsBusinessContractor, Mode=TwoWay}" />
-                                       <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A corporation'}" IsChecked="{Binding IsCorporationContractor, Mode=TwoWay}" />
+                                       <RadioButton GroupName="ContractorKind" Content="{loc:Loc 'A corporation'}" IsChecked="{Binding IsCorporationContractor, Mode=TwoWay}" IsVisible="{Binding ShowCorporationChoice}" />
                                    </StackPanel>
                                    <TextBlock Text="{loc:Loc 'Someone self-employed is A person, even if they use a business name.'}" FontSize="12" TextWrapping="Wrap"
                                               Foreground="{DynamicResource TextTertiaryBrush}" />
@@ -121,6 +121,20 @@
                                        <TextBlock Text="{Binding TaxNumberError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasTaxNumberError}" />
                                    </StackPanel>
                                </StackPanel>
+                           </StackPanel>
+                           <!-- GST and TDS details for an Indian company, in place of the contractor section -->
+                           <Panel IsVisible="{Binding IsIndia}">
+                               <controls:IndiaSupplierFields DataContext="{Binding India}" />
+                           </Panel>
+                           <!-- TIN and expanded withholding tax for a Philippine company -->
+                           <Panel IsVisible="{Binding IsBirCompany}">
+                               <controls:PhilippineSupplierFields DataContext="{Binding Bir}" />
+                           </Panel>
+                           <!-- Singapore Customs, whose import permits carry the import GST to IRAS -->
+                           <StackPanel Spacing="4" IsVisible="{Binding IsSingaporeGstCompany}">
+                               <CheckBox IsChecked="{Binding ModalIsSingaporeCustoms, Mode=TwoWay}" Content="{loc:Loc 'This is Singapore Customs'}" />
+                               <TextBlock Text="{loc:Loc 'The GST on your import permits reaches IRAS through the permits, so these bills stay out of the InvoiceNow data Argo sends.'}"
+                                          FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" />
                            </StackPanel>
                            <StackPanel Spacing="6">
                                <TextBlock Text="{loc:Loc 'Notes'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />

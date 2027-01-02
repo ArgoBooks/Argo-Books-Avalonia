@@ -35,9 +35,12 @@ public partial class MileagePayBackViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanRecord))]
     private string? _paymentDateError;
 
-    /// <summary>Whether the company is outside Canada and the US, so the rate is the one it types.</summary>
+    /// <summary>Whether the company's tax authority publishes no rate, or none for its electric cars, so the rate is the one it types.</summary>
     [ObservableProperty]
     private bool _showRate;
+
+    [ObservableProperty]
+    private string _rateLabel = string.Empty;
 
     [ObservableProperty]
     private decimal? _rate;
@@ -54,7 +57,7 @@ public partial class MileagePayBackViewModel : ViewModelBase
     /// <summary>The chosen person's trips, with the ones that have no rate showing none.</summary>
     public ObservableCollection<PayBackTripItem> Trips { get; } = [];
 
-    /// <summary>One note for each year of the chosen person's trips that has no rate.</summary>
+    /// <summary>Notes on the chosen person's amounts: each year of trips with no rate, and a limit the amounts cannot allow for.</summary>
     public ObservableCollection<string> NoRateNotes { get; } = [];
 
     [ObservableProperty]
@@ -69,7 +72,12 @@ public partial class MileagePayBackViewModel : ViewModelBase
         var country = Data?.Settings.Company.Country;
 
         _loading = true;
-        ShowRate = !CraFormat.IsCanada(country) && !CraFormat.IsUnitedStates(country);
+        // Where the country sets no rate for electric cars, the typed rate is asked for only once the company has one to pay back.
+        var electricOnly = MileageRates.BandedRates(country)?.NoElectricRate == true
+                           && Data?.Cars.Any(c => c.Kind == CarKind.Personal && c.Fuel == CarFuel.Electric) == true;
+        ShowRate = electricOnly
+                   || (!CraFormat.IsCanada(country) && !CraFormat.IsUnitedStates(country) && !MileageRates.HasPublishedRate(country));
+        RateLabel = electricOnly ? "Rate per km for electric cars".Translate() : "Rate per km".Translate();
         Rate = Data?.Settings.MileageRate;
         SelectedPerson = null;
         PaymentDate = new DateTimeOffset(DateTime.Today);
@@ -122,8 +130,18 @@ public partial class MileagePayBackViewModel : ViewModelBase
         foreach (var trip in trips)
             Trips.Add(trip);
 
-        foreach (var year in value.Owed.Unpriced.Select(t => t.Date.Year).Distinct().Order())
+        var banded = MileageRates.BandedRates(data.Settings.Company.Country);
+        var electric = value.Owed.Unpriced.Where(t => banded?.HasNoRateFor(t.Date, MileageLog.CarOf(data, t)?.Fuel) == true).ToList();
+        if (electric.Count > 0)
+            NoRateNotes.Add("There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.".Translate());
+        foreach (var year in value.Owed.Unpriced.Except(electric).Select(t => t.Date.Year).Distinct().Order())
             NoRateNotes.Add("There's no rate for {0} yet.".TranslateFormat(year));
+
+        // The trips show only business driving, so a limit that counts private driving as well is said rather than worked out.
+        if (MileageRates.CountryRates(data.Settings.Company.Country) is { TierCountsAllTravel: true } rates
+            && value.Owed.Trips.Select(p => rates.RateOn(p.Trip.Date, MileageLog.CarOf(data, p.Trip)?.Fuel)?.TierLimit).FirstOrDefault(l => l != null) is { } limit)
+            NoRateNotes.Add("The first rate covers the business share of the first {0} a car travels in the tax year, private driving included. These amounts count business trips only, so they are too high for a car also driven privately."
+                .TranslateFormat(MileageLog.FormatDistance(limit, rates.DistanceUnit)));
 
         TotalText = CurrencyService.Format(value.Amount);
     }

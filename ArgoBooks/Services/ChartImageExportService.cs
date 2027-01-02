@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels;
@@ -274,8 +275,7 @@ public static class ChartImageExportService
         const int labelPercentGap = 16;
         const float fontSize = 13f;
 
-        using var typeface = Core.Services.PlatformTypefaces.Default;
-        using var font = new SKFont(typeface, fontSize);
+        using var font = new SKFont(Core.Services.PlatformTypefaces.Default, fontSize);
         // Legend text follows the theme so it stays readable on the solid export background.
         var isDark = ThemeService.Instance.IsDarkTheme;
         using var labelPaint = new SKPaint { Color = isDark ? new SKColor(0xF9, 0xFA, 0xFB) : new SKColor(0x33, 0x33, 0x33), IsAntialias = true };
@@ -286,8 +286,8 @@ public static class ChartImageExportService
         float maxPercentWidth = 0;
         foreach (var item in items)
         {
-            maxLabelWidth = Math.Max(maxLabelWidth, font.MeasureText(item.Label, labelPaint));
-            maxPercentWidth = Math.Max(maxPercentWidth, font.MeasureText(item.FormattedPercentage, percentPaint));
+            maxLabelWidth = Math.Max(maxLabelWidth, font.MeasureShaped(item.Label, labelPaint));
+            maxPercentWidth = Math.Max(maxPercentWidth, font.MeasureShaped(item.FormattedPercentage, percentPaint));
         }
 
         var legendContentWidth = circleRadius * 2 + circleTextGap + maxLabelWidth + labelPercentGap + maxPercentWidth;
@@ -324,11 +324,11 @@ public static class ChartImageExportService
             // Label text
             var textX = legendX + circleRadius * 2 + circleTextGap;
             var textBaseline = centerY + fontSize / 3f;
-            canvas.DrawText(item.Label, textX, textBaseline, font, labelPaint);
+            canvas.DrawShaped(item.Label, textX, textBaseline, font, labelPaint);
 
             // Percentage text
             var percentX = legendX + circleRadius * 2 + circleTextGap + maxLabelWidth + labelPercentGap;
-            canvas.DrawText(item.FormattedPercentage, percentX, textBaseline, font, percentPaint);
+            canvas.DrawShaped(item.FormattedPercentage, percentX, textBaseline, font, percentPaint);
 
             itemY += itemHeight;
         }

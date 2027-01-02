@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="640"
+             x:Class="ArgoBooks.Modals.NilReturnSmsModal"
+             x:DataType="vm:NilReturnSmsModalViewModel">
+
+    <Design.DataContext>
+        <vm:NilReturnSmsModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.sms-code">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="14,6,6,6" />
+        </Style>
+        <Style Selector="Border.sms-code TextBlock">
+            <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="480">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <StackPanel Grid.Row="1" Margin="24,16,24,24" Spacing="14">
+                            <TextBlock Text="{Binding Intro}" FontSize="14" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Border Classes="sms-code">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding Message}" />
+                                    <Button Grid.Column="1" Classes="icon-button" ToolTip.Tip="{loc:Loc Copy}" Command="{Binding CopyMessageCommand}">
+                                        <PathIcon Data="{x:Static icons:Icons.Copy}" Width="16" Height="16" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Text="{Binding ReplyIntro}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <Border Classes="sms-code">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding Reply}" />
+                                    <Button Grid.Column="1" Classes="icon-button" ToolTip.Tip="{loc:Loc Copy}" Command="{Binding CopyReplyCommand}">
+                                        <PathIcon Data="{x:Static icons:Icons.Copy}" Width="16" Height="16" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Text="{loc:Loc 'The portal then texts you an ARN.'}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                            <Grid ColumnDefinitions="*,12,*">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Text="{loc:Loc ARN}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBox Classes="form-input" Text="{Binding Arn, Mode=TwoWay}" MaxLength="15" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock Text="{loc:Loc 'Filed on'}" FontSize="13" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <DatePicker Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch"
+                                                SelectedDate="{Binding FiledOn}" />
+                                    <TextBlock Text="{Binding DateError}" FontSize="12" TextWrapping="Wrap"
+                                               IsVisible="{Binding DateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource ErrorBrush}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="{Binding Status}" FontSize="12"
+                                       IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                        </StackPanel>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Mark as filed'}" Command="{Binding MarkFiledCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

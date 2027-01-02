@@ -20,7 +20,8 @@
         <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card"
-                    Width="780"
+                    Width="{Binding ModalWidth}"
+                    MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}"
                     MaxHeight="860">
 
                 <Grid RowDefinitions="Auto,*,Auto">
@@ -123,9 +124,10 @@
 
                                 <!-- Cards row. Top margin leaves room for the Premium card's
                                      "Recommended" flag, which rides above its top edge. -->
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16" Margin="0,10,0,0">
+                                <!-- Equal columns let the cards narrow together in a window too small for them at full width. -->
+                                <UniformGrid Rows="1" ColumnSpacing="16" HorizontalAlignment="Center" Margin="0,10,0,0">
                                 <!-- Free Plan -->
-                                <Border Classes="plan-card" Width="340" IsVisible="{Binding !HasPremium}">
+                                <Border Classes="plan-card" MaxWidth="340" IsVisible="{Binding ShowFreeCard}">
                                     <StackPanel>
                                         <!-- Plan name: chip + "Plan" -->
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -140,9 +142,17 @@
 
                                         <!-- Price -->
                                         <StackPanel Classes="price-block">
-                                            <StackPanel Orientation="Horizontal" Spacing="3">
-                                                <TextBlock Classes="price-currency" Text="$" />
+                                            <Border Classes="offer-pill" IsVisible="{Binding HasAccountantOffer}"
+                                                    Opacity="0" IsHitTestVisible="False">
+                                                <TextBlock Text="{Binding OfferLabel}" />
+                                            </Border>
+                                            <!-- A price reads currency first in every language, like the app's other amounts. -->
+                                            <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Left" FlowDirection="LeftToRight">
+                                                <TextBlock Classes="price-currency" Text="{Binding FreeCurrencyDisplay}"
+                                                           IsVisible="{Binding FreeCurrencyDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                 <TextBlock Classes="price-amount" Text="0" />
+                                                <TextBlock Classes="price-currency" Text="{Binding FreeCurrencyAfterDisplay}"
+                                                           IsVisible="{Binding FreeCurrencyAfterDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             </StackPanel>
                                             <!-- Invisible copy of the Premium card's struck-out line, so
                                                  both price blocks are the same height. -->
@@ -151,6 +161,12 @@
                                                        Opacity="0"
                                                        IsHitTestVisible="False" />
                                             <TextBlock Classes="price-billed" Text="{loc:Loc 'Free forever'}" />
+                                            <!-- Invisible copy of the paid cards' note line, for the same reason. -->
+                                            <TextBlock Classes="price-note"
+                                                       Text="{Binding PremiumPriceNote}"
+                                                       IsVisible="{Binding PremiumPriceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                       Opacity="0"
+                                                       IsHitTestVisible="False" />
                                         </StackPanel>
 
                                         <!-- CTA row. The free plan is what the user is already on, so this
@@ -186,7 +202,7 @@
                                 </Border>
 
                                 <!-- Premium Plan -->
-                                <Panel Width="340">
+                                <Panel MaxWidth="340" IsVisible="{Binding ShowPremiumCard}">
                                     <Border Classes="plan-card plan-card-premium">
                                     <StackPanel>
                                         <!-- Plan name: chip + "Plan" -->
@@ -206,7 +222,7 @@
                                                     VerticalAlignment="Center"
                                                     IsVisible="{Binding ShowPremiumActive}">
                                                 <TextBlock Text="{loc:Loc Active}"
-                                                           FontSize="11"
+                                                           FontSize="12"
                                                            FontWeight="SemiBold"
                                                            Foreground="White" />
                                             </Border>
@@ -217,42 +233,61 @@
 
                                         <!-- One price block for both cycles, since only the number and the line below change, and the struck-out line keeps its row so nothing shifts. -->
                                         <StackPanel Classes="price-block">
+                                            <Border Classes="offer-pill" IsVisible="{Binding HasAccountantOffer}">
+                                                <TextBlock Text="{Binding OfferLabel}" />
+                                            </Border>
                                             <!-- Only the figures slide on a cycle switch. The billing note
                                                  below sits outside this panel so it stays put. -->
                                             <StackPanel x:Name="PremiumPriceBlock" Spacing="2">
                                                 <StackPanel.RenderTransform>
                                                     <TranslateTransform X="0" />
                                                 </StackPanel.RenderTransform>
-                                                <StackPanel Orientation="Horizontal" Spacing="3">
-                                                    <TextBlock Classes="price-currency price-premium" Text="$" />
+                                                <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Left" FlowDirection="LeftToRight">
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyDisplay}"
+                                                               IsVisible="{Binding PaidCurrencyDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                     <TextBlock Classes="price-amount price-premium"
                                                                Text="{Binding PremiumAmountDisplay}" />
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyAfterDisplay}"
+                                                               IsVisible="{Binding PaidCurrencyAfterDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                     <TextBlock Classes="price-period price-premium"
                                                                Text="{Binding PremiumBillingPeriod}" />
                                                 </StackPanel>
                                                 <TextBlock Classes="price-strike"
                                                            Text="{Binding PremiumStrikeText}"
-                                                           IsVisible="{Binding IsYearlyBilling}" />
+                                                           IsVisible="{Binding ShowPriceStrike}" />
                                                 <!-- Holds the strike line's row without showing it, so the
                                                      monthly view is exactly as tall as the annual one. -->
                                                 <TextBlock Classes="price-strike"
                                                            Text="{Binding PremiumStrikeText}"
-                                                           IsVisible="{Binding IsMonthlyBilling}"
+                                                           IsVisible="{Binding HidePriceStrike}"
                                                            Opacity="0"
                                                            IsHitTestVisible="False" />
                                             </StackPanel>
                                             <TextBlock Classes="price-billed" Text="{Binding PremiumBilledText}" />
+                                            <TextBlock Classes="price-note"
+                                                       Text="{Binding PremiumPriceNote}"
+                                                       IsVisible="{Binding PremiumPriceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
 
                                         <!-- CTA -->
                                         <Button Classes="primary-button plan-cta"
                                                 Command="{Binding SelectPremiumCommand}"
-                                                Content="{loc:Loc 'Buy now'}"
+                                                Content="{Binding PremiumCtaText}"
                                                 IsVisible="{Binding ShowSelectPremium}" />
+                                        <Border Classes="plan-cta-static" IsVisible="{Binding ShowPremiumNotSold}">
+                                            <TextBlock Text="{loc:Loc 'Premium isn\'t available to buy in your region.'}"
+                                                       TextWrapping="Wrap"
+                                                       TextAlignment="Center" />
+                                        </Border>
                                         <Button Classes="secondary-button plan-cta"
                                                 Command="{Binding CancelSubscriptionCommand}"
                                                 Content="{loc:Loc 'Manage Subscription'}"
                                                 IsVisible="{Binding ShowCancelPremium}" />
+                                        <!-- Under the button rather than the plan name, so the price rows stay level across the cards. -->
+                                        <TextBlock Classes="price-note"
+                                                   Margin="0,10,0,0"
+                                                   Text="{Binding PartnerPlanText}"
+                                                   IsVisible="{Binding ShowPremiumPartner}" />
 
                                         <!-- Feature list lead-in -->
                                         <Border Classes="plan-plus plan-plus-premium">
@@ -285,7 +320,118 @@
                                         <TextBlock Text="{loc:Loc Recommended}" />
                                     </Border>
                                 </Panel>
-                                </StackPanel>
+
+                                <!-- Premium with payroll Plan -->
+                                <Border Classes="plan-card plan-card-premium" MaxWidth="340" IsVisible="{Binding ShowPayrollCard}">
+                                    <StackPanel>
+                                        <!-- Plan name: chip + "with payroll" -->
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                                <Border Classes="plan-chip plan-chip-premium">
+                                                    <TextBlock Text="{Binding PremiumChip}" />
+                                                </Border>
+                                                <TextBlock Classes="plan-name" Text="{loc:Loc 'with payroll'}" />
+                                            </StackPanel>
+
+                                            <!-- Active Badge (when has Premium with payroll) -->
+                                            <Border Grid.Column="2"
+                                                    Background="{DynamicResource SuccessBrush}"
+                                                    CornerRadius="4"
+                                                    Padding="8,4"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding ShowPayrollActive}">
+                                                <TextBlock Text="{loc:Loc Active}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="White" />
+                                            </Border>
+                                        </Grid>
+
+                                        <!-- Pitch -->
+                                        <TextBlock Classes="plan-pitch" Text="{Binding PayrollPlanPitch}" />
+
+                                        <StackPanel Classes="price-block">
+                                            <Border Classes="offer-pill" IsVisible="{Binding HasAccountantOffer}">
+                                                <TextBlock Text="{Binding OfferLabel}" />
+                                            </Border>
+                                            <StackPanel x:Name="PayrollPriceBlock" Spacing="2">
+                                                <StackPanel.RenderTransform>
+                                                    <TranslateTransform X="0" />
+                                                </StackPanel.RenderTransform>
+                                                <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Left" FlowDirection="LeftToRight">
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PayrollCurrencyDisplay}"
+                                                               IsVisible="{Binding PayrollCurrencyDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    <TextBlock Classes="price-amount price-premium"
+                                                               Text="{Binding PayrollAmountDisplay}" />
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PayrollCurrencyAfterDisplay}"
+                                                               IsVisible="{Binding PayrollCurrencyAfterDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    <TextBlock Classes="price-period price-premium"
+                                                               Text="{Binding PayrollBillingPeriod}" />
+                                                </StackPanel>
+                                                <TextBlock Classes="price-strike"
+                                                           Text="{Binding PayrollStrikeText}"
+                                                           IsVisible="{Binding ShowPriceStrike}" />
+                                                <TextBlock Classes="price-strike"
+                                                           Text="{Binding PayrollStrikeText}"
+                                                           IsVisible="{Binding HidePriceStrike}"
+                                                           Opacity="0"
+                                                           IsHitTestVisible="False" />
+                                            </StackPanel>
+                                            <TextBlock Classes="price-billed" Text="{Binding PayrollBilledText}" />
+                                            <TextBlock Classes="price-note"
+                                                       Text="{Binding PayrollPriceNote}"
+                                                       IsVisible="{Binding PayrollPriceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+
+                                        <!-- CTA -->
+                                        <Button Classes="primary-button plan-cta"
+                                                Command="{Binding SelectPayrollCommand}"
+                                                Content="{Binding PayrollCtaText}"
+                                                IsVisible="{Binding ShowSelectPayroll}" />
+                                        <Border Classes="plan-cta-static" IsVisible="{Binding ShowPayrollNotSold}">
+                                            <TextBlock Text="{loc:Loc 'Premium isn\'t available to buy in your region.'}"
+                                                       TextWrapping="Wrap"
+                                                       TextAlignment="Center" />
+                                        </Border>
+                                        <Button Classes="secondary-button plan-cta"
+                                                Command="{Binding CancelSubscriptionCommand}"
+                                                Content="{loc:Loc 'Manage Subscription'}"
+                                                IsVisible="{Binding ShowCancelPayroll}" />
+                                        <TextBlock Classes="price-note"
+                                                   Margin="0,10,0,0"
+                                                   Text="{Binding PartnerPlanText}"
+                                                   IsVisible="{Binding ShowPayrollPartner}" />
+
+                                        <TextBlock Classes="plan-pitch"
+                                                   Text="{Binding PayrollCardNote}"
+                                                   IsVisible="{Binding PayrollCardNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <!-- Feature list lead-in -->
+                                        <Border Classes="plan-plus plan-plus-premium">
+                                            <TextBlock Classes="plan-plus-text"
+                                                       Text="{loc:Loc 'Everything in Premium, plus...'}" />
+                                        </Border>
+
+                                        <!-- Features (from API) -->
+                                        <ItemsControl ItemsSource="{Binding PayrollPlanFeatures}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Classes="feature-item">
+                                                        <Grid ColumnDefinitions="Auto,*">
+                                                            <PathIcon Grid.Column="0"
+                                                                      Data="{x:Static local:Icons.Check}"
+                                                                      Width="14" Height="14"
+                                                                      Foreground="{DynamicResource PrimaryBrush}"
+                                                                      Margin="0,0,10,0" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                </UniformGrid>
                             </StackPanel>
                         </Panel>
                     </ScrollViewer>
@@ -293,16 +439,65 @@
                     <!-- Footer -->
                     <Border Classes="modal-footer" Grid.Row="2"
                             IsVisible="{Binding ShowPlans}">
-                        <Button Classes="primary-button"
-                                HorizontalAlignment="Right"
-                                HorizontalContentAlignment="Center"
-                                Command="{Binding OpenEnterKeyCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Data="{x:Static icons:Icons.Key}"
-                                          Width="16" Height="16" />
-                                <TextBlock Text="{loc:Loc 'Enter a Key'}" />
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="{loc:Loc 'Accountant\'s code'}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0" />
+                            <TextBox Grid.Column="1"
+                                     Classes="form-input accountant-code"
+                                     Text="{Binding AccountantCode}"
+                                     PlaceholderText="{loc:Loc 'Optional'}"
+                                     MaxLength="20"
+                                     Width="150"
+                                     IsReadOnly="{Binding IsAccountantCodeApplied}"
+                                     VerticalAlignment="Center" />
+                            <Button Grid.Column="2"
+                                    Classes="secondary-button"
+                                    Content="{loc:Loc Apply}"
+                                    Command="{Binding ApplyAccountantCodeCommand}"
+                                    IsVisible="{Binding ShowApplyAccountantCode}"
+                                    IsEnabled="{Binding !IsCheckingAccountantCode}"
+                                    VerticalAlignment="Center"
+                                    Margin="10,0,0,0" />
+                            <StackPanel Grid.Column="3"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center"
+                                        Margin="14,0,16,0"
+                                        IsVisible="{Binding IsAccountantCodeApplied}">
+                                <PathIcon Data="{x:Static local:Icons.Check}"
+                                          Width="16" Height="16"
+                                          Foreground="{DynamicResource SuccessBrush}" />
+                                <TextBlock Text="{Binding AccountantCodeConfirmation}"
+                                           FontSize="13"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center" />
                             </StackPanel>
-                        </Button>
+                            <TextBlock Grid.Column="3"
+                                       Text="{Binding AccountantCodeError}"
+                                       IsVisible="{Binding AccountantCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       Margin="14,0,16,0"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="4"
+                                    Classes="primary-button"
+                                    HorizontalAlignment="Right"
+                                    HorizontalContentAlignment="Center"
+                                    Command="{Binding OpenEnterKeyCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Data="{x:Static icons:Icons.Key}"
+                                              Width="16" Height="16" />
+                                    <TextBlock Text="{loc:Loc 'Enter a Key'}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                     </Border>
                 </Grid>
                 </Border>
@@ -553,7 +748,7 @@
             <Setter Property="Margin" Value="0,-11,0,0" />
         </Style>
         <Style Selector="Border.plan-badge TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="White" />
         </Style>
@@ -566,7 +761,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.plan-chip TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
@@ -634,6 +829,33 @@
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style Selector="TextBlock.price-note">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <!-- An accountant's offer, above each paid price -->
+        <Style Selector="Border.offer-pill">
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style Selector="Border.offer-pill TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style Selector="TextBox.accountant-code">
+            <Setter Property="FontFamily" Value="Consolas, monospace" />
+            <Setter Property="LetterSpacing" Value="1" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="MinHeight" Value="0" />
         </Style>
 
         <!-- Full-width CTA above the feature list -->
@@ -730,7 +952,7 @@
         </Style>
 
         <Style Selector="Border.save-pill TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
@@ -749,6 +971,7 @@
         </Style>
         <Style Selector="Border.feature-item TextBlock">
             <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
 

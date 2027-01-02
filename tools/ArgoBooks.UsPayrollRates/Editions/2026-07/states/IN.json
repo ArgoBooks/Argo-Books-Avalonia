@@ -1,0 +1,74 @@
+{
+  "state": "IN",
+  "name": "Indiana",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:IN", "name": "Indiana Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:IN", "name": "Indiana Department of Workforce Development" },
+  "newHire": { "url": "https://www.in-newhire.com", "days": 20 },
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 30 } },
+    { "frequency": "MonthlyEarly", "due": { "rule": "dayOfNextMonth", "day": 20 } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
+  "unemployment": {
+    "wageBase": 9500,
+    "newEmployerRate": 0.025,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [ "KY", "MI", "OH", "PA", "WI" ],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.0295,
+    "personalExemption": 1000,
+    "dependentExemption": 1500,
+    "firstTimeDependentExemption": 1500,
+    "adoptedChildExemption": 3000
+  },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "personalExemption": 1000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0295
+      }
+    ],
+    "sources": [
+      {
+        "title": "Indiana DOR, Rates, Fees and Penalties page (The Indiana individual adjusted gross income tax rate for 2026 is 2.95% and will adjust in 2027 to 2.90%)",
+        "edition": "read 2026-12-17",
+        "url": "https://www.in.gov/dor/resources/tax-rates-and-reports/rates-fees-and-penalties/"
+      },
+      {
+        "title": "Departmental Notice #1, How to Compute Withholding for State and County Income Tax (For 2026, the state adjusted gross income tax rate for individuals is 2.95%; $1,000 per personal exemption)",
+        "edition": "R47, effective Oct. 1, 2026",
+        "url": "https://www.in.gov/dor/files/dn01.pdf"
+      },
+      {
+        "title": "Income Tax Information Bulletin #117, Personal Exemptions and Special Rules (any individual filing an Indiana return may claim a $1,000 exemption for themselves; IC 6-3-1-3.5)",
+        "edition": "January 2024",
+        "url": "https://www.in.gov/dor/files/ib117.pdf"
+      },
+      {
+        "title": "IT-40 Full-Year Resident Individual Income Tax Booklet (county tax on Schedule CT-40 is figured on the state taxable income on IT-40 line 7)",
+        "edition": "2025",
+        "url": "https://forms.in.gov/Download.aspx?id=16915"
+      }
+    ]
+  },
+  "sources": [
+    { "title": "Indiana DOR Departmental Notice #1, How to Compute Withholding for State and County Income Tax", "edition": "2026 (R47, effective Oct. 1, 2026)", "url": "https://www.in.gov/dor/files/dn01.pdf" },
+    { "title": "Indiana DOR Income Tax Information Bulletin #28 (reciprocal agreement states)", "edition": "December 2024", "url": "https://www.in.gov/dor/files/reference/ib28.pdf" },
+    { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (wage base and new employer rate)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/statelaws.asp" },
+    { "title": "Indiana New Hire Reporting Center", "edition": "current", "url": "https://www.in-newhire.com" },
+    { "title": "Indiana DOR Business FAQ, withholding filing status (annual and monthly due 30 days after month end, early filers 20 days)", "edition": "current", "url": "https://www.in.gov/dor/i-am-a/business-corp/business-faq/" }
+  ]
+}

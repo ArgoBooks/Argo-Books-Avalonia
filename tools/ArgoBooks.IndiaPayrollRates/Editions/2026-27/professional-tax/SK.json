@@ -1,0 +1,68 @@
+{
+  "state": "SK",
+  "name": "Professional Tax",
+  "agencyName": "Sikkim Professional Tax",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "upTo": 20000, "amount": 0 },
+    { "below": 30001, "amount": 125 },
+    { "below": 40001, "amount": 150 },
+    { "amount": 200 }
+  ],
+  "roundPay": true,
+  "wageExcludes": [ "Bonus", "Gratuity" ],
+  "exemptionReasons": [ "ArmedForces", "PaysTheTaxThemselves", "CasualWorker" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Sikkim Government Gazette Extraordinary No. 95, 1 April 2006: Sikkim Tax on Professions, Trades, Callings and Employments Act, 2006 (Act 5 of 2006), sections 2(h), 2(m), 6, 33 and Schedule entry 1",
+      "url": "http://sikkimfred.gov.in/FRED%20Acts/Documents/TaxOnProfessionAct.pdf"
+    },
+    {
+      "title": "Sikkim Commercial Taxes Division: the same Act, Schedule entry 1 (Rs 125, Rs 150 and Rs 200 a month)",
+      "url": "http://www.sikkimtax.gov.in/wp-content/uploads/2011/08/The-Sikkim-Tax-on-ProfessionsTrades-Callings-Employments-Act-2006.doc"
+    },
+    {
+      "title": "Sikkim Tax on Professions, Trades, Callings and Employments Rules, 2006 (notification 106/IT&CT DIV/2006): Form 5 bands, rule 37 and Form 21",
+      "url": "http://www.sikkimtax.gov.in/wp-content/uploads/2011/08/PT-RULES.pdf"
+    },
+    {
+      "title": "Sikkim Commercial Taxes Division: consolidated rate schedule under section 4",
+      "url": "http://www.sikkimtax.gov.in/wp-content/uploads/Professional-Rate-of-tax2.pdf"
+    }
+  ],
+  "note": "In force since 1 October 2006 with no change to the salary bands; notification 107/CT/2009 only added entry 17A for media businesses. The bands read 'Rs 20,000 or less', 'Rs 20,001 or more but less than Rs 30,001', 'Rs 30,001 or more but less than Rs 40,001', 'Rs 40,001 and more', so pay is rounded to whole rupees first to close the gap between 20,000 and 20,001. The 2018 consolidated schedule misprints two edges and the Finance Department's retyped Act prints Rs 50 for band (iii); the CTD copy of the Act, Rules Form 5 and the PRS gazette copy agree on the figures here. Salary excludes bonus and gratuity (s.2(m)); casual wage earners are not 'persons' (s.2(h)); armed forces serving in Sikkim are outside the Act (s.33(1)); an employee who gives the employer Form 21 enrols and pays himself (s.6 proviso). No notification under s.33(2) exempting age or disability was found, so neither is offered.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 15,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Sikkim Profession Tax Rules, 2006, rule 13(1): paid monthly within fifteen days from the end of the month the tax relates to",
+          "url": "http://www.sikkimtax.gov.in/wp-content/uploads/2011/08/PT-RULES.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form 5",
+      "periodEndMonths": [ 6, 9, 12, 3 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Sikkim Profession Tax Act, 2006, section 9(1): quarterly return on or before the end of the month following the quarter, with the challans",
+          "url": "http://sikkimfred.gov.in/FRED%20Acts/Documents/TaxOnProfessionAct.pdf"
+        },
+        {
+          "title": "Sikkim Profession Tax Rules, 2006, rule 12(1) and Form 5",
+          "url": "http://www.sikkimtax.gov.in/wp-content/uploads/2011/08/PT-RULES.pdf"
+        }
+      ]
+    }
+  ]
+}

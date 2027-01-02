@@ -48,10 +48,10 @@ public class CurrencyInfo
     /// </summary>
     /// <param name="amount">The amount to format.</param>
     /// <param name="includeCode">Whether to include the currency code after the amount.</param>
-    /// <returns>Formatted string like "$1,234.56" or "$1,234.56 USD".</returns>
+    /// <returns>Formatted string like "$1,234.56", "$1,234.56 USD", or "₹1,23,456.00" for rupees, which group in lakhs.</returns>
     public string Format(decimal amount, bool includeCode = false)
     {
-        var formatted = MoneyFormat.Format(amount, Symbol, DecimalPlaces);
+        var formatted = MoneyFormat.Format(amount, Code, Symbol, DecimalPlaces);
         return includeCode ? $"{formatted} {Code}" : formatted;
     }
 
@@ -72,6 +72,7 @@ public class CurrencyInfo
         ["BDT"] = new("BDT", "Tk", "Bangladeshi Taka"),
         ["BGN"] = new("BGN", "лв", "Bulgarian Lev"),
         ["BRL"] = new("BRL", "R$", "Brazilian Real"),
+        ["BWP"] = new("BWP", "P", "Botswana Pula"),
         ["BYN"] = new("BYN", "Br", "Belarusian Ruble"),
         ["CAD"] = new("CAD", "$", "Canadian Dollar"),
         ["CHF"] = new("CHF", "CHF", "Swiss Franc"),
@@ -91,6 +92,7 @@ public class CurrencyInfo
         ["ILS"] = new("ILS", "ILS", "Israeli Shekel"),
         ["INR"] = new("INR", "₹", "Indian Rupee"),
         ["ISK"] = new("ISK", "kr", "Icelandic Króna", 0),
+        ["JMD"] = new("JMD", "J$", "Jamaican Dollar"),
         ["JPY"] = new("JPY", "¥", "Japanese Yen", 0),
         ["KES"] = new("KES", "KSh", "Kenyan Shilling"),
         ["KRW"] = new("KRW", "₩", "South Korean Won", 0),
@@ -117,11 +119,13 @@ public class CurrencyInfo
         // "THB" rather than ฿: same as BDT, no Thai glyph in the Mac PDF font.
         ["THB"] = new("THB", "THB", "Thai Baht"),
         ["TRY"] = new("TRY", "₺", "Turkish Lira"),
+        ["TTD"] = new("TTD", "TT$", "Trinidad and Tobago Dollar"),
         ["TWD"] = new("TWD", "NT$", "Taiwan Dollar"),
         ["UAH"] = new("UAH", "₴", "Ukrainian Hryvnia"),
         ["USD"] = new("USD", "$", "US Dollar"),
         ["VND"] = new("VND", "₫", "Vietnamese Dong", 0),
-        ["ZAR"] = new("ZAR", "R", "South African Rand")
+        ["ZAR"] = new("ZAR", "R", "South African Rand"),
+        ["ZWG"] = new("ZWG", "ZiG", "Zimbabwe Gold")
     };
 
     /// <summary>

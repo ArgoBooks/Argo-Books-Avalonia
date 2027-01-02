@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using System.Collections.ObjectModel;
 using ArgoBooks.Core;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.InvoiceTemplates;
@@ -523,6 +524,12 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
     [RelayCommand]
     private async Task Save()
     {
+        if (IsEditMode && !HasUnsavedChanges)
+        {
+            OpenTemplateList();
+            return;
+        }
+
         // Validation
         if (string.IsNullOrWhiteSpace(TemplateName))
         {
@@ -583,6 +590,13 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
                 var newSnapshot = template.Clone();
                 var templateToUndo = template;
 
+                var changes = HistoryFields.InvoiceTemplate.Changes(oldSnapshot, newSnapshot);
+                HistoryFields.Picture(changes, "Logo", oldSnapshot.LogoBase64, newSnapshot.LogoBase64);
+                HistoryFields.Picture(changes, "Signature image", oldSnapshot.SignatureBase64, newSnapshot.SignatureBase64);
+                HistoryFields.ChangedOnly(changes, "Payment Instructions", oldSnapshot.PaymentInstructions, newSnapshot.PaymentInstructions);
+                foreach (var other in companyData.InvoiceTemplates.Where(t => oldDefaults.Contains(t.Id) && !t.IsDefault))
+                    changes[$"{other.Name}, Set as default template"] = new FieldChange { OldValue = "Yes", NewValue = "No" };
+                HistoryFields.Note(changes);
                 App.UndoRedoManager.RecordAction(new DelegateAction(
                     $"Edit invoice template '{newSnapshot.Name}'",
                     () =>
@@ -1022,13 +1036,15 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
     {
         _previewDebounceTimer?.Stop();
         var template = BuildTemplateFromForm();
-        var companySettings = App.CompanyManager?.CompanyData?.Settings ?? new();
-        PreviewHtml = _emailService.RenderTemplatePreview(template, companySettings, LockAspectRatio);
+        var companyData = App.CompanyManager?.CompanyData;
+        var companySettings = companyData?.Settings ?? new();
+        PreviewHtml = (companyData != null ? _emailService.RenderIndiaTemplatePreview(template, companyData) ?? CzechPreview(template, companyData) : null)
+                      ?? _emailService.RenderTemplatePreview(template, companySettings, LockAspectRatio);
     }
 
     private InvoiceTemplate BuildTemplateFromForm()
     {
-        return new InvoiceTemplate
+        var template = new InvoiceTemplate
         {
             Id = _editingTemplateId,
             Name = TemplateName,
@@ -1058,6 +1074,9 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
             ShowPaymentInstructions = ShowPaymentInstructions,
             ShowDueDateProminent = ShowDueDateProminent
         };
+        CopyIndiaOptionsTo(template);
+        CopyCzechOptionsTo(template);
+        return template;
     }
 
     private void UpdateTemplateFromForm(InvoiceTemplate template)
@@ -1088,6 +1107,8 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         template.ShowItemDescriptions = ShowItemDescriptions;
         template.ShowPaymentInstructions = ShowPaymentInstructions;
         template.ShowDueDateProminent = ShowDueDateProminent;
+        CopyIndiaOptionsTo(template);
+        CopyCzechOptionsTo(template);
         template.UpdatedAt = DateTime.UtcNow;
     }
 
@@ -1119,6 +1140,8 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         target.ShowItemDescriptions = snapshot.ShowItemDescriptions;
         target.ShowPaymentInstructions = snapshot.ShowPaymentInstructions;
         target.ShowDueDateProminent = snapshot.ShowDueDateProminent;
+        RestoreIndiaOptions(target, snapshot);
+        RestoreCzechOptions(target, snapshot);
         target.ThumbnailBase64 = snapshot.ThumbnailBase64;
         target.UpdatedAt = snapshot.UpdatedAt;
     }
@@ -1154,6 +1177,8 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         ShowPaymentInstructions = template.ShowPaymentInstructions;
         ShowDueDateProminent = template.ShowDueDateProminent;
         HasLogo = !string.IsNullOrEmpty(template.LogoBase64);
+        LoadIndiaOptions(template);
+        LoadCzechOptions(template);
     }
 
     private void ResetForm()
@@ -1191,6 +1216,8 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         ShowPaymentInstructions = true;
         ShowDueDateProminent = true;
         HasLogo = false;
+        LoadIndiaOptions(defaults);
+        LoadCzechOptions(defaults);
         ValidationMessage = string.Empty;
         HasValidationMessage = false;
     }

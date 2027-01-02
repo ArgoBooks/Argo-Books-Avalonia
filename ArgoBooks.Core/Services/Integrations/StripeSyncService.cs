@@ -198,7 +198,7 @@ public class StripeSyncService(StripeApiClient client)
         int revBefore = data.Revenues.Count, expBefore = data.Expenses.Count,
             custBefore = data.Customers.Count, prodBefore = data.Products.Count,
             catBefore = data.Categories.Count, retBefore = data.Returns.Count,
-            payBefore = stripe.ImportedPayouts.Count;
+            payBefore = stripe.ImportedPayouts.Count, taxCodesBefore = data.TaxCodes.Count;
 
         var importer = new StripeDetailImporter();
         importer.ImportCharges(data, preview.Charges);
@@ -238,6 +238,7 @@ public class StripeSyncService(StripeApiClient client)
         creation.Entities.AddRange(data.Categories.Skip(catBefore));
         creation.Returns.AddRange(data.Returns.Skip(retBefore));
         creation.Payouts.AddRange(stripe.ImportedPayouts.Skip(payBefore));
+        creation.TaxCodes.AddRange(data.TaxCodes.Skip(taxCodesBefore));
         creation.NewCursor = stripe.LastSyncCursor;
         creation.NewRefundCursor = stripe.LastRefundCursor;
         creation.NewPendingChargeIds = [.. stripe.PendingChargeIds];

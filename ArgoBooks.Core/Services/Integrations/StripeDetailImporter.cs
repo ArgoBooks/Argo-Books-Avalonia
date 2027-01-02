@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.Integrations;
 
@@ -15,7 +16,7 @@ public record StripeDetailResult(int RevenuesCreated, int ExpensesCreated, int R
 /// processing-fee expense. Constructs records directly because the flat
 /// TransactionFactory can't carry tax/discount/line items.
 /// </summary>
-public class StripeDetailImporter
+public class StripeDetailImporter(SalesTaxRulesService? rules = null)
 {
     private readonly Dictionary<string, string> _customerCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _productCache = new(StringComparer.OrdinalIgnoreCase);
@@ -29,6 +30,7 @@ public class StripeDetailImporter
         var expenseIds = IdGenerator.TakenSet(data.Expenses.Select(e => e.Id));
         var customerIds = IdGenerator.TakenSet(data.Customers.Select(c => c.Id));
         var productIds = IdGenerator.TakenSet(data.Products.Select(p => p.Id));
+        var taxCodes = new ImportTaxContext(data, rules);
         foreach (var ch in charges)
         {
             var customerId = ResolveCustomer(data, ch, customerIds);
@@ -75,6 +77,8 @@ public class StripeDetailImporter
                     }
                 ]
             };
+            // Stripe reports tax only when it worked the tax out, so a charge with none has no tax figure of its own.
+            ImportedTax.Apply(taxCodes, rev, taxGiven: ch.TaxReported || tax != 0);
             rev.OriginalCurrency = currency;
             UsdConversion.Apply(data, rev, UsdConversion.CachedRate(currency, rev.Date));
             data.Revenues.Add(rev);
@@ -98,6 +102,7 @@ public class StripeDetailImporter
                     Notes = $"Processing fee for Stripe sale {ch.ChargeId}",
                     OriginalCurrency = feeCurrency
                 };
+                ImportedTax.Apply(taxCodes, fee);
                 fee.OriginalCurrency = feeCurrency;
                 UsdConversion.Apply(data, fee, UsdConversion.CachedRate(feeCurrency, fee.Date));
                 data.Expenses.Add(fee);

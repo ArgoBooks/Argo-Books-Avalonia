@@ -6,6 +6,8 @@ using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Czech;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -29,6 +31,11 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
 
     /// <summary>Name of the file being imported, shown under the modal title.</summary>
     [ObservableProperty] private string? _fileName;
+
+    /// <summary>The bank and file format the statement was read as, when Argo knows the bank's own layout.</summary>
+    [ObservableProperty] private string? _recognizedFormat;
+
+    [ObservableProperty] private string? _recognizedDetail;
 
     /// <summary>True while parsing and AI categorization run, before the row table is revealed.</summary>
     [ObservableProperty] private bool _isLoading;
@@ -75,6 +82,27 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     public ObservableCollection<Category> ExpenseCategories { get; } = [];
     public ObservableCollection<Category> RevenueCategories { get; } = [];
 
+    /// <summary>The codes a money-in line can take, and those a money-out line can take, on the statement's dates.</summary>
+    public ObservableCollection<TaxCodeOption> SaleTaxCodes { get; } = [];
+    public ObservableCollection<TaxCodeOption> PurchaseTaxCodes { get; } = [];
+
+    /// <summary>True when the company is registered for sales tax, the only case where a line's tax code is shown and can be changed.</summary>
+    [ObservableProperty] private bool _showTaxCodes;
+
+    private readonly SalesTaxRulesService? _taxRules;
+
+    // The catalog and chooser the review shares across its lines, or null when the lines carry no tax.
+    private ImportTaxContext? _tax;
+
+    public BankStatementImportModalViewModel() : this(null)
+    {
+    }
+
+    public BankStatementImportModalViewModel(SalesTaxRulesService? taxRules)
+    {
+        _taxRules = taxRules;
+    }
+
     // --- Entry point ---
 
     /// <summary>
@@ -84,6 +112,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
     public async Task OpenAsync(string filePath)
     {
         FileName = Path.GetFileName(filePath);
+        RecognizedFormat = null;
         AiUnavailable = false;
         AiUnavailableMessage = null;
         _categorizeProgressFloor = 0;
@@ -108,16 +137,19 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             App.MainWindowViewModel?.ShowLoading("Scanning bank statement...".Translate());
             try
             {
-                if (await App.ReadStatementFileAsync(filePath) is not { } read) return;
+                var recognized = CzechPack.IsOn(App.CompanyManager?.CompanyData)
+                    ? (Action<CzechStatement>)(s => (RecognizedFormat, RecognizedDetail) = (Banner(s), CzechDetail))
+                    : null;
+                if (await App.ReadStatementFileAsync(filePath, recognized, s => (RecognizedFormat, RecognizedDetail) = (Banner(s), Norma43Detail)) is not { } read) return;
                 lines = read;
             }
-            catch (UnreadableStatementFileException)
+            catch (UnreadableStatementFileException ex)
             {
                 App.MainWindowViewModel?.HideLoading();
                 _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, $"bank:unreadable:{ext.TrimStart('.')}");
                 await App.ShowInfoDialogAsync(
                     "Import Bank Statement".Translate(),
-                    ImportRescueMessages.UnreadableFile);
+                    ImportRescueMessages.UnreadableStatement(ex));
                 _ = ImportDiagnosticOffer.SendAsync(filePath, $"bank:unreadable:{ext.TrimStart('.')}");
                 return;
             }
@@ -142,10 +174,31 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         await ShowRowsAsync(lines);
     }
 
+    private static string CzechDetail => "Dates, amounts and the other account are read straight from the bank's layout. In Bank Matching, a payment whose variable symbol is the number of an invoice is matched to that invoice.".Translate();
+
+    private static string Norma43Detail => "Dates, amounts and concepts are read straight from the Norma 43 file. In Bank Matching, a transfer whose reference is the number of an invoice is matched to that invoice.".Translate();
+
+    /// <summary>The banner line naming the bank, the format and the account a Czech statement was read as.</summary>
+    internal static string Banner(CzechStatement statement) => (statement.BankName, statement.Account) switch
+    {
+        ({ } bank, { } account) => "{0} statement ({1}), account {2}".TranslateFormat(bank, statement.FormatName, account),
+        (null, { } account) => "Bank statement ({0}), account {1}".TranslateFormat(statement.FormatName, account),
+        ({ } bank, null) => "{0} statement ({1})".TranslateFormat(bank, statement.FormatName),
+        _ => "Bank statement ({0})".TranslateFormat(statement.FormatName)
+    };
+
+    /// <summary>The banner line for a Norma 43 statement: the account, the dates it covers and whether its balances agree.</summary>
+    internal static string Banner(Core.Services.Spain.Norma43Statement statement) =>
+        (statement.Balances
+            ? "Norma 43 statement, account {0}, {1} to {2}. The balances at both ends match the movements."
+            : "Norma 43 statement, account {0}, {1} to {2}. The closing balance doesn't match the movements, so a line may be missing.")
+        .TranslateFormat(statement.AccountText, DateFormatService.Format(statement.From), DateFormatService.Format(statement.To));
+
     /// <summary>Opens the review with the sample's statement of purchases and sales it doesn't have yet, whose lines name its own products, suppliers and customers so the AI is never asked.</summary>
     public async Task OpenSampleAsync(List<BankStatementLine> lines)
     {
         FileName = "Sample statement".Translate();
+        RecognizedFormat = null;
         AiUnavailable = false;
         AiUnavailableMessage = null;
         _categorizeProgressFloor = 0;
@@ -251,41 +304,17 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         // Past every gate, so this is the last moment the books look the way they did before.
         await App.BackUpBeforeRiskyChangeAsync();
 
-        var resolutions = toImport.Select(r =>
-        {
-            var line = new BankStatementLine
-            {
-                Id = string.IsNullOrEmpty(r.SourceLine.Id) ? Guid.NewGuid().ToString("N") : r.SourceLine.Id,
-                Date = r.Date.DateTime,
-                Description = r.Description,
-                Amount = r.CreateAsRevenue ? Math.Abs(r.Amount) : -Math.Abs(r.Amount)
-            };
-
-            // An owner row still holds its earlier picks so switching it back restores them, but none of them are created.
-            return r.IsOwnerMoney
-                ? new BankLineResolution { Line = line, Type = BookRecordType.OwnerMoney }
-                : new BankLineResolution
-                {
-                    Line = line,
-                    Type = r.CreateAsRevenue ? BookRecordType.Revenue : BookRecordType.Expense,
-                    ProductId = r.ResolvedProductId,
-                    NewProductName = r.ResolvedProductId == null ? r.NewProductName : null,
-                    ProductCategoryId = r.NewProductCategoryId,
-                    NewProductCategoryName = r.NewProductCategoryId == null ? r.NewProductCategoryName : null,
-                    CounterpartyId = r.ResolvedCounterpartyId,
-                    NewCounterpartyName = r.ResolvedCounterpartyId == null ? r.NewCounterpartyName : null
-                };
-        }).ToList();
+        var resolutions = toImport.Select(ResolutionFor).ToList();
 
         // Snapshot id counters before CreateFromLines bumps them.
         var preCounters = data.IdCounters.Clone();
 
         // linkToBankLine: false -> plain transactions, no bank-match flag.
         var importSource = ImportTracking.ForStatementFile(FileName);
-        var creation = new BankLineImportService().CreateFromLines(data, resolutions, linkToBankLine: false, importSource);
+        var creation = new BankLineImportService(rules: _taxRules).CreateFromLines(data, resolutions, linkToBankLine: false, importSource);
 
         // Learn a rule per line (merchant -> product + counterparty) so the next import is pre-filled.
-        var ruleCaptures = LearnRules(data, resolutions);
+        var ruleCaptures = LearnRules(data, resolutions, toImport);
 
         var postCounters = data.IdCounters.Clone();
 
@@ -326,6 +355,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             row.ClearPicks();
             if (data != null)
                 ApplyDeterministicPrefill(data, row);
+            SuggestTaxCode(row);
         }
 
         // Whether a line is already in the books depends on whether it is money in or out, so it is checked again.
@@ -345,11 +375,38 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         IsOpen = false;
     }
 
-    private List<RuleLearningCapture> LearnRules(CompanyData data, List<BankLineResolution> resolutions)
+    private static BankLineResolution ResolutionFor(ImportLineRow r)
+    {
+        var line = new BankStatementLine
+        {
+            Id = string.IsNullOrEmpty(r.SourceLine.Id) ? Guid.NewGuid().ToString("N") : r.SourceLine.Id,
+            Date = r.Date.DateTime,
+            Description = r.Description,
+            Amount = r.CreateAsRevenue ? Math.Abs(r.Amount) : -Math.Abs(r.Amount)
+        };
+
+        // An owner row still holds its earlier picks so switching it back restores them, but none of them are created.
+        return r.IsOwnerMoney
+            ? new BankLineResolution { Line = line, Type = BookRecordType.OwnerMoney }
+            : new BankLineResolution
+            {
+                Line = line,
+                Type = r.CreateAsRevenue ? BookRecordType.Revenue : BookRecordType.Expense,
+                ProductId = r.ResolvedProductId,
+                NewProductName = r.ResolvedProductId == null ? r.NewProductName : null,
+                ProductCategoryId = r.NewProductCategoryId,
+                NewProductCategoryName = r.NewProductCategoryId == null ? r.NewProductCategoryName : null,
+                CounterpartyId = r.ResolvedCounterpartyId,
+                NewCounterpartyName = r.ResolvedCounterpartyId == null ? r.NewCounterpartyName : null,
+                TaxCodeId = r.TaxCodeId
+            };
+    }
+
+    private List<RuleLearningCapture> LearnRules(CompanyData data, List<BankLineResolution> resolutions, List<ImportLineRow> rows)
     {
         var ruleCaptures = new List<RuleLearningCapture>();
 
-        foreach (var res in resolutions)
+        foreach (var (res, row) in resolutions.Zip(rows))
         {
             // Owner money has no category, so it gives a rule nothing to assign.
             if (res.Type == BookRecordType.OwnerMoney) continue;
@@ -382,12 +439,14 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
 
             RulePriorState? prior = existing == null ? null : new RulePriorState(
                 existing.CategoryId, existing.ProductId, existing.TransactionType, existing.CounterpartyId,
-                existing.Source, existing.UpdatedAt);
+                existing.TaxCodeId, existing.Source, existing.UpdatedAt);
 
-            var rule = CategoryRuleService.Learn(data, res.Line.Description, categoryId, res.Type, counterpartyId, productId);
+            // Only a code picked by hand or kept from the rule is remembered, so one the supplier or product gives follows them if they change.
+            var rule = CategoryRuleService.Learn(data, res.Line.Description, categoryId, res.Type, counterpartyId, productId,
+                row.TaxCodePicked ? row.TaxCodeId : null);
 
             var post = new RulePostState(rule.CategoryId, rule.ProductId, rule.TransactionType, rule.CounterpartyId,
-                rule.Source, rule.UpdatedAt);
+                rule.TaxCodeId, rule.Source, rule.UpdatedAt);
 
             ruleCaptures.Add(new RuleLearningCapture(rule, prior, post));
         }
@@ -594,6 +653,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
                 cap.Rule.ProductId = cap.Prior.ProductId;
                 cap.Rule.TransactionType = cap.Prior.TransactionType;
                 cap.Rule.CounterpartyId = cap.Prior.CounterpartyId;
+                cap.Rule.TaxCodeId = cap.Prior.TaxCodeId;
                 cap.Rule.Source = cap.Prior.Source;
                 cap.Rule.UpdatedAt = cap.Prior.UpdatedAt;
             }
@@ -621,6 +681,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
                 cap.Rule.ProductId = cap.Post.ProductId;
                 cap.Rule.TransactionType = cap.Post.TransactionType;
                 cap.Rule.CounterpartyId = cap.Post.CounterpartyId;
+                cap.Rule.TaxCodeId = cap.Post.TaxCodeId;
                 cap.Rule.Source = cap.Post.Source;
                 cap.Rule.UpdatedAt = cap.Post.UpdatedAt;
             }
@@ -641,6 +702,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         ReloadCategories();
         ReloadSuppliers();
         ReloadCustomers();
+        ReloadTaxCodes(data, lines);
 
         Rows.Clear();
 
@@ -650,10 +712,12 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             var row = new ImportLineRow(line) { Index = index++ };
             row.OpenCreateCounterparty = () => OpenCreateCounterpartyForRow(row);
             row.CategoriesFor = isRevenue => isRevenue ? RevenueCategories : ExpenseCategories;
+            row.TaxCodesFor = isRevenue => isRevenue ? SaleTaxCodes : PurchaseTaxCodes;
             row.ProductCategoryNameLookup = p => data != null ? CategoryNameFor(data, p) : null;
 
             if (data != null)
                 ApplyDeterministicPrefill(data, row);
+            SuggestTaxCode(row);
 
             row.PropertyChanged += (_, e) =>
             {
@@ -662,6 +726,13 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
                     or nameof(ImportLineRow.CreateAsRevenue))
                 {
                     SyncTypedCounterparties();
+                }
+
+                // The code a line starts with comes from its supplier or customer, product and category, so it is chosen again when one of them changes.
+                if (e.PropertyName is nameof(ImportLineRow.ResolvedProductId) or nameof(ImportLineRow.ResolvedCounterpartyId)
+                    or nameof(ImportLineRow.IsNewCategory) or nameof(ImportLineRow.CreateAsRevenue) or nameof(ImportLineRow.IsOwnerMoney))
+                {
+                    SuggestTaxCode(row);
                 }
 
                 // Owner money is looked for among the owner money entries, not the sales and purchases, so the line is checked again.
@@ -743,6 +814,9 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
 
             if (rule.CounterpartyId != null)
                 ApplyCounterpartyId(row, rule.CounterpartyId);
+
+            if (rule.TaxCodeId != null && _tax?.Catalog.Resolve(rule.TaxCodeId, row.Date.Date) is { } ruleCode)
+                row.PickTaxCode(AddTaxCode(row.CreateAsRevenue ? SaleTaxCodes : PurchaseTaxCodes, ruleCode));
         }
 
         // 2. Obvious text match for a product (merchant name already in your product list).
@@ -767,6 +841,10 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
                 if (s != null) row.SetExistingSupplier(s);
             }
         }
+
+        // 4. The name the bank gives the other account, as a supplier or customer to create.
+        if (!row.HasCounterparty && !string.IsNullOrWhiteSpace(row.SourceLine.CounterpartyName))
+            row.SetNewCounterparty(row.SourceLine.CounterpartyName);
     }
 
     private void ApplyCounterpartyId(ImportLineRow row, string counterpartyId)
@@ -865,6 +943,45 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         if (data == null) return;
         foreach (var c in data.Categories.OrderBy(c => c.Name))
             (c.Type == CategoryType.Revenue ? RevenueCategories : ExpenseCategories).Add(c);
+    }
+
+    private void ReloadTaxCodes(CompanyData? data, List<BankStatementLine> lines)
+    {
+        SaleTaxCodes.Clear();
+        PurchaseTaxCodes.Clear();
+        ShowTaxCodes = data != null && SalesTaxRegistrations.Of(data).Count > 0;
+        _tax = ShowTaxCodes ? new ImportTaxContext(data!, _taxRules) : null;
+        if (_tax == null) return;
+
+        // Every code any of the statement's dates offers is listed, newest date first, since a rate can change partway through.
+        foreach (var date in lines.Select(DateOf).Distinct().OrderByDescending(d => d))
+        {
+            foreach (var code in _tax.Catalog.ForSales(date)) AddTaxCode(SaleTaxCodes, code);
+            foreach (var code in _tax.Catalog.ForPurchases(date)) AddTaxCode(PurchaseTaxCodes, code);
+        }
+    }
+
+    // A line with no date is shown as today, so its codes are today's.
+    private static DateTime DateOf(BankStatementLine line) => line.Date == default ? DateTime.Today : line.Date.Date;
+
+    private static TaxCodeOption AddTaxCode(ObservableCollection<TaxCodeOption> list, ResolvedTaxCode code)
+    {
+        if (list.FirstOrDefault(o => o.Id == code.Id) is { } listed) return listed;
+        var option = new TaxCodeOption(code.Id, code.Name, TaxCodePickerViewModel.TreatmentText(code.Treatment));
+        list.Add(option);
+        return option;
+    }
+
+    /// <summary>Shows the code the line's supplier or customer, product and category give, unless a code was picked for it.</summary>
+    private void SuggestTaxCode(ImportLineRow row)
+    {
+        if (_tax == null || row.IsOwnerMoney) return;
+        var resolution = ResolutionFor(row);
+        var codeId = BankLineImportService.StartingTaxCode(_tax, resolution);
+        // A code the chooser makes for one sale, such as a kind code with the owner's local rate, is listed once a line holds it.
+        if (codeId != null && _tax.Catalog.Resolve(codeId, resolution.Line.Date.Date) is { } code)
+            AddTaxCode(row.CreateAsRevenue ? SaleTaxCodes : PurchaseTaxCodes, code);
+        row.SuggestTaxCode(codeId);
     }
 
     private void ReloadSuppliers()
@@ -1027,6 +1144,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         string? ProductId,
         BookRecordType? TransactionType,
         string? CounterpartyId,
+        string? TaxCodeId,
         RuleSource Source,
         DateTime UpdatedAt);
 
@@ -1035,6 +1153,7 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
         string? ProductId,
         BookRecordType? TransactionType,
         string? CounterpartyId,
+        string? TaxCodeId,
         RuleSource Source,
         DateTime UpdatedAt);
 
@@ -1091,6 +1210,9 @@ public partial class ImportLineRow : ObservableObject
             return;
 
         CreateAsRevenue = value > 0;
+        // A sale takes a sales code and a purchase a purchase code, so a code picked for the other kind no longer fits.
+        TaxCodePicked = false;
+        OnPropertyChanged(nameof(TaxCodeOptions));
         OnPropertyChanged(nameof(CreateAsRevenue));
         OnPropertyChanged(nameof(CategoryOptions));
         // A supplier is not a customer and an expense category is not a revenue one, so both go by what their boxes say.
@@ -1325,6 +1447,7 @@ public partial class ImportLineRow : ObservableObject
             ResolvedCounterpartyId = null;
             NewCounterpartyName = null;
             CounterpartySearchText = null;
+            TaxCodePicked = false;
         }
         finally
         {
@@ -1377,6 +1500,66 @@ public partial class ImportLineRow : ObservableObject
         if (HasCounterparty)
             HasCounterpartyError = false;
         OnPropertyChanged(nameof(HasCounterparty));
+    }
+
+    // --- Tax code ---
+
+    /// <summary>Set by the parent VM: the codes for a money-in line (true) or a money-out line (false).</summary>
+    public Func<bool, IEnumerable<TaxCodeOption>>? TaxCodesFor { get; set; }
+
+    /// <summary>The codes this line can take, which change with the sign of its amount.</summary>
+    public IEnumerable<TaxCodeOption> TaxCodeOptions => TaxCodesFor?.Invoke(CreateAsRevenue) ?? [];
+
+    /// <summary>The code the line is imported with, its tax worked out from inside the amount.</summary>
+    public string? TaxCodeId { get; private set; }
+
+    /// <summary>True once the code was picked here or came from a rule, so a change of product, category or supplier leaves it alone.</summary>
+    public bool TaxCodePicked { get; private set; }
+
+    // True while the row shows a code itself, when the box reporting it back is not the user picking it.
+    private bool _showingTaxCode;
+
+    private TaxCodeOption? _selectedTaxCode;
+    public TaxCodeOption? SelectedTaxCode
+    {
+        get => _selectedTaxCode;
+        set
+        {
+            // Typing over the box drops its pick but keeps the code, as the sale and purchase windows do.
+            if (!SetProperty(ref _selectedTaxCode, value) || _showingTaxCode || value == null)
+                return;
+
+            TaxCodeId = value.Id;
+            TaxCodePicked = true;
+        }
+    }
+
+    /// <summary>Shows the code the line's picks give, unless one was picked for it.</summary>
+    public void SuggestTaxCode(string? codeId)
+    {
+        if (!TaxCodePicked)
+            ShowTaxCode(codeId);
+    }
+
+    /// <summary>Gives the line the code a rule remembers, which then stays when its product or supplier changes.</summary>
+    public void PickTaxCode(TaxCodeOption option)
+    {
+        ShowTaxCode(option.Id);
+        TaxCodePicked = true;
+    }
+
+    private void ShowTaxCode(string? codeId)
+    {
+        _showingTaxCode = true;
+        try
+        {
+            TaxCodeId = codeId;
+            SelectedTaxCode = codeId == null ? null : TaxCodeOptions.FirstOrDefault(o => o.Id == codeId);
+        }
+        finally
+        {
+            _showingTaxCode = false;
+        }
     }
 
     // --- Delegate callbacks — set by BankStatementImportModalViewModel after construction ---

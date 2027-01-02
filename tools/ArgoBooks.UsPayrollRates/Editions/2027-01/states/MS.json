@@ -1,0 +1,70 @@
+{
+  "state": "MS",
+  "name": "Mississippi",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "cashTipsNotWithheld": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "withholdingAgency": { "id": "state:MS", "name": "Mississippi Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:MS", "name": "Mississippi Department of Employment Security" },
+  "newHire": { "url": "https://www.ms-newhire.com/", "days": 15 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "dayOfMonthAfterQuarter", "day": 15 } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } }
+  ],
+  "unemployment": {
+    "wageBase": 14000,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.0375,
+    "zeroBracket": 10000,
+    "standardDeduction": { "single": 2300, "headOfFamily": 3400, "marriedSpouseEmployed": 2300, "marriedSpouseNotEmployed": 4600 },
+    "exemption": { "single": 6000, "married": 12000, "headOfFamily": 9500, "dependent": 1500, "ageOrBlind": 1500 }
+  },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 2300,
+    "personalExemption": 6000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 10000,
+        "rate": 0.0375
+      }
+    ],
+    "sources": [
+      {
+        "title": "House Bill 1 (2025 Regular Session), amending Miss. Code 27-7-5: taxable income over 10,000 taxed at 3.75% for 2027",
+        "edition": "Signed 2025-03-27",
+        "url": "https://billstatus.ls.state.ms.us/documents/2025/pdf/HB/0001-0099/HB0001SG.pdf"
+      },
+      {
+        "title": "2024 Resident Individual Income Tax Instructions, Form 80-100 (exemption 6,000 and standard deduction 2,300 are fixed in statute, not indexed)",
+        "edition": "2024",
+        "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/individual/80100241.pdf"
+      }
+    ]
+  },
+  "sources": [
+    { "title": "House Bill 1 (2025), amending Miss. Code 27-7-5: for calendar year 2027 the rate on taxable income over 10,000 is 3.75%. No 2027 Computer Payroll Accounting or Pub 89-700 is published yet, so the deductions, exemptions and unemployment figures repeat 2026", "edition": "2025 Regular Session, signed 2025-03-27", "url": "https://billstatus.ls.state.ms.us/documents/2025/pdf/HB/0001-0099/HB0001SG.pdf" },
+    { "title": "Computer Payroll Accounting for periods in 2026 (withholding formula: annualize, standard deduction, 0% on the first 10,000 then 4%, whole-dollar rounding)", "edition": "Revised 8/13/25", "url": "https://www.dor.ms.gov/business/withholding-tax" },
+    { "title": "Pub 89-700 Employer's Withholding Tax Booklet (2026 rates, exemptions, standard deductions, section 9 supplemental wages, deposit calendar)", "edition": "Rev. 1/13/2026", "url": "https://www.dor.ms.gov/business/withholding-tax" },
+    { "title": "Form 89-350 Employee's Withholding Exemption Certificate (lines 1 to 8)", "edition": "Rev. 10/25", "url": "https://www.dor.ms.gov/business/withholding-tax" },
+    { "title": "Significant Provisions of State Unemployment Insurance Laws, page 3 (Mississippi wage base 14,000, new employer rate 1.00%)", "edition": "Effective July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "OCSE state new hire contacts and program requirements matrix (Mississippi: within 15 days of hire, ms-newhire.com)", "edition": "Updated 03/22/2025", "url": "https://ms-newhire.com/" },
+    { "title": "Department of Revenue Withholding Tax FAQs (tips the customer pays to the employee are not subject to withholding; tips paid through the employer are)", "edition": "checked 2026-12-24", "url": "https://www.dor.ms.gov/business/withholding-tax-faqs" }
+  ]
+}

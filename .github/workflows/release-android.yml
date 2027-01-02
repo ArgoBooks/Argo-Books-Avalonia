@@ -1,0 +1,208 @@
+name: Release Android app
+
+# A mobile-v tag such as mobile-v1.0.0 builds, signs and publishes the app bundle; Run workflow only builds it.
+# See docs/Mobile-release.md.
+on:
+  push:
+    tags: ["mobile-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag matches the app's version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(sed -n 's:.*<ApplicationDisplayVersion>\(.*\)</ApplicationDisplayVersion>.*:\1:p' ArgoBooks.Mobile/ArgoBooks.Mobile.csproj)"
+          if [ "mobile-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error title=Version mismatch::The tag is $GITHUB_REF_NAME but ApplicationDisplayVersion in ArgoBooks.Mobile/ArgoBooks.Mobile.csproj is $version"
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ArgoBooks.Mobile/global.json
+
+      - name: Run the phone app's tests
+        # The tests run from the app's folder so they use the .NET version its global.json picks.
+        working-directory: ArgoBooks.Mobile
+        run: dotnet test ../ArgoBooks.Mobile.Tests/ArgoBooks.Mobile.Tests.csproj
+
+  build:
+    name: Build the app bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      signed: ${{ steps.secrets.outputs.signed }}
+    defaults:
+      run:
+        working-directory: ArgoBooks.Mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: microsoft
+          java-version: "21"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ArgoBooks.Mobile/global.json
+
+      - name: Install the Android workload
+        run: dotnet workload install android
+
+      - name: Install the Android SDK packages the app needs
+        run: dotnet build ArgoBooks.Mobile.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+
+      - name: Work out the version
+        id: version
+        run: |
+          version="$(sed -n 's:.*<ApplicationDisplayVersion>\(.*\)</ApplicationDisplayVersion>.*:\1:p' ArgoBooks.Mobile.csproj)"
+          if ! [[ "$version" =~ ^([0-9]+)\.([0-9]{1,2})\.([0-9]{1,2})$ ]]; then
+            echo "::error title=Bad version::ApplicationDisplayVersion must be three numbers such as 1.2.3, each after the first below 100, but it is '$version'"
+            exit 1
+          fi
+          # Play needs every upload's version code higher than the last, and this one rises with every version.
+          code=$(( 10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]} ))
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Version $version, version code $code"
+
+      - name: Check the signing secrets
+        id: secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          names=(ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD)
+          missing=()
+          for name in "${names[@]}"; do
+            [ -n "${!name:-}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -eq 0 ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [ ${#missing[@]} -eq ${#names[@]} ] && [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::notice title=Unsigned build::The Android signing secrets are not set, so this bundle is signed with a debug key and Google Play will refuse it (docs/Mobile-release.md)"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error title=Android secrets missing::Missing: ${missing[*]} (docs/Mobile-release.md)"
+            exit 1
+          fi
+
+      - name: Build and sign
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SIGNED: ${{ steps.secrets.outputs.signed }}
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          signing=()
+          if [ "$SIGNED" = "true" ]; then
+            keystore="$RUNNER_TEMP/upload.jks"
+            trap 'rm -f "$keystore"' EXIT
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            # The env: prefix makes the build read each password from the environment, so neither is on the command line.
+            signing=(
+              -p:AndroidSigningKeyStore="$keystore"
+              -p:AndroidSigningKeyAlias="$ANDROID_KEY_ALIAS"
+              -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD
+              -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD
+            )
+          fi
+          dotnet publish ArgoBooks.Mobile.csproj -c Release -f net10.0-android -o "$RUNNER_TEMP/out" \
+            -p:ApplicationDisplayVersion="$VERSION" -p:ApplicationVersion="$VERSION_CODE" \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" \
+            "${signing[@]}"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          suffix=""
+          [ "$SIGNED" = "true" ] || suffix="-UNSIGNED"
+          cp "$RUNNER_TEMP/out/com.argorobots.argobooks-Signed.aab" "$GITHUB_WORKSPACE/dist/ArgoBooks-Android-$VERSION$suffix.aab"
+          ls -l "$GITHUB_WORKSPACE/dist"
+
+      - name: Check the signature
+        if: steps.secrets.outputs.signed == 'true'
+        run: jarsigner -verify "$GITHUB_WORKSPACE"/dist/*.aab | grep -q "jar verified"
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-aab
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: GitHub release
+    needs: [tests, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-aab
+          path: artifacts
+
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          ls -l artifacts
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" artifacts/* --clobber
+          else
+            # A pre-release that is never marked latest keeps the desktop app's release at the top of the page.
+            gh release create "$GITHUB_REF_NAME" artifacts/* --title "Argo Books for Android $VERSION" \
+              --notes "The Android app bundle for Google Play, version $VERSION." --verify-tag --prerelease --latest=false
+          fi
+
+  play:
+    name: Google Play internal testing
+    needs: [tests, build]
+    if: github.ref_type == 'tag' && vars.PLAY_UPLOAD == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download the bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-aab
+          path: artifacts
+
+      - name: Upload to the internal testing track
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.argorobots.argobooks
+          releaseFiles: artifacts/*.aab
+          releaseName: ${{ needs.build.outputs.version }}
+          track: internal
+          status: completed

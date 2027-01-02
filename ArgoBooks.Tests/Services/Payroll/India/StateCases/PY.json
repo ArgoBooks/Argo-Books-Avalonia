@@ -1,0 +1,206 @@
+{
+  "state": "PY",
+  "cases": [
+    {
+      "name": "The employer's own table is paid to the body it picked",
+      "source": "Assessment order of the employer's chosen municipality; other staff stay on their own body's table",
+      "company": {
+        "localBody": "karaikal",
+        "customBands": [
+          { "amount": 200 }
+        ]
+      },
+      "employees": [
+        {
+          "name": "Works in Karaikal",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-07", "gross": 150000, "pt": 200, "ptAgency": "pt:PY/karaikal" }
+          ]
+        },
+        {
+          "name": "Works in Puducherry",
+          "joined": "2024-04-01",
+          "localBody": "puducherry",
+          "months": [
+            { "month": "2026-07", "gross": 150000, "pt": 1250, "ptAgency": "pt:PY/puducherry" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The warning names the deduction months, the date and any reason ticked",
+      "source": "No official page names the July and January months, the payment date or the exemption reasons",
+      "employees": [
+        {
+          "name": "In Puducherry",
+          "joined": "2024-04-01",
+          "localBody": "puducherry",
+          "months": [
+            {
+              "month": "2026-07",
+              "gross": 30000,
+              "ptUnchecked": [ "Due", "DeductionMonths" ]
+            }
+          ]
+        },
+        {
+          "name": "In Karaikal",
+          "joined": "2024-04-01",
+          "localBody": "karaikal",
+          "months": [
+            {
+              "month": "2026-07",
+              "gross": 30000,
+              "ptUnchecked": [ "LocalBody", "Due", "DeductionMonths" ]
+            }
+          ]
+        },
+        {
+          "name": "Senior citizen ticked",
+          "joined": "2024-04-01",
+          "localBody": "puducherry",
+          "ptExemptReason": "SeniorCitizen",
+          "dateOfBirth": "1950-01-01",
+          "months": [
+            {
+              "month": "2026-07",
+              "gross": 30000,
+              "pt": 0,
+              "ptUnchecked": [ "Due", "DeductionMonths", "ExemptionReason" ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Whole year at three pay levels: nil, 500 and the top 1,250, taken from July and January pay",
+      "source": "Research Puducherry.md section 4, employees A, B and C; Municipalities (Amendment) Act 2017 Schedule IV; Panchayats (Amendment) Act 2017 Schedule III",
+      "employees": [
+        { "name": "Kavya", "joined": "2024-04-01", "localBody": "puducherry",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Ravi", "joined": "2024-04-01", "localBody": "oulgaret",
+          "months": [
+            { "month": "2026-04", "through": "2026-06", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-07", "gross": 45000, "pt": 500, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:PY/oulgaret" },
+            { "month": "2026-08", "through": "2026-12", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 45000, "pt": 500, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:PY/oulgaret" },
+            { "month": "2027-02", "through": "2027-03", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Priya", "gender": "Female", "joined": "2024-04-01", "localBody": "ariyankuppam",
+          "months": [
+            { "month": "2026-04", "through": "2026-06", "gross": 100000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-07", "gross": 100000, "pt": 1250, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:PY/ariyankuppam" },
+            { "month": "2026-08", "through": "2026-12", "gross": 100000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 100000, "pt": 1250, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:PY/ariyankuppam" },
+            { "month": "2027-02", "through": "2027-03", "gross": 100000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-07", "task": "Pay", "due": "2026-07-30" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "Pay", "due": "2027-01-30" }
+      ]
+    },
+    {
+      "name": "Joins on 1 August: 250 from August pay as July has passed, then 750 from January pay",
+      "source": "Research Puducherry.md section 4, employee E: 61 days in the first half, 1,20,000 is Class II, taken from the next pay after joining",
+      "employees": [
+        { "name": "E Anitha", "joined": "2026-08-01", "localBody": "villianur",
+          "months": [
+            { "month": "2026-08", "gross": 60000, "pt": 250, "ptAgency": "pt:PY/villianur" },
+            { "month": "2026-09", "through": "2026-12", "gross": 60000, "pt": 0 },
+            { "month": "2027-01", "gross": 60000, "pt": 750 },
+            { "month": "2027-02", "through": "2027-03", "gross": 60000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Joins on 10 August: nothing for the first half, 750 from January pay",
+      "source": "Research Puducherry.md section 4, employee D; Act s.144(1)(b) 60-day rule",
+      "employees": [
+        { "name": "Selvam", "joined": "2026-08-10", "localBody": "karaikal",
+          "months": [
+            { "month": "2026-08", "gross": 42581, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-09", "through": "2026-12", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 60000, "pt": 750, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:PY/karaikal" },
+            { "month": "2027-02", "through": "2027-03", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Joins on 1 July: three months of the first half banded on 1,20,000, then 2,40,000 for the second",
+      "source": "Research Puducherry.md, When it is deducted: half-yearly income is pay earned plus this month's pay for the months left",
+      "employees": [
+        { "name": "Arun", "joined": "2026-07-01", "localBody": "puducherry",
+          "months": [
+            { "month": "2026-07", "gross": 40000, "pt": 250, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:PY/puducherry" },
+            { "month": "2026-08", "through": "2026-12", "gross": 40000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 40000, "pt": 500, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-02", "through": "2027-03", "gross": 40000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Under 60 days in the half-year: joined 15 June, left 31 July, nothing taken in July",
+      "source": "Puducherry Municipalities Act 1973 s.144(1)(b): liable only after at least 60 days in aggregate in the half-year (15 June to 31 July is 47 days)",
+      "employees": [
+        { "name": "Meena", "gender": "Female", "joined": "2026-06-15", "left": "2026-07-31", "localBody": "villianur",
+          "months": [
+            { "month": "2026-06", "gross": 26667, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-07", "gross": 50000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges: 99,996 nil, 1,00,002 pays 250, 2,00,004 pays 500",
+      "source": "Research Puducherry.md section 4, band-edge tests; Class I up to 99,999, Class II from 1,00,000 to 2,00,000, Class III from 2,00,001",
+      "employees": [
+        { "name": "Lakshmi", "gender": "Female", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-07", "gross": 16666, "pt": 0 },
+            { "month": "2027-01", "gross": 16666, "pt": 0 }
+          ] },
+        { "name": "Karthik", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-07", "gross": 16667, "pt": 250, "ptAgency": "pt:PY/puducherry" },
+            { "month": "2027-01", "gross": 16667, "pt": 250 }
+          ] },
+        { "name": "Divya", "gender": "Female", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-07", "gross": 33334, "pt": 500 },
+            { "month": "2027-01", "gross": 33334, "pt": 500 }
+          ] }
+      ]
+    },
+    {
+      "name": "A ticked senior citizen reason exempts; a ticked disability reason is not on the list, so the tax is taken",
+      "source": "Research Puducherry.md P20 to P23: the exemptions are from payroll sites only, so they apply only when the owner ticks one; Disability is left off the list",
+      "employees": [
+        { "name": "Raman", "joined": "2024-04-01", "dateOfBirth": "1958-05-01", "ptExemptReason": "SeniorCitizen",
+          "months": [
+            { "month": "2026-07", "gross": 45000, "pt": 0 },
+            { "month": "2027-01", "gross": 45000, "pt": 0 }
+          ] },
+        { "name": "Suresh", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [
+            { "month": "2026-07", "gross": 45000, "pt": 500 },
+            { "month": "2027-01", "gross": 45000, "pt": 500 }
+          ] }
+      ]
+    },
+    {
+      "name": "Custom bands from the local body's assessment order replace the shared scale",
+      "source": "Municipalities (Amendment) Act 2017: each council sets its own scale up to the Schedule IV maximum",
+      "company": { "localBody": "custom", "customBands": [ { "below": 150000, "amount": 0 }, { "amount": 200 } ] },
+      "employees": [
+        { "name": "Ganesh", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-07", "gross": 20000, "pt": 0 },
+            { "month": "2027-01", "gross": 30000, "pt": 200 }
+          ] }
+      ]
+    }
+  ]
+}

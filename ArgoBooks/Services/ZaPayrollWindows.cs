@@ -1,0 +1,54 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Services.Payroll.Za;
+using ArgoBooks.Core.Services.Payroll.Za.Rates;
+using ArgoBooks.ViewModels;
+
+namespace ArgoBooks.Services;
+
+/// <summary>The South African payroll windows the Employees and Pay Runs pages open for a company in South Africa, in place of the Canadian ones.</summary>
+public static class ZaPayrollWindows
+{
+    /// <summary>The South African employee window, empty for a new employee.</summary>
+    public static void OpenAddEmployee() => WithPayroll(hub => hub.EmployeeModal.OpenAdd());
+
+    /// <summary>The South African employee window for someone already on the payroll.</summary>
+    public static void OpenEditEmployee(Employee employee) => App.ZaPayrollHub?.EmployeeModal.OpenEdit(employee);
+
+    /// <summary>The window for someone who is leaving: their last pay and the papers they are owed.</summary>
+    public static void OpenLeaving(Employee employee) => App.ZaPayrollHub?.FinalPayModal.Open(employee);
+
+    /// <summary>The South African payroll setup window.</summary>
+    public static void OpenSetup() => App.ZaPayrollHub?.SetupModal.Open();
+
+    /// <summary>The South African pay run window.</summary>
+    public static void OpenRunPayroll() => WithPayroll(hub => hub.PayRunModal.Open());
+
+    /// <summary>The window that records what was paid to each government body.</summary>
+    public static void OpenRecordPayments() => App.ZaPayrollHub?.RemittanceModal.Open();
+
+    /// <summary>The South African payroll filings window: the monthly and yearly returns.</summary>
+    public static void OpenFilings() => App.ZaPayrollHub?.FilingsModal.Open();
+
+    /// <summary>Looks once for newer South African payroll rates on the website.</summary>
+    public static void CheckForRateUpdate() => ZaPayrollRateUpdateService.CheckForUpdateOnce();
+
+    /// <summary>Writes the run that reverses an approved South African run, or returns null when there is nothing to reverse; like every country, this works without the payroll plan.</summary>
+    public static PayRun? VoidRun(CompanyData data, PayRun run) => ZaPayrollService.Shared.Void(data, run);
+
+    /// <summary>One employee's payslip for a South African run, as a PDF; like every country, past payslips stay available without the payroll plan.</summary>
+    public static byte[] PayslipPdf(CompanyData data, PayRun run, PayRunLine line) =>
+        ZaPayslipPdfRenderer.Render([ZaPayslips.For(data, run, line)], LanguageServiceTranslationProvider.Instance);
+
+    private static void WithPayroll(Action<ZaPayrollHubViewModel> open)
+    {
+        if (!App.HasPayrollFeatures)
+        {
+            App.OpenPayrollUpgrade();
+            return;
+        }
+
+        if (App.ZaPayrollHub is { } hub)
+            open(hub);
+    }
+}

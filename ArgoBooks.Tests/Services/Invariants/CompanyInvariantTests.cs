@@ -79,5 +79,14 @@ public class CompanyInvariantTests
         PaymentGroupChecks.EveryGroupHangsTogether(company.Data);
     }
 
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public async Task HealKeepsEveryAmount(int seed)
+    {
+        var company = await RandomCompanyMaker.Get(seed);
+
+        NoFailures(seed, "the tax code update keeps every amount", await HealChecks.Run(company));
+    }
+
     public static IEnumerable<object[]> Seeds() => InvariantSeeds.All();
 }

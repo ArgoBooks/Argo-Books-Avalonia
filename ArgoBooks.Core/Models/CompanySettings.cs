@@ -2,6 +2,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Integrations;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Portal;
 
 namespace ArgoBooks.Core.Models;
@@ -17,6 +18,21 @@ public class CompanySettings
     /// <summary>When the company was created, which tells its backups apart from those of another company with the same name.</summary>
     [JsonPropertyName("createdAt")]
     public DateTime? CreatedAt { get; set; }
+
+    /// <summary>A GUID naming this company's books, which accountant's copies, changes files and plan passes carry to tell them apart from another company's.</summary>
+    [JsonPropertyName("companyId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CompanyId { get; set; }
+
+    /// <summary>The signed plan pass the licence check last returned for this company, which every accountant's copy carries.</summary>
+    [JsonPropertyName("planPass")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PlanPass { get; set; }
+
+    /// <summary>The copy out with the accountant, or inside a copy where it came from. Null until the first copy is made.</summary>
+    [JsonPropertyName("accountantBooks")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AccountantBooksSettings? AccountantBooks { get; set; }
 
     private bool _changesMade;
 
@@ -88,12 +104,20 @@ public class CompanySettings
     [JsonPropertyName("recurringSourcesLinkedVersion")]
     public string? RecurringSourcesLinkedVersion { get; set; }
 
+    /// <summary>Records that every saved record has been given a tax code and tax parts, so the update runs once per file.</summary>
+    [JsonPropertyName("taxCodesHealedVersion")]
+    public string? TaxCodesHealedVersion { get; set; }
+
     /// <summary>
     /// Set when the invoice editor's prompt about blank company details is dismissed, for the user
     /// who leaves the address, phone and email off their invoices deliberately.
     /// </summary>
     [JsonPropertyName("companyDetailsPromptDismissed")]
     public bool CompanyDetailsPromptDismissed { get; set; }
+
+    /// <summary>The reports starred on the Reports page, in the order they were starred.</summary>
+    [JsonPropertyName("favoriteReports")]
+    public List<string> FavoriteReports { get; set; } = [];
 
     [JsonPropertyName("company")]
     public CompanyInfo Company { get; set; } = new();
@@ -149,9 +173,39 @@ public class CompanySettings
     [JsonPropertyName("mileageCategoryId")]
     public string? MileageCategoryId { get; set; }
 
-    /// <summary>Paid back per distance unit in countries other than Canada and the United States, which have their own published rates.</summary>
+    /// <summary>The category card tips paid out are booked to.</summary>
+    [JsonPropertyName("tipsCategoryId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TipsCategoryId { get; set; }
+
+    /// <summary>Paid back per distance unit in countries whose tax authority publishes no rate.</summary>
     [JsonPropertyName("mileageRate")]
     public decimal? MileageRate { get; set; }
+
+    /// <summary>The unit the trips are logged in, set only when it differs from the country's usual one. Null follows the country.</summary>
+    [JsonPropertyName("mileageUnit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DistanceUnit? MileageUnit { get; set; }
+
+    /// <summary>An Indian business's document number series. Null until the business numbers its first document or changes a pattern.</summary>
+    [JsonPropertyName("documentSeries")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DocumentSeriesSettings? DocumentSeries { get; set; }
+
+    /// <summary>The owner's own wording for sharing an invoice on WhatsApp, with the email's placeholders. Null uses Argo Books' wording.</summary>
+    [JsonPropertyName("whatsAppMessage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WhatsAppMessage { get; set; }
+
+    /// <summary>The company's e-invoicing setup and credentials. Null until the business opens the E-invoicing tab.</summary>
+    [JsonPropertyName("eInvoicing")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Settings.EInvoicingSettings? EInvoicing { get; set; }
+
+    /// <summary>The GIFI codes and DATEV accounts the owner picked for their accountant's files. Null until they change one.</summary>
+    [JsonPropertyName("accountantExports")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AccountantExportSettings? AccountantExports { get; set; }
 }
 
 /// <summary>
@@ -188,10 +242,44 @@ public sealed record OpeningBalance
 
 public class CompanyInfo
 {
+    /// <summary>The business type a sole owner picks, which some due dates depend on.</summary>
+    public const string SoleProprietorship = "Sole Proprietorship";
+
+    // The stored text is the same in every country, so a company keeps its type and its due dates when its country changes.
+    public const string Partnership = "Partnership";
+    public const string Corporation = "Corporation";
+    public const string Llc = "LLC";
+    public const string SCorporation = "S Corporation";
+    public const string CCorporation = "C Corporation";
+    public const string CoOperative = "Co-operative";
+    public const string LimitedCompany = "Limited Company";
+    public const string Llp = "LLP";
+    public const string Charity = "Charity";
+    public const string NonProfit = "Non-Profit";
+    public const string Trust = "Trust";
+    public const string LookThroughCompany = "Look-Through Company";
+    public const string HinduUndividedFamily = "HUF";
+    public const string OtherBusinessType = "Other";
+
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
     [JsonPropertyName("businessType")]
     public string? BusinessType { get; set; }
+
+    /// <summary>True for a company saved as a corporation before its country listed limited companies apart, so its type shows without a legal form it may not have.</summary>
+    [JsonPropertyName("corporationFromBefore")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CorporationFromBefore { get; set; }
+
+    /// <summary>The month the financial year starts in, or null to follow the country (see <see cref="FinancialYear"/>).</summary>
+    [JsonPropertyName("financialYearStartMonth")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? FinancialYearStartMonth { get; set; }
+
+    /// <summary>The day of that month it starts on, which is 6 for the United Kingdom's tax year and otherwise 1.</summary>
+    [JsonPropertyName("financialYearStartDay")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? FinancialYearStartDay { get; set; }
     [JsonPropertyName("industry")]
     public string? Industry { get; set; }
     [JsonPropertyName("email")]
@@ -216,6 +304,75 @@ public class CompanyInfo
     [JsonPropertyName("postalCode")]
     public string? PostalCode { get; set; }
 
+    /// <summary>An Indian company's PAN, TAN, turnover last year, UPI ID and the facts Indian tax rules depend on. Null outside India until set.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.CompanyIndia? India { get; set; }
+
+    /// <summary>A Czech business's IČO, register entry, QR Platba account and flat tax. Null outside Czechia until set.</summary>
+    [JsonPropertyName("czech")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Czech.CompanyCzech? Czech { get; set; }
+
+    /// <summary>A Philippine business's TIN, RDO and its registration of Argo Books as a CAS with the BIR. Null outside the Philippines until set.</summary>
+    [JsonPropertyName("philippines")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.CompanyPhilippines? Philippines { get; set; }
+    /// <summary>A Spanish business's income tax method, activity and IRPF facts. Null outside Spain until set.</summary>
+    [JsonPropertyName("spain")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spain.CompanySpain? Spain { get; set; }
+
+    /// <summary>A Brazilian company's Simples Nacional facts. Null outside Brazil until set.</summary>
+    [JsonPropertyName("brazil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Brazil.CompanyBrazil? Brazil { get; set; }
+
+    /// <summary>The identifiers e-invoices need beyond the name, address and VAT number. Null until set.</summary>
+    [JsonPropertyName("eInvoicing")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Details.CompanyEInvoiceIdentity? EInvoicing { get; set; }
+
+    /// <summary>The employer's US payroll accounts. Null until they are set up.</summary>
+    [JsonPropertyName("usPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsPayrollSetup? UsPayroll { get; set; }
+
+    /// <summary>The employer's Indian payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("indiaPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.India.IndiaPayrollSetup? IndiaPayroll { get; set; }
+
+    /// <summary>The employer's South African payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("zaPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.Za.ZaPayrollSetup? ZaPayroll { get; set; }
+
+    /// <summary>The employer's Singapore payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("sgPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.Sg.SgPayrollSetup? SgPayroll { get; set; }
+
+    /// <summary>The employer's Irish payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("iePayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.Ie.IePayrollSetup? IePayroll { get; set; }
+
+    /// <summary>The employer's Colombian payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("coPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.Co.CoPayrollSetup? CoPayroll { get; set; }
+
+    /// <summary>For a franchised location, the template it started from, its agreement and the reports it sent. Null otherwise.</summary>
+    [JsonPropertyName("franchise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Franchise.FranchiseLink? Franchise { get; set; }
+
+    /// <summary>A nonprofit's registration and receipt settings. Null until they are set up.</summary>
+    [JsonPropertyName("nonprofit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Nonprofit.NonprofitSetup? Nonprofit { get; set; }
+
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then
     /// does the dashboard remind the business of a return coming due.
@@ -229,6 +386,10 @@ public class CompanyInfo
     /// </summary>
     [JsonPropertyName("salesTaxYearStartMonth")]
     public int? SalesTaxYearStartMonth { get; set; }
+
+    /// <summary>The agencies the business is registered with for sales tax, each with how it files there.</summary>
+    [JsonPropertyName("salesTaxRegistrations")]
+    public List<SalesTax.TaxRegistration> SalesTaxRegistrations { get; set; } = [];
 
     /// <summary>
     /// CRA payroll program account, the fifteen character BN15 in the form 000000000RP0000.
@@ -273,6 +434,10 @@ public class CompanyInfo
     [JsonPropertyName("ein")]
     public string? Ein { get; set; }
 
+    /// <summary>The Australian business number, digits only, typed in the taxable payments window; when empty, the GST registration's number is used.</summary>
+    [JsonPropertyName("abn")]
+    public string? Abn { get; set; }
+
     /// <summary>
     /// How often CRA expects the deductions, which it assigns and tells the employer rather than
     /// anything derivable from the pay runs here.
@@ -292,6 +457,21 @@ public class CompanyInfo
 
     [JsonPropertyName("accountantEmail")]
     public string? AccountantEmail { get; set; }
+
+    [JsonPropertyName("accountantFirm")]
+    public string? AccountantFirm { get; set; }
+
+    /// <summary>The linked accountant's referral code, which fills in the upgrade window's code field.</summary>
+    [JsonPropertyName("accountantCode")]
+    public string? AccountantCode { get; set; }
+
+    /// <summary>Whether the website has verified the linked accountant's professional membership.</summary>
+    [JsonPropertyName("accountantVerified")]
+    public bool AccountantVerified { get; set; }
+
+    /// <summary>When the accountant was invited from this company, or null when they were never invited.</summary>
+    [JsonPropertyName("accountantInvitedAt")]
+    public DateTime? AccountantInvitedAt { get; set; }
 }
 
 public class LocalizationSettings
@@ -321,6 +501,10 @@ public class NotificationSettings
     public bool UnsavedChangesReminder { get; set; } = true;
     [JsonPropertyName("unsavedChangesReminderMinutes")]
     public int UnsavedChangesReminderMinutes { get; set; } = 5;
+
+    /// <summary>Whether the Due dates window's returns and payments come as notifications from 3 days before each date.</summary>
+    [JsonPropertyName("dueDateReminders")]
+    public bool DueDateReminders { get; set; } = true;
 
     /// <summary>
     /// The date when startup notifications were last checked/sent.

@@ -32,6 +32,13 @@ public abstract partial class ViewModelBase : ObservableObject
     private CancellationTokenSource? _searchDebounceCts;
 
     /// <summary>
+    /// Whether a search has been typed but its results are not shown yet, so a list can show
+    /// that it is loading rather than the rows or empty message of the search before.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isSearchPending;
+
+    /// <summary>
     /// Runs a search filter after a short pause in typing instead of on every keystroke.
     /// The list filters re-sort and rebuild their display rows, so firing per keystroke
     /// makes fast typing feel laggy on large data sets. Call from an OnSearchQueryChanged
@@ -44,27 +51,43 @@ public abstract partial class ViewModelBase : ObservableObject
         _searchDebounceCts?.Cancel();
         var cts = new CancellationTokenSource();
         _searchDebounceCts = cts;
-        _ = RunDebouncedSearchAsync(filter, cts.Token);
+        IsSearchPending = true;
+        _ = RunDebouncedSearchAsync(filter, cts);
     }
 
     /// <summary>
     /// Cancels any pending debounced search so a queued filter won't run.
     /// </summary>
-    protected void CancelPendingSearch() => _searchDebounceCts?.Cancel();
+    protected void CancelPendingSearch()
+    {
+        _searchDebounceCts?.Cancel();
+        IsSearchPending = false;
+    }
 
-    private static async Task RunDebouncedSearchAsync(Action filter, CancellationToken token)
+    private async Task RunDebouncedSearchAsync(Action filter, CancellationTokenSource cts)
     {
         try
         {
-            await Task.Delay(SearchDebounceMs, token);
+            await Task.Delay(SearchDebounceMs, cts.Token);
         }
         catch (TaskCanceledException)
         {
             return;
         }
 
-        if (!token.IsCancellationRequested)
+        if (cts.IsCancellationRequested)
+            return;
+
+        try
+        {
             filter();
+        }
+        finally
+        {
+            // A search typed while this one ran is still waiting for its results.
+            if (_searchDebounceCts == cts)
+                IsSearchPending = false;
+        }
     }
 
     #endregion

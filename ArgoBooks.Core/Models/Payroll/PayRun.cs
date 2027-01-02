@@ -1,5 +1,10 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Models.Payroll.Ie;
+using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.Sg;
+using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Za;
 
 namespace ArgoBooks.Core.Models.Payroll;
 
@@ -65,6 +70,31 @@ public class PayRun : IRecord
     [JsonPropertyName("quebecRemittanceExpenseId")]
     public string? QuebecRemittanceExpenseId { get; set; }
 
+    /// <summary>The expense that paid each US agency's share of this run, keyed by agency id.</summary>
+    [JsonPropertyName("usRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? UsRemittanceExpenseIds { get; set; }
+
+    /// <summary>The expense that paid each Indian body's share of this run, such as EPFO or a state's Professional Tax, keyed by agency id.</summary>
+    [JsonPropertyName("indiaRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? IndiaRemittanceExpenseIds { get; set; }
+
+    /// <summary>The expense that paid each South African body's or fund's share of this run, such as SARS or a pension fund, keyed by agency id.</summary>
+    [JsonPropertyName("zaRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? ZaRemittanceExpenseIds { get; set; }
+
+    /// <summary>The expense that paid each Singapore body's share of this run, such as the CPF Board, keyed by agency id.</summary>
+    [JsonPropertyName("sgRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? SgRemittanceExpenseIds { get; set; }
+
+    /// <summary>The expense that paid each Irish body's or pension provider's share of this run, such as Revenue or NAERSA, keyed by agency id.</summary>
+    [JsonPropertyName("ieRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? IeRemittanceExpenseIds { get; set; }
+
     /// <summary>What leaves the bank: the sum of every employee's net pay.</summary>
     public decimal TotalNetPay => Lines.Sum(l => l.NetPay);
 
@@ -81,21 +111,33 @@ public class PayRun : IRecord
     [JsonIgnore]
     public decimal QuebecRemittance => Lines.Sum(l => l.QuebecRemittance);
 
-    /// <summary>The employer's own CPP, EI (and QPIP) contributions, paid on top of wages.</summary>
+    /// <summary>The employer's own CPP, EI (and QPIP) contributions, US employer taxes and HSA contributions, or the employer's Indian, South African, Singapore or Irish shares, paid on top of wages.</summary>
     [JsonIgnore]
     public decimal TotalEmployerShare => Lines.Sum(l => l.EmployerShare);
 
     /// <summary>The part of the remittance taken out of employees' pay.</summary>
     [JsonIgnore]
-    public decimal TotalWithheld => TotalRemittance - TotalEmployerShare;
+    public decimal TotalWithheld =>
+        // The employer's HSA contribution is in the employer share but goes to the HSA provider rather than in the remittance.
+        TotalRemittance - TotalEmployerShare + Lines.Sum(l => l.Us?.EmployerHsa ?? 0m);
 
-    /// <summary>What the payroll actually costs: gross plus employer contributions.</summary>
+    /// <summary>What the payroll actually costs: gross less cash tips and benefits in kind, plus employer contributions.</summary>
     public decimal TotalCost => Lines.Sum(l => l.TotalCost);
 
     public decimal TotalGross => Lines.Sum(l => l.GrossPay);
 
     [JsonIgnore]
     public decimal TotalMileage => Lines.Sum(l => l.Mileage);
+
+    [JsonIgnore]
+    public decimal TotalCardTips => Lines.Sum(l => l.CardTips);
+
+    [JsonIgnore]
+    public decimal TotalCashTips => Lines.Sum(l => l.CashTips);
+
+    /// <summary>The benefits in kind inside the run's gross pay, which are taxed with the pay but never paid out.</summary>
+    [JsonIgnore]
+    public decimal TotalNotionalPay => Lines.Sum(l => l.NotionalPay);
 }
 
 public enum PayRunStatus
@@ -166,6 +208,16 @@ public class PayRunLine
     [JsonIgnore]
     public decimal NonPeriodicPay => Bonus + (VacationPaidOut ? VacationPay : 0m);
 
+    [JsonIgnore]
+    public decimal CardTips => Us?.CardTips ?? 0m;
+
+    [JsonIgnore]
+    public decimal CashTips => Us?.CashTips ?? 0m;
+
+    /// <summary>The benefits in kind inside <see cref="GrossPay"/>, such as an Irish company car, which are taxed but never paid out.</summary>
+    [JsonIgnore]
+    public decimal NotionalPay => Ie?.NotionalPay ?? 0m;
+
     #endregion
 
     #region Stored results
@@ -198,6 +250,11 @@ public class PayRunLine
     [JsonPropertyName("qpipEmployer")]
     public decimal QpipEmployer { get; set; }
 
+    /// <summary>The employer's contribution to Quebec's health services fund on this line's pay. Zero outside Quebec.</summary>
+    [JsonPropertyName("hsfEmployer")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal HsfEmployer { get; set; }
+
     [JsonPropertyName("federalTax")]
     public decimal FederalTax { get; set; }
 
@@ -206,6 +263,36 @@ public class PayRunLine
 
     [JsonPropertyName("netPay")]
     public decimal NetPay { get; set; }
+
+    /// <summary>The US figures for this line. Null for every other country's line.</summary>
+    [JsonPropertyName("us")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsPayLine? Us { get; set; }
+
+    /// <summary>The Indian figures for this line. Null for every other country's line.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IndiaPayLine? India { get; set; }
+
+    /// <summary>The South African figures for this line. Null for every other country's line.</summary>
+    [JsonPropertyName("za")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ZaPayLine? Za { get; set; }
+
+    /// <summary>The Singapore figures for this line. Null for every other country's line.</summary>
+    [JsonPropertyName("sg")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SgPayLine? Sg { get; set; }
+
+    /// <summary>The Irish figures for this line. Null for every other country's line.</summary>
+    [JsonPropertyName("ie")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IePayLine? Ie { get; set; }
+
+    /// <summary>The Colombian figures. Null for every other country.</summary>
+    [JsonPropertyName("co")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Co.CoPayLine? Co { get; set; }
 
     #endregion
 
@@ -226,7 +313,32 @@ public class PayRunLine
 
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
-        + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + FederalTax + ProvincialTax;
+        + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + HsfEmployer + FederalTax + ProvincialTax
+        + UsRemittance + IndiaRemittance + ZaRemittance + SgRemittance + IeRemittance + CoRemittance;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to US agencies: the line's US taxes, split by agency when they are paid.</summary>
+    [JsonIgnore]
+    public decimal UsRemittance => Us?.TotalTaxes ?? 0m;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to Indian bodies: the line's PF, ESI, Professional Tax, welfare fund and TDS.</summary>
+    [JsonIgnore]
+    public decimal IndiaRemittance => India?.TotalStatutory ?? 0m;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to South African bodies and funds: the line's PAYE, UIF and SDL, its retirement fund and medical aid amounts, less the Employment Tax Incentive.</summary>
+    [JsonIgnore]
+    public decimal ZaRemittance => Za?.TotalStatutory ?? 0m;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to Singapore bodies: the line's CPF, SDL and self-help group funds.</summary>
+    [JsonIgnore]
+    public decimal SgRemittance => Sg?.TotalStatutory ?? 0m;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to Irish bodies and pension providers: the line's income tax, USC, PRSI and LPT to Revenue, MyFutureFund to NAERSA, and its pension contributions.</summary>
+    [JsonIgnore]
+    public decimal IeRemittance => Ie?.TotalStatutory ?? 0m;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid through PILA and to DIAN: health, pension, ARL, the parafiscales and the withholding.</summary>
+    [JsonIgnore]
+    public decimal CoRemittance => Co?.TotalStatutory ?? 0m;
 
     /// <summary>
     /// The part of <see cref="TotalRemittance"/> paid to Revenu Quebec rather than CRA: Quebec
@@ -238,14 +350,18 @@ public class PayRunLine
         (Services.Payroll.CraFormat.IsQuebec(Province)
             ? ProvincialTax + CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
             : 0m)
-        + QpipEmployee + QpipEmployer;
+        + QpipEmployee + QpipEmployer + HsfEmployer;
 
     /// <summary>Everything else: federal tax and EI, and provincial tax and CPP outside Quebec.</summary>
     [JsonIgnore]
-    public decimal CraRemittance => TotalRemittance - QuebecRemittance;
+    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance - IndiaRemittance - ZaRemittance - SgRemittance - IeRemittance - CoRemittance;
 
+    /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, the US employer taxes and the employer's HSA contribution, or the employer's Indian, South African, Singapore or Irish shares.</summary>
     [JsonIgnore]
-    public decimal EmployerShare => CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer;
+    public decimal EmployerShare =>
+        CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + HsfEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m)
+        + (India?.EmployerShare ?? 0m) + (Za?.EmployerShare ?? 0m) + (Sg?.EmployerShare ?? 0m) + (Ie?.EmployerShare ?? 0m) + (Co?.EmployerShare ?? 0m);
 
-    public decimal TotalCost => GrossPay + EmployerShare;
+    /// <summary>What the line costs the business: gross pay less the cash tips the employee already held and the benefits in kind never paid out, plus the employer's contributions.</summary>
+    public decimal TotalCost => GrossPay - CashTips - NotionalPay + EmployerShare;
 }

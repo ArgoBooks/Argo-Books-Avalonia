@@ -1,0 +1,108 @@
+{
+  "agencies": [
+    {
+      "id": "us-nh",
+      "name": "New Hampshire Department of Revenue Administration",
+      "region": "NH",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 15
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ],
+      "optional": true
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-nh-meals-rooms",
+      "name": "New Hampshire meals and rooms (rentals) tax",
+      "agencyId": "us-nh",
+      "rates": [
+        {
+          "from": "2009-07-01",
+          "percent": 9
+        },
+        {
+          "from": "2021-10-01",
+          "percent": 8.5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "nh-restaurant-meals",
+      "name": "New Hampshire meals {rate}",
+      "treatment": "Standard",
+      "region": "NH",
+      "parts": [
+        {
+          "partId": "us-nh-meals-rooms"
+        }
+      ],
+      "productKind": "restaurantMeals"
+    },
+    {
+      "id": "nh-accommodation",
+      "name": "New Hampshire rooms {rate}",
+      "treatment": "Standard",
+      "region": "NH",
+      "parts": [
+        {
+          "partId": "us-nh-meals-rooms"
+        }
+      ],
+      "productKind": "accommodation"
+    }
+  ],
+  "sources": [
+    {
+      "title": "New Hampshire Department of Revenue Administration: Taxes at a Glance",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.revenue.nh.gov/taxes-glance",
+      "file": "US/NH/nh-dra-taxes-at-a-glance.txt"
+    },
+    {
+      "title": "NH DRA: Meals & Rooms (Rentals) Tax",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.revenue.nh.gov/taxes-glance/meals-rooms-rentals-tax",
+      "file": "US/NH/nh-dra-meals-rooms-rentals-tax.txt"
+    },
+    {
+      "title": "RSA 78-A:6 Imposition of Tax",
+      "edition": "Read 2026-12-25",
+      "url": "https://gc.nh.gov/rsa/html/V/78-A/78-A-6.htm",
+      "file": "US/NH/NH-RSA-78-A-6.htm"
+    },
+    {
+      "title": "RSA 78-A:8 Returns and Payment",
+      "edition": "Read 2026-12-25",
+      "url": "https://gc.nh.gov/rsa/html/V/78-A/78-A-8.htm",
+      "file": "US/NH/NH-RSA-78-A-8.htm"
+    },
+    {
+      "title": "RSA 78-A:9 Returns; Special, Optional, and Extensions",
+      "edition": "Read 2026-12-25",
+      "url": "https://gc.nh.gov/rsa/html/V/78-A/78-A-9.htm",
+      "file": "US/NH/NH-RSA-78-A-9.htm"
+    },
+    {
+      "title": "Laws of 2009, Chapter 144 (HB 2), 144:4 and 144:301 (meals and rooms 9% from July 1, 2009)",
+      "edition": "Read 2026-12-25",
+      "url": "https://gc.nh.gov/legislation/2009/HB0002.html",
+      "file": "US/NH/NH-2009-HB2-ch144.html"
+    }
+  ]
+}

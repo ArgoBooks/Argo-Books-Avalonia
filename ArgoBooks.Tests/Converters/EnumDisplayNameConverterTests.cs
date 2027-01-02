@@ -53,7 +53,7 @@ public class EnumDisplayNameConverterTests
     [InlineData(AccountingReportType.BalanceSheet, "Balance Sheet")]
     [InlineData(AccountingReportType.CashFlowStatement, "Cash Flow Statement")]
     [InlineData(AccountingReportType.GeneralLedger, "General Ledger")]
-    [InlineData(AccountingReportType.TaxSummary, "Tax Summary")]
+    [InlineData(AccountingReportType.TaxSummary, "Sales Tax Summary")]
     [InlineData(AccountingReportType.TrialBalance, "Trial Balance")]
     [InlineData(AccountingReportType.InventoryValuation, "Inventory Valuation")]
     [InlineData(AccountingReportType.OpenInvoices, "Open Invoices")]

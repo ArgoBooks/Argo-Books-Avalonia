@@ -4,6 +4,10 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Core.Services.TaxReturn;
+using ArgoBooks.Core.Services.TaxSetAside;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -30,6 +34,27 @@ public class SampleCompanyBuildTests
     }
 
     [Fact]
+    public async Task TheSampleIsASoleProprietorship_WithTheT2125AndTheSetAsideCard()
+    {
+        var (data, _, _) = await OpenShippedSampleAsync();
+        var company = data.Settings.Company;
+
+        Assert.Equal(CompanyInfo.SoleProprietorship, company.BusinessType);
+        Assert.Contains(company.BusinessType, BusinessTypes.For(company.Country));
+        Assert.Equal(TaxForm.T2125, TaxSummaryService.FormFor(data));
+        Assert.Null(TaxSummaryService.OtherReturnFor(data));
+        Assert.Equal(SetAsideAvailability.Offered, SetAsideForTaxes.Availability(company).Availability);
+    }
+
+    [Fact]
+    public async Task EverySampleInvoiceListsItsItemsWithTheirTaxCodes()
+    {
+        var (data, _, _) = await OpenShippedSampleAsync();
+
+        Assert.All(data.Invoices, invoice => Assert.True(InvoiceMath.HasTaxCodes(invoice.LineItems), invoice.Id));
+    }
+
+    [Fact]
     public async Task MovingTheSampleLeavesNothingWaitingForARateItHolds()
     {
         var (data, _, _) = await OpenShippedSampleAsync();
@@ -53,7 +78,7 @@ public class SampleCompanyBuildTests
         var (data, _, _) = await OpenShippedSampleAsync();
         SampleCompanyService.TimeShiftSampleData(data);
         ConvertAtOneToOne(data);
-        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd));
+        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd, SalesTaxRulesService.BuiltInOnly()));
 
         var statement = SampleBankStatement.Build(data, DateTime.Today);
         SampleBankStatement.PairTwins(statement.Lines, statement, data);
@@ -100,7 +125,7 @@ public class SampleCompanyBuildTests
             bool Named(string name) => MerchantNormalizer.Normalize(name) is { Length: >= 3 } n && text.Contains(n, StringComparison.Ordinal);
 
             var kind = line.Amount > 0 ? CategoryType.Revenue : CategoryType.Expense;
-            Assert.Single(data.Products.Where(p => p.Type == kind && Named(p.Name)));
+            Assert.Single(data.Products, p => p.Type == kind && Named(p.Name));
             Assert.Single(line.Amount > 0
                 ? data.Customers.Select(c => c.Name).Where(Named)
                 : data.Suppliers.Select(s => s.Name).Where(Named));
@@ -171,29 +196,53 @@ public class SampleCompanyBuildTests
     }
 
     [Fact]
+    public async Task TheShippedSample_FilesQuarterlyWithTheCra_AndClaimsHalfTheTaxOnMeals()
+    {
+        var (data, _, _) = await OpenShippedSampleAsync();
+        var rules = SalesTaxRulesService.BuiltInOnly();
+
+        var cra = Assert.Single(data.Settings.Company.SalesTaxRegistrations, r => r.AgencyId == "ca-cra");
+        Assert.Equal(SalesTaxFrequency.Quarterly, cra.Frequency);
+
+        var meals = data.Categories.Single(c => c.Type == CategoryType.Expense && c.Name == "Meals and Entertainment");
+        var meal = Assert.Single(data.Expenses, e => e.LineItems.Any(l => l.ProductId != null && data.GetProduct(l.ProductId)?.CategoryId == meals.Id));
+        Assert.True(meal.TaxAmount > 0);
+        Assert.Equal(Math.Round(meal.TaxAmount / 2m, 2, MidpointRounding.AwayFromZero),
+            Math.Round(PurchaseTax.Claimable(meal, PurchaseTax.RuleFor(data, rules)), 2, MidpointRounding.AwayFromZero));
+    }
+
+    [Fact]
     public async Task TheSampleFilesEveryReturnPastItsDueDateAndNoOther()
     {
         var (data, _, _) = await OpenShippedSampleAsync();
         SampleCompanyService.TimeShiftSampleData(data);
         ConvertAtOneToOne(data);
 
-        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd));
+        var rules = SalesTaxRulesService.BuiltInOnly();
+        Assert.True(SampleCompanyService.FileSampleReturns(data, DateTime.Today, "CAD", (usd, _) => usd, rules));
 
-        foreach (var row in SalesTaxPeriods.Rows(data, SalesTaxFrequency.Quarterly, DateTime.Today))
+        var registrations = data.Settings.Company.SalesTaxRegistrations;
+        Assert.Contains(registrations, r => r.AgencyId == "ca-cra");
+        foreach (var registration in registrations)
         {
-            var owed = SalesTaxPeriods.For(data, row.Period, (usd, _) => usd);
-            if (row.Filing is { } filing)
+            foreach (var row in SalesTaxPeriods.Rows(data, registration, DateTime.Today, rules))
             {
-                Assert.True(row.Period.DueDate < DateTime.Today);
-                Assert.Equal(owed.Net, filing.Amount);
-                Assert.InRange(filing.PaidDate, row.Period.End, row.Period.DueDate);
-            }
-            else
-            {
-                Assert.True(row.Period.DueDate >= DateTime.Today || owed.Net == 0);
+                var owed = SalesTaxReturns.For(data, registration, row.Period, rules: rules).Owed;
+                if (row.Filing is { } filing)
+                {
+                    Assert.True(row.Period.DueDate < DateTime.Today);
+                    Assert.Equal(owed, filing.Amount);
+                    Assert.InRange(filing.PaidDate, row.Period.End, row.Period.DueDate!.Value);
+                }
+                else
+                {
+                    Assert.True(row.Period.DueDate >= DateTime.Today || owed == 0);
+                }
             }
         }
 
+        var cra = registrations.Single(r => r.AgencyId == "ca-cra");
+        Assert.Contains(data.SalesTaxFilings, f => f.RegistrationIds.Contains(cra.Id));
         Assert.All(data.SalesTaxFilings, f => Assert.True(f.Unlocked));
         Assert.DoesNotContain(data.Revenues, r => FiledPeriodLock.IsLocked(data, r.Date));
     }

@@ -211,15 +211,15 @@
                                         Background="{DynamicResource SurfaceAltBrush}"
                                         CornerRadius="8,8,0,0">
                                     <Grid ColumnDefinitions="100,80,100,100,80,100,100,80,80">
-                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Period'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{loc:Loc 'Type'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <TextBlock Grid.Column="2" Text="{loc:Loc 'Forecast Rev'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="3" Text="{loc:Loc 'Actual Rev'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="4" Text="{loc:Loc 'Accuracy'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="5" Text="{loc:Loc 'Forecast Exp'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="6" Text="{loc:Loc 'Actual Exp'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="7" Text="{loc:Loc 'Accuracy'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="8" Text="{loc:Loc 'Confidence'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Period'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{loc:Loc 'Type'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{loc:Loc 'Forecast Rev'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="3" Text="{loc:Loc 'Actual Rev'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="4" Text="{loc:Loc 'Accuracy'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="5" Text="{loc:Loc 'Forecast Exp'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="6" Text="{loc:Loc 'Actual Exp'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="7" Text="{loc:Loc 'Accuracy'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="8" Text="{loc:Loc 'Confidence'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Right" />
                                     </Grid>
                                 </Border>
 
@@ -249,7 +249,7 @@
                                                             <SolidColorBrush Color="{Binding TypeBadgeColor}" Opacity="0.15" />
                                                         </Border.Background>
                                                         <TextBlock Text="{Binding TypeLabel}"
-                                                                   FontSize="11"
+                                                                   FontSize="12"
                                                                    FontWeight="SemiBold"
                                                                    VerticalAlignment="Center">
                                                             <TextBlock.Foreground>
@@ -353,14 +353,14 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <Border Width="12" Height="3" Background="{DynamicResource PrimaryBrush}" CornerRadius="1" VerticalAlignment="Center" />
                                         <TextBlock Text="{loc:Loc 'Revenue Accuracy'}"
-                                                   FontSize="11"
+                                                   FontSize="12"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <Border Width="12" Height="3" Background="{DynamicResource VioletBrush}" CornerRadius="1" VerticalAlignment="Center" />
                                         <TextBlock Text="{loc:Loc 'Expenses Accuracy'}"
-                                                   FontSize="11"
+                                                   FontSize="12"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>

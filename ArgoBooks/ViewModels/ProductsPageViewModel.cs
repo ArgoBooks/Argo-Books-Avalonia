@@ -236,7 +236,7 @@ public partial class ProductsPageViewModel : SortablePageViewModelBase
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterProducts();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.ProductModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -249,7 +249,7 @@ public partial class ProductsPageViewModel : SortablePageViewModelBase
         FilterSupplierId = null;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterProducts();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -259,7 +259,7 @@ public partial class ProductsPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Loads products from the company data.
     /// </summary>
-    private void LoadProducts()
+    internal void LoadProducts()
     {
         _allProducts.Clear();
         ExpenseProducts.Clear();

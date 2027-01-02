@@ -1,0 +1,16 @@
+{
+  "state": "PY",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Government of Puducherry, Labour Department: Acts and Rules it administers (no Labour Welfare Fund Act among them)",
+      "url": "https://labour.py.gov.in/acts-rules"
+    },
+    {
+      "title": "CalcGuru: Labour Welfare Fund state-wise rates (Puducherry not among the jurisdictions that charge it)",
+      "url": "https://calcguru.in/labour-welfare-fund-lwf-state-wise-rates/"
+    }
+  ],
+  "note": "Puducherry has no Labour Welfare Fund. The only welfare schemes are single-sector ones that are not payroll deductions: the construction workers' welfare cess, the Loading and Unloading (Regulation of Employment and Welfare) Act, 2017, and the Unorganised Workers Social Security Act, 2008."
+}

@@ -1,0 +1,34 @@
+{
+  "id": "gid://shopify/Order/1011",
+  "name": "#1011",
+  "processed_on": "2027-03-15",
+  "currency": "CAD",
+  "taxes_included": false,
+  "customer_name": "Sam Buyer",
+  "country": "CA",
+  "region": "ON",
+  "subtotal": 9000,
+  "discount": 2000,
+  "shipping": 1000,
+  "tax": 1170,
+  "total": 10170,
+  "lines": [
+    {
+      "title": "Mug",
+      "sku": null,
+      "quantity": 2,
+      "unit_price": 5000,
+      "discount": 1000,
+      "tax_lines": [
+        {
+          "title": "HST",
+          "rate_percent": 13,
+          "amount": 1170
+        }
+      ]
+    }
+  ],
+  "shipping_tax_lines": [],
+  "fees": [],
+  "fees_unknown": false
+}

@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "covers": "The monthly statement by the 5th of the next month, deemed the return on the 14th unless accepted (14.6, 18.1); quarterly payment for employers whose PAYE, PRSI, USC and LPT are 28,800 or less a year (18.2); Variable Direct Debit on the third last working day (18.4); interest of 0.0274% a day on late PAYE and PRSI from the 14th (18.5)",
+      "url": "https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-42/42-04-35a.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "The return 14 days after the end of the month; payment 14 days after the end of the month or quarter, 23 days for ROS users who file and pay online",
+      "url": "https://www.revenue.ie/en/employing-people/becoming-an-employer-and-ongoing-obligations/employer-obligations-from-01-01-2019/returns-and-payment-due-dates.aspx",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Enhanced Reporting's monthly option from 1 January 2027: a calendar month's items by the 14th of the next month (section 15)",
+      "url": "https://www.revenue.ie/en/employing-people/employers-notices/2026/employer-notice.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Employee and employer pension contributions reach the scheme within 21 days of the end of the month of deduction (Pensions Act 1990 section 58A)",
+      "url": "https://pensionsauthority.ie/web-page/faqs-on-remittance-of-contributions/",
+      "checked": "2026-12-31"
+    }
+  ],
+  "statementDay": 5,
+  "returnDay": 14,
+  "paymentDay": 14,
+  "rosPaymentDay": 23,
+  "directDebitWorkingDayFromEnd": 3,
+  "quarterlyLimit": 28800,
+  "lateInterestDailyPercent": 0.0274,
+  "lateInterestFromDay": 14,
+  "enhancedReportingDay": 14,
+  "pensionDay": 21
+}

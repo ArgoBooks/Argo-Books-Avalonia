@@ -12,7 +12,7 @@ public static class ImagePdf
 
     public static byte[] Create(IReadOnlyList<Page> pages)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
         return Document.Create(document =>
         {
             foreach (var page in pages)

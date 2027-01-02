@@ -50,4 +50,15 @@ public class UpgradeModalViewModelTests
 
         Assert.Equal("ABCD-EFGH-IJKL-MNOP-QRST", verified);
     }
+
+    [Theory]
+    [InlineData("United States")]
+    [InlineData("Canada")]
+    [InlineData("France")]
+    public void PremiumPitch_NoLongerMentionsPayroll(string country)
+    {
+        Assert.Equal(
+            "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.",
+            UpgradeModalViewModel.PlanPitchFor(country));
+    }
 }

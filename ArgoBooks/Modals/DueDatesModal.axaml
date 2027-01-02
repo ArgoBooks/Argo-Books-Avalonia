@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:local="using:ArgoBooks.Converters"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.DueDatesModal"
+             x:DataType="vm:DueDatesModalViewModel">
+
+    <Design.DataContext>
+        <vm:DueDatesModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Button.table-row-button:pointerover Border.due-date-row">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="760" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Due dates'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <StackPanel Grid.Row="1" Margin="24,0,24,16" Spacing="12">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{loc:Loc Show}" FontSize="14" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox Classes="form-combobox" Width="240"
+                                          ItemsSource="{Binding Spans}"
+                                          SelectedIndex="{Binding SpanIndex, Mode=TwoWay}" />
+                                <ComboBox Classes="form-combobox" Width="150"
+                                          ItemsSource="{Binding Kinds}"
+                                          SelectedIndex="{Binding KindIndex, Mode=TwoWay}" />
+                            </StackPanel>
+                            <CheckBox IsChecked="{Binding RemindBeforeDueDates, Mode=TwoWay}"
+                                      Content="{loc:Loc 'Remind me 3 days before each date'}" />
+                        </StackPanel>
+
+                        <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
+                                Padding="24,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date" ColumnWidth="100"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc What}" ColumnName="What" ColumnWidth="276"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc For}" ColumnName="For" ColumnWidth="132"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount" ColumnWidth="108"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="118"
+                                                       IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                            </StackPanel>
+                        </Border>
+
+                        <Panel Grid.Row="3">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl Classes="table-rows" ItemsSource="{Binding DueDates}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DueDateRowItem">
+                                            <Button Classes="table-row-button" Command="{Binding OpenCommand}">
+                                                <Border Classes="due-date-row" Padding="24,0,0,0" MinHeight="48"
+                                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <table:ArgoTableCell ColumnWidth="100">
+                                                            <table:ArgoTableCell.CellContent>
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding DateText}" FontSize="14"
+                                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                    <TextBlock Text="{Binding ExtendedFromText}" FontSize="12"
+                                                                               TextDecorations="Strikethrough"
+                                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                               IsVisible="{Binding IsExtended}" />
+                                                                </StackPanel>
+                                                            </table:ArgoTableCell.CellContent>
+                                                        </table:ArgoTableCell>
+                                                        <table:ArgoTableCell ColumnWidth="276">
+                                                            <table:ArgoTableCell.CellContent>
+                                                                <TextBlock Text="{Binding What}" FontSize="14" TextWrapping="Wrap" Margin="0,8"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            </table:ArgoTableCell.CellContent>
+                                                        </table:ArgoTableCell>
+                                                        <table:ArgoTableCell ColumnWidth="132">
+                                                            <table:ArgoTableCell.CellContent>
+                                                                <TextBlock Text="{Binding For}" FontSize="14" TextWrapping="Wrap" Margin="0,8"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </table:ArgoTableCell.CellContent>
+                                                        </table:ArgoTableCell>
+                                                        <table:ArgoTableCell Text="{Binding AmountText}" NullValue="" ColumnWidth="108" />
+                                                        <table:ArgoTableCell ColumnWidth="118" ShowSeparator="False">
+                                                            <table:ArgoTableCell.CellContent>
+                                                                <StackPanel Spacing="2">
+                                                                    <Border HorizontalAlignment="Left" Padding="8,4" CornerRadius="4"
+                                                                            Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
+                                                                        <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
+                                                                                   Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                                    </Border>
+                                                                    <TextBlock Text="{loc:Loc Extended}" FontSize="12"
+                                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                               IsVisible="{Binding IsExtended}" />
+                                                                </StackPanel>
+                                                            </table:ArgoTableCell.CellContent>
+                                                        </table:ArgoTableCell>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <TextBlock Text="{loc:Loc 'Nothing is due in these dates.'}" FontSize="14" Margin="24,32"
+                                       HorizontalAlignment="Center" VerticalAlignment="Top"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       IsVisible="{Binding !HasDueDates}" />
+                        </Panel>
+
+                        <Border Classes="modal-footer" Grid.Row="4">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}"
+                                        Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

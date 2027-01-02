@@ -1,8 +1,10 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Inventory;
-using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.CentralBankRates;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+using Avalonia.Threading;
 
 namespace ArgoBooks.Services;
 
@@ -85,15 +87,7 @@ public static class CurrencyService
     /// available (headless), which never happens in the running app.
     /// </summary>
     public static bool TryDisplayFromUSD(decimal amountUSD, DateTime date, out decimal amount)
-    {
-        var svc = ExchangeRateService.Instance;
-        if (svc == null)
-        {
-            amount = amountUSD;
-            return true;
-        }
-        return svc.TryConvertFromUSD(amountUSD, CurrentCurrencyCode, date, out amount);
-    }
+        => DashboardFigures.TryFromUSD(amountUSD, CurrentCurrencyCode, date, out amount);
 
     /// <summary>
     /// Exact-date USD-&gt;display-currency conversion. Returns <see langword="false"/> when the rate for
@@ -192,13 +186,8 @@ public static class CurrencyService
     /// today's rate, because stock on hand is valued as it stands now. Pending while a stock record
     /// holding stock still waits for its cost's rate. See docs/Calculations.md §14.
     /// </summary>
-    public static string FormatStockValue(IEnumerable<InventoryItem> items)
-    {
-        var list = items as IReadOnlyCollection<InventoryItem> ?? items.ToList();
-        return list.Any(i => i.IsPendingConversion && i.InStock != 0)
-            ? PendingMarker
-            : FormatFromUSD(list.Sum(i => i.TotalValue), DateTime.Today);
-    }
+    public static string FormatStockValue(IEnumerable<InventoryItem> items) =>
+        DashboardFigures.StockValue(items, CurrentCurrencyCode, DateTime.Today) is { } value ? Format(value) : PendingMarker;
 
     /// <summary>
     /// Currency-aware per-item sum that reports (via the return value) whether EVERY item could be
@@ -211,39 +200,7 @@ public static class CurrencyService
     public static bool TrySumDisplayFromUSD<T>(
         IEnumerable<T> items, Func<T, decimal> originalAmount, Func<T, string> originalCurrency,
         Func<T, decimal> amountUSD, Func<T, DateTime> date, out decimal total)
-    {
-        total = 0m;
-        var complete = true;
-        var target = CurrentCurrencyCode;
-        foreach (var item in items)
-        {
-            // Already in the display currency: use the original amount as-is, no conversion needed.
-            if (string.Equals(target, originalCurrency(item), StringComparison.OrdinalIgnoreCase))
-            {
-                if (!IsPendingConversion(item))
-                    total += originalAmount(item);
-                continue;
-            }
-            var usd = amountUSD(item);
-            if (TryDisplayFromUSD(usd, date(item), out var amount))
-                total += amount;
-            else
-            {
-                total += usd;
-                complete = false;
-            }
-        }
-        return complete;
-    }
-
-    private static bool IsPendingConversion(object? item) => item switch
-    {
-        Transaction t => t.IsPendingConversion,
-        Invoice i => i.IsPendingConversion,
-        Payment p => p.IsPendingConversion,
-        PurchaseOrder o => o.IsPendingConversion,
-        _ => false
-    };
+        => DashboardFigures.TrySum(items, CurrentCurrencyCode, originalAmount, originalCurrency, amountUSD, date, out total);
 
     /// <summary>
     /// Sums per-item amounts in the display currency, or returns <see cref="PendingMarker"/> when any
@@ -271,13 +228,7 @@ public static class CurrencyService
     /// stock's cost (docs/Calculations.md §14). Every profit card shows it this way.
     /// </summary>
     public static string FormatNetProfitOrPending(CompanyData data, DateTime start, DateTime end) =>
-        CostOfGoodsAggregator.IsCostOfGoodsPending(data.Revenues, start, end, collectedOnly: true)
-        || RevenueAggregator.AnyCollectedWaiting(data.Revenues, start, end)
-        || ExpenseAggregator.AnyWaiting(data.Expenses, start, end)
-        || RefundAggregator.AnyRefundWaiting(RefundAggregator.ForPaidSales(data), start, end)
-        || ProfitCalculator.AnyAssetSaleWaiting(data.Assets, start, end)
-            ? PendingMarker
-            : FormatTotalOrPending(convert => ProfitCalculator.CalculateNetProfitDisplay(data, start, end, convert));
+        DashboardFigures.NetProfit(data, start, end, CurrentCurrencyCode) is { } profit ? Format(profit) : PendingMarker;
 
     /// <summary>
     /// Runs <paramref name="compute"/> with a converter that converts each amount at its own date, and
@@ -285,17 +236,7 @@ public static class CurrencyService
     /// <see cref="PendingMarker"/> instead of a figure with USD mixed in.
     /// </summary>
     public static bool TryComputeDisplay<T>(Func<Func<decimal, DateTime, decimal>, T> compute, out T result)
-    {
-        var complete = true;
-        result = compute((amountUSD, date) =>
-        {
-            if (TryDisplayFromUSD(amountUSD, date, out var converted))
-                return converted;
-            complete = false;
-            return amountUSD;
-        });
-        return complete;
-    }
+        => DashboardFigures.TryCompute(CurrentCurrencyCode, compute, out result);
 
     /// <summary>
     /// Ensures today's exact-date USD-&gt;display-currency rate is cached, fetching it if missing and
@@ -331,6 +272,7 @@ public static class CurrencyService
     /// </summary>
     public static async Task WarmCompanyRatesAsync(CompanyData data)
     {
+        WarmCentralBankRates(data);
         if (ExchangeRateService.Instance is not { } rates)
             return;
 
@@ -340,6 +282,30 @@ public static class CurrencyService
 
         await new RateReadinessService(rates, new ConnectivityService(), App.ErrorLogger).EnsureRatesAsync(missing);
         NotifyCurrencyChanged();
+    }
+
+    // A return counts an invoice's tax at the central bank rate the invoice prints, which this computer may not have fetched yet.
+    private static void WarmCentralBankRates(CompanyData data)
+    {
+        if (CentralBankRateService.Instance is not { } banks)
+            return;
+
+        var needs = InvoiceParticulars.HomeCurrencyRates(data);
+        if (needs.Count == 0)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (await banks.FetchAllAsync(needs))
+                    Dispatcher.UIThread.Post(NotifyCurrencyChanged);
+            }
+            catch (Exception ex)
+            {
+                App.ErrorLogger?.LogWarning($"Could not fetch the central bank rates: {ex.Message}", "CentralBankRateService");
+            }
+        });
     }
 
     /// <summary>

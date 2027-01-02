@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:modals="using:ArgoBooks.Modals"
+             x:Class="ArgoBooks.Modals.SgPayrollModals"
+             x:DataType="vm:SgPayrollHubViewModel">
+
+    <!-- No background, so the panel lets clicks through to the page while none of its windows is open. -->
+    <!-- Later windows sit on top: the pay run's review opens the employee and setup windows over it, and setup opens pay items over itself. -->
+    <Panel>
+        <modals:SgPayRunModal DataContext="{Binding PayRun}" />
+        <modals:SgPayrollFilingsModal DataContext="{Binding Filings}" />
+        <modals:SgRemittanceModal DataContext="{Binding Remittance}" />
+        <modals:SgLeavingModal DataContext="{Binding Leaving}" />
+        <modals:SgEmployeeModal DataContext="{Binding Employee}" />
+        <modals:SgPayrollSetupModal DataContext="{Binding Setup}" />
+        <modals:SgPayItemsModal DataContext="{Binding PayItems}" />
+    </Panel>
+</UserControl>

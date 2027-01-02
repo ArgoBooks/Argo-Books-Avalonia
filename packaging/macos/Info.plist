@@ -44,6 +44,17 @@
 
     <!-- Company files, the macOS counterpart of the application/x-argo MIME type
          registered in packaging/linux/com.argobooks.ArgoBooks.xml. -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>Argo Books link</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>argobooks</string>
+            </array>
+        </dict>
+    </array>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

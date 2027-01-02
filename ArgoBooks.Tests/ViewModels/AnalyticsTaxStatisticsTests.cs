@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Services;
+using ArgoBooks.Tests.Services.SalesTax;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -105,6 +106,35 @@ public class AnalyticsTaxStatisticsTests : ModalViewModelTestBase
         });
 
         Assert.Equal(expected, LoadTaxStatistics().EffectiveTaxRate);
+    }
+
+    /// <summary>
+    /// A BC sale of 100.00 with 5.00 GST owed to CRA and 7.00 PST owed to BC: the cards' net is the
+    /// Tax Summary's, whose agency groups add up to it, and the collected chart offers a split by agency.
+    /// </summary>
+    [Fact]
+    public void TheBcCompany_CardsAgreeWithTheTaxSummaryByAgency()
+    {
+        var rules = SalesTaxTestRules.Service("CA");
+        var data = SalesTaxSchemesTests.Company("Canada", "BC", "CAD",
+            SalesTaxSchemesTests.Registration("CA", "ca-cra", "regular", ""),
+            SalesTaxSchemesTests.Registration("CA", "ca-bc", "regular", ""));
+        SalesTaxSchemesTests.Sale(data, rules, "CA:gst-pst-bc", 100.00m, new DateTime(2024, 6, 1), "CAD");
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = "BC";
+        Company.Settings.Company.SalesTaxRegistrations.AddRange(data.Settings.Company.SalesTaxRegistrations);
+        Company.Revenues.AddRange(data.Revenues);
+
+        var vm = LoadTaxStatistics();
+        var report = new AccountingReportDataService(Company, new ReportFilters { StartDate = PeriodStart, EndDate = PeriodLastDay }) { SalesTaxRules = rules }
+            .GetReportData(AccountingReportType.TaxSummary);
+
+        var owed = report.Rows.Where(r => r.RowType == AccountingRowType.SubtotalRow).Select(r => ParseAmount(r.Values[0])).ToList();
+        Assert.Equal([5.00m, 7.00m], owed);
+        var net = ParseAmount(report.Rows.Single(r => r.RowType == AccountingRowType.GrandTotalRow).Values[0]);
+        Assert.Equal(12.00m, net);
+        Assert.Equal(CurrencyService.Format(net), vm.NetTaxLiability);
+        Assert.True(vm.HasSeveralTaxAgencies);
     }
 
     #region Helpers

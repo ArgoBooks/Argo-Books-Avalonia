@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <!-- iOS 17, the oldest that runs the widgets as they are drawn here. -->
+    <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationId>com.argorobots.argobooks</ApplicationId>
+    <ApplicationTitle>Argo Books</ApplicationTitle>
+    <!-- The release workflow sets both from the Android app's version, so one tag ships the same version on both phones (docs/Mobile-release.md). -->
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <AppIcon>AppIcon</AppIcon>
+    <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
+    <!-- Every assembly is compiled ahead of time; the interpreter only picks up code the compiler could not foresee. -->
+    <MtouchInterpreter>-all</MtouchInterpreter>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>ios-arm64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.iOS" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArgoBooks.Mobile.UI\ArgoBooks.Mobile.UI.csproj" />
+    <ProjectReference Include="..\ArgoBooks.Shared\ArgoBooks.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <BundleResource Include="PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
+  </ItemGroup>
+
+  <!-- The widgets, the share screen and the widget bridge are Swift, built by Native/build.sh; a build without them still makes a working app. -->
+  <PropertyGroup>
+    <NativeOutput>$(MSBuildThisFileDirectory)Native/build/</NativeOutput>
+    <NativeProducts Condition="'$(SdkIsSimulator)' == 'true'">Release-iphonesimulator</NativeProducts>
+    <NativeProducts Condition="'$(SdkIsSimulator)' != 'true'">Release-iphoneos</NativeProducts>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(NativeOutput)$(NativeProducts)/ArgoBooksWidgets.appex')">
+    <AdditionalAppExtensions Include="$(NativeOutput)">
+      <Name>ArgoBooksWidgets</Name>
+      <BuildOutput>$(NativeProducts)</BuildOutput>
+      <CodesignEntitlements>$(MSBuildThisFileDirectory)Native/Widgets/Widgets.entitlements</CodesignEntitlements>
+    </AdditionalAppExtensions>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(NativeOutput)$(NativeProducts)/ArgoBooksShare.appex')">
+    <AdditionalAppExtensions Include="$(NativeOutput)">
+      <Name>ArgoBooksShare</Name>
+      <BuildOutput>$(NativeProducts)</BuildOutput>
+      <CodesignEntitlements>$(MSBuildThisFileDirectory)Native/Share/Share.entitlements</CodesignEntitlements>
+    </AdditionalAppExtensions>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(NativeOutput)$(NativeProducts)/ArgoBooksBridge.framework')">
+    <NativeReference Include="$(NativeOutput)$(NativeProducts)/ArgoBooksBridge.framework" Kind="Framework" SmartLink="false" />
+    <!-- Nothing in C# names the bridge's class, so the linker is told to keep the framework. -->
+    <ReferenceNativeSymbol Include="ArgoWidgetReloader" SymbolType="ObjectiveCClass" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,83 @@
+{
+  "state": "WI",
+  "name": "Wisconsin",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:WI", "name": "Wisconsin Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:WI", "name": "Wisconsin Department of Workforce Development" },
+  "newHire": { "url": "https://dwd.wisconsin.gov/uinh/", "days": 20 },
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 31 } },
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } }
+  ],
+  "unemployment": {
+    "wageBase": 14000,
+    "newEmployerRate": 0.025,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": ["IL", "IN", "KY", "MI"],
+  "residentCredit": true,
+  "withholding": {
+    "exemptionAmount": 400,
+    "single": { "deductionBase": 6702, "phaseOutStart": 17780, "phaseOutRate": 0.12, "noDeductionFrom": 73630 },
+    "married": { "deductionBase": 9461, "phaseOutStart": 25727, "phaseOutRate": 0.2, "noDeductionFrom": 73032 },
+    "brackets": [
+      { "over": 0, "taxBase": 0, "rate": 0.0354 },
+      { "over": 12760, "taxBase": 451.70, "rate": 0.0465 },
+      { "over": 25520, "taxBase": 1045.04, "rate": 0.053 },
+      { "over": 280950, "taxBase": 14582.83, "rate": 0.0765 }
+    ]
+  },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 13960,
+    "standardDeductionPhaseout": {
+      "from": 20120,
+      "to": 136453.33,
+      "minimum": 0
+    },
+    "personalExemption": 700,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.035
+      },
+      {
+        "over": 15110,
+        "rate": 0.044
+      },
+      {
+        "over": 51950,
+        "rate": 0.053
+      },
+      {
+        "over": 332720,
+        "rate": 0.0765
+      }
+    ],
+    "sources": [
+      {
+        "title": "Wisconsin Department of Revenue, 2026 Form 1 Instructions (I-111): 2026 Standard Deduction Table, $700 exemption, 2026 Tax Table and Tax Computation Worksheet (5.3% less $603.54 for single taxable income $100,000 to $332,720)",
+        "edition": "2026",
+        "url": "https://www.revenue.wi.gov/TaxForms2026/2026-Form1-Inst.pdf"
+      },
+      {
+        "title": "Wisconsin Department of Revenue, 2026 Form 1-ES Instructions (2026 single standard deduction schedule: $13,960 less 12% of Wisconsin income over $20,120, zero from $136,453; 2026 Schedule A 3.5% / 4.4% from 15,110 / 5.3% from 51,950 / 7.65% from 332,720; $700 exemption)",
+        "edition": "D-101A (R. 1-26)",
+        "url": "https://www.revenue.wi.gov/TaxForms2026/2026-Form1-ES-Inst.pdf"
+      }
+    ]
+  },
+  "sources": [
+    { "title": "Publication W-166 Withholding Tax Guide, alternate method of withholding (pages 25 to 27), reciprocity (page 10), deposit due dates (page 16)", "edition": "1/26", "url": "https://www.revenue.wi.gov/DOR%20Publications/pb166.pdf" },
+    { "title": "Form WT-4 Employee's Wisconsin Withholding Exemption Certificate", "edition": "R. 8-23", "url": "https://www.revenue.wi.gov/TaxForms2017through2019/w-204f.pdf" },
+    { "title": "DOL Significant Provisions of State UI Laws (wage base 14,000, new employer rate 2.50%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "Wisconsin New Hire Reporting", "edition": "current", "url": "https://dwd.wisconsin.gov/uinh/" }
+  ]
+}

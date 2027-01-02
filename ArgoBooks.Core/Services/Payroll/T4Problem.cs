@@ -16,6 +16,9 @@ public enum T4ProblemField
 
     /// <summary>The US employer identification number on the 1099-NEC summary.</summary>
     Ein,
+
+    /// <summary>The Australian business number at the top of the taxable payments annual report.</summary>
+    Abn,
 }
 
 /// <summary>Something that stops a T4 return being filed.</summary>

@@ -35,9 +35,13 @@
             <Setter Property="Padding" Value="5,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <!-- Rows fade while new ones load, so the old rows don't read as the result -->
+        <Style Selector="ContentPresenter#RowsPresenter.loading">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
         <Style Selector="Border.filter-count TextBlock">
             <Setter Property="Foreground" Value="White" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -200,11 +204,39 @@
                     <!-- Table Content - rows handle own vertical scrolling via VirtualizingStackPanel -->
                     <Panel Grid.Row="1">
                         <!-- Rows (content slot - provided by page) -->
-                        <ContentPresenter Content="{Binding #Root.RowsContent}" />
+                        <ContentPresenter x:Name="RowsPresenter"
+                                          Content="{Binding #Root.RowsContent}"
+                                          Classes.loading="{Binding #Root.ShowLoadingBar}" />
+
+                        <ProgressBar VerticalAlignment="Top"
+                                     Height="3"
+                                     MinHeight="0"
+                                     CornerRadius="0"
+                                     Foreground="{DynamicResource PrimaryBrush}"
+                                     Background="Transparent"
+                                     IsIndeterminate="{Binding #Root.ShowLoadingBar}"
+                                     IsVisible="{Binding #Root.ShowLoadingBar}" />
+
+                        <!-- Loading, in place of the empty message while there are no rows yet -->
+                        <Border Padding="40"
+                                IsVisible="{Binding #Root.ShowLoadingState}">
+                            <StackPanel HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Spacing="16">
+                                <controls:LoadingSpinner SizePreset="Medium"
+                                                         IsSpinning="{Binding #Root.ShowLoadingState}"
+                                                         HorizontalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc 'Loading...'}"
+                                           FontSize="16"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
 
                         <!-- Empty State -->
                         <Border Padding="40"
-                                IsVisible="{Binding #Root.IsEmpty}">
+                                IsVisible="{Binding #Root.ShowEmptyState}">
                             <StackPanel HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         Spacing="16">

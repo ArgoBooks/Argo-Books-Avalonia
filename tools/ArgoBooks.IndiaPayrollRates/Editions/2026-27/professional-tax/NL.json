@@ -1,0 +1,156 @@
+{
+  "state": "NL",
+  "name": "Professional Tax",
+  "agencyName": "Nagaland Professional Tax",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "below": 4000, "amount": 0 },
+    { "below": 5000, "amount": 35 },
+    { "below": 7000, "amount": 75 },
+    { "below": 9000, "amount": 110 },
+    { "below": 12000, "amount": 180 },
+    { "amount": 208 }
+  ],
+  "exemptionReasons": [ "ArmedForces", "CasualWorker", "PaysTheTaxThemselves" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Commissioner of State Taxes, Nagaland: public notice NO.CT/LEG/P.TAX/2/2022/962, 25 September 2025, reprinting the Schedule (entry 1, salary and wage earners)",
+      "url": "https://nagalandtax.nic.in/docs/Public%20notice%20on%20P%20Tax%20.pdf"
+    },
+    {
+      "title": "Same public notice, archived copy (the department's site refuses connections from outside India)",
+      "url": "http://web.archive.org/web/20260713152551/https://nagalandtax.nic.in/docs/Public%20notice%20on%20P%20Tax%20.pdf"
+    },
+    {
+      "title": "Nagaland Gazette Extraordinary No. 48, 23 January 2012: Professions, Trades, Callings and Employments Taxation (Fourth Amendment), sections 2(c), 2(h), 2(k), 3 (levy from 1 October 2011, armed forces exempt), 5 and 6(3)",
+      "url": "https://nagalandtax.nic.in/docs/Professions%20Tax%20Act%20(4th%20Amendment).PDF"
+    },
+    {
+      "title": "State Taxes Department, Nagaland: Rate of Tax under Professional Act (consolidated schedule, 2024)",
+      "url": "https://nagalandtax.nic.in/docs/Professional%20Tax%20%20Rate.pdf"
+    }
+  ],
+  "note": "One statewide table since 1 October 2011; the Fifth Amendment of 2021 changed only entry 7. Edges follow the Schedule ('Rs 4,000 or more, but less than Rs 5,000'), not Form V's 'exceeds 4000 but does not exceed 5000'. No rounding: Rs 3,999.50 is under Rs 4,000. Exempt: armed forces serving in Nagaland (s.3(2)); casual wage earners are outside the Act (s.2(h)); an employee who gives Form III or IV, or who works for a foreign diplomatic or consular office, pays the tax himself (s.5 second proviso, s.6(3)). No age, disability or women's exemption exists. Government drawing officers also file a yearly statement by 30 April (Rule 15), which does not apply to private employers. The business's own tax follows entries 7, 15, 16 and 20 by kind; a dealer's turnover on an edge printed in two bands ('Rs 100000 to Rs 300000', 'Rs 300000 to Rs 500000') takes the lower band. Paying within a month of an enrolment after 31 August is from secondary sources only, so it is not applied. Research: docs/superpowers/specs/india-research/states/Nagaland.md.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form V",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Nagaland Gazette Extraordinary No. 11, 1 April 2013: Professions Tax (First Amendment) Rules, 2013, rules 12 and 13, Form IA ('in respect of each month furnish return ... payable monthly with the return') and Form V ('for the month ending on'); no day of the month is given",
+          "url": "https://nagalandtax.nic.in/docs/Gazetee/Act/Issued%20by%20Finance%20Department/Profesional%20Tax/Professions,Trades,Callings%20and%20Employment%20%20Taxation%20(1st%20Amendment)%20Rules,2013.PDF"
+        },
+        {
+          "title": "Nagaland Professions, Trades, Callings and Employments Taxation Act, 1968 as first enacted, section 19(3): paid within thirty days of deduction (whether the 2012 Amendment kept this is not confirmed)",
+          "url": "https://nagalandtax.nic.in/docs/Acts_Rules/Profession%20Tax%20Act%20&%20rules.PDF"
+        }
+      ]
+    }
+  ],
+  "businessOwnTax": {
+    "name": "Professions Tax on the business",
+    "entries": [
+      {
+        "kinds": [ "Company" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Commissioner of State Taxes, Nagaland: rate of Professions Tax (file of 26 February 2024, archived), Schedule entry 15, companies Rs 2,500 a year",
+            "url": "http://web.archive.org/web/20260516044440/https://nagalandtax.nic.in/docs/Professional%20Tax%20%20Rate.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Firm" ],
+        "byTurnover": [
+          { "upTo": 2500000, "amount": 1000 },
+          { "amount": 2000 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Commissioner of State Taxes, Nagaland: rate of Professions Tax (file of 26 February 2024, archived), Schedule entry 16, partnership firms Rs 1,000 up to Rs 25 lakh and Rs 2,000 above",
+            "url": "http://web.archive.org/web/20260516044440/https://nagalandtax.nic.in/docs/Professional%20Tax%20%20Rate.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Dealer" ],
+        "byTurnover": [
+          { "below": 100000, "amount": 0 },
+          { "upTo": 300000, "amount": 350 },
+          { "upTo": 500000, "amount": 750 },
+          { "upTo": 1000000, "amount": 1000 },
+          { "upTo": 2500000, "amount": 1500 },
+          { "upTo": 10000000, "amount": 2000 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Commissioner of State Taxes, Nagaland: rate of Professions Tax (file of 26 February 2024, archived), Schedule entry 7, dealers by annual gross turnover, nil below Rs 1 lakh to Rs 2,500 above Rs 1 crore",
+            "url": "http://web.archive.org/web/20260516044440/https://nagalandtax.nic.in/docs/Professional%20Tax%20%20Rate.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "ShopOrEstablishment" ],
+        "byStaff": [
+          { "upToStaff": 0, "amount": 150 },
+          { "upToStaff": 5, "amount": 200 },
+          { "upToStaff": 10, "amount": 1500 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Commissioner of State Taxes, Nagaland: public notice NO.CT/LEG/P.TAX/2/2022/962, 25 September 2025, Schedule entry 20(1) (shops and establishments by employees: none, up to 5, 6 to 10, more than 10)",
+            "url": "https://nagalandtax.nic.in/docs/Public%20notice%20on%20P%20Tax%20.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Factory" ],
+        "byStaff": [
+          { "upToStaff": 10, "amount": 1500 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Commissioner of State Taxes, Nagaland: rate of Professions Tax (file of 26 February 2024, archived), Schedule entry 20(2), occupiers of factories, Rs 1,500 up to ten workers and Rs 2,500 above",
+            "url": "http://web.archive.org/web/20260516044440/https://nagalandtax.nic.in/docs/Professional%20Tax%20%20Rate.pdf"
+          }
+        ]
+      }
+    ],
+    "due": {
+      "task": "PayAndFile",
+      "form": "Form V-A",
+      "periodEndMonths": [ 9 ],
+      "covers": "TaxYear",
+      "monthsAfter": 0,
+      "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Nagaland Gazette Extraordinary No. 11, 1 April 2013: Professions Tax (First Amendment) Rules, 2013, Form II-A ('on or before the 30th September of every year'), rules 12 and 14, Form V-A",
+          "url": "https://nagalandtax.nic.in/docs/Gazetee/Act/Issued%20by%20Finance%20Department/Profesional%20Tax/Professions,Trades,Callings%20and%20Employment%20%20Taxation%20(1st%20Amendment)%20Rules,2013.PDF"
+        }
+      ]
+    },
+    "checked": true,
+    "sources": [
+      {
+        "title": "Commissioner of State Taxes, Nagaland: public notice NO.CT/LEG/P.TAX/2/2022/962, 25 September 2025, Schedule entry 20(1) (shops and establishments by employees: none, up to 5, 6 to 10, more than 10)",
+        "url": "https://nagalandtax.nic.in/docs/Public%20notice%20on%20P%20Tax%20.pdf"
+      }
+    ]
+  }
+}

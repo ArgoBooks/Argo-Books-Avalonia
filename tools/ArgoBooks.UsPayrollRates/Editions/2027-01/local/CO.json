@@ -1,0 +1,299 @@
+{
+  "areas": [
+    {
+      "id": "CO-DENVER",
+      "state": "CO",
+      "name": "Denver",
+      "kind": "city",
+      "family": "co-opt",
+      "residentRate": 0,
+      "nonresidentRate": 0,
+      "flatAmount": 5.75,
+      "flatPer": "month",
+      "threshold": 500,
+      "collectorId": "CO-DENVER",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "employerAmount": 4.00,
+        "thresholdAtLeast": true
+      }
+    },
+    {
+      "id": "CO-GLENDALE",
+      "state": "CO",
+      "name": "Glendale",
+      "kind": "city",
+      "family": "co-opt",
+      "residentRate": 0,
+      "nonresidentRate": 0,
+      "flatAmount": 5.00,
+      "flatPer": "month",
+      "threshold": 750,
+      "collectorId": "CO-GLENDALE",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "employerAmount": 5.00,
+        "thresholdAtLeast": false
+      }
+    },
+    {
+      "id": "CO-GREENWOODVILLAGE",
+      "state": "CO",
+      "name": "Greenwood Village",
+      "kind": "city",
+      "family": "co-opt",
+      "residentRate": 0,
+      "nonresidentRate": 0,
+      "flatAmount": 2.00,
+      "flatPer": "month",
+      "threshold": 250,
+      "collectorId": "CO-GREENWOODVILLAGE",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "employerAmount": 2.00,
+        "thresholdAtLeast": true
+      }
+    },
+    {
+      "id": "CO-SHERIDAN",
+      "state": "CO",
+      "name": "Sheridan",
+      "kind": "city",
+      "family": "co-opt",
+      "residentRate": 0,
+      "nonresidentRate": 0,
+      "flatAmount": 3.00,
+      "flatPer": "month",
+      "threshold": null,
+      "collectorId": "CO-SHERIDAN",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "employerAmount": 3.00,
+        "thresholdAtLeast": true
+      }
+    }
+  ],
+  "collectors": [
+    {
+      "id": "CO-DENVER",
+      "name": "Denver Department of Finance, Treasury Division",
+      "deposits": [
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 31,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        },
+        {
+          "frequency": "Quarterly",
+          "due": {
+            "rule": "lastDayOfMonthAfterQuarter",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "CO-GLENDALE",
+      "name": "City of Glendale",
+      "deposits": []
+    },
+    {
+      "id": "CO-GREENWOODVILLAGE",
+      "name": "City of Greenwood Village",
+      "deposits": []
+    },
+    {
+      "id": "CO-SHERIDAN",
+      "name": "City of Sheridan",
+      "deposits": []
+    }
+  ],
+  "zips": {
+    "80014": [
+      "CO-DENVER"
+    ],
+    "80110": [
+      "CO-DENVER",
+      "CO-SHERIDAN"
+    ],
+    "80111": [
+      "CO-GREENWOODVILLAGE"
+    ],
+    "80112": [
+      "CO-GREENWOODVILLAGE"
+    ],
+    "80121": [
+      "CO-GREENWOODVILLAGE"
+    ],
+    "80123": [
+      "CO-DENVER"
+    ],
+    "80202": [
+      "CO-DENVER"
+    ],
+    "80203": [
+      "CO-DENVER"
+    ],
+    "80204": [
+      "CO-DENVER"
+    ],
+    "80205": [
+      "CO-DENVER"
+    ],
+    "80206": [
+      "CO-DENVER"
+    ],
+    "80207": [
+      "CO-DENVER"
+    ],
+    "80209": [
+      "CO-DENVER"
+    ],
+    "80210": [
+      "CO-DENVER"
+    ],
+    "80211": [
+      "CO-DENVER"
+    ],
+    "80212": [
+      "CO-DENVER"
+    ],
+    "80216": [
+      "CO-DENVER"
+    ],
+    "80218": [
+      "CO-DENVER"
+    ],
+    "80219": [
+      "CO-DENVER"
+    ],
+    "80220": [
+      "CO-DENVER"
+    ],
+    "80221": [
+      "CO-DENVER"
+    ],
+    "80222": [
+      "CO-DENVER"
+    ],
+    "80223": [
+      "CO-DENVER"
+    ],
+    "80224": [
+      "CO-DENVER"
+    ],
+    "80227": [
+      "CO-DENVER"
+    ],
+    "80230": [
+      "CO-DENVER"
+    ],
+    "80231": [
+      "CO-DENVER"
+    ],
+    "80235": [
+      "CO-DENVER"
+    ],
+    "80236": [
+      "CO-DENVER",
+      "CO-SHERIDAN"
+    ],
+    "80237": [
+      "CO-DENVER"
+    ],
+    "80238": [
+      "CO-DENVER"
+    ],
+    "80239": [
+      "CO-DENVER"
+    ],
+    "80246": [
+      "CO-DENVER",
+      "CO-GLENDALE"
+    ],
+    "80247": [
+      "CO-DENVER"
+    ],
+    "80249": [
+      "CO-DENVER"
+    ],
+    "80264": [
+      "CO-DENVER"
+    ],
+    "80266": [
+      "CO-DENVER"
+    ],
+    "80290": [
+      "CO-DENVER"
+    ],
+    "80293": [
+      "CO-DENVER"
+    ],
+    "80294": [
+      "CO-DENVER"
+    ]
+  },
+  "census": {
+    "place:0820000": [
+      "CO-DENVER"
+    ],
+    "place:0830340": [
+      "CO-GLENDALE"
+    ],
+    "place:0833035": [
+      "CO-GREENWOODVILLAGE"
+    ],
+    "place:0869645": [
+      "CO-SHERIDAN"
+    ]
+  },
+  "zipMajority": {
+    "80202": ["CO-DENVER"],
+    "80203": ["CO-DENVER"],
+    "80204": ["CO-DENVER"],
+    "80205": ["CO-DENVER"],
+    "80206": ["CO-DENVER"],
+    "80207": ["CO-DENVER"],
+    "80209": ["CO-DENVER"],
+    "80210": ["CO-DENVER"],
+    "80211": ["CO-DENVER"],
+    "80212": ["CO-DENVER"],
+    "80216": ["CO-DENVER"],
+    "80218": ["CO-DENVER"],
+    "80219": ["CO-DENVER"],
+    "80220": ["CO-DENVER"],
+    "80222": ["CO-DENVER"],
+    "80223": ["CO-DENVER"],
+    "80224": ["CO-DENVER"],
+    "80230": ["CO-DENVER"],
+    "80231": ["CO-DENVER"],
+    "80236": ["CO-DENVER"],
+    "80237": ["CO-DENVER"],
+    "80238": ["CO-DENVER"],
+    "80239": ["CO-DENVER"],
+    "80246": ["CO-DENVER"],
+    "80247": ["CO-DENVER"],
+    "80249": ["CO-DENVER"],
+    "80264": ["CO-DENVER"],
+    "80266": ["CO-DENVER"],
+    "80290": ["CO-DENVER"],
+    "80293": ["CO-DENVER"],
+    "80294": ["CO-DENVER"]
+  }
+}

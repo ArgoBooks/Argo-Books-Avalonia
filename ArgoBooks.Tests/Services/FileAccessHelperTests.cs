@@ -52,4 +52,32 @@ public class FileAccessHelperTests
         Assert.False(FileAccessHelper.IsLikelySecurityBlock(new InvalidOperationException()));
         Assert.False(FileAccessHelper.IsLikelySecurityBlock(null));
     }
+
+    [Fact]
+    public void NotFoundWritingIntoAFolderThatExists_IsARefusedWrite()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "Slow Sunday Games.argo.tmp");
+
+        var reported = FileAccessHelper.ForWrite(new FileNotFoundException("Could not find file", path), path);
+
+        Assert.IsType<UnauthorizedAccessException>(reported);
+        Assert.True(FileAccessHelper.IsLikelySecurityBlock(reported));
+    }
+
+    [Fact]
+    public void NotFoundWritingIntoAMissingFolder_KeepsItsFailure()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"gone_{Guid.NewGuid():N}", "Invoice.pdf");
+        var failure = new FileNotFoundException("Could not find file", path);
+
+        Assert.Same(failure, FileAccessHelper.ForWrite(failure, path));
+    }
+
+    [Fact]
+    public void AnotherWriteFailure_KeepsItsFailure()
+    {
+        var failure = new IOException("full") { HResult = unchecked((int)0x80070070) };
+
+        Assert.Same(failure, FileAccessHelper.ForWrite(failure, Path.Combine(Path.GetTempPath(), "a.pdf")));
+    }
 }

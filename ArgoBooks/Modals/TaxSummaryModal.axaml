@@ -49,32 +49,37 @@
                         <!-- Header -->
                         <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Tax return summary'}" CloseCommand="{Binding CloseCommand}">
                             <StackPanel Spacing="4">
-                                <Panel>
-                                    <TextBlock Text="{loc:Loc 'Your business income and expenses on the lines of form T2125. For sole proprietors and partners. A corporation files a T2 instead.'}"
-                                               FontSize="14" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               IsVisible="{Binding IsT2125}" />
-                                    <TextBlock Text="{loc:Loc 'Your business income and expenses on the lines of Schedule C. For sole proprietors and single-member LLCs.'}"
-                                               FontSize="14" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               IsVisible="{Binding !IsT2125}" />
-                                </Panel>
+                                <TextBlock Text="{Binding IntroText}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasForm}" />
+                                <TextBlock Text="{Binding FormNote}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasFormNote}" />
+                                <TextBlock Text="{Binding PagesText}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasPagesText}" />
                                 <TextBlock Text="{Binding CurrencyText}" FontSize="14" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasForm}" />
                             </StackPanel>
                         </controls:ModalHeader>
 
                         <!-- Content -->
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="24" Spacing="16">
+                            <Panel>
+                            <Border Classes="empty-state" Margin="24" Padding="16,32" IsVisible="{Binding !HasForm}">
+                                <TextBlock Text="{Binding OtherReturnText}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </Border>
+                            <StackPanel Margin="24" Spacing="16" IsVisible="{Binding HasForm}">
 
                                 <Grid ColumnDefinitions="Auto,*">
                                     <StackPanel Grid.Column="0" Spacing="6" MinWidth="180">
                                         <TextBlock Text="{loc:Loc 'Tax year'}" FontSize="14"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <ComboBox ItemsSource="{Binding AvailableYears}"
-                                                  SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                                  SelectedItem="{Binding SelectedYearChoice, Mode=TwoWay}"
                                                   Classes="form-combobox" HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                     <TabControl Grid.Column="1" Classes="page-tabs"
@@ -259,7 +264,7 @@
                                                                VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 </Grid>
-                                                <CheckBox Content="{loc:Loc 'Use the standard mileage rate'}"
+                                                <CheckBox Content="{Binding StandardRateText}"
                                                           IsVisible="{Binding ShowsStandardRate}"
                                                           IsChecked="{Binding UseStandardMileageRate, Mode=TwoWay}" />
                                             </StackPanel>
@@ -342,10 +347,11 @@
                                            Foreground="{DynamicResource SuccessBrush}"
                                            IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
+                            </Panel>
                         </ScrollViewer>
 
                         <!-- Footer -->
-                        <Border Classes="modal-footer" Grid.Row="2">
+                        <Border Classes="modal-footer" Grid.Row="2" IsVisible="{Binding HasForm}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center"
                                            FontSize="12" TextWrapping="Wrap"

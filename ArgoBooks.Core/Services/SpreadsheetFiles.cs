@@ -1,3 +1,5 @@
+using ClosedXML.Excel;
+
 namespace ArgoBooks.Core.Services;
 
 /// <summary>
@@ -22,6 +24,34 @@ public static class SpreadsheetFiles
         HasExtension(path, [".ods"])
             ? OdsConverter.ConvertOdsToTempXlsx(path)
             : LegacyXlsConverter.ConvertXlsToTempXlsx(path);
+
+    /// <summary>
+    /// A temporary copy of a workbook ClosedXML cannot open, rewritten through NPOI, or null when the file opens
+    /// as it is or NPOI cannot read it either. The caller deletes the copy.
+    /// </summary>
+    public static string? RewriteIfUnopenable(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var workbook = new XLWorkbook(stream);
+            return null;
+        }
+        // A locked or missing file is no fault of the workbook, so it is left to the reader that reports it.
+        catch (Exception ex) when (ex is not IOException and not UnauthorizedAccessException)
+        {
+        }
+
+        try
+        {
+            return LegacyXlsConverter.RewriteXlsxToTempXlsx(path);
+        }
+        catch (Exception)
+        {
+            // The original then fails where it is read, which reports why.
+            return null;
+        }
+    }
 
     private static bool HasExtension(string? path, string[] extensions) =>
         extensions.Contains(Path.GetExtension(path ?? "").ToLowerInvariant());

@@ -19,9 +19,9 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>
-/// Send to accountant: the year's statements, transactions and receipts, emailed to the business's
-/// accountant or saved as a zip. Each pack carries a link to Argo Books, which is how accountants who
-/// receive one hear about the app.
+/// Send to accountant: books to work on, a locked copy the accountant changes and sends back, or a pack
+/// to read, the year's statements, transactions and receipts emailed or saved as a zip. Each pack carries
+/// a link to Argo Books, which is how accountants who receive one hear about the app.
 /// </summary>
 public partial class SendToAccountantModalViewModel : ViewModelBase
 {
@@ -31,6 +31,15 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _isOpen;
+
+    /// <summary>"Books to work on", which needs Premium.</summary>
+    public SendBooksToAccountantViewModel Books { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPackChosen))]
+    private bool _isBooksChosen;
+
+    public bool IsPackChosen => !IsBooksChosen;
 
     public ObservableCollection<string> Periods { get; } = [];
 
@@ -56,6 +65,9 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
     private bool _includeReceipts = true;
 
     [ObservableProperty]
+    private bool _includeCompanyFile;
+
+    [ObservableProperty]
     private string _accountantName = string.Empty;
 
     [ObservableProperty]
@@ -71,13 +83,22 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
     private string? _emailError;
 
     [ObservableProperty]
+    private string? _periodError;
+
+    [ObservableProperty]
+    private string? _rangeError;
+
+    [ObservableProperty]
+    private string? _includeError;
+
+    [ObservableProperty]
     private string? _errorMessage;
 
     [ObservableProperty]
     private string? _statusMessage;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(EmailToAccountantCommand), nameof(SaveAsZipCommand), nameof(CloseCommand))]
+    [NotifyCanExecuteChangedFor(nameof(EmailToAccountantCommand), nameof(SaveAsZipCommand), nameof(CloseCommand), nameof(SendBooksCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -94,6 +115,13 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
             return;
+
+        // An accountant's copy goes back as changes, not as another copy or pack.
+        if (Core.Services.Accountant.AccountantCopyMode.IsActive)
+        {
+            App.OpenSendChangesBack();
+            return;
+        }
 
         var thisYear = DateTime.Today.Year;
         var earliest = data.GetEarliestDate().Year;
@@ -113,12 +141,19 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         IncludeReports = true;
         IncludeTransactions = true;
         IncludeReceipts = true;
+        IncludeCompanyFile = false;
         AccountantName = data.Settings.Company.AccountantName ?? string.Empty;
         AccountantEmail = data.Settings.Company.AccountantEmail ?? string.Empty;
         Note = string.Empty;
         EmailError = null;
+        PeriodError = null;
+        RangeError = null;
+        IncludeError = null;
         ErrorMessage = null;
         StatusMessage = null;
+
+        Books.Load(data, DateTime.Today);
+        IsBooksChosen = App.HasAccountantCopyPremium && App.CompanyManager?.IsSampleCompany != true;
 
         IsOpen = true;
         _ = LoadReceiptsAsync();
@@ -127,7 +162,69 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
     private bool CanRun() => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private void Close() => IsOpen = false;
+    private void Close()
+    {
+        Books.ClearPasswords();
+        IsOpen = false;
+    }
+
+    /// <summary>Books to work on are Premium, so a free client is shown the upgrade, with their accountant's offer when one is linked.</summary>
+    [RelayCommand]
+    private void ChooseBooks()
+    {
+        ErrorMessage = null;
+        StatusMessage = null;
+        if (!App.HasAccountantCopyPremium)
+        {
+            Close();
+            App.OpenUpgradeModalForAccountant(App.CompanyManager?.CompanyData?.Settings.Company.AccountantCode);
+            return;
+        }
+        IsBooksChosen = true;
+    }
+
+    [RelayCommand]
+    private void ChoosePack()
+    {
+        ErrorMessage = null;
+        StatusMessage = null;
+        IsBooksChosen = false;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task SendBooksAsync()
+    {
+        ErrorMessage = null;
+        StatusMessage = null;
+        if (App.CompanyManager?.CompanyData is not { } data || Books.Collect(data.Settings.Company.AccountantEmail) is not { } request)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            if (await App.SendBooksToAccountantAsync(request, new Progress<string>(text => BusyText = text)))
+            {
+                Books.ClearPasswords();
+                IsOpen = false;
+            }
+        }
+        catch (Core.Services.Accountant.AccountantFileException ex)
+        {
+            ErrorMessage = ex.Error == Core.Services.Accountant.AccountantFileError.CannotCopy
+                ? "Only your own company's books can be sent to work on, not the sample company.".Translate()
+                : "The copy could not be made: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "SendToAccountant.Books");
+            ErrorMessage = "The copy could not be made: {0}".TranslateFormat(ErrorText.For(ex));
+        }
+        finally
+        {
+            IsBusy = false;
+            BusyText = string.Empty;
+        }
+    }
 
     private async Task LoadReceiptsAsync()
     {
@@ -138,6 +235,11 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
             if (App.CompanyManager != null)
                 await App.CompanyManager.EnsureReceiptsLoadedAsync();
             _receiptsReady = true;
+            if (App.CompanyManager?.CompanyData is { } data)
+            {
+                var pictures = data.Receipts.Where(r => !string.IsNullOrEmpty(r.FileData)).ToList();
+                Books.ShowReceipts(pictures.Count, pictures.Sum(r => AccountantPack.DecodedSize(r.FileData!)));
+            }
         }
         catch (Exception ex)
         {
@@ -203,24 +305,27 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
 
     private bool TryGetRange(out (DateTime Start, DateTime End) range)
     {
+        PeriodError = null;
+        RangeError = null;
+        IncludeError = null;
         ErrorMessage = null;
         StatusMessage = null;
         range = default;
 
         if (Range() is not { } chosen)
         {
-            ErrorMessage = "Choose a start date on or before the end date.".Translate();
+            RangeError = "Choose a start date on or before the end date.".Translate();
             return false;
         }
-        if (!IncludeReports && !IncludeTransactions && !IncludeReceipts)
+        if (!IncludeReports && !IncludeTransactions && !IncludeReceipts && !IncludeCompanyFile)
         {
-            ErrorMessage = "Choose at least one thing to include.".Translate();
+            IncludeError = "Choose at least one thing to include.".Translate();
             return false;
         }
 
         if (App.CompanyManager?.CompanyData is { } data && !AccountantPack.HasDataInRange(data, chosen.Start, chosen.End))
         {
-            ErrorMessage = "Nothing was recorded in {0}, so there is nothing to send. Choose another period."
+            PeriodError = "Nothing was recorded in {0}, so there is nothing to send. Choose another period."
                 .TranslateFormat(AccountantPack.PeriodLabel(chosen.Start, chosen.End));
             return false;
         }
@@ -260,11 +365,12 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
             {
                 BusyText = "Creating zip...".Translate();
                 var path = file.Path.LocalPath;
-                var readme = AccountantPack.Readme(pack.CompanyName, pack.Period, pack.HasReports, pack.HasTransactions, pack.Receipts.Count);
+                var readme = AccountantPack.Readme(pack.CompanyName, pack.Period, pack.HasReports, pack.HasTransactions,
+                    pack.Receipts.Count, pack.CompanyFile);
                 await Task.Run(() =>
                 {
                     using var stream = File.Create(path);
-                    AccountantPack.WriteZip(stream, pack.Files, pack.Receipts, readme);
+                    AccountantPack.WriteZip(stream, pack.Files, pack.Receipts, readme, pack.CompanyFile);
                 });
 
                 RememberAccountant();
@@ -316,6 +422,21 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
                     ErrorMessage = "The reports and spreadsheet come to {0}, over the {1} an email can carry. Use Save as Zip instead and share it another way."
                         .TranslateFormat(Utilities.FileSizeText.Format(total), Utilities.FileSizeText.Format(AccountantPack.MaxEmailBytes));
                     return;
+                }
+
+                if (pack.CompanyFile != null)
+                {
+                    using var companyZip = new MemoryStream();
+                    var note = AccountantPack.CompanyFileReadme(pack.CompanyName, pack.CompanyFile);
+                    await Task.Run(() => AccountantPack.WriteZip(companyZip, [], [], note, pack.CompanyFile));
+                    total += companyZip.Length;
+                    if (total > AccountantPack.MaxEmailBytes)
+                    {
+                        ErrorMessage = "With the company file the email comes to {0}, over the {1} an email can carry. Use Save as Zip instead and share it another way."
+                            .TranslateFormat(Utilities.FileSizeText.Format(total), Utilities.FileSizeText.Format(AccountantPack.MaxEmailBytes));
+                        return;
+                    }
+                    attachments.Add(Attachment(AccountantPack.CompanyFileZipName, companyZip.ToArray()));
                 }
 
                 // Receipts ride along as one zip when they fit, and are left out rather than failing the send when they don't.
@@ -370,7 +491,8 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         string CompanyName,
         string Period,
         List<(string EntryName, string FilePath)> Files,
-        List<(string EntryName, Receipt Receipt)> Receipts)
+        List<(string EntryName, Receipt Receipt)> Receipts,
+        AccountantPack.CompanyFileCopy? CompanyFile)
     {
         public bool HasReports => Files.Any(f => f.EntryName.StartsWith("Reports/", StringComparison.Ordinal));
         public bool HasTransactions => Files.Any(f => f.EntryName == AccountantPack.TransactionsFileName);
@@ -452,7 +574,14 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
             receipts = AccountantPack.ReceiptsInRange(data, start, end);
         }
 
-        return new Pack(staging, data.Settings.Company.Name, AccountantPack.PeriodLabel(start, end), files, receipts);
+        AccountantPack.CompanyFileCopy? companyFile = null;
+        if (IncludeCompanyFile)
+        {
+            BusyText = "Copying the company file...".Translate();
+            companyFile = await AccountantPack.WriteCompanyFileAsync(manager, staging);
+        }
+
+        return new Pack(staging, data.Settings.Company.Name, AccountantPack.PeriodLabel(start, end), files, receipts, companyFile);
     }
 
     private async Task RunAsync(Func<Task> work)

@@ -236,6 +236,14 @@ public static class Languages
         return !string.IsNullOrEmpty(languageName) && ToIsoCode.ContainsKey(languageName);
     }
 
+    private static readonly HashSet<string> RightToLeftIsoCodes = new(StringComparer.OrdinalIgnoreCase) { "ar", "he", "fa", "ur" };
+
+    /// <summary>
+    /// Whether the language with this ISO code is written from right to left: Arabic, Hebrew, Persian and Urdu.
+    /// </summary>
+    public static bool IsRightToLeft(string isoCode) =>
+        !string.IsNullOrEmpty(isoCode) && RightToLeftIsoCodes.Contains(isoCode);
+
     /// <summary>
     /// Checks if an ISO code is valid (exists in the supported languages list).
     /// </summary>

@@ -1,0 +1,134 @@
+{
+  "endsOn": "2029-02-28",
+  "minimumAge": 18,
+  "maximumAge": 29,
+  "maximumMonths": 24,
+  "fullHours": 160,
+  "employedOnOrAfter": "2013-10-01",
+  "floor": [
+    {
+      "from": "2022-03-01",
+      "value": 2000
+    },
+    {
+      "from": "2025-04-01",
+      "value": 2500
+    }
+  ],
+  "tables": [
+    {
+      "from": "2022-03-01",
+      "bands": [
+        {
+          "from": 0,
+          "to": 2000,
+          "firstYear": {
+            "rate": 0.75
+          },
+          "secondYear": {
+            "rate": 0.375
+          }
+        },
+        {
+          "from": 2000,
+          "to": 4500,
+          "firstYear": {
+            "amount": 1500
+          },
+          "secondYear": {
+            "amount": 750
+          }
+        },
+        {
+          "from": 4500,
+          "to": 6500,
+          "firstYear": {
+            "amount": 1500,
+            "taper": 0.75,
+            "taperFrom": 4500
+          },
+          "secondYear": {
+            "amount": 750,
+            "taper": 0.375,
+            "taperFrom": 4500
+          }
+        },
+        {
+          "from": 6500,
+          "firstYear": {
+            "amount": 0
+          },
+          "secondYear": {
+            "amount": 0
+          }
+        }
+      ]
+    },
+    {
+      "from": "2025-04-01",
+      "bands": [
+        {
+          "from": 0,
+          "to": 2500,
+          "firstYear": {
+            "rate": 0.6
+          },
+          "secondYear": {
+            "rate": 0.3
+          }
+        },
+        {
+          "from": 2500,
+          "to": 5500,
+          "firstYear": {
+            "amount": 1500
+          },
+          "secondYear": {
+            "amount": 750
+          }
+        },
+        {
+          "from": 5500,
+          "to": 7500,
+          "firstYear": {
+            "amount": 1500,
+            "taper": 0.75,
+            "taperFrom": 5500
+          },
+          "secondYear": {
+            "amount": 750,
+            "taper": 0.375,
+            "taperFrom": 5500
+          }
+        },
+        {
+          "from": 7500,
+          "firstYear": {
+            "amount": 0
+          },
+          "secondYear": {
+            "amount": 0
+          }
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "covers": "ETI from 1 January 2014 to 28 February 2029; ages 18 to 29; 24 qualifying months; the table to 31 March 2025 (75% / 37.5% under R2,000, R1,500 / R750 to R4,499.99, tapering to nil at R6,500) and the R2,000 floor",
+      "url": "https://www.sars.gov.za/types-of-tax/pay-as-you-earn/employment-tax-incentive-eti/"
+    },
+    {
+      "covers": "The table from 1 April 2025 (60% / 30% under R2,500, R1,500 / R750 to R5,499.99, tapering by 0.75 / 0.375 to nil at R7,500) and the R2,500 floor for 160 hours, deemed in force from 1 April 2025",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Legal/AmendActs/Legal-LPrim-AA-2026-01-Rates-and-Monetary-Amounts-and-Amendment-of-Revenue-Laws-Act-3-of-2026-GG-54446-1-April-2026.pdf"
+    },
+    {
+      "covers": "160 hours for a full month, gross-up for fewer hours, employment on or after 1 October 2013",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-ETI01-Guide-to-the-Employment-Tax-Incentive.pdf"
+    },
+    {
+      "covers": "Qualifying employees, the 24-month count and the employer's claim",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/PAYE-GEN-01-G05-Guide-for-Employers-in-respect-of-Employment-Tax-Incentive-External-Guide.pdf"
+    }
+  ]
+}

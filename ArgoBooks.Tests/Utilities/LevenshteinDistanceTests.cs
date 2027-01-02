@@ -266,6 +266,14 @@ public class LevenshteinDistanceTests
         Assert.Equal(-1, result);
     }
 
+    [Theory]
+    [InlineData("tax", "Track lost and damaged items")]
+    [InlineData("tax", "Lost & Damaged")]
+    public void ComputeSearchScore_AWordWithEveryLetterChanged_IsNoMatch(string search, string target)
+    {
+        Assert.Equal(-1, LevenshteinDistance.ComputeSearchScore(search, target));
+    }
+
     [Fact]
     public void ComputeSearchScore_CustomThreshold_RespectedForFuzzyMatches()
     {

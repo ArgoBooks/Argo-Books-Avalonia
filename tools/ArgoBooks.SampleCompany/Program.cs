@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 
 if (args.Length != 2)
 {
@@ -6,9 +7,10 @@ if (args.Length != 2)
     return 2;
 }
 
+// The sample ships inside the app, so it is built from the rules built into ArgoBooks.Core and never from rules this machine downloaded.
 var service = new SampleCompanyService(
     new FileService(new CompressionService(), new FooterService()),
-    new SpreadsheetImportService());
+    new SpreadsheetImportService { SalesTaxRules = SalesTaxRulesService.BuiltInOnly() });
 
 var problems = await service.BuildAsync(args[0], args[1]);
 

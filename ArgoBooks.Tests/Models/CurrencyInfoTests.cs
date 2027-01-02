@@ -63,6 +63,18 @@ public class CurrencyInfoTests
         Assert.Equal("\u00a51,234", result);
     }
 
+    [Theory]
+    [InlineData(-2466.43, "-$2,466.43")]
+    [InlineData(-0.004, "$0.00")]
+    [InlineData(0, "$0.00")]
+    public void Format_Negative_PutsTheMinusBeforeTheSymbolAndNeverOnZero(decimal amount, string expected)
+    {
+        var info = new CurrencyInfo("CAD", "$", "Canadian Dollar");
+
+        Assert.Equal(expected, info.Format(amount));
+        Assert.Equal("$0.00", info.Format(-0m));
+    }
+
     [Fact]
     public void Format_WithoutIncludeCode_OmitsCode()
     {

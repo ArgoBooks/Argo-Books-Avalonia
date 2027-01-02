@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Enums;
 
 namespace ArgoBooks.Core.Models.Tracking;
@@ -27,6 +28,13 @@ public class LostDamaged : IRecord
     public string? InventoryItemId { get; set; }
 
     /// <summary>
+    /// The line of the sale or purchase that was lost, or null for a record that covers all of it.
+    /// </summary>
+    [JsonPropertyName("lineIndex")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LineIndex { get; set; }
+
+    /// <summary>
     /// Quantity lost or damaged.
     /// </summary>
     [JsonPropertyName("quantity")]
@@ -49,6 +57,14 @@ public class LostDamaged : IRecord
     /// </summary>
     [JsonPropertyName("valueLost")]
     public decimal ValueLost { get; set; }
+
+    /// <summary>
+    /// The lost share of the purchase's tax parts whose agency takes back the tax claimed on lost goods, fixed when the loss was
+    /// marked, in the purchase's currency; null for a loss on a sale or in a country that keeps the claim.
+    /// </summary>
+    [JsonPropertyName("reversedTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<RecordedTaxPart>? ReversedTax { get; set; }
 
     /// <summary>
     /// Detailed notes about the incident.

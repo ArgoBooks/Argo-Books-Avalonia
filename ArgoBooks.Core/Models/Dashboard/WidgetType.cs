@@ -23,5 +23,6 @@ public enum WidgetType
     // 18 was CashFlowSummary, removed, keep gap to avoid shifting values
     OverdueRentals = 19,
     Chart = 20,
-    StatCardPayrollRemittance = 21
+    StatCardPayrollRemittance = 21,
+    StatCardSetAsideForTaxes = 22
 }

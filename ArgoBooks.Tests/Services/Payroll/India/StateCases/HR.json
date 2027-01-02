@@ -1,0 +1,147 @@
+{
+  "state": "HR",
+  "cases": [
+    {
+      "name": "The register is the month's last working day: 31 May 2026 is a Sunday",
+      "source": "Act s.9A(1) Explanation: on the register on the last working day of the month",
+      "company": { "staff": 12 },
+      "employees": [
+        {
+          "name": "Left on Saturday 30 May",
+          "joined": "2024-04-01",
+          "left": "2026-05-30",
+          "months": [
+            { "month": "2026-05", "gross": 15000, "lwf": 30, "lwfEmployer": 60 }
+          ]
+        },
+        {
+          "name": "Left on Friday 29 May",
+          "joined": "2024-04-01",
+          "left": "2026-05-29",
+          "months": [
+            { "month": "2026-05", "gross": 14500, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Worked year for five employees: no profession tax, 0.2% capped at 35, employer twice",
+      "source": "Haryana research section 3 (worked examples); LWF Act s.9A(1) and its Explanation on India Code; HLWB notification 3436 (cap 35 from 1 January 2026)",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Sunita Devi", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 9000, "pt": 0, "lwf": 18.00, "lwfEmployer": 36.00, "lwfAgency": "lwf:HR" },
+            { "month": "2026-05", "through": "2027-03", "gross": 9000, "pt": 0, "lwf": 18.00, "lwfEmployer": 36.00 }
+          ] },
+        { "name": "Ravi Kumar", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 12345, "pt": 0, "lwf": 24.69, "lwfEmployer": 49.38 }
+          ] },
+        { "name": "Arjun Malik", "joined": "2024-04-01", "lwfRole": "Manager",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 150000, "pt": 0, "lwf": 35, "lwfEmployer": 70 }
+          ] },
+        { "name": "Kiran Yadav", "joined": "2024-04-01", "left": "2026-10-15",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 30000, "pt": 0, "lwf": 35, "lwfEmployer": 70 },
+            { "month": "2026-10", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Pooja Sharma", "joined": "2026-06-20",
+          "months": [
+            { "month": "2026-06", "gross": 7333.33, "pt": 0, "lwf": 14.67, "lwfEmployer": 29.34 },
+            { "month": "2026-07", "through": "2027-03", "gross": 20000, "pt": 0, "lwf": 35, "lwfEmployer": 70 }
+          ] }
+      ]
+    },
+    {
+      "name": "The cap starts at 17,500 of monthly pay",
+      "source": "LWF Act s.9A(1): 0.2% subject to the limit; Rs 35 from 1 January 2026",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Pay 17,400", "months": [ { "month": "2026-12", "gross": 17400, "lwf": 34.80, "lwfEmployer": 69.60 } ] },
+        { "name": "Pay 17,500", "months": [ { "month": "2026-12", "gross": 17500, "lwf": 35, "lwfEmployer": 70 } ] },
+        { "name": "Pay 17,600", "months": [ { "month": "2026-12", "gross": 17600, "lwf": 35, "lwfEmployer": 70 } ] }
+      ]
+    },
+    {
+      "name": "Overtime counts: 0.2% of the month's whole remuneration",
+      "source": "LWF Act s.9A(1): 0.2% of salary or wages or any remuneration; research extra test (Sunita with 1,500 overtime)",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Sunita with overtime", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 9000, "lwf": 18.00, "lwfEmployer": 36.00 },
+            { "month": "2026-09", "gross": 10500, "payByKind": { "Overtime": 1500 }, "lwf": 21.00, "lwfEmployer": 42.00 }
+          ] }
+      ]
+    },
+    {
+      "name": "Managers and supervisors pay; only the register on the month's last day decides",
+      "source": "LWF Act s.2(2) (no managerial or supervisory exclusion) and s.9A(1) Explanation (register on the last working day)",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Supervisor", "lwfRole": "Supervisor", "months": [ { "month": "2026-11", "gross": 60000, "lwf": 35, "lwfEmployer": 70 } ] },
+        { "name": "Left on 31 October", "joined": "2024-04-01", "left": "2026-10-31",
+          "months": [ { "month": "2026-10", "gross": 30000, "lwf": 35, "lwfEmployer": 70 } ] },
+        { "name": "Left on 30 October", "joined": "2024-04-01", "left": "2026-10-30",
+          "months": [ { "month": "2026-10", "gross": 29000, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Joined on 31 August", "joined": "2026-08-31",
+          "months": [ { "month": "2026-08", "gross": 1000, "lwf": 2.00, "lwfEmployer": 4.00 } ] }
+      ]
+    },
+    {
+      "name": "Shops under ten employees are outside the fund; factories are in at any size",
+      "source": "LWF Act s.2(4): a factory, or a shop or commercial establishment with ten or more employees on any day in the past twelve months",
+      "company": { "staff": 9 },
+      "employees": [
+        { "name": "Shop worker", "months": [ { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A factory with nine employees still pays",
+      "source": "LWF Act s.2(4): every factory is an establishment",
+      "company": { "staff": 9, "factory": true },
+      "employees": [
+        { "name": "Factory worker", "months": [ { "month": "2026-12", "gross": 20000, "lwf": 35, "lwfEmployer": 70 } ] }
+      ]
+    },
+    {
+      "name": "Ten employees is enough",
+      "source": "LWF Act s.2(4): ten or more employees",
+      "company": { "staff": 10 },
+      "employees": [
+        { "name": "Shop worker", "months": [ { "month": "2026-12", "gross": 20000, "lwf": 35, "lwfEmployer": 70 } ] }
+      ]
+    },
+    {
+      "name": "Cap published in May, back-dated to January: four months caught up in May",
+      "source": "HLWB letter of 7 March 2025 (cap 34 for 2025) and notification HLWB/REV/2026/3436 of 8 May 2026 (cap 35 w.e.f. 1 January 2026); LWF Act s.9A(3), recovery by deduction from wages; research extra test (late cap notice)",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Arjun before and after the notice", "joined": "2024-04-01",
+          "months": [
+            { "month": "2025-12", "gross": 50000, "lwf": 34, "lwfEmployer": 68 },
+            { "month": "2026-01", "through": "2026-04", "gross": 50000, "lwf": 35, "lwfEmployer": 70, "recordedLwf": 34, "recordedLwfEmployer": 68 },
+            { "month": "2026-05", "gross": 50000, "lwf": 35, "lwfEmployer": 70, "lwfCatchUp": 4, "lwfCatchUpEmployer": 8, "lwfCatchUpTaken": true },
+            { "month": "2026-06", "gross": 50000, "lwf": 35, "lwfEmployer": 70, "lwfCatchUp": 0, "lwfCatchUpEmployer": 0 }
+          ] },
+        { "name": "Low pay is not caught up", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-01", "through": "2026-04", "gross": 9000, "lwf": 18.00, "lwfEmployer": 36.00 },
+            { "month": "2026-05", "gross": 9000, "lwf": 18.00, "lwfEmployer": 36.00, "lwfCatchUp": 0, "lwfCatchUpEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "One payment a year, before 31 December, for January to December",
+      "source": "LWF Act s.9A(2) on India Code: before the 31st December of every year, online",
+      "dues": [
+        { "levy": "lwf", "wageMonth": "2026-04", "task": "Pay", "due": "2026-12-30" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "Pay", "due": "2026-12-30" },
+        { "levy": "lwf", "wageMonth": "2027-01", "task": "Pay", "due": "2027-12-30" },
+        { "levy": "lwf", "wageMonth": "2027-03", "task": "Pay", "due": "2027-12-30" }
+      ]
+    }
+  ]
+}

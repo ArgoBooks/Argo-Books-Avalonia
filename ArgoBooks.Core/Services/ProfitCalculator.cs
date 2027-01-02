@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -8,7 +9,7 @@ namespace ArgoBooks.Core.Services;
 /// Single source of truth for net profit and net profit by day.
 ///
 /// Profit = pre-tax revenue (collected) − expenses other than tracked stock bought − cost of
-/// goods sold − pre-tax refunds + what fixed assets sold for.
+/// goods sold − pre-tax refunds + what fixed assets sold for + sales tax a simplified scheme lets it keep.
 /// Sales tax we collect is owed to the government, so it isn't profit;
 /// tax we paid suppliers is a cost unless the company claims it back (PurchaseTax). See
 /// docs/Calculations.md §2 and §8 for the full rules.
@@ -21,17 +22,18 @@ public static class ProfitCalculator
     /// conversion at the display layer.
     /// </summary>
     public static decimal CalculateNetProfitUSD(
-        CompanyData data, DateTime start, DateTime end)
+        CompanyData data, DateTime start, DateTime end, SalesTaxRulesService? rules = null)
     {
         var revenuePreTax = RevenueAggregator.SumCollectedRevenuePreTaxUSD(
             data.Revenues, start, end);
-        var expenses = CostOfGoodsAggregator.SumOperatingExpensesUSD(data.Expenses, start, end, PurchaseTax.RuleFor(data));
+        var expenses = CostOfGoodsAggregator.SumOperatingExpensesUSD(data.Expenses, start, end, PurchaseTax.RuleFor(data, rules));
         var costOfGoods = CostOfGoodsAggregator.SumCostOfGoodsSoldUSD(data.Revenues, start, end, collectedOnly: true)
                           - CostOfGoodsAggregator.ReturnedCostUSD(data, start, end, collectedOnly: true);
         var refundsPreTax = RefundAggregator.GetRefundedPreTaxInDateRangeUSD(
             RefundAggregator.ForPaidSales(data), BuildInvoiceLookup(data.Invoices), start, end);
         var assetSales = AssetSalesByDayUSD(data.Assets, start, end).Values.Sum();
-        return revenuePreTax - expenses - costOfGoods - refundsPreTax + assetSales;
+        var kept = SalesTaxSchemes.KeptByDayUSD(data, start, end, rules, collectedOnly: true).Values.Sum();
+        return revenuePreTax - expenses - costOfGoods - refundsPreTax + assetSales + kept;
     }
 
     /// <summary>
@@ -41,18 +43,19 @@ public static class ProfitCalculator
     /// Pass <c>CurrencyService.GetDisplayAmount</c>. Equals the USD profit for USD display.
     /// </summary>
     public static decimal CalculateNetProfitDisplay(
-        CompanyData data, DateTime start, DateTime end, Func<decimal, DateTime, decimal> toDisplay)
+        CompanyData data, DateTime start, DateTime end, Func<decimal, DateTime, decimal> toDisplay, SalesTaxRulesService? rules = null)
     {
         var revenuePreTax = RevenueAggregator.SumCollectedRevenuePreTaxDisplay(
             data.Revenues, start, end, toDisplay);
-        var expenses = CostOfGoodsAggregator.SumOperatingExpensesDisplay(data.Expenses, start, end, PurchaseTax.RuleFor(data), toDisplay);
+        var expenses = CostOfGoodsAggregator.SumOperatingExpensesDisplay(data.Expenses, start, end, PurchaseTax.RuleFor(data, rules), toDisplay);
         var costOfGoods = CostOfGoodsAggregator.SumCostOfGoodsSoldDisplay(
             data.Revenues, start, end, collectedOnly: true, toDisplay)
                           - CostOfGoodsAggregator.ReturnedCostDisplay(data, start, end, collectedOnly: true, toDisplay);
         var refundsPreTax = RefundAggregator.GetRefundedPreTaxInDateRangeDisplay(
             RefundAggregator.ForPaidSales(data), BuildInvoiceLookup(data.Invoices), start, end, toDisplay);
         var assetSales = AssetSalesByDayUSD(data.Assets, start, end).Sum(kv => toDisplay(kv.Value, kv.Key));
-        return revenuePreTax - expenses - costOfGoods - refundsPreTax + assetSales;
+        var kept = SalesTaxSchemes.KeptByDayUSD(data, start, end, rules, collectedOnly: true).Sum(kv => toDisplay(kv.Value, kv.Key));
+        return revenuePreTax - expenses - costOfGoods - refundsPreTax + assetSales + kept;
     }
 
     /// <summary>
@@ -61,10 +64,10 @@ public static class ProfitCalculator
     /// (both keyed by the day they happened) minus expenses on that day.
     /// </summary>
     public static Dictionary<DateTime, decimal> CalculateNetProfitByDayUSD(
-        CompanyData data, DateTime start, DateTime end)
+        CompanyData data, DateTime start, DateTime end, SalesTaxRulesService? rules = null)
     {
         var revenueByDay = RevenueAggregator.GroupCollectedRevenuePreTaxByDayUSD(data.Revenues, start, end);
-        var rule = PurchaseTax.RuleFor(data);
+        var rule = PurchaseTax.RuleFor(data, rules);
 
         var expensesByDay = data.Expenses
             .Where(p => p.IsPaid && p.Date >= start && p.Date <= end)
@@ -82,12 +85,14 @@ public static class ProfitCalculator
             costOfGoodsByDay[day] = costOfGoodsByDay.GetValueOrDefault(day) - returned;
 
         var assetSalesByDay = AssetSalesByDayUSD(data.Assets, start, end);
+        var keptByDay = SalesTaxSchemes.KeptByDayUSD(data, start, end, rules, collectedOnly: true);
 
         var allDays = revenueByDay.Keys
             .Union(expensesByDay.Keys)
             .Union(refundsByDay.Keys)
             .Union(costOfGoodsByDay.Keys)
-            .Union(assetSalesByDay.Keys);
+            .Union(assetSalesByDay.Keys)
+            .Union(keptByDay.Keys);
 
         return allDays.ToDictionary(
             day => day,
@@ -96,7 +101,8 @@ public static class ProfitCalculator
                 - refundsByDay.GetValueOrDefault(day, 0m)
                 - expensesByDay.GetValueOrDefault(day, 0m)
                 - costOfGoodsByDay.GetValueOrDefault(day, 0m)
-                + assetSalesByDay.GetValueOrDefault(day, 0m));
+                + assetSalesByDay.GetValueOrDefault(day, 0m)
+                + keptByDay.GetValueOrDefault(day, 0m));
     }
 
     /// <summary>

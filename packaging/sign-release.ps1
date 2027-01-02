@@ -87,7 +87,7 @@ foreach ($package in $packages) {
 $channels = @($packages | ForEach-Object { Split-Path -Leaf $_.DirectoryName })
 $missingChannels = @('win', 'osx-arm64', 'osx-x64', 'linux' | Where-Object { $channels -notcontains $_ })
 
-$downloadNames = @("ArgoBooks-$version-win-Setup.exe", "ArgoBooks-$version-osx-arm64.zip", "ArgoBooks-$version-osx-x64.zip", "ArgoBooks-$version-linux-x64.AppImage")
+$downloadNames = @("ArgoBooks-$version-win-Setup.exe", "ArgoBooks-$version-osx-arm64.zip", "ArgoBooks-$version-osx-x64.zip", "ArgoBooks-$version-osx-arm64.dmg", "ArgoBooks-$version-osx-x64.dmg", "ArgoBooks-$version-linux-x64.AppImage")
 $downloads = [ordered]@{}
 $missingDownloads = @()
 foreach ($name in $downloadNames) {

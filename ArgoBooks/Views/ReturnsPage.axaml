@@ -57,6 +57,7 @@
             <table:ArgoTable Grid.Row="1"
                                 Title="{Binding IsExpenseTabActive, Converter={x:Static local:BoolConverters.ToReturnTableTitle}}"
                                 ItemsSource="{Binding Returns}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search returns...'}"
                                 FilterCommand="{Binding OpenFilterModalCommand}"

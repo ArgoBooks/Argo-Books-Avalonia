@@ -211,6 +211,11 @@ public partial class AppShell : UserControl
                 e.Handled = true;
                 break;
 
+            case Key.L when e.KeyModifiers.HasCommand() && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && App.AccountantMode?.IsActive == true:
+                App.OpenAccountantClients();
+                e.Handled = true;
+                break;
+
             // The search box on whichever list page is open. Works while typing, because
             // reaching for it mid-keystroke is the whole point.
             case Key.F when e.KeyModifiers.HasCommand() && !IsModalOpen():

@@ -82,7 +82,7 @@ public static class InventoryValuationService
     }
 
     /// <summary>
-    /// Maps Revenue/Expense Ids to their transaction Date so an auto-generated
+    /// Maps Revenue/Expense Ids to their transaction Date, and loss Ids to the day each was discovered, so an auto-generated
     /// adjustment's ReferenceNumber can resolve to the real (possibly
     /// back-dated) transaction date rather than its record Timestamp.
     /// </summary>
@@ -95,6 +95,10 @@ public static class InventoryValuationService
         foreach (var expense in data.Expenses)
             if (!string.IsNullOrEmpty(expense.Id))
                 dict[expense.Id] = expense.Date;
+        // Lost goods leave stock on the day the loss was found, which can be before the day it was marked.
+        foreach (var loss in data.LostDamaged)
+            if (!string.IsNullOrEmpty(loss.Id))
+                dict.TryAdd(loss.Id, loss.DateDiscovered);
         return dict;
     }
 }

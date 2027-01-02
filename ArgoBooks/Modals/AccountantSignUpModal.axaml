@@ -1,0 +1,198 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="720"
+             x:Class="ArgoBooks.Modals.AccountantSignUpModal"
+             x:DataType="vm:AccountantSignUpModalViewModel">
+
+    <Design.DataContext>
+        <vm:AccountantSignUpModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="940"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Join Argo accountants'}"
+                                              Subtitle="{loc:Loc 'Free for accountants and bookkeepers in practice'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <Grid Grid.Row="1" ColumnDefinitions="300,*">
+
+                            <!-- What the licence gives -->
+                            <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0"
+                                    Padding="24,20">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,16,0,0">
+                                        <TextBlock Text="{loc:Loc 'How it works'}" FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Steps}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="8" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:AccountantFact">
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <Border Grid.Column="0" Width="20" Height="20" CornerRadius="10" Margin="0,0,10,0"
+                                                                VerticalAlignment="Top" Background="{DynamicResource PrimaryIconBgBrush}">
+                                                            <TextBlock Text="{Binding Label}" FontSize="11" FontWeight="SemiBold"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource PrimaryBrush}" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <StackPanel Spacing="14">
+                                        <TextBlock Text="{loc:Loc 'What you get'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Benefits}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="12" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.CircleCheck}" Width="16" Height="16"
+                                                                  VerticalAlignment="Top" Margin="0,1,10,0"
+                                                                  Foreground="{DynamicResource SuccessBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- The form -->
+                            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="24,20" Spacing="14">
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Full name'}" />
+                                            <TextBox Classes="form-input" Text="{Binding FullName}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Firm name'}" />
+                                            <TextBox Classes="form-input" Text="{Binding Firm}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Work email'}" />
+                                            <TextBox Classes="form-input" Text="{Binding Email}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Phone (optional)'}" />
+                                            <TextBox Classes="form-input" Text="{Binding Phone}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,16,*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Country}" />
+                                            <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                      ItemsSource="{Binding CountryNames}" SelectedItem="{Binding Country}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{Binding RegionLabel}" />
+                                            <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                      IsVisible="{Binding HasRegionList}"
+                                                      ItemsSource="{Binding Regions}" SelectedItem="{Binding Region}" />
+                                            <TextBox Classes="form-input" Text="{Binding Region}" IsVisible="{Binding TypesRegion}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc City}" />
+                                            <TextBox Classes="form-input" Text="{Binding City}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Professional body'}" />
+                                            <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                      ItemsSource="{Binding Bodies}" SelectedItem="{Binding Body}" />
+                                            <TextBox Classes="form-input" Text="{Binding OtherBodyName}" IsVisible="{Binding TypesBodyName}"
+                                                     PlaceholderText="{loc:Loc 'Name of the body'}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{Binding NumberLabel}" />
+                                            <TextBox Classes="form-input" Text="{Binding MembershipNumber}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{Binding WebsiteLabel}" />
+                                        <TextBox Classes="form-input" Text="{Binding Website}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="8" Margin="0,4,0,0">
+                                        <CheckBox IsChecked="{Binding ListInDirectory}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'List my practice in Find an Argo accountant'}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{loc:Loc 'Businesses near you can find you and send a message. Your email address is never shown.'}"
+                                                           FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <CheckBox IsChecked="{Binding AgreesToTerms}">
+                                                <TextBlock Text="{loc:Loc 'I agree to the Argo accountants terms'}" TextWrapping="Wrap" />
+                                            </CheckBox>
+                                            <Button Classes="link-button" Padding="0" MinHeight="0" FontSize="13" VerticalAlignment="Center"
+                                                    Command="{Binding OpenTermsCommand}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Read them'}" VerticalAlignment="Center" />
+                                                    <PathIcon Data="{x:Static icons:Icons.OpenExternal}" Width="11" Height="11" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding Error}" FontSize="13" TextWrapping="Wrap"
+                                               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource ErrorBrush}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Text="{loc:Loc 'We check your membership by hand, usually within 2 working days. You can open clients',' copies straight away.'}" />
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Join free'}" Command="{Binding JoinCommand}"
+                                            IsEnabled="{Binding !IsSubmitting}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

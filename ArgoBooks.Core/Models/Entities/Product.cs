@@ -20,6 +20,11 @@ public class Product : IRecord
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>The name in Arabic, which Saudi invoices print above the English one.</summary>
+    [JsonPropertyName("nameArabic")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NameArabic { get; set; }
+
     /// <summary>
     /// Stock Keeping Unit.
     /// </summary>
@@ -68,6 +73,21 @@ public class Product : IRecord
     [JsonPropertyName("taxRate")]
     public decimal TaxRate { get; set; }
 
+    /// <summary>The product kind from SalesTaxKinds, such as groceries, that can give it a code other than the standard rate.</summary>
+    [JsonPropertyName("taxKind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxKind { get; set; }
+
+    /// <summary>The HSN or SAC code, GST unit, GST rate and TCS kind of a product sold by an Indian company.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.ProductIndia? India { get; set; }
+
+    /// <summary>The HS code, FBR unit and retail price of a product sold by a Pakistani company.</summary>
+    [JsonPropertyName("pakistan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Pakistan.ProductPakistan? Pakistan { get; set; }
+
     /// <summary>
     /// Whether to track inventory for this product.
     /// </summary>
@@ -79,6 +99,21 @@ public class Product : IRecord
     /// </summary>
     [JsonPropertyName("unitOfMeasure")]
     public string UnitOfMeasure { get; set; } = Inventory.StockUnits.Each;
+
+    /// <summary>The UN/ECE Recommendation 20 code for a unit the user typed, picked once so e-invoices can name it; null for the built-in units, whose codes are known.</summary>
+    [JsonPropertyName("unitCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UnitCode { get; set; }
+
+    /// <summary>The KPD 2025 product code a Croatian eRačun line carries, picked once for the product.</summary>
+    [JsonPropertyName("kpdCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? KpdCode { get; set; }
+
+    /// <summary>The SAT product or service key (clave de producto o servicio) a Mexican CFDI line carries, picked once for the product.</summary>
+    [JsonPropertyName("satProductKey")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SatProductKey { get; set; }
 
     /// <summary>
     /// Minimum stock level before reordering (for physical products).

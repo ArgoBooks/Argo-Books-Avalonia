@@ -1,0 +1,26 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:background="@drawable/widget_background">
+  <LinearLayout android:id="@+id/action_scan" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+    <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/widget_tile">
+      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:src="@drawable/ic_widget_scan" android:contentDescription="@null" />
+    </FrameLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/widget_scan" android:textColor="@color/widget_text_primary" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/action_expense" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+    <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/widget_tile">
+      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:src="@drawable/ic_widget_expense" android:contentDescription="@null" />
+    </FrameLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/widget_expense" android:textColor="@color/widget_text_primary" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/action_revenue" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+    <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/widget_tile">
+      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:src="@drawable/ic_widget_revenue" android:contentDescription="@null" />
+    </FrameLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/widget_revenue" android:textColor="@color/widget_text_primary" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/action_invoice" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+    <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/widget_tile">
+      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:src="@drawable/ic_widget_invoice" android:contentDescription="@null" />
+    </FrameLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/widget_invoice" android:textColor="@color/widget_text_primary" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+  </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,4 @@
+<!-- Only the display settings are backed up: the books, unsent items, copied files and the pairing secrets stay on this phone. -->
+<full-backup-content>
+  <include domain="sharedpref" path="com.argorobots.argobooks_preferences.xml" />
+</full-backup-content>

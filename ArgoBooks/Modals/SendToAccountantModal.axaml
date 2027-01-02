@@ -4,8 +4,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ArgoBooks.ViewModels"
              xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
-             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="760"
+             mc:Ignorable="d" d:DesignWidth="660" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.SendToAccountantModal"
              x:DataType="vm:SendToAccountantModalViewModel">
 
@@ -13,20 +14,201 @@
         <vm:SendToAccountantModalViewModel />
     </Design.DataContext>
 
+    <UserControl.Styles>
+        <Style Selector="Button.choice-card">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.choice-card /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        </Style>
+        <Style Selector="Button.choice-card:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        </Style>
+        <Style Selector="Button.choice-card:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        </Style>
+        <Style Selector="Button.choice-card.selected">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Padding" Value="13,11" />
+        </Style>
+        <Style Selector="Button.choice-card.selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="Button.choice-card.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+    </UserControl.Styles>
+
     <Panel>
         <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
-                <Border Classes="modal-card" Width="560" MaxHeight="780">
+                <Border Classes="modal-card" Width="660"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
                     <Grid RowDefinitions="Auto,*,Auto">
 
-                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Send to Accountant'}" CloseCommand="{Binding CloseCommand}">
-                            <TextBlock Text="{loc:Loc 'Your statements, transactions and receipts for the year, ready for your accountant'}"
-                                       FontSize="12" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </controls:ModalHeader>
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Send to Accountant'}"
+                                              Subtitle="{loc:Loc 'Give your accountant your books to work on, or a pack to read'}"
+                                              CloseCommand="{Binding CloseCommand}" />
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24" Spacing="16">
+
+                                <!-- The two choices -->
+                                <Grid ColumnDefinitions="*,12,*">
+                                    <Button Grid.Column="0" Classes="choice-card" Classes.selected="{Binding IsBooksChosen}"
+                                            Command="{Binding ChooseBooksCommand}">
+                                        <StackPanel Spacing="4">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Books to work on'}" FontSize="14" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <controls:Badge Grid.Column="1" Text="{loc:Loc Premium}" Variant="Primary" Size="Small" />
+                                            </Grid>
+                                            <TextBlock Classes="hint" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Text="{loc:Loc 'Your accountant works in a copy of your books and sends the changes back for you to accept.'}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2" Classes="choice-card" Classes.selected="{Binding IsPackChosen}"
+                                            Command="{Binding ChoosePackCommand}">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{loc:Loc 'A pack to read'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Classes="hint"
+                                                       Text="{loc:Loc 'Statements, every transaction and the receipts in a zip. Nothing comes back.'}" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <!-- Books to work on -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsBooksChosen}">
+
+                                    <!-- The accountant -->
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Your accountant'}" />
+                                        <Border Classes="item-card" IsVisible="{Binding Books.ShowAccountantCard}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                <controls:CompanyAvatar Grid.Column="0" Width="36" Height="36" CornerRadius="18" FontSize="14"
+                                                                        Margin="0,0,12,0" Initial="{Binding Books.AccountantInitial}" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Text="{Binding Books.AccountantShownName}" FontSize="14" FontWeight="Medium"
+                                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <controls:Badge Text="{loc:Loc 'Verified accountant'}" Variant="Success" Size="Small"
+                                                                        IsVisible="{Binding Books.AccountantVerified}" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Books.AccountantDetail}" FontSize="12"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Classes="link-button" Padding="4,0" MinHeight="0"
+                                                        VerticalAlignment="Center" Content="{loc:Loc Change}"
+                                                        Command="{Binding Books.EditAccountantCommand}" />
+                                            </Grid>
+                                        </Border>
+                                        <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding Books.IsEditingAccountant}">
+                                            <TextBox Grid.Column="0" Text="{Binding Books.AccountantName}" Classes="form-input"
+                                                     PlaceholderText="{loc:Loc 'Accountant name'}" MaxLength="100" />
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBox Text="{Binding Books.AccountantEmail}" Classes="form-input"
+                                                         PlaceholderText="{loc:Loc 'Accountant email'}" MaxLength="254" />
+                                                <TextBlock Classes="field-error" Text="{Binding Books.EmailError}"
+                                                           IsVisible="{Binding Books.EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- The dividing date -->
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{Binding Books.DividingLabel}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding Books.DividingDates}"
+                                                  SelectedItem="{Binding Books.SelectedDividingDate}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:DividingDateItem">
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <DatePicker SelectedDate="{Binding Books.OtherDate}" IsVisible="{Binding Books.IsOtherDate}"
+                                                    Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        <TextBlock Classes="field-error" Text="{Binding Books.DateError}"
+                                                   IsVisible="{Binding Books.DateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <!-- The copy's own password -->
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="*,16,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Password for this copy'}" />
+                                                <TextBox Classes="form-input" PasswordChar="•" Text="{Binding Books.Password}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Type it again'}" />
+                                                <TextBox Classes="form-input" PasswordChar="•" Text="{Binding Books.PasswordAgain}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Classes="field-error" Text="{Binding Books.PasswordError}"
+                                                   IsVisible="{Binding Books.PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="hint" Text="{Binding Books.PasswordHint}" />
+                                    </StackPanel>
+
+                                    <!-- How it travels -->
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'How to send it'}" />
+                                        <RadioButton GroupName="send-books" IsChecked="{Binding Books.ThroughArgo}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Send through Argo'}" FontWeight="Medium" />
+                                                <TextBlock Classes="hint" Text="{Binding Books.ThroughArgoDetail}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton GroupName="send-books" IsChecked="{Binding Books.SaveTheFile}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{loc:Loc 'Save the file'}" FontWeight="Medium" />
+                                                <TextBlock Classes="hint" Text="{loc:Loc 'Send it yourself by email, a cloud drive or a USB stick.'}" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <CheckBox IsChecked="{Binding Books.IncludeReceipts}" Margin="0,4,0,0">
+                                            <TextBlock Text="{Binding Books.ReceiptsText}" TextWrapping="Wrap" />
+                                        </CheckBox>
+                                    </StackPanel>
+
+                                    <!-- What the lock means -->
+                                    <Border Classes="status-panel" BorderBrush="{DynamicResource InfoBrush}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Lock}" Width="18" Height="18"
+                                                      VerticalAlignment="Top" Foreground="{DynamicResource InfoBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Books.LockText}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- A pack to read -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsPackChosen}">
 
                                 <StackPanel Spacing="6">
                                     <TextBlock Text="{loc:Loc 'Tax year'}" FontSize="12"
@@ -34,6 +216,11 @@
                                     <ComboBox ItemsSource="{Binding Periods}"
                                               SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
                                               Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    <TextBlock Text="{Binding PeriodError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding PeriodError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsCustomRange}">
@@ -42,6 +229,11 @@
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <DatePicker SelectedDate="{Binding CustomStart, Mode=TwoWay}"
                                                     Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        <TextBlock Text="{Binding RangeError}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding RangeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="6">
                                         <TextBlock Text="{loc:Loc 'To'}" FontSize="12"
@@ -57,7 +249,7 @@
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <CheckBox IsChecked="{Binding IncludeReports, Mode=TwoWay}">
                                             <TextBlock TextWrapping="Wrap"
-                                                       Text="{loc:Loc 'Income Statement, Balance Sheet, Cash Flow Statement, General Ledger and Tax Summary (PDF)'}" />
+                                                       Text="{loc:Loc 'Income Statement, Balance Sheet, Cash Flow Statement, General Ledger and Sales Tax Summary (PDF)'}" />
                                         </CheckBox>
                                         <CheckBox IsChecked="{Binding IncludeTransactions, Mode=TwoWay}">
                                             <TextBlock TextWrapping="Wrap" Text="{loc:Loc 'Every transaction in the period (Excel)'}" />
@@ -65,9 +257,20 @@
                                         <CheckBox IsChecked="{Binding IncludeReceipts, Mode=TwoWay}">
                                             <TextBlock TextWrapping="Wrap" Text="{loc:Loc 'Receipts'}" />
                                         </CheckBox>
-                                        <TextBlock Text="{Binding SizeText}" FontSize="11" TextWrapping="Wrap" Margin="28,0,0,0"
+                                        <TextBlock Text="{Binding SizeText}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
                                                    Foreground="{DynamicResource TextTertiaryBrush}"
                                                    IsVisible="{Binding SizeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <CheckBox IsChecked="{Binding IncludeCompanyFile, Mode=TwoWay}">
+                                            <TextBlock TextWrapping="Wrap" Text="{loc:Loc 'Include the company file'}" />
+                                        </CheckBox>
+                                        <TextBlock Text="{loc:Loc 'The file holds everything in your books, such as employee and customer details.'}"
+                                                   FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Text="{Binding IncludeError}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding IncludeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
                                 </Border>
 
@@ -97,6 +300,8 @@
                                              PlaceholderText="{loc:Loc 'Optional'}" />
                                 </StackPanel>
 
+                                </StackPanel>
+
                                 <TextBlock Text="{Binding ErrorMessage}" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{DynamicResource ErrorBrush}"
                                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -111,11 +316,15 @@
                                 <TextBlock Grid.Column="0" Text="{Binding BusyText}" FontSize="12" TextWrapping="Wrap"
                                            VerticalAlignment="Center" Margin="0,0,12,0"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                <StackPanel Grid.Column="1" Classes="modal-actions" IsVisible="{Binding IsPackChosen}">
                                     <Button Classes="secondary-button" Content="{loc:Loc 'Save as Zip'}"
                                             Command="{Binding SaveAsZipCommand}" />
                                     <Button Classes="primary-button" Content="{loc:Loc 'Email to Accountant'}"
                                             Command="{Binding EmailToAccountantCommand}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Classes="modal-actions" IsVisible="{Binding IsBooksChosen}">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Send books'}" Command="{Binding SendBooksCommand}" />
                                 </StackPanel>
                             </Grid>
                         </Border>

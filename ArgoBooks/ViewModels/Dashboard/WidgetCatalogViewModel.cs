@@ -59,6 +59,9 @@ public partial class WidgetCatalogViewModel : ObservableObject
     private static readonly HashSet<string> ChartCategories = ["Charts", "Insights"];
     private static readonly HashSet<string> OtherCategories = ["Actions"];
 
+    /// <summary>Whether the open company is offered a widget, since some only apply to certain businesses.</summary>
+    public Func<WidgetType, bool> IsOffered { get; set; } = _ => true;
+
     public void Refresh(IEnumerable<WidgetHostViewModel> currentWidgets, double remainingFraction = 1.0)
     {
         // Cleared first, so the list the search runs over is the one this refresh builds.
@@ -75,7 +78,7 @@ public partial class WidgetCatalogViewModel : ObservableObject
             .Select(w => ((UnifiedChartWidgetViewModel)w.WidgetViewModel).ChartDataType)
             .ToHashSet();
 
-        foreach (var d in WidgetFactory.GetAllDefinitions())
+        foreach (var d in WidgetFactory.GetAllDefinitions().Where(d => IsOffered(d.Type)))
         {
             var item = new CatalogItem(d)
             {

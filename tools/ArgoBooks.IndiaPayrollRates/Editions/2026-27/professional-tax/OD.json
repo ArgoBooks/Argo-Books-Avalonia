@@ -1,0 +1,86 @@
+[
+  {
+    "state": "OD",
+    "name": "Professional Tax",
+    "agencyName": "Odisha Professional Tax",
+    "shape": "YearlyBandsTakenMonthly",
+    "bands": [
+      { "upTo": 160000, "amount": 0 },
+      { "upTo": 300000, "amount": 1500, "monthly": 125 },
+      { "amount": 2500, "monthly": 200, "february": 300 }
+    ],
+    "spread": "FixedMonthly",
+    "yearlyPay": "MonthlyRate",
+    "exemptionReasons": [ "ArmedForces", "CasualWorker", "PaysTheTaxThemselves" ],
+    "checked": false,
+    "sources": [
+      {
+        "title": "Odisha Gazette Extraordinary No. 1187, 1 August 2010: Finance Department S.R.O. No. 318/2010, Schedule entry 1 (annual salary up to Rs 1,60,000 nil; up to Rs 3,00,000 Rs 125 a month; above, Rs 200 a month and Rs 300 in the 12th month)",
+        "url": "https://odishatax.gov.in/document/upload_img/752336-NOT318012010.pdf"
+      },
+      {
+        "title": "Commissionerate of CT & GST, Odisha: Professional Tax page, rate chart (Rs 200 for the first 11 months and Rs 300 for the last month)",
+        "url": "https://odishatax.gov.in/professional_tax.php"
+      },
+      {
+        "title": "Orissa State Tax on Professions, Trades, Callings and Employments Act, 2000 (Orissa Act 7 of 2000): s.2(h) casual wage earners outside 'person', s.5 proviso employees who pay the tax themselves, s.28(1) armed forces",
+        "url": "https://odishatax.gov.in/document/upload_img/354609-333927-ptact.pdf"
+      },
+      {
+        "title": "CalcGuru, Professional Tax in Odisha: the Rs 300 falls in February (secondary)",
+        "url": "https://calcguru.in/professional-tax-odisha/"
+      }
+    ],
+    "note": "The Act bands annual salary, here the month's regular salary times twelve, and each month takes the band's monthly amount (Rs 125, or Rs 200 with Rs 300 in the 12th month). Unchecked only because no official text names the 12th month: February wages (paid in March) follows the Government's March-to-February salary cycle in Rules r.14(1) and CalcGuru. Whether March 2026 wages paid in April 2026 carry PT is unsettled. The business's own Rs 2,500 (GST-registered businesses, entry 4) is left out.",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [],
+        "monthsAfter": 1,
+        "day": 31,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Odisha Gazette Extraordinary No. 461, 3 March 2014: PT (Amendment) Rules, 2014, rule 13(1): every month by the last day of the succeeding month",
+            "url": "https://odishatax.gov.in/document/upload_img/252289-185642-PT-AMEND-RULE_0%20%281%29.pdf"
+          },
+          {
+            "title": "Commissioner of Commercial Taxes, Odisha, notification of September 2014: monthly payment by the last day of the succeeding month through the treasury portal",
+            "url": "https://odishatax.gov.in/document/upload_img/585236-PTNOT14191.pdf"
+          }
+        ]
+      },
+      {
+        "task": "File",
+        "form": "Form V",
+        "periodEndMonths": [ 3 ],
+        "monthsAfter": 3,
+        "day": 30,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Odisha Gazette Extraordinary No. 461, 3 March 2014: PT (Amendment) Rules, 2014, rule 13(2): Form V within three months from the end of the year",
+            "url": "https://odishatax.gov.in/document/upload_img/252289-185642-PT-AMEND-RULE_0%20%281%29.pdf"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "OD",
+    "effectiveFrom": "2026-04-01",
+    "levied": false,
+    "checked": true,
+    "sources": [
+      {
+        "title": "Odisha Gazette Extraordinary No. 1496, 21 April 2026: Odisha Ordinance 02 of 2026, the State Tax on Professions, Trades, Callings and Employment (Repeal) Ordinance, 2026, in force from 1 April 2026",
+        "url": "https://odishatax.gov.in/document/upload_img/143417-1496-LAW%20DEPTT-PT%20REPEAL.pdf"
+      },
+      {
+        "title": "Odisha Gazette Extraordinary No. 4386, 23 September 2026: Repeal Bill, 2026, deemed in force from 1 April 2026, replacing the Ordinance (copy)",
+        "url": "https://prsindia.org/files/bills_acts/bills_states/odisha/2026/OD_Tax_on_Professions_Repeal_Bill_2026.pdf"
+      }
+    ],
+    "note": "Repealed from 1 April 2026; tax, returns and assessments for earlier periods continue. Rests on the Ordinance: that the Bill passed as an Act (Gazette No. 4793, 23 October 2026) is reported by one source only."
+  }
+]

@@ -11,5 +11,6 @@
                        ChangeValue="{Binding ChangeValue}"
                        ChangeText="{Binding ChangeText}"
                        ChangeLabel="{Binding ChangeLabel}"
-                       SecondaryText="{Binding SecondaryText}" />
+                       SecondaryText="{Binding SecondaryText}"
+                       InfoText="{Binding InfoText}" />
 </UserControl>

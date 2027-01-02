@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Mexican;
+using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Entities;
@@ -149,6 +151,64 @@ public class CompanyManager : IDisposable
             var logoPath = Path.Combine(_currentTempDirectory, CompanyData.Settings.Company.LogoFileName);
             return File.Exists(logoPath) ? logoPath : null;
         }
+    }
+
+    /// <summary>The path of a file kept with the company, such as a nonprofit's receipt signature, or null when it is not there.</summary>
+    public string? CompanyFilePath(string fileName, string? folder = null)
+    {
+        if (KeptFilePath(fileName, folder) is not { } path)
+            return null;
+        return File.Exists(path) ? path : null;
+    }
+
+    // Both parts are cut to a bare name, so a crafted name in a company file can't reach outside its working folder.
+    private string? KeptFilePath(string fileName, string? folder)
+    {
+        if (_currentTempDirectory == null || string.IsNullOrWhiteSpace(Path.GetFileName(fileName)))
+            return null;
+        var directory = string.IsNullOrWhiteSpace(folder) ? _currentTempDirectory : Path.Combine(_currentTempDirectory, Path.GetFileName(folder));
+        return Path.Combine(directory, Path.GetFileName(fileName));
+    }
+
+    /// <summary>Writes files kept with the company, such as issued donation receipts, so the next save packs them into the company file.</summary>
+    public Task WriteCompanyFilesAsync(IReadOnlyList<(string Name, byte[] Bytes)> files, string? folder = null)
+    {
+        if (CompanyData == null || _currentTempDirectory == null)
+            throw new InvalidOperationException("No company is currently open.");
+
+        return WriteTempFilesAsync(() => Task.Run(() =>
+        {
+            foreach (var (name, bytes) in files)
+            {
+                if (KeptFilePath(name, folder) is not { } path)
+                    continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, bytes);
+            }
+        }));
+    }
+
+    /// <summary>Puts a kept file back as it was, for undo and redo: writes the bytes, or deletes the file when there are none.</summary>
+    public void RestoreCompanyFile(string fileName, byte[]? bytes, Action? whenWritten = null, string? folder = null)
+    {
+        if (CompanyData == null || _currentTempDirectory == null) return;
+
+        WriteTempFilesWhenFree(() =>
+        {
+            if (KeptFilePath(fileName, folder) is { } path)
+            {
+                if (bytes != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    File.WriteAllBytes(path, bytes);
+                }
+                else if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            whenWritten?.Invoke();
+        });
     }
 
     private const string CustomerAvatarSubdirectory = "customer_avatars";
@@ -675,6 +735,9 @@ public class CompanyManager : IDisposable
     /// </summary>
     public Func<string, Task<string?>>? PasswordRequestCallback { get; set; }
 
+    /// <summary>Runs while the company is still open at the start of a close, so a signed-in BIR user can be signed out of the file.</summary>
+    public Func<Task>? BeforeClose { get; set; }
+
     /// <summary>
     /// Creates a new CompanyManager instance.
     /// </summary>
@@ -765,6 +828,10 @@ public class CompanyManager : IDisposable
                 CompanyData.Settings.Company = companyInfo;
                 StarterCategories.AddTo(CompanyData, companyInfo.Industry);
             }
+            MexicoRegimen.Follow(CompanyData);
+
+            // A new company has no records to give codes, and its registrations are the ones the owner confirmed, so the update never adds any back.
+            CompanyData.Settings.TaxCodesHealedVersion = TaxCodesHealVersion;
 
             if (string.IsNullOrEmpty(CompanyData.Settings.Company.Name))
                 CompanyData.Settings.Company.Name = companyName;
@@ -948,9 +1015,16 @@ public class CompanyManager : IDisposable
             RecordImportedRefundsIfNeeded(CompanyData);
             LinkRecurringSourcesIfNeeded(CompanyData);
             ReactivateArchivedCustomers(CompanyData);
+            AssignTaxCodePartIds(CompanyData);
+            SalesTax.TaxCodeHeal.HealIfNeeded(CompanyData, SalesTax.SalesTaxRulesService.Shared);
+            // A corrected rules file on the server reaches the owner without a new release of the app.
+            SalesTax.SalesTaxRulesUpdateService.CheckForUpdates(CompanyData, _errorLogger);
 
             // Not marked as a change, so opening a file never asks to save it; the next open gives the same trips the same car.
             MileageLog.AssignCarless(CompanyData);
+            MileageLog.KeepKilometresFromBefore(CompanyData);
+            BusinessTypes.MarkCorporationFromBefore(CompanyData.Settings);
+            MexicoRegimen.Follow(CompanyData);
 
             CurrentFilePath = filePath;
             _currentPassword = password;
@@ -1320,6 +1394,9 @@ public class CompanyManager : IDisposable
         data.Settings.RecurringSourcesLinkedVersion = RecurringSourcesLinkVersion;
     }
 
+    /// <summary>Version of <see cref="SalesTax.TaxCodeHeal"/>. Changing it runs the update again; 2 redoes the recurring templates version 1 left without tax.</summary>
+    public const string TaxCodesHealVersion = "2";
+
     /// <summary>Makes a customer stored as Archived Active, because a customer is only Active or Inactive and nothing in the app can change an Archived one.</summary>
     public static void ReactivateArchivedCustomers(CompanyData data)
     {
@@ -1328,6 +1405,18 @@ public class CompanyManager : IDisposable
         foreach (var customer in data.Customers.Where(c => c.Status == EntityStatus.Archived))
         {
             customer.Status = EntityStatus.Active;
+            data.ChangesMade = true;
+        }
+    }
+
+    /// <summary>Gives each custom tax part without an id one and marks it to be saved, so the records charged under it keep matching it.</summary>
+    public static void AssignTaxCodePartIds(CompanyData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        foreach (var part in data.TaxCodes.SelectMany(c => c.Parts).Where(p => string.IsNullOrEmpty(p.Id)))
+        {
+            part.Id = Models.SalesTax.TaxCodePart.NewId();
             data.ChangesMade = true;
         }
     }
@@ -1445,6 +1534,7 @@ public class CompanyManager : IDisposable
             // Save data to temp directory. The flag goes up first, because a write that stops part way, on a full disk say, leaves files the company's file does not match.
             var companyDir = GetCompanyDirectory(_currentTempDirectory);
             _workingFolderAheadOfFile = true;
+            CountSaveForPhone(CompanyData!);
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData!, cancellationToken);
 
             // Apply pending rename before saving so the file is saved at the new path.
@@ -1569,10 +1659,19 @@ public class CompanyManager : IDisposable
 
             // The new file is a company of its own, so its backups must not pass for the original's.
             var originalCreatedAt = CompanyData.Settings.CreatedAt;
+            var mobileSync = CompanyData.Settings.MobileSync;
+            var originalLineageId = mobileSync.LineageId;
+            var originalReceive = mobileSync.ReceiveOnThisCopy;
             if (CurrentFilePath == null || !ArgoBooks.Core.Platform.PlatformServiceFactory.GetPlatformService().PathComparer
                     .Equals(Path.GetFullPath(CurrentFilePath), Path.GetFullPath(newFilePath)))
             {
                 CompanyData.Settings.CreatedAt = DateTime.UtcNow;
+                // The old file keeps the old line of saves, so the phone never takes one file's revisions for the other's.
+                if (originalLineageId != null)
+                    mobileSync.LineageId = Guid.NewGuid().ToString("N");
+                // The original file goes on booking what the phone sends, so the copy never takes an item meant for it.
+                if (!string.IsNullOrEmpty(mobileSync.CompanyUid))
+                    mobileSync.ReceiveOnThisCopy = false;
             }
 
             var moved = false;
@@ -1581,6 +1680,7 @@ public class CompanyManager : IDisposable
                 // Save data to temp directory
                 var companyDir = GetCompanyDirectory(_currentTempDirectory);
                 _workingFolderAheadOfFile = true;
+                CountSaveForPhone(CompanyData!);
                 await _fileService.SaveCompanyDataAsync(companyDir, CompanyData!, cancellationToken);
 
                 // The file lock is let go while the new file is written, and taken again in the finally below.
@@ -1612,6 +1712,8 @@ public class CompanyManager : IDisposable
                 // The company stays in its old file, so it keeps the name that file has.
                 CompanyData!.Settings.Company.Name = originalName;
                 CompanyData.Settings.CreatedAt = originalCreatedAt;
+                mobileSync.LineageId = originalLineageId;
+                mobileSync.ReceiveOnThisCopy = originalReceive;
                 throw;
             }
 
@@ -1636,6 +1738,9 @@ public class CompanyManager : IDisposable
     /// <param name="cancellationToken">Cancellation token.</param>
     public async Task CloseCompanyAsync(CancellationToken cancellationToken = default)
     {
+        if (BeforeClose is { } beforeClose && IsCompanyOpen)
+            await beforeClose();
+
         // A save still writing the file must finish before its temp directory is deleted.
         await _saveLock.WaitAsync(cancellationToken);
         try
@@ -1921,6 +2026,10 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.CounterpartyId == oldId && rule.TransactionType is null or BookRecordType.Revenue)
                 rule.CounterpartyId = trimmed;
+        foreach (var note in CompanyData.CorrectionNotes ?? [])
+            if (note.CustomerId == oldId) note.CustomerId = trimmed;
+        foreach (var certificate in CompanyData.SupplierTds?.TcsCertificates ?? [])
+            if (certificate.CustomerId == oldId) certificate.CustomerId = trimmed;
 
         TryMoveEntityAvatarOnRename(customer, trimmed, CustomerAvatarSubdirectory);
 
@@ -1972,6 +2081,10 @@ public class CompanyManager : IDisposable
                 rule.CounterpartyId = trimmed;
         foreach (var amount in CompanyData.ContractorSlipAmounts)
             if (amount.SupplierId == oldId) amount.SupplierId = trimmed;
+        foreach (var deposit in CompanyData.SupplierTds?.Deposits ?? [])
+            if (deposit.Form141Supplier == oldId) deposit.Form141Supplier = trimmed;
+        foreach (var certificate in CompanyData.SupplierTds?.Certificates ?? [])
+            if (certificate.SupplierId == oldId) certificate.SupplierId = trimmed;
 
         TryMoveEntityAvatarOnRename(supplier, trimmed, SupplierAvatarSubdirectory);
 
@@ -2044,6 +2157,9 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.ProductId == oldId) rule.ProductId = trimmed;
 
+        foreach (var line in CompanyData.CorrectionNotes?.SelectMany(n => n.Lines) ?? [])
+            if (line.ProductId == oldId) line.ProductId = trimmed;
+
         product.Id = trimmed;
         product.UpdatedAt = DateTime.UtcNow;
         CompanyData.InvalidateLookupCaches();
@@ -2090,6 +2206,15 @@ public class CompanyManager : IDisposable
         foreach (var rt in CompanyData.RecurringTransactions)
             if (rt.RevenueTemplate != null) CascadeRevenueIdInLineItems(rt.RevenueTemplate.LineItems, oldId, trimmed);
 
+        // A debit note adds a sale and takes it back when it is cancelled.
+        foreach (var note in CompanyData.CorrectionNotes ?? [])
+            if (note.RevenueId == oldId) note.RevenueId = trimmed;
+
+        // A filed GSTR-1 names a sale without an invoice by its id, and an invoice or note with the same id owns that line instead.
+        if (!CompanyData.Invoices.Any(i => i.Id == oldId) && CompanyData.CorrectionNotes?.Any(n => n.Id == oldId) != true)
+            foreach (var line in CompanyData.GstFiledReturns?.SelectMany(f => f.Lines) ?? [])
+                if (line.Key == "doc:" + oldId) line.Key = "doc:" + trimmed;
+
         CascadeTransactionId(oldId, trimmed, "Revenue", BookRecordType.Revenue);
 
         revenue.Id = trimmed;
@@ -2128,6 +2253,41 @@ public class CompanyManager : IDisposable
                 if (line.ExpenseId == oldId) line.ExpenseId = trimmed;
             if (run.CraRemittanceExpenseId == oldId) run.CraRemittanceExpenseId = trimmed;
             if (run.QuebecRemittanceExpenseId == oldId) run.QuebecRemittanceExpenseId = trimmed;
+            foreach (var agency in run.IndiaRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
+                run.IndiaRemittanceExpenseIds![agency] = trimmed;
+            if (run.UsRemittanceExpenseIds is { } usRemittances)
+                foreach (var agency in usRemittances.Where(p => p.Value == oldId).Select(p => p.Key).ToList())
+                    usRemittances[agency] = trimmed;
+            foreach (var agency in run.ZaRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
+                run.ZaRemittanceExpenseIds![agency] = trimmed;
+            foreach (var agency in run.SgRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
+                run.SgRemittanceExpenseIds![agency] = trimmed;
+            foreach (var agency in run.IeRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
+                run.IeRemittanceExpenseIds![agency] = trimmed;
+        }
+
+        foreach (var payment in CompanyData.IndiaPayrollFilings?.Payments ?? [])
+            if (payment.ExpenseId == oldId) payment.ExpenseId = trimmed;
+        foreach (var challan in CompanyData.IndiaPayrollFilings?.SalaryTdsChallans ?? [])
+            if (challan.ExpenseId == oldId) challan.ExpenseId = trimmed;
+
+        // Taking a late CMP-08 back removes the interest expense it names.
+        foreach (var filed in CompanyData.GstFiledReturns ?? [])
+            if (filed.InterestExpenseId == oldId) filed.InterestExpenseId = trimmed;
+
+        // A GSTR-2B choice names the purchase it links, and a purchase left to wait is keyed by its id.
+        foreach (var statement in CompanyData.Gstr2bStatements ?? [])
+            statement.Choices = statement.Choices.Select(c => c with
+            {
+                ExpenseId = c.ExpenseId == oldId ? trimmed : c.ExpenseId,
+                Key = c.Key == "exp:" + oldId ? "exp:" + trimmed : c.Key
+            }).ToList();
+
+        foreach (var payment in (CompanyData.ZaPayrollFilings?.Payments ?? []).Concat(CompanyData.SgPayrollFilings?.Payments ?? [])
+                     .Concat(CompanyData.IePayrollFilings?.Payments ?? []))
+        {
+            if (payment.ExpenseId == oldId) payment.ExpenseId = trimmed;
+            if (payment.InterestExpenseId == oldId) payment.InterestExpenseId = trimmed;
         }
 
         foreach (var asset in CompanyData.Assets)
@@ -2140,6 +2300,10 @@ public class CompanyManager : IDisposable
         // A trip is paid back while the expense it names exists, so a missed rename would pay it twice.
         foreach (var trip in CompanyData.Trips)
             if (trip.PaidByExpenseId == oldId) trip.PaidByExpenseId = trimmed;
+
+        // A later bill that caught up this bill's TDS names it, so the bill isn't caught up twice.
+        foreach (var row in CompanyData.Expenses.SelectMany(e => e.Tds?.Rows ?? []))
+            if (row.EarlierBillId == oldId) row.EarlierBillId = trimmed;
 
         CascadeTransactionId(oldId, trimmed, "Expense", BookRecordType.Expense);
 
@@ -2346,10 +2510,12 @@ public class CompanyManager : IDisposable
     /// the working file, file lock, or unsaved changes state.
     /// </summary>
     /// <param name="backupPath">The path for the .argobk backup file.</param>
+    /// <param name="withoutSecrets">Leaves out the e-invoicing secrets, for a copy that goes to someone else.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     public async Task ExportBackupAsync(
         string backupPath,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool withoutSecrets = false)
     {
         await _saveLock.WaitAsync(cancellationToken);
         try
@@ -2374,8 +2540,15 @@ public class CompanyManager : IDisposable
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData, cancellationToken);
             _workingFolderAheadOfFile = wasAhead || HasUnsavedChanges;
 
-            // Export the entire temp directory as-is (includes receipts/).
-            await PackTempDirectoryAsync(backupPath, _currentPassword, cancellationToken);
+            if (withoutSecrets && EInvoiceCredentialStore.HasAny(CompanyData))
+            {
+                await PackWithoutSecretsAsync(backupPath, companyDir, cancellationToken);
+            }
+            else
+            {
+                // Export the entire temp directory as-is (includes receipts/).
+                await PackTempDirectoryAsync(backupPath, _currentPassword, cancellationToken);
+            }
 
             // Deliberately leaves the current file path, the file lock, the saved state and the recent list alone, because a backup is a separate file.
         }
@@ -2394,7 +2567,18 @@ public class CompanyManager : IDisposable
     /// Whether <paramref name="companyData"/> was written to its file. False when it is no longer the
     /// open company, no company file is open, or the user has unsaved edits, in which case nothing was saved.
     /// </returns>
-    public async Task<bool> SavePaymentSyncAsync(CompanyData companyData, CancellationToken cancellationToken = default)
+    public async Task<bool> SavePaymentSyncAsync(CompanyData companyData, CancellationToken cancellationToken = default) =>
+        await SavePhoneBookingAsync(companyData, null, () => true, cancellationToken) == true;
+
+    /// <summary>
+    /// Runs <paramref name="book"/> and writes what it added in one step under the save lock, so neither a Save As nor
+    /// the user's own save can come between booking phone items and writing them to the file that receives them.
+    /// </summary>
+    /// <param name="receivingPath">The file that receives phone items; nothing is booked once the company is in another file or stops receiving. Null skips that check.</param>
+    /// <param name="book">Books the items and returns whether it changed the company.</param>
+    /// <returns>Null when <paramref name="book"/> never ran, otherwise whether the company was written to its file.</returns>
+    public async Task<bool?> SavePhoneBookingAsync(CompanyData companyData, string? receivingPath, Func<bool> book,
+        CancellationToken cancellationToken = default)
     {
         await _saveLock.WaitAsync(cancellationToken);
         try
@@ -2403,19 +2587,28 @@ public class CompanyManager : IDisposable
             // were synced into may have gone while this waited for it.
             if (!IsCompanyOpen || CurrentFilePath == null || _currentTempDirectory == null || CompanyData == null
                 || !ReferenceEquals(CompanyData, companyData))
-                return false;
+                return null;
 
             // Merge deferred receipts before writing receipts.json (see SaveCompanyAsync).
             await EnsureReceiptsLoadedAsync();
             if (!ReferenceEquals(CompanyData, companyData) || CurrentFilePath == null || _currentTempDirectory == null)
-                return false;
+                return null;
 
             // Checked again here as well as by the caller, because the user can make an edit while this waits for the lock and the receipts.
             if (HasUnsavedChanges)
+                return null;
+
+            if (receivingPath != null && (!companyData.Settings.MobileSync.ReceiveOnThisCopy
+                    || !ArgoBooks.Core.Platform.PlatformServiceFactory.GetPlatformService().PathComparer
+                        .Equals(Path.GetFullPath(CurrentFilePath), Path.GetFullPath(receivingPath))))
+                return null;
+
+            if (!book())
                 return false;
 
             var companyDir = GetCompanyDirectory(_currentTempDirectory);
             _workingFolderAheadOfFile = true;
+            CountSaveForPhone(CompanyData);
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData, cancellationToken);
 
             // Repackage the .argo file so changes persist across restarts
@@ -2438,7 +2631,16 @@ public class CompanyManager : IDisposable
         }
     }
 
-    /// <summary>Keeps how far the Stripe and API imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
+    /// <summary>Counts a save of a company set up for the phone, so the phone and the desktop can tell an older copy of the file from the newest one.</summary>
+    private static void CountSaveForPhone(CompanyData data)
+    {
+        // A company with sync turned off still counts its saves, so turning sync back on can't make an older copy look current.
+        var mobileSync = data.Settings.MobileSync;
+        if (!string.IsNullOrEmpty(mobileSync.CompanyUid))
+            mobileSync.SyncRevision++;
+    }
+
+    /// <summary>Keeps how far the Stripe, API, Shopify, Steam, Square and Qonto imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
     private static void KeepImportProgressAsSaved(Models.Integrations.IntegrationsSettings toWrite, Models.Integrations.IntegrationsSettings saved)
     {
         // Disconnecting starts the import over, and that is saved at once.
@@ -2448,6 +2650,37 @@ public class CompanyManager : IDisposable
         toWrite.ArgoApi.LastSyncTime = saved.ArgoApi.LastSyncTime;
         toWrite.ArgoApi.ImportedBatches = saved.ArgoApi.ImportedBatches;
         toWrite.ArgoApi.UnreleasedBatches = saved.ArgoApi.UnreleasedBatches;
+        // Disconnecting saves the claimed batches cleared, while a batch an undo still owes waits for a reconnect to the same store.
+        if (toWrite.Shopify.Connected)
+        {
+            toWrite.Shopify.LastSyncTime = saved.Shopify.LastSyncTime;
+            toWrite.Shopify.ImportedBatches = saved.Shopify.ImportedBatches;
+        }
+        toWrite.Shopify.UnreleasedBatches = saved.Shopify.UnreleasedBatches;
+        toWrite.Shopify.ImportedPayouts = saved.Shopify.ImportedPayouts;
+        if (toWrite.Steam.Connected)
+        {
+            toWrite.Steam.Highwatermark = saved.Steam.Highwatermark;
+            toWrite.Steam.LastSyncTime = saved.Steam.LastSyncTime;
+        }
+        if (toWrite.SquareIfUsed is { } square)
+        {
+            var savedSquare = saved.SquareIfUsed ?? new();
+            if (square.Connected)
+                square.LastSyncTime = savedSquare.LastSyncTime;
+            square.ImportedDays = savedSquare.ImportedDays;
+            square.ImportedPayouts = savedSquare.ImportedPayouts;
+        }
+        if (toWrite.QontoIfUsed is { } qonto)
+            KeepBankFeedProgressAsSaved(qonto, saved.QontoIfUsed ?? new());
+    }
+
+    /// <summary>Keeps the time each connected bank account was last read as the file has it, because the lines that read brought in wait for the full save.</summary>
+    private static void KeepBankFeedProgressAsSaved(Models.Integrations.BankFeedSettings toWrite, Models.Integrations.BankFeedSettings saved)
+    {
+        toWrite.LastSyncTime = saved.LastSyncTime;
+        foreach (var account in toWrite.Accounts)
+            account.LastSyncTime = saved.Accounts.FirstOrDefault(a => a.Id == account.Id)?.LastSyncTime;
     }
 
     /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>
@@ -2457,6 +2690,8 @@ public class CompanyManager : IDisposable
         var company = toWrite.Company;
         company.Name = saved.Company.Name;
         company.BusinessType = saved.Company.BusinessType;
+        company.FinancialYearStartMonth = saved.Company.FinancialYearStartMonth;
+        company.FinancialYearStartDay = saved.Company.FinancialYearStartDay;
         company.Industry = saved.Company.Industry;
         company.Phone = saved.Company.Phone;
         company.Country = saved.Company.Country;
@@ -2464,6 +2699,16 @@ public class CompanyManager : IDisposable
         company.Address = saved.Company.Address;
         company.ProvinceState = saved.Company.ProvinceState;
         company.LogoFileName = saved.Company.LogoFileName;
+        company.SalesTaxRegistrations = saved.Company.SalesTaxRegistrations;
+        company.UsPayroll = saved.Company.UsPayroll;
+        company.Ein = saved.Company.Ein;
+        company.Abn = saved.Company.Abn;
+        company.PayrollAccountNumber = saved.Company.PayrollAccountNumber;
+        company.PayrollContactName = saved.Company.PayrollContactName;
+        company.PayrollContactPhone = saved.Company.PayrollContactPhone;
+        company.PayrollContactEmail = saved.Company.PayrollContactEmail;
+        company.QuebecIdentificationNumber = saved.Company.QuebecIdentificationNumber;
+        company.RemitterType = saved.Company.RemitterType;
         toWrite.OpeningBalance = saved.OpeningBalance;
     }
 
@@ -2506,6 +2751,7 @@ public class CompanyManager : IDisposable
             settings.CostOfGoodsStartedVersion = onDisk?.CostOfGoodsStartedVersion;
             settings.ImportedRefundsRecordedVersion = onDisk?.ImportedRefundsRecordedVersion;
             settings.RecurringSourcesLinkedVersion = onDisk?.RecurringSourcesLinkedVersion;
+            settings.TaxCodesHealedVersion = onDisk?.TaxCodesHealedVersion;
             settings.BacktestVersion = onDisk?.BacktestVersion;
             settings.LastBacktestedMonth = onDisk?.LastBacktestedMonth;
 
@@ -2634,6 +2880,22 @@ public class CompanyManager : IDisposable
         var tempDirectory = _currentTempDirectory!;
         return Task.Run(
             () => _fileService.SaveCompanyAsync(filePath, tempDirectory, password, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Packs the working directory with the e-invoicing secrets cleared from its settings, then puts them back.</summary>
+    private async Task PackWithoutSecretsAsync(string filePath, string companyDir, CancellationToken cancellationToken)
+    {
+        var settingsPath = Path.Combine(companyDir, "appSettings.json");
+        var original = await File.ReadAllTextAsync(settingsPath, cancellationToken);
+        await File.WriteAllTextAsync(settingsPath, EInvoiceCredentialStore.StripAll(original), cancellationToken);
+        try
+        {
+            await PackTempDirectoryAsync(filePath, _currentPassword, cancellationToken);
+        }
+        finally
+        {
+            await File.WriteAllTextAsync(settingsPath, original, CancellationToken.None);
+        }
     }
 
     private string GetCompanyDirectory(string tempDirectory)

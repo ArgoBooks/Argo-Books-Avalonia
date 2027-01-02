@@ -74,7 +74,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
     {
         get
         {
-            var digits = ExtractDigits(PhoneNumber);
+            var digits = NationalDigits(PhoneNumber);
             // Empty phone is valid (optional field)
             if (string.IsNullOrEmpty(digits))
                 return true;
@@ -92,7 +92,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
     {
         get
         {
-            var digits = ExtractDigits(PhoneNumber);
+            var digits = NationalDigits(PhoneNumber);
             if (string.IsNullOrEmpty(digits))
                 return false;
 
@@ -118,7 +118,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
             if (_formattedPhoneNumber != value && !_isFormattingPhone)
             {
                 _isFormattingPhone = true;
-                var rawDigits = ExtractDigits(value);
+                var rawDigits = NationalDigits(value);
                 var formatted = FormatPhoneNumber(rawDigits);
                 _formattedPhoneNumber = formatted;
                 PhoneNumber = rawDigits;
@@ -162,7 +162,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
             return true;
 
         var expectedDigits = country.PhoneFormat.Count(c => c == 'X');
-        return digits.Length == expectedDigits;
+        return Countries.WithoutTrunkZero(country.PhoneFormat, digits).Length == expectedDigits;
     }
 
     /// <summary>
@@ -213,7 +213,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
             _isUpdatingText = true;
             // A bound value can arrive as typed, brackets and dashes included. Only the digits
             // count toward the format's length; counted as they stood, they cut the number short.
-            _formattedPhoneNumber = FormatPhoneNumber(ExtractDigits(PhoneNumber));
+            _formattedPhoneNumber = FormatPhoneNumber(NationalDigits(PhoneNumber));
             if (_phoneNumberBox != null)
                 _phoneNumberBox.Text = _formattedPhoneNumber;
             RaisePropertyChanged(nameof(FormattedPhoneNumber));
@@ -282,7 +282,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
 
         // Get current digits and reformat with new country's format
         var currentText = _phoneNumberBox.Text ?? string.Empty;
-        var rawDigits = ExtractDigits(currentText);
+        var rawDigits = NationalDigits(currentText);
 
         if (!string.IsNullOrEmpty(rawDigits))
         {
@@ -346,7 +346,8 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
         var caretIndex = _phoneNumberBox.CaretIndex;
 
         // Extract digits and limit to max allowed by country format
-        var rawDigits = ExtractDigits(currentText);
+        var rawDigits = NationalDigits(currentText);
+        var droppedZero = ExtractDigits(currentText).Length - rawDigits.Length;
         var country = SelectedCountry ?? AllDialCodes.FirstOrDefault(c => c.Code == "US");
         var maxDigits = country?.PhoneFormat.Count(c => c == 'X') ?? 10;
         if (rawDigits.Length > maxDigits)
@@ -359,7 +360,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
         if (formatted != currentText)
         {
             // Calculate new caret position
-            var digitsBeforeCaret = ExtractDigits(currentText[..Math.Min(caretIndex, currentText.Length)]).Length;
+            var digitsBeforeCaret = Math.Max(0, ExtractDigits(currentText[..Math.Min(caretIndex, currentText.Length)]).Length - droppedZero);
 
             _formattedPhoneNumber = formatted;
             _phoneNumberBox.Text = formatted;
@@ -392,7 +393,7 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
             return;
 
         var dialCode = SelectedCountry?.DialCode ?? "+1";
-        var digits = ExtractDigits(PhoneNumber);
+        var digits = NationalDigits(PhoneNumber);
         FullPhoneNumber = string.IsNullOrEmpty(digits) ? string.Empty : $"{dialCode} {digits}";
     }
 
@@ -416,8 +417,9 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
             {
                 SelectedCountry = dialCode;
                 var remaining = fullPhone[dialCode.DialCode.Length..].Trim();
-                PhoneNumber = ExtractDigits(remaining);
+                PhoneNumber = NationalDigits(remaining);
                 _formattedPhoneNumber = FormatPhoneNumber(PhoneNumber);
+                ShowFormattedNumber();
                 RaisePropertyChanged(nameof(FormattedPhoneNumber));
                 _isUpdatingText = false;
                 return;
@@ -428,8 +430,19 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
         SelectedCountry = AllDialCodes.FirstOrDefault(c => c.Code == "US");
         PhoneNumber = ExtractDigits(fullPhone);
         _formattedPhoneNumber = FormatPhoneNumber(PhoneNumber);
+        ShowFormattedNumber();
         RaisePropertyChanged(nameof(FormattedPhoneNumber));
         _isUpdatingText = false;
+    }
+
+    /// <summary>Puts a number set from outside into the box, which otherwise keeps the last record's number when the window is reused.</summary>
+    private void ShowFormattedNumber()
+    {
+        if (_phoneNumberBox == null)
+            return;
+        _isFormattingPhone = true;
+        _phoneNumberBox.Text = _formattedPhoneNumber;
+        _isFormattingPhone = false;
     }
 
     /// <summary>
@@ -444,10 +457,19 @@ public partial class PhoneInput : UserControl, INotifyPropertyChanged
         if (country == null)
             return digits;
 
+        digits = Countries.WithoutTrunkZero(country.PhoneFormat, digits);
         var maxDigits = country.PhoneFormat.Count(c => c == 'X');
         var limitedDigits = digits.Length > maxDigits ? digits[..maxDigits] : digits;
 
         return country.FormatPhoneNumber(limitedDigits);
+    }
+
+    /// <summary>The digits of a number for the chosen country, without the leading 0 that is only dialled inside the country.</summary>
+    private string NationalDigits(string input)
+    {
+        var digits = ExtractDigits(input);
+        var country = SelectedCountry ?? AllDialCodes.FirstOrDefault(c => c.Code == "US");
+        return country == null ? digits : Countries.WithoutTrunkZero(country.PhoneFormat, digits);
     }
 
     /// <summary>

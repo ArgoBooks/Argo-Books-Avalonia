@@ -39,7 +39,7 @@ See [Calculations](Calculations.md) for the rules governing how the numbers in e
 - Rentals
 - Asset Register
 
-The date range is a preset, such as This Year or Last Quarter, or Custom. Custom takes any two dates, or a year and optionally one of its months, which fills them in. A year or month still under way ends today.
+The date range is a preset, such as This Year or Last Quarter, or Custom. This Year and Last Year follow the company's financial year, which is set on the company's details and starts in January unless the country's tax year starts on another day (July in Australia, April in New Zealand and India, 6 April for a sole trader or partnership in the United Kingdom). Custom takes any two dates, or a year and optionally one of its months, which fills them in; its years are calendar years. A year or month still under way ends today.
 
 ## Creating a report
 

@@ -1,7 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
-using ArgoBooks.ViewModels;
+using ArgoBooks.Core.Services;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -26,7 +26,7 @@ public class InvoiceRevenueBreakdownTests
             Total = 100m - expected, TotalUSD = 100m - expected, Status = InvoiceStatus.Sent
         };
 
-        InvoiceModalsViewModel.CreateRevenueFromInvoice(invoice, data);
+        InvoiceSendService.CreateRevenueFromInvoice(invoice, data);
 
         Assert.Equal(expected, Assert.Single(data.Revenues).Discount);
     }

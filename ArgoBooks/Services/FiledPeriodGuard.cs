@@ -66,6 +66,13 @@ public sealed class FiledPeriodGuard : IDisposable
         if (Same(now, _baseline))
             return;
 
+        // A registration decides which records a filing covers, so changing one moves the fingerprints without touching a filed record.
+        if (e.Action is RegistrationChangeAction)
+        {
+            _baseline = now;
+            return;
+        }
+
         // A different set of filings means the step filed, unfiled, locked or unlocked a return, which is allowed.
         if (!now.Keys.OrderBy(k => k).SequenceEqual(_baseline.Keys.OrderBy(k => k)))
         {
@@ -101,3 +108,6 @@ public sealed class FiledPeriodGuard : IDisposable
             _notify(FiledPeriodText.GuardMessage(filing));
     }
 }
+
+/// <summary>A step that adds, removes or edits a sales tax registration, which decides which records a filing locks while every filed record stays as it was.</summary>
+public sealed class RegistrationChangeAction(string description, Action undo, Action redo) : DelegateAction(description, undo, redo);

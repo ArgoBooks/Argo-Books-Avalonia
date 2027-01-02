@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia">
 
     <!--
         Argo Books Base Styles
@@ -257,6 +258,7 @@
         <Setter Property="CornerRadius" Value="{StaticResource FormControlCornerRadius}" />
         <Setter Property="MinHeight" Value="{StaticResource FormControlHeight}" />
         <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MaxWidth" Value="Infinity" />
     </Style>
     <Style Selector="DatePicker.form-datepicker /template/ Button">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -302,7 +304,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.tag-chip TextBlock">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
@@ -329,6 +331,15 @@
     </Style>
     <Style Selector="Border.tag-chip.blue TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TagChipBlueTextBrush}" />
+    </Style>
+
+    <!-- Charts draw their own text, which a right-to-left layout would mirror letter by letter. -->
+    <Style Selector="lvc|CartesianChart, lvc|PieChart, lvc|GeoMap">
+        <Setter Property="FlowDirection" Value="LeftToRight" />
+    </Style>
+    <!-- A tick reads the same in every language, so it is not mirrored with the screen. -->
+    <Style Selector="CheckBox /template/ Path#CheckGlyph">
+        <Setter Property="FlowDirection" Value="LeftToRight" />
     </Style>
 
 </Styles>

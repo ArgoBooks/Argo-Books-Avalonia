@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Charts;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Models;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Drawing.Geometries;
 using LiveChartsCore.SkiaSharpView.SKCharts;
@@ -26,6 +27,12 @@ public class ReportRenderer : IDisposable
     private readonly Func<string?, string?, string?>? _regionName;
     private readonly string _currencyCode;
     private readonly string _currencySymbol;
+
+    /// <summary>True when the report is exported on the free plan, which prints the "Made with Argo Books" line in the footer of every page of a customer statement, the one report a business gives its customers.</summary>
+    public bool FreePlan { get; set; }
+
+    private bool MadeWithLine => MadeWithArgoBooks.Prints(FreePlan)
+                                 && _config.Elements.OfType<AccountingTableReportElement>().Any(t => t.ReportType == AccountingReportType.CustomerStatement);
 
     // Cached paints
     private readonly SKPaint _backgroundPaint;
@@ -109,6 +116,7 @@ public class ReportRenderer : IDisposable
             _chartDataService = new ReportChartDataService(companyData, config.Filters);
         }
 
+        // Every report shares these two typefaces, so a renderer leaves them open when it is disposed.
         _defaultTypeface = PlatformTypefaces.Default;
         _boldTypeface = PlatformTypefaces.Bold;
 
@@ -187,6 +195,11 @@ public class ReportRenderer : IDisposable
         {
             RenderFooter(canvas, width, height);
         }
+
+        if (MadeWithLine)
+        {
+            RenderMadeWithLine(canvas, width, height);
+        }
     }
 
     /// <summary>
@@ -243,6 +256,11 @@ public class ReportRenderer : IDisposable
         if (_config.ShowFooter)
         {
             RenderFooter(canvas, width, height);
+        }
+
+        if (MadeWithLine)
+        {
+            RenderMadeWithLine(canvas, width, height);
         }
     }
 
@@ -428,12 +446,20 @@ public class ReportRenderer : IDisposable
                 await using (var stream = File.Create(tempPath))
                 using (var document = SKDocument.CreatePdf(stream))
                 {
-                    foreach (var effectivePage in _continuationPlan!.Pages)
+                    ShapedText.DrawingPdf = true;
+                    try
                     {
-                        _config.CurrentPageNumber = effectivePage.EffectivePageNumber;
-                        using var canvas = document.BeginPage(scaledWidth, scaledHeight);
-                        RenderEffectivePageToCanvas(canvas, effectivePage, scaledWidth, scaledHeight);
-                        document.EndPage();
+                        foreach (var effectivePage in _continuationPlan!.Pages)
+                        {
+                            _config.CurrentPageNumber = effectivePage.EffectivePageNumber;
+                            using var canvas = document.BeginPage(scaledWidth, scaledHeight);
+                            RenderEffectivePageToCanvas(canvas, effectivePage, scaledWidth, scaledHeight);
+                            document.EndPage();
+                        }
+                    }
+                    finally
+                    {
+                        ShapedText.DrawingPdf = false;
                     }
 
                     document.Close();
@@ -905,6 +931,11 @@ public class ReportRenderer : IDisposable
         {
             RenderFooter(canvas, width, height);
         }
+
+        if (MadeWithLine)
+        {
+            RenderMadeWithLine(canvas, width, height);
+        }
     }
 
     /// <summary>
@@ -1021,7 +1052,7 @@ public class ReportRenderer : IDisposable
             titlePaint.IsAntialias = true;
 
             var title = GetChartTitle(chart.ChartType, chart.GeoLevel);
-            canvas.DrawText(title, rect.MidX, rect.Top + 20 * _renderScale, SKTextAlign.Center, titleFont, titlePaint);
+            canvas.DrawShaped(title, rect.MidX, rect.Top + 20 * _renderScale, SKTextAlign.Center, titleFont, titlePaint);
         }
 
         // Define chart area with title offset
@@ -1102,7 +1133,7 @@ public class ReportRenderer : IDisposable
         using var noDataPaint = new SKPaint();
         noDataPaint.Color = SKColors.Black;
         noDataPaint.IsAntialias = true;
-        canvas.DrawText(Tr("No data available"), chartArea.MidX, chartArea.MidY, SKTextAlign.Center, noDataFont, noDataPaint);
+        canvas.DrawShaped(Tr("No data available"), chartArea.MidX, chartArea.MidY, SKTextAlign.Center, noDataFont, noDataPaint);
     }
 
     /// <summary>
@@ -1329,7 +1360,7 @@ public class ReportRenderer : IDisposable
                 continue;
             var y = axis.ToY(value, area);
             canvas.DrawLine(area.Left, y, area.Right, y, gridPaint);
-            canvas.DrawText(FormatAxisValue(value, axis, chart.ChartType), area.Left - 5 * _renderScale, y + 4 * _renderScale, SKTextAlign.Right, labelFont, labelPaint);
+            canvas.DrawShaped(FormatAxisValue(value, axis, chart.ChartType), area.Left - 5 * _renderScale, y + 4 * _renderScale, SKTextAlign.Right, labelFont, labelPaint);
         }
 
         canvas.DrawLine(area.Left, area.Top, area.Left, area.Bottom, axisPaint);
@@ -1438,16 +1469,16 @@ public class ReportRenderer : IDisposable
         // Shortened names already fit their own room, so every one is tried; dates are thinned to as many as fit.
         var candidates = shorten
             ? Enumerable.Range(0, labels.Length).ToArray()
-            : GetXAxisLabelIndices(labels.Length, area.Width, labels.Max(l => font.MeasureText(l)), _renderScale);
+            : GetXAxisLabelIndices(labels.Length, area.Width, labels.Max(l => font.MeasureShaped(l)), _renderScale);
         var previousRight = float.MinValue;
         foreach (var i in candidates)
         {
-            var width = font.MeasureText(labels[i]);
+            var width = font.MeasureShaped(labels[i]);
             var x = Math.Min(Math.Max(xs[i], box.Left + edge + width / 2), box.Right - edge - width / 2);
             if (x - width / 2 < previousRight + gap)
                 continue;
 
-            canvas.DrawText(labels[i], x, y, SKTextAlign.Center, font, paint);
+            canvas.DrawShaped(labels[i], x, y, SKTextAlign.Center, font, paint);
             previousRight = x + width / 2;
         }
     }
@@ -1719,11 +1750,11 @@ public class ReportRenderer : IDisposable
 
                 // Percentage text (lighter gray, right-aligned to chart edge)
                 var percentText = $"{percentage * 100:F1}%";
-                canvas.DrawText(percentText, percentRightEdge, textY, SKTextAlign.Right, labelFont, percentPaint);
+                canvas.DrawShaped(percentText, percentRightEdge, textY, SKTextAlign.Right, labelFont, percentPaint);
 
                 // A name is cut only where it would run into its percentage, so a smaller font shows more of it.
-                var nameWidth = percentRightEdge - labelFont.MeasureText(percentText) - 8 * _renderScale - textX;
-                canvas.DrawText(TruncateText(slice.Label, nameWidth, labelFont), textX, textY, SKTextAlign.Left, labelFont, labelPaint);
+                var nameWidth = percentRightEdge - labelFont.MeasureShaped(percentText) - 8 * _renderScale - textX;
+                canvas.DrawShaped(TruncateText(slice.Label, nameWidth, labelFont), textX, textY, SKTextAlign.Left, labelFont, labelPaint);
 
                 legendY += lineHeight;
             }
@@ -1847,7 +1878,7 @@ public class ReportRenderer : IDisposable
         var dotGap = 4 * _renderScale;
         var itemGap = 14 * _renderScale;
         var names = seriesData.Select(s => Tr(s.Name)).ToList();
-        var total = names.Sum(n => radius * 2 + dotGap + font.MeasureText(n)) + itemGap * (names.Count - 1);
+        var total = names.Sum(n => radius * 2 + dotGap + font.MeasureShaped(n)) + itemGap * (names.Count - 1);
 
         var x = box.MidX - total / 2;
         var y = box.Bottom - 10 * _renderScale;
@@ -1856,8 +1887,8 @@ public class ReportRenderer : IDisposable
             dotPaint.Color = SKColor.Parse(seriesData[i].Color);
             canvas.DrawCircle(x + radius, y - font.Size * 0.35f, radius, dotPaint);
             x += radius * 2 + dotGap;
-            canvas.DrawText(names[i], x, y, SKTextAlign.Left, font, textPaint);
-            x += font.MeasureText(names[i]) + itemGap;
+            canvas.DrawShaped(names[i], x, y, SKTextAlign.Left, font, textPaint);
+            x += font.MeasureShaped(names[i]) + itemGap;
         }
     }
 
@@ -1989,7 +2020,7 @@ public class ReportRenderer : IDisposable
 
             var x = titleRect.MidX;
             var y = titleRect.MidY + (float)(table.TitleFontSize * _renderScale) / 3;
-            canvas.DrawText(titleText, x, y, SKTextAlign.Center, titleFont, titleTextPaint);
+            canvas.DrawShaped(titleText, x, y, SKTextAlign.Center, titleFont, titleTextPaint);
 
             // Draw title bottom border
             if (table.ShowGridLines)
@@ -2018,7 +2049,7 @@ public class ReportRenderer : IDisposable
             {
                 var colWidth = columnWidths[i];
                 var y = headerRect.MidY + (float)(table.HeaderFontSize * _renderScale) / 3;
-                var truncatedText = TruncateText(columns[i], colWidth - cellPadding * 2, headerFont);
+                var truncatedText = TruncateText(Tr(columns[i]), colWidth - cellPadding * 2, headerFont);
                 DrawAlignedText(canvas, truncatedText, colX, colWidth, y, cellPadding, textAlign, headerFont, headerTextPaint);
 
                 // Draw vertical grid line
@@ -2208,7 +2239,7 @@ public class ReportRenderer : IDisposable
 
             var x = titleRect.MidX;
             var y = titleRect.MidY + (float)(table.TitleFontSize * _renderScale) / 3;
-            canvas.DrawText(titleText, x, y, SKTextAlign.Center, titleFont, titleTextPaint);
+            canvas.DrawShaped(titleText, x, y, SKTextAlign.Center, titleFont, titleTextPaint);
 
             if (table.ShowGridLines)
             {
@@ -2233,7 +2264,7 @@ public class ReportRenderer : IDisposable
 
             var continuedText = Tr("(Continued)");
             var y = continuedRect.MidY + (float)(table.FontSize * 0.85f * _renderScale) / 3;
-            canvas.DrawText(continuedText, continuedRect.MidX, y, SKTextAlign.Center, continuedFont, continuedPaint);
+            canvas.DrawShaped(continuedText, continuedRect.MidX, y, SKTextAlign.Center, continuedFont, continuedPaint);
 
             if (table.ShowGridLines)
             {
@@ -2260,7 +2291,7 @@ public class ReportRenderer : IDisposable
             {
                 var colWidth = columnWidths[i];
                 var y = headerRect.MidY + (float)(table.HeaderFontSize * _renderScale) / 3;
-                var truncatedText = TruncateText(columns[i], colWidth - cellPadding * 2, headerFont);
+                var truncatedText = TruncateText(Tr(columns[i]), colWidth - cellPadding * 2, headerFont);
                 DrawAlignedText(canvas, truncatedText, colX, colWidth, y, cellPadding, textAlign, headerFont, headerTextPaint);
 
                 if (table.ShowGridLines && i > 0)
@@ -2426,19 +2457,21 @@ public class ReportRenderer : IDisposable
             SKTextAlign.Right => colX + colWidth - padding,
             _ => colX + colWidth / 2
         };
-        canvas.DrawText(text, x, y, align, font, paint);
+        canvas.DrawShaped(text, x, y, align, font, paint);
     }
 
     private string TruncateText(string text, float maxWidth, SKFont font)
     {
+        const string ellipsis = "...";
         if (string.IsNullOrEmpty(text))
             return text;
+        if (ShapedText.NeedsShaping(text, font))
+            return font.TruncateShaped(text, maxWidth, ellipsis);
 
         var textWidth = font.MeasureText(text);
         if (textWidth <= maxWidth)
             return text;
 
-        const string ellipsis = "...";
         var ellipsisWidth = font.MeasureText(ellipsis);
 
         if (maxWidth <= ellipsisWidth)
@@ -2559,7 +2592,7 @@ public class ReportRenderer : IDisposable
 
         for (int i = 0; i < columnCount; i++)
         {
-            var headerWidth = headerFont.MeasureText(columns[i]) + cellPadding;
+            var headerWidth = headerFont.MeasureShaped(Tr(columns[i])) + cellPadding;
             maxWidths[i] = headerWidth;
 
             // Measure data cells
@@ -2567,7 +2600,7 @@ public class ReportRenderer : IDisposable
             {
                 if (i < row.Count)
                 {
-                    var cellWidth = dataFont.MeasureText(row[i]) + cellPadding;
+                    var cellWidth = dataFont.MeasureShaped(row[i]) + cellPadding;
                     maxWidths[i] = Math.Max(maxWidths[i], cellWidth);
                 }
             }
@@ -2907,7 +2940,7 @@ public class ReportRenderer : IDisposable
             _ => rect.MidY
         };
 
-        canvas.DrawText(label.Text, x, y, textAlign, font, paint);
+        canvas.DrawShaped(label.Text, x, y, textAlign, font, paint);
 
         // Draw underline if specified
         if (label.IsUnderline)
@@ -2921,7 +2954,7 @@ public class ReportRenderer : IDisposable
                 IsAntialias = true
             };
 
-            var textWidth = font.MeasureText(label.Text);
+            var textWidth = font.MeasureShaped(label.Text);
             var underlineY = y + (metrics.UnderlinePosition ?? 3 * _renderScale);
             var startX = label.HorizontalAlignment switch
             {
@@ -3089,7 +3122,7 @@ public class ReportRenderer : IDisposable
             _ => rect.MidY
         };
 
-        canvas.DrawText(text, x, y, textAlign, font, paint);
+        canvas.DrawShaped(text, x, y, textAlign, font, paint);
 
         // Draw underline if specified
         if (dateRange.IsUnderline)
@@ -3103,7 +3136,7 @@ public class ReportRenderer : IDisposable
                 IsAntialias = true
             };
 
-            var textWidth = font.MeasureText(text);
+            var textWidth = font.MeasureShaped(text);
             var underlineY = y + (metrics.UnderlinePosition ?? 3 * _renderScale);
             var startX = dateRange.HorizontalAlignment switch
             {
@@ -3212,7 +3245,7 @@ public class ReportRenderer : IDisposable
 
         for (int i = 0; i < lines.Count; i++)
         {
-            canvas.DrawText(lines[i], x, startY + (i * lineHeight), textAlign, font, textPaint);
+            canvas.DrawShaped(lines[i], x, startY + (i * lineHeight), textAlign, font, textPaint);
         }
     }
 
@@ -3288,7 +3321,7 @@ public class ReportRenderer : IDisposable
             canvas.DrawRect(titleRect, new SKPaint { Color = ParseColor(element.HeaderBackgroundColor), Style = SKPaintStyle.Fill });
 
             using var titlePaint = new SKPaint { Color = ParseColor(element.HeaderTextColor), IsAntialias = true };
-            canvas.DrawText(tableData.Title, rect.MidX, currentY + titleBarHeight * 0.65f, SKTextAlign.Center, titleFont, titlePaint);
+            canvas.DrawShaped(tableData.Title, rect.MidX, currentY + titleBarHeight * 0.65f, SKTextAlign.Center, titleFont, titlePaint);
             currentY += titleBarHeight;
         }
 
@@ -3301,7 +3334,7 @@ public class ReportRenderer : IDisposable
 
             using var continuedPaint = new SKPaint { Color = ParseColor(element.HeaderTextColor), IsAntialias = true };
             var continuedText = $"{tableData.Title} ({Tr("Continued")})";
-            canvas.DrawText(continuedText, rect.MidX, currentY + continuedHeight * 0.65f, SKTextAlign.Center, italicFont, continuedPaint);
+            canvas.DrawShaped(continuedText, rect.MidX, currentY + continuedHeight * 0.65f, SKTextAlign.Center, italicFont, continuedPaint);
             currentY += continuedHeight;
         }
 
@@ -3310,7 +3343,7 @@ public class ReportRenderer : IDisposable
         {
             var subtitleHeight = dataRowHeight * 1.2f;
             using var subtitlePaint = new SKPaint { Color = ParseColor(element.DataRowTextColor), IsAntialias = true };
-            canvas.DrawText(tableData.Subtitle, rect.MidX, currentY + subtitleHeight * 0.7f, SKTextAlign.Center, italicFont, subtitlePaint);
+            canvas.DrawShaped(tableData.Subtitle, rect.MidX, currentY + subtitleHeight * 0.7f, SKTextAlign.Center, italicFont, subtitlePaint);
             currentY += subtitleHeight;
         }
 
@@ -3376,7 +3409,7 @@ public class ReportRenderer : IDisposable
                     canvas.DrawRect(rowRect, new SKPaint { Color = ParseColor(element.SectionHeaderBackgroundColor), Style = SKPaintStyle.Fill });
 
                     using var sectionPaint = new SKPaint { Color = ParseColor(element.SectionHeaderTextColor), IsAntialias = true };
-                    canvas.DrawText(row.Label, contentLeft + cellPadding, currentY + headerRowHeight * 0.65f, SKTextAlign.Left, sectionFont, sectionPaint);
+                    canvas.DrawShaped(row.Label, contentLeft + cellPadding, currentY + headerRowHeight * 0.65f, SKTextAlign.Left, sectionFont, sectionPaint);
 
                     // Draw value columns (right-aligned), e.g., "Amount" on the first section header
                     var valX = contentLeft + columnWidths[0];
@@ -3442,7 +3475,7 @@ public class ReportRenderer : IDisposable
 
                     using var subtotalPaint = new SKPaint { Color = ParseColor(element.DataRowTextColor), IsAntialias = true };
                     var indent = row.IndentLevel * indentWidth;
-                    canvas.DrawText(row.Label, contentLeft + cellPadding + indent, currentY + dataRowHeight * 0.7f, SKTextAlign.Left, boldDataFont, subtotalPaint);
+                    canvas.DrawShaped(row.Label, contentLeft + cellPadding + indent, currentY + dataRowHeight * 0.7f, SKTextAlign.Left, boldDataFont, subtotalPaint);
 
                     var valX = contentLeft + columnWidths[0];
                     for (int i = 0; i < row.Values.Count && i + 1 < columnWidths.Length; i++)
@@ -3464,7 +3497,7 @@ public class ReportRenderer : IDisposable
                     canvas.DrawRect(rowRect, new SKPaint { Color = ParseColor(element.TotalBackgroundColor), Style = SKPaintStyle.Fill });
 
                     using var totalPaint = new SKPaint { Color = ParseColor(element.TotalTextColor), IsAntialias = true };
-                    canvas.DrawText(row.Label, contentLeft + cellPadding, currentY + dataRowHeight * 0.75f, SKTextAlign.Left, boldDataFont, totalPaint);
+                    canvas.DrawShaped(row.Label, contentLeft + cellPadding, currentY + dataRowHeight * 0.75f, SKTextAlign.Left, boldDataFont, totalPaint);
 
                     var valX = contentLeft + columnWidths[0];
                     for (int i = 0; i < row.Values.Count && i + 1 < columnWidths.Length; i++)
@@ -3489,7 +3522,7 @@ public class ReportRenderer : IDisposable
                     canvas.DrawRect(rowRect, new SKPaint { Color = ParseColor(element.TotalBackgroundColor), Style = SKPaintStyle.Fill });
 
                     using var grandPaint = new SKPaint { Color = ParseColor(element.TotalTextColor), IsAntialias = true };
-                    canvas.DrawText(row.Label, contentLeft + cellPadding, barTop + barHeight * 0.65f, SKTextAlign.Left, grandTotalFont, grandPaint);
+                    canvas.DrawShaped(row.Label, contentLeft + cellPadding, barTop + barHeight * 0.65f, SKTextAlign.Left, grandTotalFont, grandPaint);
 
                     var valX = contentLeft + columnWidths[0];
                     for (int i = 0; i < row.Values.Count && i + 1 < columnWidths.Length; i++)
@@ -3535,7 +3568,7 @@ public class ReportRenderer : IDisposable
             {
                 if (baseline > rect.Bottom - 2 * _renderScale)
                     break;
-                canvas.DrawText(line, rect.MidX, baseline, SKTextAlign.Center, italicFont, footnotePaint);
+                canvas.DrawShaped(line, rect.MidX, baseline, SKTextAlign.Center, italicFont, footnotePaint);
                 baseline += FootnoteLineStep(element);
             }
         }
@@ -3557,7 +3590,7 @@ public class ReportRenderer : IDisposable
         foreach (var word in footnote.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             var candidate = line.Length == 0 ? word : line + " " + word;
-            if (line.Length > 0 && font.MeasureText(candidate) > maxWidth)
+            if (line.Length > 0 && font.MeasureShaped(candidate) > maxWidth)
             {
                 lines.Add(line);
                 line = word;
@@ -3594,7 +3627,7 @@ public class ReportRenderer : IDisposable
         else
         {
             // Draw title centered in header area (offset by top margin)
-            canvas.DrawText(_config.Title, width / 2f, marginTop + headerHeight / 2 + 6 * _renderScale, SKTextAlign.Center, _headerFont, _headerPaint);
+            canvas.DrawShaped(_config.Title, width / 2f, marginTop + headerHeight / 2 + 6 * _renderScale, SKTextAlign.Center, _headerFont, _headerPaint);
         }
 
         // Draw separator line
@@ -3658,7 +3691,7 @@ public class ReportRenderer : IDisposable
         var currentY = topPadding + 18f * _renderScale;
         if (!string.IsNullOrEmpty(companyInfo.Name))
         {
-            canvas.DrawText(companyInfo.Name, textStartX, currentY, SKTextAlign.Left, companyNameFont, blackPaint);
+            canvas.DrawShaped(companyInfo.Name, textStartX, currentY, SKTextAlign.Left, companyNameFont, blackPaint);
             currentY += companyNameFontSize + 2 * _renderScale;
         }
 
@@ -3673,9 +3706,12 @@ public class ReportRenderer : IDisposable
         if (!string.IsNullOrEmpty(companyInfo.Country))
             addressParts.Add(companyInfo.Country);
 
+        var detailsRight = textStartX;
         if (addressParts.Count > 0)
         {
-            canvas.DrawText(string.Join(", ", addressParts), textStartX, currentY, SKTextAlign.Left, detailFont, blackPaint);
+            var address = string.Join(", ", addressParts);
+            detailsRight = Math.Max(detailsRight, textStartX + detailFont.MeasureShaped(address));
+            canvas.DrawShaped(address, textStartX, currentY, SKTextAlign.Left, detailFont, blackPaint);
             currentY += detailFontSize + 1 * _renderScale;
         }
 
@@ -3688,7 +3724,9 @@ public class ReportRenderer : IDisposable
 
         if (contactParts.Count > 0)
         {
-            canvas.DrawText(string.Join("  |  ", contactParts), textStartX, currentY, SKTextAlign.Left, detailFont, blackPaint);
+            var contact = string.Join("  |  ", contactParts);
+            detailsRight = Math.Max(detailsRight, textStartX + detailFont.MeasureShaped(contact));
+            canvas.DrawShaped(contact, textStartX, currentY, SKTextAlign.Left, detailFont, blackPaint);
             currentY += detailFontSize + 2 * _renderScale;
         }
 
@@ -3700,8 +3738,18 @@ public class ReportRenderer : IDisposable
             currentY = Math.Max(currentY, logoBottom);
         }
         currentY += 4 * _renderScale;
-        canvas.DrawText(_config.Title, width / 2f, currentY, SKTextAlign.Center, titleFont, blackPaint);
+        // A nonprofit statement's long title centred under long contact details would run into them, so it moves to the right margin when that clears them.
+        var titleWidth = titleFont.MeasureShaped(_config.Title);
+        var gap = 12 * _renderScale;
+        var rightEdge = width - (float)_config.PageMargins.Right * _renderScale;
+        if (IsNonprofitStatement && width / 2f - titleWidth / 2 < detailsRight + gap && rightEdge - titleWidth >= detailsRight + gap)
+            canvas.DrawShaped(_config.Title, rightEdge, currentY, SKTextAlign.Right, titleFont, blackPaint);
+        else
+            canvas.DrawShaped(_config.Title, width / 2f, currentY, SKTextAlign.Center, titleFont, blackPaint);
     }
+
+    private bool IsNonprofitStatement => _config.Elements.OfType<AccountingTableReportElement>()
+        .Any(e => e.ReportType is AccountingReportType.StatementOfActivities or AccountingReportType.FunctionalExpenses);
 
     private void RenderFooter(SKCanvas canvas, int width, int height)
     {
@@ -3727,7 +3775,7 @@ public class ReportRenderer : IDisposable
 
         var timeFormat = _config.Use24HourFormat ? "HH:mm" : "h:mm tt";
         var timestamp = DateTime.Now.ToString($"MMM dd, yyyy {timeFormat}");
-        canvas.DrawText($"{Tr("Generated")}: {timestamp}", marginLeft, footerY + footerHeight / 2 + 4 * _renderScale, SKTextAlign.Left, footerFont, footerPaint);
+        canvas.DrawShaped($"{Tr("Generated")}: {timestamp}", marginLeft, footerY + footerHeight / 2 + 4 * _renderScale, SKTextAlign.Left, footerFont, footerPaint);
 
         // Draw page number if enabled
         if (_config.ShowPageNumbers)
@@ -3735,8 +3783,26 @@ public class ReportRenderer : IDisposable
             var pageText = _config.TotalPageCount > 1
                 ? $"{Tr("Page")} {_config.CurrentPageNumber} {Tr("of")} {_config.TotalPageCount}"
                 : $"{Tr("Page")} {_config.CurrentPageNumber}";
-            canvas.DrawText(pageText, width - marginRight, footerY + footerHeight / 2 + 4 * _renderScale, SKTextAlign.Right, footerFont, footerPaint);
+            canvas.DrawShaped(pageText, width - marginRight, footerY + footerHeight / 2 + 4 * _renderScale, SKTextAlign.Right, footerFont, footerPaint);
         }
+    }
+
+    // The line sits centred between the timestamp and the page number, and links to the website in a PDF, where a page can hold a link.
+    private void RenderMadeWithLine(SKCanvas canvas, int width, int height)
+    {
+        var footerHeight = PageDimensions.FooterHeight * _renderScale;
+        var baseline = height - footerHeight + footerHeight / 2 + 4 * _renderScale;
+
+        using var font = new SKFont(_defaultTypeface, MadeWithArgoBooks.FontSize * _renderScale);
+        using var paint = new SKPaint();
+        paint.Color = SKColor.Parse(MadeWithArgoBooks.Grey);
+        paint.IsAntialias = true;
+        canvas.DrawShaped(MadeWithArgoBooks.Text, width / 2f, baseline, SKTextAlign.Center, font, paint);
+
+        var textWidth = font.MeasureShaped(MadeWithArgoBooks.Text);
+        using var link = canvas.DrawUrlAnnotation(
+            new SKRect(width / 2f - textWidth / 2, baseline - font.Size, width / 2f + textWidth / 2, baseline + font.Size / 3),
+            MadeWithArgoBooks.Url);
     }
 
     #endregion
@@ -3809,15 +3875,15 @@ public class ReportRenderer : IDisposable
         canvas.ClipRect(clipRect);
 
         // Right-aligned text loses its start when clipped, which would turn $1,189,180 into 189,180, so it is drawn smaller to fit.
-        var size = align == SKTextAlign.Right ? FittedFontSize(font.MeasureText(text), x - clipRect.Left, font.Size) : font.Size;
+        var size = align == SKTextAlign.Right ? FittedFontSize(font.MeasureShaped(text), x - clipRect.Left, font.Size) : font.Size;
         if (size < font.Size)
         {
             using var fitted = new SKFont(font.Typeface, size);
-            canvas.DrawText(text, x, y, align, fitted, paint);
+            canvas.DrawShaped(text, x, y, align, fitted, paint);
         }
         else
         {
-            canvas.DrawText(text, x, y, align, font, paint);
+            canvas.DrawShaped(text, x, y, align, font, paint);
         }
 
         canvas.Restore();
@@ -3935,7 +4001,7 @@ public class ReportRenderer : IDisposable
         using var textPaint = new SKPaint();
         textPaint.Color = SKColors.Black;
         textPaint.IsAntialias = true;
-        canvas.DrawText(message, rect.MidX, rect.MidY, SKTextAlign.Center, font, textPaint);
+        canvas.DrawShaped(message, rect.MidX, rect.MidY, SKTextAlign.Center, font, textPaint);
 
         var borderPaint = new SKPaint { Color = SKColors.Black, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
         canvas.DrawRect(rect, borderPaint);
@@ -4101,7 +4167,7 @@ public class ReportRenderer : IDisposable
     }
 
     private (DateTime Start, DateTime End) SummaryDateRange() =>
-        _config.Filters.GetDateRange(_companyData?.GetEarliestDate());
+        _config.Filters.GetDateRange(_companyData?.GetEarliestDate(), FinancialYear.For(_companyData));
 
     private (DateTime Start, DateTime End) SummaryComparisonRange(DateTime start, DateTime end) =>
         ComparisonPeriod.For(DateRangePresetExtensions.ParseDateRange(_config.Filters.DatePresetName), start, end);
@@ -4119,8 +4185,6 @@ public class ReportRenderer : IDisposable
         _textPaint.Dispose();
         _headerPaint.Dispose();
         _borderPaint.Dispose();
-        _defaultTypeface.Dispose();
-        _boldTypeface.Dispose();
         _defaultFont.Dispose();
         _headerFont.Dispose();
         GC.SuppressFinalize(this);

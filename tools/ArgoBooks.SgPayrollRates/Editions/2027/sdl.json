@@ -1,0 +1,12 @@
+{
+  "sources": [
+    "https://www.cpf.gov.sg/employer/employer-obligations/skills-development-levy",
+    "https://www.cpf.gov.sg/service/article/how-do-i-calculate-and-pay-the-skills-development-levy-sdl",
+    "https://file.go.gov.sg/sdl-noa2023faqs.pdf"
+  ],
+  "ratePercent": 0.25,
+  "wageCap": 4500,
+  "minimum": 2,
+  "maximum": 11.25,
+  "payNowUen": "T16GB0003CSDF"
+}

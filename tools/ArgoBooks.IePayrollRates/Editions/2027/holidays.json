@@ -1,0 +1,21 @@
+{
+  "sources": [
+    {
+      "covers": "The ten public holiday dates of 2027: 1 January, 1 February, 17 March, 29 March, 3 May, 7 June, 2 August, 25 October, 25 and 26 December",
+      "url": "https://www.citizensinformation.ie/en/employment/employment-rights-and-conditions/leave-and-holidays/public-holidays/",
+      "checked": "2026-12-31"
+    }
+  ],
+  "holidays": [
+    { "date": "2027-01-01", "name": "New Year's Day" },
+    { "date": "2027-02-01", "name": "Saint Brigid's Day" },
+    { "date": "2027-03-17", "name": "Saint Patrick's Day" },
+    { "date": "2027-03-29", "name": "Easter Monday" },
+    { "date": "2027-05-03", "name": "May public holiday" },
+    { "date": "2027-06-07", "name": "June public holiday" },
+    { "date": "2027-08-02", "name": "August public holiday" },
+    { "date": "2027-10-25", "name": "October public holiday" },
+    { "date": "2027-12-25", "name": "Christmas Day" },
+    { "date": "2027-12-26", "name": "Saint Stephen's Day" }
+  ]
+}

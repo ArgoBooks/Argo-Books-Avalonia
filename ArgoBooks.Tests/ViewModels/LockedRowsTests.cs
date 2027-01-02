@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
@@ -335,5 +336,58 @@ public class LockedRowsTests : ModalViewModelTestBase
         Assert.True(row.IsLocked);
         Assert.False(row.IsUndoReturnLocked);
         page.Cleanup();
+    }
+
+    // A purchase bought before a filed period with goods found lost inside it, where the loss took back tax the return reported.
+    private LostDamaged AddFiledLoss()
+    {
+        var purchase = AddExpense("PUR-1", new DateTime(2025, 12, 20));
+        var loss = new LostDamaged
+        {
+            Id = "LOST-001", InventoryItemId = purchase.Id, LineIndex = 0, Quantity = 1, Reason = LostDamagedReason.Lost,
+            DateDiscovered = new DateTime(2026, 2, 10), ValueLost = 10m,
+            ReversedTax = [new RecordedTaxPart { AgencyId = "zz-tax", PartId = "zz-vat", Name = "VAT", Percent = 20m, Taxable = 10m, Amount = 2m }]
+        };
+        Company.LostDamaged.Add(loss);
+        return loss;
+    }
+
+    [Fact]
+    public void UndoLost_IsLockedOnBothPages_WhenAFiledReturnCountedTheTaxItTookBack()
+    {
+        FileQ1();
+        AddFiledLoss();
+
+        var expenses = new ExpensesPageViewModel();
+        var row = expenses.Expenses.Single();
+        Assert.False(row.IsLocked);
+        Assert.True(row.IsUndoLostLocked);
+        Assert.Contains("Q1 2026", row.UndoLostTip);
+        expenses.Cleanup();
+
+        var losses = new LostDamagedPageViewModel();
+        var item = losses.Items.Single();
+        Assert.True(item.IsLocked);
+        Assert.Contains("Q1 2026", item.UndoTip);
+        losses.Cleanup();
+    }
+
+    [Fact]
+    public void UndoLost_IsOpen_ForALossThatTookNoTaxBack()
+    {
+        FileQ1();
+        AddFiledLoss().ReversedTax = null;
+
+        var expenses = new ExpensesPageViewModel();
+        var row = expenses.Expenses.Single();
+        Assert.False(row.IsUndoLostLocked);
+        Assert.Equal("Undo Lost / Damaged", row.UndoLostTip);
+        expenses.Cleanup();
+
+        var losses = new LostDamagedPageViewModel();
+        var item = losses.Items.Single();
+        Assert.False(item.IsLocked);
+        Assert.Equal("Undo", item.UndoTip);
+        losses.Cleanup();
     }
 }

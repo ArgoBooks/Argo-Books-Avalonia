@@ -1,0 +1,230 @@
+name: Release iPhone app
+
+# A mobile-v tag such as mobile-v1.0.0 builds the iPhone app and, when the IOS_UPLOAD variable is true, signs it and sends it to TestFlight.
+# Run workflow only builds it, unsigned. See docs/Mobile-release.md.
+on:
+  push:
+    tags: ["mobile-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag matches the app's version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(sed -n 's:.*<ApplicationDisplayVersion>\(.*\)</ApplicationDisplayVersion>.*:\1:p' ArgoBooks.Mobile/ArgoBooks.Mobile.csproj)"
+          if [ "mobile-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error title=Version mismatch::The tag is $GITHUB_REF_NAME but ApplicationDisplayVersion in ArgoBooks.Mobile/ArgoBooks.Mobile.csproj is $version"
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ArgoBooks.Mobile/global.json
+
+      - name: Run the phone app's tests
+        # The tests run from the app's folder so they use the .NET version its global.json picks.
+        working-directory: ArgoBooks.Mobile
+        run: dotnet test ../ArgoBooks.Mobile.Tests/ArgoBooks.Mobile.Tests.csproj
+
+  build:
+    name: Build the app
+    # The app reaches TestFlight from this job, so it waits for the tests.
+    needs: tests
+    # Apple wants builds made with the iOS 27 SDK from April 2027, which only this image has; the repository is public, so its minutes cost nothing.
+    runs-on: xcode-27
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      # Signing and TestFlight happen only for a tag, and only once the IOS_UPLOAD variable is true, like PLAY_UPLOAD for Android.
+      UPLOAD: ${{ github.ref_type == 'tag' && vars.IOS_UPLOAD == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Work out the version
+        id: version
+        run: |
+          # The iPhone app ships under the Android app's version, so one tag releases the same version on both phones.
+          version="$(sed -n 's:.*<ApplicationDisplayVersion>\(.*\)</ApplicationDisplayVersion>.*:\1:p' ArgoBooks.Mobile/ArgoBooks.Mobile.csproj)"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
+            echo "::error title=Bad version::ApplicationDisplayVersion must be three numbers such as 1.2.3, but it is '$version'"
+            exit 1
+          fi
+          # Apple refuses a build number it has seen before for the app, so each run gets the next one.
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Version $version, build $GITHUB_RUN_NUMBER"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ArgoBooks.Mobile.iOS/global.json
+
+      - name: Install the iOS workload
+        working-directory: ArgoBooks.Mobile.iOS
+        run: dotnet workload install ios
+
+      - name: Choose Xcode
+        working-directory: ArgoBooks.Mobile.iOS
+        run: bash Signing/select-xcode.sh
+
+      - name: Check the signing secrets
+        if: env.UPLOAD == 'true'
+        env:
+          IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=()
+          for name in IOS_DIST_P12 IOS_DIST_P12_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER_ID APPLE_TEAM_ID; do
+            [ -n "${!name:-}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error title=iPhone secrets missing::Missing: ${missing[*]} (docs/Mobile-release.md)"
+            exit 1
+          fi
+
+      - name: Set up signing
+        id: signing
+        if: env.UPLOAD == 'true'
+        env:
+          IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          keychain="$RUNNER_TEMP/argo-ios.keychain-db"
+          p12="$RUNNER_TEMP/distribution.p12"
+          p8="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+          trap 'rm -f "$p12"' EXIT
+          keychain_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$keychain_password"
+          printf '%s' "$IOS_DIST_P12" | base64 --decode > "$p12"
+          printf '%s' "$APPLE_API_KEY_P8" | base64 --decode > "$p8"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$p12" -k "$keychain" -P "$IOS_DIST_P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
+          # codesign only finds identities in keychains on the search list, so the new one joins the user's.
+          existing="$(security list-keychains -d user | tr -d '"' | xargs)"
+          # shellcheck disable=SC2086
+          security list-keychains -d user -s "$keychain" $existing
+          security find-certificate -c "Apple Distribution" -p "$keychain" > "$RUNNER_TEMP/distribution.pem"
+          echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
+          echo "p8=$p8" >> "$GITHUB_OUTPUT"
+          APPLE_API_KEY_PATH="$p8" python3 ArgoBooks.Mobile.iOS/Signing/provision.py "$RUNNER_TEMP/distribution.pem"
+
+      - name: Build the widgets and the share screen
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          WIDGETS_PROFILE: ${{ steps.signing.outputs.widgets_profile }}
+          SHARE_PROFILE: ${{ steps.signing.outputs.share_profile }}
+          KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: bash ArgoBooks.Mobile.iOS/Native/build.sh "$VERSION" "$BUILD"
+
+      - name: Build the app
+        working-directory: ArgoBooks.Mobile.iOS
+        env:
+          APP_PROFILE: ${{ steps.signing.outputs.app_profile }}
+          KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          versions=(-p:ApplicationDisplayVersion="$VERSION" -p:ApplicationVersion="$BUILD")
+          if [ "$UPLOAD" = "true" ]; then
+            dotnet publish ArgoBooks.Mobile.iOS.csproj -c Release -f net10.0-ios "${versions[@]}" \
+              -p:ArchiveOnBuild=true -p:CodesignKey="Apple Distribution" -p:CodesignProvision="$APP_PROFILE" \
+              -p:CodesignKeychain="$KEYCHAIN"
+          else
+            dotnet publish ArgoBooks.Mobile.iOS.csproj -c Release -f net10.0-ios "${versions[@]}" \
+              -p:EnableCodeSigning=false -p:BuildIpa=false -o "$RUNNER_TEMP/out"
+            app="$(find bin/Release -name 'ArgoBooks.Mobile.iOS.app' -type d -path '*ios-arm64*' | head -1)"
+            [ -d "$app" ] || { echo "::error::No app bundle was built"; exit 1; }
+            echo "Built $app"
+            ls "$app/PlugIns" "$app/Frameworks" || true
+            mkdir -p "$GITHUB_WORKSPACE/dist"
+            ditto -c -k --keepParent "$app" "$GITHUB_WORKSPACE/dist/ArgoBooks-iOS-$VERSION-UNSIGNED.zip"
+          fi
+
+      - name: Upload to TestFlight
+        if: env.UPLOAD == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          P8: ${{ steps.signing.outputs.p8 }}
+          APP_PROFILE: ${{ steps.signing.outputs.app_profile }}
+          WIDGETS_PROFILE: ${{ steps.signing.outputs.widgets_profile }}
+          SHARE_PROFILE: ${{ steps.signing.outputs.share_profile }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          archive="$(find "$HOME/Library/Developer/Xcode/Archives" -name '*.xcarchive' -type d -print0 | xargs -0 ls -dt | head -1)"
+          [ -d "$archive" ] || { echo "::error::The build made no archive"; exit 1; }
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.argorobots.argobooks</key><string>$APP_PROFILE</string>
+              <key>com.argorobots.argobooks.widgets</key><string>$WIDGETS_PROFILE</string>
+              <key>com.argorobots.argobooks.share</key><string>$SHARE_PROFILE</string>
+            </dict>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" -authenticationKeyPath "$P8" -authenticationKeyID "$APPLE_API_KEY_ID" \
+            -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID"
+          echo "::notice title=Uploaded to App Store Connect::Argo Books $VERSION ($BUILD) reaches TestFlight once Apple has processed it, usually within half an hour."
+
+      - name: Remove the signing files
+        if: always() && steps.signing.outputs.keychain != ''
+        env:
+          KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+          P8: ${{ steps.signing.outputs.p8 }}
+        run: |
+          security delete-keychain "$KEYCHAIN" || true
+          rm -f "$P8" "$RUNNER_TEMP/distribution.pem"
+
+      - name: Upload the unsigned app
+        if: env.UPLOAD != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-app-unsigned
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0

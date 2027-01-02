@@ -221,7 +221,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterCustomers();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.CustomerModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -242,7 +242,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
         FilterTag = "All";
         SearchQuery = null;
         CurrentPage = 1;
-        FilterCustomers();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -252,7 +252,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Loads customers from the company data.
     /// </summary>
-    private void LoadCustomers()
+    internal void LoadCustomers()
     {
         _allCustomers.Clear();
         Customers.Clear();

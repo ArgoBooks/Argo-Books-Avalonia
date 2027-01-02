@@ -252,6 +252,9 @@
         <!-- Settings Modal -->
         <modals:SettingsModal DataContext="{Binding SettingsModalViewModel}" />
 
+        <!-- Declared before the upgrade window, which its download button opens on top of it. -->
+        <modals:EwayBillsModal DataContext="{Binding EwayBillsModalViewModel}" />
+
         <!-- Declared after Settings so it draws on top, which lets a Premium prompt inside Settings open it without throwing away where the user was. -->
         <modals:UpgradeModal DataContext="{Binding UpgradeModalViewModel}" />
 
@@ -271,6 +274,10 @@
         <!-- QuickBooks Import Modal -->
         <modals:QuickBooksImportModal DataContext="{Binding QuickBooksImportModalViewModel}" />
 
+        <!-- Xero and MYOB AccountRight import, and the summary shown before it writes anything -->
+        <modals:BooksImportModal DataContext="{Binding BooksImportModalViewModel}" />
+        <modals:BooksImportSummaryModal DataContext="{Binding BooksImportSummaryViewModel}" />
+
         <!-- Asks for the right file before any import opens a picker -->
         <modals:ImportFilePromptModal DataContext="{Binding ImportFilePromptModalViewModel}" />
 
@@ -281,6 +288,9 @@
 
         <!-- Import Result Dialog -->
         <modals:ImportResultDialog DataContext="{Binding ImportResultDialogViewModel}" />
+
+        <!-- Shows what a QuickBooks Desktop, Reckon or Tally file brings in before it is written -->
+        <modals:LedgerImportPreviewModal DataContext="{Binding LedgerImportPreviewModalViewModel}" />
 
         <!-- Import Mapping Dialog -->
         <modals:ImportMappingDialog DataContext="{Binding ImportMappingDialogViewModel}" />
@@ -294,6 +304,11 @@
         <!-- Export As Modal -->
         <modals:ExportAsModal DataContext="{Binding ExportAsModalViewModel}" />
         <modals:SendToAccountantModal DataContext="{Binding SendToAccountantModalViewModel}" />
+        <modals:GifiExportModal DataContext="{Binding GifiExportModalViewModel}" />
+        <modals:DatevExportModal DataContext="{Binding DatevExportModalViewModel}" />
+        <modals:DominioExportModal DataContext="{Binding DominioExportModalViewModel}" />
+        <modals:PohodaExportModal DataContext="{Binding PohodaExportModalViewModel}" />
+        <modals:CzechFlatTaxModal DataContext="{Binding CzechFlatTaxModalViewModel}" />
 
         <!-- Note: PasswordPromptModal is now at MainWindow level to appear above WelcomeScreen -->
 
@@ -312,6 +327,9 @@
         <modals:InvoiceModals DataContext="{Binding InvoiceModalsViewModel}" />
         <modals:QuotesModals DataContext="{Binding QuotesModalsViewModel}" />
         <modals:RefundModals DataContext="{Binding RefundModalsViewModel}" />
+        <modals:GstNoteModal DataContext="{Binding GstNoteModalViewModel}" />
+        <modals:EInvoiceDetailsModal DataContext="{Binding EInvoiceDetailsModalViewModel}" />
+        <modals:EInvoiceCorrectionModal DataContext="{Binding EInvoiceCorrectionModalViewModel}" />
         <modals:InvoiceTemplateDesignerModal DataContext="{Binding InvoiceTemplateDesignerViewModel}" />
         <modals:TransactionModals DataContext="{Binding ExpenseModalsViewModel}" />
         <modals:TransactionModals DataContext="{Binding RevenueModalsViewModel}" />
@@ -336,13 +354,73 @@
         <modals:MileagePayBackModal DataContext="{Binding MileagePayBackViewModel}" />
         <modals:SalesTaxModals DataContext="{Binding SalesTaxModalsViewModel}" />
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
+        <modals:UsEmployeeModal DataContext="{Binding UsEmployeeModalViewModel}" />
+        <modals:IndiaPayRunModal DataContext="{Binding IndiaPayRunModalViewModel}" />
+        <modals:IndiaPayrollFilingsModal DataContext="{Binding IndiaPayrollFilingsModalViewModel}" />
+        <modals:IndiaRemittanceModal DataContext="{Binding IndiaRemittanceModalViewModel}" />
+        <modals:IndiaFinalSettlementModal DataContext="{Binding IndiaFinalSettlementModalViewModel}" />
+        <modals:IndiaBonusGratuityModal DataContext="{Binding IndiaBonusGratuityModalViewModel}" />
+        <modals:IndiaEmployeeModal DataContext="{Binding IndiaEmployeeModalViewModel}" />
+        <modals:IndiaPayrollSetupModal DataContext="{Binding IndiaPayrollSetupModalViewModel}" />
+        <modals:SalaryComponentsModal DataContext="{Binding IndiaSalaryComponentsModalViewModel}" />
+        <modals:ZaPayrollModals DataContext="{Binding ZaPayrollHub}" />
+        <modals:SgPayrollModals DataContext="{Binding SgPayrollHub}" />
+        <modals:IePayrollModals DataContext="{Binding IePayrollHub}" />
+        <modals:CoPayrollModals DataContext="{Binding CoPayrollHub}" />
+        <modals:DianResolutionModal DataContext="{Binding DianResolutionModalViewModel}" />
+        <modals:FranchiseModals DataContext="{Binding FranchiseHub}" />
+        <modals:NonprofitModals DataContext="{Binding NonprofitHub}" />
+        <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
+        <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />
+        <modals:UsYearEndModal DataContext="{Binding UsYearEndModalViewModel}" />
         <modals:PayRunModals DataContext="{Binding PayRunModalsViewModel}" />
         <modals:YearEndModal DataContext="{Binding YearEndModalViewModel}" />
         <modals:ContractorSlipsModal DataContext="{Binding ContractorSlipsModalViewModel}" />
         <modals:TaxSummaryModal DataContext="{Binding TaxSummaryModalViewModel}" />
+        <modals:IndiaTaxSummaryModal DataContext="{Binding IndiaTaxSummaryModalViewModel}" />
+        <modals:TdsModal DataContext="{Binding SupplierTdsModalViewModel}" />
+        <modals:DueDatesModal DataContext="{Binding DueDatesModalViewModel}" />
+        <modals:CompositionReturnModal DataContext="{Binding CompositionReturnModalViewModel}" />
+        <modals:Gstr1Modal DataContext="{Binding Gstr1ModalViewModel}" />
+        <modals:Gstr1ChangesModal DataContext="{Binding Gstr1ChangesModalViewModel}" />
+        <modals:Gstr3bModal DataContext="{Binding Gstr3bModalViewModel}" />
+        <modals:SpainReturnModal DataContext="{Binding SpainReturnModalViewModel}" />
+        <!-- The settings window opens these two, so they are declared after it and draw on top. -->
+        <modals:VerifactuRecordsModal DataContext="{Binding VerifactuRecordsModalViewModel}" />
+        <modals:VerifactuDeclarationModal DataContext="{Binding VerifactuDeclarationModalViewModel}" />
+        <modals:Gstr9Modal DataContext="{Binding Gstr9ModalViewModel}" />
+        <modals:SimplesDasModal DataContext="{Binding SimplesDasModalViewModel}" />
+        <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
+        <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
+        <modals:ImportGstr2bModal DataContext="{Binding ImportGstr2bModalViewModel}" />
 
         <!-- The invoice modal opens this one, so it is declared after it and draws on top. -->
         <modals:EditCompanyModal DataContext="{Binding EditCompanyModalViewModel}" />
+
+        <!-- Edit Company opens this one, so it is declared after it and draws on top. -->
+        <modals:DocumentNumbersModal DataContext="{Binding DocumentNumbersModalViewModel}" />
+
+        <!-- The invoice's sent card opens this one, so it is declared after the invoice modal and draws on top. -->
+        <modals:ShareOnWhatsAppModal DataContext="{Binding ShareOnWhatsAppViewModel}" />
+
+        <modals:ReferFriendModal DataContext="{Binding ReferFriendModalViewModel}" />
+
+        <!-- A German invoice opens this one when it is sent, so it is declared after the invoice modal and draws on top. -->
+        <modals:GermanEInvoiceModal DataContext="{Binding GermanEInvoiceModalViewModel}" />
+
+        <!-- The e-invoicing settings tab opens this one, so it is declared after the settings modal and draws on top. -->
+        <modals:ChileFoliosModal DataContext="{Binding ChileFoliosModalViewModel}" />
+
+        <!-- Incoming supplier invoices, opened from the Expenses page -->
+        <modals:IncomingEInvoicesModal DataContext="{Binding IncomingEInvoicesModalViewModel}" />
+
+        <!-- French invoices open the send window from the invoice modal, and e-reporting opens from Settings, so both draw on top. -->
+        <modals:FrenchSendModal DataContext="{Binding FrenchSendModalViewModel}" />
+        <modals:FrenchEReportingModal DataContext="{Binding FrenchEReportingModalViewModel}" />
+
+        <!-- Connecting to ZATCA opens from Settings, and the UAE send window from the invoice window, so both draw on top. -->
+        <modals:ZatcaConnectModal DataContext="{Binding ZatcaConnectModalViewModel}" />
+        <modals:UaeSendModal DataContext="{Binding UaeSendModalViewModel}" />
 
         <!-- Unsaved Changes Dialog -->
         <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}" />

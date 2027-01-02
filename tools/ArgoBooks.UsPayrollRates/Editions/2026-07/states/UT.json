@@ -1,0 +1,219 @@
+{
+  "state": "UT",
+  "name": "Utah",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": true,
+  "carriedForward": false,
+  "withholdingAgency": {
+    "id": "state:UT",
+    "name": "Utah State Tax Commission"
+  },
+  "unemploymentAgency": {
+    "id": "sui:UT",
+    "name": "Utah Department of Workforce Services"
+  },
+  "newHire": {
+    "url": "https://jobs.utah.gov/ui/employer",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Annually",
+      "due": {
+        "rule": "annual",
+        "month": 1,
+        "day": 31
+      }
+    },
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    },
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 31
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 50700,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": true,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.0445,
+    "allowanceRate": 0.013,
+    "schedules": [
+      {
+        "periods": 52,
+        "single": {
+          "baseAllowance": 9,
+          "threshold": 180
+        },
+        "married": {
+          "baseAllowance": 19,
+          "threshold": 360
+        }
+      },
+      {
+        "periods": 26,
+        "single": {
+          "baseAllowance": 19,
+          "threshold": 360
+        },
+        "married": {
+          "baseAllowance": 37,
+          "threshold": 719
+        }
+      },
+      {
+        "periods": 24,
+        "single": {
+          "baseAllowance": 20,
+          "threshold": 390
+        },
+        "married": {
+          "baseAllowance": 40,
+          "threshold": 779
+        }
+      },
+      {
+        "periods": 12,
+        "single": {
+          "baseAllowance": 40,
+          "threshold": 779
+        },
+        "married": {
+          "baseAllowance": 81,
+          "threshold": 1558
+        }
+      },
+      {
+        "periods": 4,
+        "single": {
+          "baseAllowance": 121,
+          "threshold": 2337
+        },
+        "married": {
+          "baseAllowance": 243,
+          "threshold": 4674
+        }
+      },
+      {
+        "periods": 2,
+        "single": {
+          "baseAllowance": 243,
+          "threshold": 4674
+        },
+        "married": {
+          "baseAllowance": 485,
+          "threshold": 9348
+        }
+      },
+      {
+        "periods": 1,
+        "single": {
+          "baseAllowance": 485,
+          "threshold": 9348
+        },
+        "married": {
+          "baseAllowance": 970,
+          "threshold": 18696
+        }
+      }
+    ],
+    "daily": {
+      "single": {
+        "baseAllowance": 2,
+        "threshold": 36
+      },
+      "married": {
+        "baseAllowance": 4,
+        "threshold": 72
+      }
+    }
+  },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0445
+      }
+    ],
+    "personalCredit": 966,
+    "personalCreditPhaseout": {
+      "from": 18696,
+      "to": 93003.69,
+      "minimum": 0
+    },
+    "sources": [
+      {
+        "title": "Utah Code 59-10-104 (tax = state taxable income x 4.45%), amended by Chapter 250, 2026 General Session (S.B. 60), retrospective to taxable years beginning January 1, 2026",
+        "edition": "Effective 1/1/2026",
+        "url": "https://le.utah.gov/xcode/title59/chapter10/C59-10-S104_2026050620260506.pdf"
+      },
+      {
+        "title": "Utah Code 59-10-1018 (taxpayer tax credit = 6% of the federal standard deduction claimed, reduced by $.013 for each dollar of state taxable income over the single base amount, $15,095 indexed from 2020)",
+        "edition": "Effective 1/1/2026, amended by Chapter 299, 2026 General Session",
+        "url": "https://le.utah.gov/xcode/Title59/Chapter10/C59-10-S1018_2026050620260506.pdf"
+      },
+      {
+        "title": "S.B. 60 Income Tax Rate Amendments, enrolled (4.5% to 4.45%)",
+        "edition": "2026 General Session",
+        "url": "https://le.utah.gov/Session/2026/bills/enrolled/SB0060.pdf"
+      },
+      {
+        "title": "2026 TC-40 draft (single base phase-out amount $18,696, 6% initial credit, 1.3% phase-out)",
+        "edition": "2026 draft",
+        "url": "https://tax.utah.gov/forms/drafts/tc-40.pdf"
+      },
+      {
+        "title": "Pub 14 Utah Withholding Tax Guide (4.45%, 1.3% phase-out; annual thresholds $9,348 single / $18,696 married, the withholding halves of the return amounts)",
+        "edition": "Rev. 04/26, effective June 1, 2026",
+        "url": "https://tax.utah.gov/forms-pubs/pub-14/"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "Utah Pub 14 Withholding Tax Guide: Schedules 1 to 8 (4.45% rate, base allowances, 1.3% allowance phase-out), examples 1 to 6, due dates (annual, quarterly and monthly payers), exempt W-4 notes",
+      "edition": "Rev. 04/26",
+      "url": "https://tax.utah.gov/forms-pubs/pub-14/"
+    },
+    {
+      "title": "DOL Significant Provisions of State UI Laws (UT taxable wage base 50,700)",
+      "edition": "Effective July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf"
+    },
+    {
+      "title": "Utah UI tax rates page (new employers get an industry rate set at registration, owner types the assigned rate in setup; 1% floor stated in the Employer Handbook)",
+      "edition": "current",
+      "url": "https://jobs.utah.gov/ui/employer/public/Questions/TaxRates.aspx"
+    },
+    {
+      "title": "Utah Employer Handbook (wages reported by the last day of the month after the quarter; new employer basic rate not less than 1%)",
+      "edition": "current",
+      "url": "https://jobs.utah.gov/UI/Employer/Public/Handbook/EmployerHandbookFAQs.aspx"
+    },
+    {
+      "title": "Utah New Hire Reporting Handbook (report within 20 days of the first day of work; online at jobs.utah.gov/ui/employer)",
+      "edition": "current",
+      "url": "https://jobs.utah.gov/UI/Employer/Public/NewHire/NewHireHandbook.aspx"
+    }
+  ]
+}

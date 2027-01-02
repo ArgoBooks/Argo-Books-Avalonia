@@ -13,6 +13,25 @@ public static class ImportTracking
     public const string BankPhoto = "bank-photo";
     public const string BankFile = "bank-file";
     public const string Spreadsheet = "spreadsheet";
+    public const string Shopify = "shopify";
+    public const string Steam = "steam";
+    public const string Square = "square";
+    public const string Salla = "salla";
+
+    /// <summary>The note a bank statement import puts on each sale and purchase it brings in.</summary>
+    public const string BankNote = "Imported from bank statement";
+
+    /// <summary>The note a Shopify sync puts on each record it brings in, which is how the record is known to come from the sync.</summary>
+    public const string ShopifyNote = "Imported from Shopify";
+
+    /// <summary>The note a Steam sync puts on each record it brings in.</summary>
+    public const string SteamNote = "Imported from Steam";
+
+    /// <summary>The note a Square sync puts on each record it brings in.</summary>
+    public const string SquareNote = "Imported from Square";
+
+    /// <summary>The note a Salla sync puts on each record it brings in.</summary>
+    public const string SallaNote = "Imported from Salla";
 
     /// <summary>A change long after the import is ordinary bookkeeping, not a correction of how it was read.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(30);
@@ -26,9 +45,14 @@ public static class ImportTracking
             _ => BankFile
         };
 
-    /// <summary>Whether a Stripe or Argo Books API sync brought the record in, which mark it only in its notes.</summary>
+    /// <summary>Whether a Stripe, Shopify, Steam, Square or Argo Books API sync brought the record in, which mark it only in its notes.</summary>
     public static bool IsFromSync(Transaction record) =>
-        record.Notes == "Imported from Stripe" || record.Notes.Contains("Imported from the Argo Books API (");
+        record.Notes == "Imported from Stripe" || record.Notes == ShopifyNote || record.Notes == SteamNote || record.Notes == SquareNote
+        || record.Notes.Contains("Imported from the Argo Books API (");
+
+    /// <summary>Whether a bank statement import brought the record in, by the import it names or the note the import puts on it.</summary>
+    public static bool IsFromBankStatement(Transaction record) =>
+        record.ImportSource is BankPdf or BankPhoto or BankFile || record.Notes == BankNote;
 
     /// <summary>The import a record came from, while a change to it still says something about that import.</summary>
     public static string? SourceOf(Transaction record, DateTime utcNow) =>

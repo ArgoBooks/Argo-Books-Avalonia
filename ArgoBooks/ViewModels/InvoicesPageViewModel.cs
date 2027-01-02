@@ -2,6 +2,7 @@
 using ArgoBooks.Controls;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -9,6 +10,7 @@ using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -105,6 +107,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                     1 => "Drafts",
                     2 => "Sent",
                     3 => "Recurring",
+                    4 => "CreditNotes",
                     _ => "All"
                 };
                 SelectTabInternal(tab);
@@ -143,6 +146,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         IsDraftsTab = tab == "Drafts";
         IsSentTab = tab == "Sent";
         IsRecurringTab = tab == "Recurring";
+        IsCreditNotesTab = tab == "CreditNotes";
 
         // Update empty state messages based on tab
         EmptyStateTitle = tab switch
@@ -434,6 +438,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             App.InvoiceModalsViewModel.FiltersApplied += OnFiltersApplied;
             App.InvoiceModalsViewModel.FiltersCleared += OnFiltersCleared;
         }
+        if (App.GstNoteModalViewModel != null)
+            App.GstNoteModalViewModel.NoteSaved += OnNoteSaved;
 
         // Subscribe to currency changes to refresh currency display
         CurrencyService.CurrencyChanged += OnCurrencyChanged;
@@ -530,6 +536,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             App.InvoiceModalsViewModel.FiltersApplied -= OnFiltersApplied;
             App.InvoiceModalsViewModel.FiltersCleared -= OnFiltersCleared;
         }
+        if (App.GstNoteModalViewModel != null)
+            App.GstNoteModalViewModel.NoteSaved -= OnNoteSaved;
         CurrencyService.CurrencyChanged -= OnCurrencyChanged;
         PaymentProviderService.ProvidersChanged -= OnProvidersChanged;
         if (App.CompanyManager != null)
@@ -567,7 +575,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterInvoices();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.InvoiceModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -585,7 +593,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         FilterDueDateTo = null;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterInvoices();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -599,6 +607,9 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         CheckPortalConfiguration();
 
         var companyData = App.CompanyManager?.CompanyData;
+        UsesDocumentSeries = companyData != null && DocumentNumbering.UsesSeries(companyData);
+        ShowsEwayBills = companyData != null && EwayBills.SellsGoods(companyData);
+        LoadEInvoicing(companyData);
         if (companyData?.Invoices == null)
             return;
 
@@ -607,6 +618,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         FilterInvoices();
         LoadPendingRecurring();
         UpdateSentInvoicesCount();
+        LoadNotes();
     }
 
     /// <summary>
@@ -832,12 +844,21 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanRefund = companyData != null
                     && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment),
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
-                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice)
+                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice) ?? BirVoidedTooltip(companyData, invoice),
+                CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
+                VoidsInsteadOfDeleting = Core.Services.Philippines.BirVoids.Locks(companyData, invoice),
+                CanHaveNotes = companyData != null && CorrectionNotes.CanCorrect(companyData, invoice),
+                EInvoice = EInvoiceCellFor(invoice, row.Customer)
             };
         }).ToList();
 
         Invoices.ReplaceAll(pagedInvoices);
     }
+
+    private static string? CancelledNumberTooltip(Invoice invoice) =>
+        DocumentNumbering.CancelsInsteadOfDeleting(invoice) && invoice.Status == InvoiceStatus.Cancelled
+            ? "A cancelled invoice keeps its number, so it stays in your records.".Translate()
+            : null;
 
     /// <summary>An invoice with the values the table filters and sorts on, before its row is built.</summary>
     private readonly record struct InvoiceRow(
@@ -913,7 +934,14 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _isPortalConfigured;
 
-    private void CheckPortalConfiguration() => IsPortalConfigured = PaymentProviderService.IsPortalReady();
+    /// <summary>Whether the payment portal card names Razorpay among the ways customers can pay.</summary>
+    public bool OffersRazorpay => RazorpayRelease.IsOfferedTo(App.CompanyManager?.CompanyData);
+
+    private void CheckPortalConfiguration()
+    {
+        IsPortalConfigured = PaymentProviderService.IsPortalReady();
+        OnPropertyChanged(nameof(OffersRazorpay));
+    }
 
     [RelayCommand]
     private void OpenPortalSettings()
@@ -1046,11 +1074,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             ? oldDate
             : RecurrenceSchedule.FirstOnOrAfter(oldDate, schedule.Frequency, schedule.StartDate.Day, DateTime.Today);
 
+        var history = HistoryFields.RecurringInvoice.Capture(schedule);
         schedule.Status = newStatus;
         schedule.NextInvoiceDate = newDate;
         companyData.MarkAsModified();
         LoadSchedules();
 
+        HistoryFields.RecurringInvoice.Note(history, schedule);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             pausing ? "Pause recurring invoice" : "Resume recurring invoice",
             () => { schedule.Status = oldStatus; schedule.NextInvoiceDate = oldDate; companyData.MarkAsModified(); LoadSchedules(); },
@@ -1171,9 +1201,31 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         var invoice = companyData?.GetInvoice(item.Id);
         if (companyData == null || invoice == null) return;
 
+        if (EInvoiceLock.RefundNeedsCreditNote(companyData, invoice))
+        {
+            await AskForCreditNoteAsync(invoice);
+            return;
+        }
+
         // The invoice list refreshes when the window closes, so a newly-arrived refund Payment appears.
         if (App.RefundModalsViewModel is { } refunds)
             await refunds.OpenForInvoiceAsync(companyData, invoice, onClosed: LoadInvoices);
+    }
+
+    // The tax system holds the invoice, so money given back is first taken off it with a credit note.
+    private static async Task AskForCreditNoteAsync(Invoice invoice)
+    {
+        if (App.ConfirmationDialog is not { } dialog) return;
+        var system = invoice.EInvoice is { } record ? Core.EInvoicing.EInvoiceCountries.SystemName(record.Country) : string.Empty;
+        var result = await dialog.ShowAsync(new ConfirmationDialogOptions
+        {
+            Title = "Credit note first".Translate(),
+            Message = "{0} has invoice {1}, so a refund starts with a credit note for what you're giving back. Once it is issued, record the refund.".TranslateFormat(system, invoice.InvoiceNumber),
+            PrimaryButtonText = "Make a credit note".Translate(),
+            CancelButtonText = "Cancel".Translate()
+        });
+        if (result == ConfirmationResult.Primary)
+            await App.OpenCorrectiveWindowAsync(invoice);
     }
 
     [RelayCommand]
@@ -1181,6 +1233,19 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     {
         App.InvoiceTemplateDesignerViewModel?.OpenTemplateList();
     }
+
+    /// <summary>True for a company whose invoices are numbered from series, which an Indian business's are.</summary>
+    [ObservableProperty]
+    private bool _usesDocumentSeries;
+
+    [RelayCommand]
+    private void OpenDocumentNumbers() => App.DocumentNumbersModalViewModel?.Open();
+
+    [ObservableProperty]
+    private bool _showsEwayBills;
+
+    [RelayCommand]
+    private void OpenEwayBills() => App.EwayBillsModalViewModel?.Open();
 
     #region Payment Portal
 
@@ -1346,6 +1411,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     /// <summary>Held so a cancelled modal's subscription can be detached on the next open.</summary>
     private EventHandler? _paymentSavedHandler;
 
+    [RelayCommand]
+    private void ShareOnWhatsApp(InvoiceDisplayItem? item)
+    {
+        if (item != null)
+            App.ShareOnWhatsAppViewModel?.Open(item.Id);
+    }
+
     /// <summary>
     /// Records a payment against this invoice, with the invoice already chosen.
     /// </summary>
@@ -1416,18 +1488,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             "Cancel".Translate());
         if (!confirmed) return;
 
-        // Same layout the customer was originally sent, matching the view and
-        // publish paths, rather than whatever template is default today.
-        InvoiceTemplate? template = (!string.IsNullOrEmpty(invoice.TemplateId)
-                ? companyData.InvoiceTemplates.FirstOrDefault(t => t.Id == invoice.TemplateId)
-                : null)
-            ?? companyData.InvoiceTemplates.FirstOrDefault(t => t.IsDefault);
-        if (template == null)
-        {
-            List<InvoiceTemplate> defaults = InvoiceTemplateFactory.CreateDefaultTemplates();
-            template = defaults.FirstOrDefault(t => t.IsDefault) ?? defaults.FirstOrDefault();
-        }
-        if (template == null) return;
+        InvoiceTemplate template = InvoiceTemplateFactory.TemplateOf(invoice, companyData);
 
         string currencySymbol = CurrencyInfo.GetSymbol(invoice.OriginalCurrency);
         string failure = string.Empty;
@@ -1436,38 +1497,24 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         {
             // Mirrors the original send: the portal delivers the email when it is
             // configured, otherwise the desktop sends it directly.
-            if (PortalSettings.IsConfigured && App.PaymentPortalService is { } portalService)
+            var sender = new InvoiceSendService(App.PaymentPortalService, freePlanSends: null);
+            if (CzechInvoiceFiles.SendsByEmail(companyData, HasPremium))
             {
-                PortalPublishResponse response = await portalService.PublishInvoiceAsync(
-                    invoice, companyData, template, currencySymbol);
-                if (!response.Success)
-                {
-                    failure = string.IsNullOrEmpty(response.Message)
-                        ? "The payment portal rejected the request."
-                        : response.Message;
-                }
-                else if (!response.EmailSent)
-                {
-                    failure = "The payment portal could not send the email. Please try again.";
-                }
-
-                // A resend can be an invoice's first publish, and only an invoice marked published has its payments pushed to the portal.
-                if (response.Success && !invoice.History.Any(h => h.Action == "Published to Portal"))
-                {
-                    invoice.History.Add(new InvoiceHistoryEntry
-                    {
-                        Action = "Published to Portal",
-                        Details = "Invoice published to online payment portal",
-                        Timestamp = DateTime.UtcNow
-                    });
+                failure = (await CzechInvoiceFiles.EmailAsync(companyData, invoice, template, Core.EInvoicing.Czech.IsdocPdf.ChoiceFor(customer))).Failure ?? string.Empty;
+            }
+            else if (sender.CanPublish)
+            {
+                ResendResult resend = await sender.RepublishAsync(invoice, companyData, template);
+                failure = resend.Failure ?? string.Empty;
+                if (resend.MarkedPublished)
                     App.CompanyManager?.MarkChangedWithoutUndo();
-                }
             }
             else
             {
                 var emailService = new InvoiceEmailService();
                 InvoiceEmailResponse response = await emailService.SendInvoiceAsync(
-                    invoice, template, companyData, companyData.Settings.InvoiceEmail, currencySymbol);
+                    invoice, template, companyData, companyData.Settings.InvoiceEmail, currencySymbol,
+                    files: Core.EInvoicing.Printing.GulfPdfFiles.EmailFiles(companyData, invoice));
                 if (!response.Success)
                 {
                     failure = response.Message;
@@ -1485,18 +1532,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        invoice.History.Add(new InvoiceHistoryEntry
-        {
-            Action = "Resent",
-            Details = $"Invoice re-sent to {customerEmail}",
-            Timestamp = DateTime.UtcNow
-        });
+        InvoiceSendService.RecordResent(invoice, customerEmail);
         App.CompanyManager?.MarkChangedWithoutUndo();
 
         LoadInvoices();
 
         // Same success screen the original send shows, rather than a toast.
-        App.InvoiceModalsViewModel?.ShowSentSuccess(customer?.Name ?? item.CustomerName, customerEmail);
+        App.InvoiceModalsViewModel?.ShowSentSuccess(customer?.Name ?? item.CustomerName, customerEmail, invoice.Id);
     }
 
 
@@ -1513,7 +1555,22 @@ public partial class InvoiceDisplayItem : ObservableObject
 
     public bool IsLocked => LockedTooltip != null;
 
-    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+    /// <summary>True for an invoice whose number has to stay accounted for, which the delete button cancels instead.</summary>
+    public bool CancelsInsteadOfDeleting { get; init; }
+
+    /// <summary>A sent tax invoice, which a credit or debit note can correct.</summary>
+    public bool CanHaveNotes { get; init; }
+
+    public string DeleteTip => LockedTooltip ?? (VoidsInsteadOfDeleting ? "Void invoice".Translate() : CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
+
+    /// <summary>Where the invoice stands with the tax system, or null outside e-invoicing.</summary>
+    public EInvoiceCell? EInvoice { get; init; }
+
+    /// <summary>True when the tax system holds the invoice, so the row offers Correct in place of Delete.</summary>
+    public bool IsEInvoiceLocked => EInvoice?.IsLocked == true;
+
+    /// <summary>Whether the invoice has gone out, so its customer can be sent it on WhatsApp.</summary>
+    public bool CanShareOnWhatsApp => CanSend;
 
     [ObservableProperty]
     private string _id = string.Empty;

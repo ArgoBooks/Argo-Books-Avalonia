@@ -1,0 +1,28 @@
+{
+  "state": "JK",
+  "levied": false,
+  "checked": false,
+  "sources": [
+    {
+      "title": "India Code, Jammu and Kashmir Professions, Trades, Callings and Employment Tax Act, 2005 (Act IX of 2005), as adapted to the Union territory by S.O. 1229(E), 31 March 2020: s.3 Rs 250 a year on persons with income above Rs 1,00,000; s.5 employer deducts; not repealed",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/4486bcde-f2a7-4298-ad2f-f11997a25413/content"
+    },
+    {
+      "title": "PRS, the same Act as enacted, 9 May 2005",
+      "url": "https://prsindia.org/files/bills_acts/acts_states/jammu-and-kashmir/2005/2005J&K9.pdf"
+    },
+    {
+      "title": "CAG, Finance Accounts of the Union territory of Jammu and Kashmir 2024-25, Volume II, Statement 14: no receipts under major head 0028",
+      "url": "https://cag.gov.in/uploads/state_accounts_report/account-report-JK-Finance-Accounts-2024-25-Vol-II-15-12-2025-069d79146987c59-31485263.pdf"
+    },
+    {
+      "title": "CAG, Finance Accounts of the Union territory of Jammu and Kashmir 2023-24, Volume II: no receipts under major head 0028",
+      "url": "https://cag.gov.in/uploads/state_accounts_report/account-report-Finance-Vol-II-2023-24-UT-JK-English-28-03-2025-069d790f2e3d023-88856491.pdf"
+    },
+    {
+      "title": "CAG, Finance Accounts of the State of Jammu and Kashmir 2006-07: no receipts under major head 0028, the year after the Act took effect",
+      "url": "https://cag.gov.in/uploads/state_accounts_report/JK_Finance_Accounts_2006_07.pdf"
+    }
+  ],
+  "note": "The 2005 Act is still on the statute book (Rs 250 a year, deducted by the employer, for anyone earning over Rs 1,00,000 a year), but no tax has ever been collected under it: the accounts show no receipts under head 0028 in 2005-06, 2006-07, 2023-24 or 2024-25. No notification suspending it was found, which is why this stays unchecked. Ladakh repealed its copy in 2020."
+}

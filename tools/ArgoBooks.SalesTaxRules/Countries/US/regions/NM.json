@@ -1,0 +1,122 @@
+{
+  "agencies": [
+    {
+      "id": "us-nm",
+      "name": "New Mexico Taxation and Revenue Department",
+      "region": "NM",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "cash-allowed"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-nm-state",
+      "name": "New Mexico gross receipts tax",
+      "agencyId": "us-nm",
+      "rates": [
+        {
+          "from": "2022-07-01",
+          "percent": 5
+        },
+        {
+          "from": "2023-07-01",
+          "percent": 4.875
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "nm",
+      "name": "New Mexico {rate}",
+      "treatment": "Standard",
+      "region": "NM",
+      "parts": [
+        {
+          "partId": "us-nm-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "nm-groceries",
+      "name": "New Mexico exempt groceries",
+      "treatment": "Exempt",
+      "region": "NM",
+      "productKind": "groceries"
+    },
+    {
+      "id": "nm-medicine",
+      "name": "New Mexico exempt medicine",
+      "treatment": "Exempt",
+      "region": "NM",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-nm",
+      "region": "NM",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "New Mexico asks businesses without a physical presence in New Mexico to register once taxable gross receipts in New Mexico reach US$100,000.00 in the previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "New Mexico Taxation and Revenue Department: Gross Receipts Tax Overview (passed on to the purchaser; $100,000 in the previous calendar year)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.tax.newmexico.gov/businesses/gross-receipts-overview/",
+      "file": "US/NM/nm-trd-gross-receipts-tax-overview-2026-12-25.html"
+    },
+    {
+      "title": "New Mexico Taxation and Revenue Department: FYI-105 Gross Receipts & Compensating Taxes: An Overview (state rate 4.875%, food and prescription drug deductions, due the 25th, filing periods, cash or accrual basis)",
+      "edition": "July 1, 2025 - June 30, 2026, rev. 08/11/2025; read 2026-12-25",
+      "url": "https://realfile.tax.newmexico.gov/FYI-105.pdf",
+      "file": "US/NM/nm-trd-FYI-105-2025-2026.pdf"
+    },
+    {
+      "title": "New Mexico Taxation and Revenue Department: Tax laws take effect (statewide rate drops to 5% on July 1, 2022, down from 5.125%)",
+      "edition": "July 1, 2022; read 2026-12-25",
+      "url": "https://www.tax.newmexico.gov/wp-content/uploads/2022/07/Tax-laws-take-effect.pdf",
+      "file": "US/NM/nm-trd-tax-laws-take-effect-2022-07-01.pdf"
+    },
+    {
+      "title": "New Mexico Taxation and Revenue Department: State portion of Gross Receipts Tax drops to 4.875% (on July 1, 2023)",
+      "edition": "June 2023; read 2026-12-25",
+      "url": "https://www.tax.newmexico.gov/wp-content/uploads/2023/06/July-1-tax-changes.pdf",
+      "file": "US/NM/nm-trd-july-1-tax-changes-2023.pdf"
+    }
+  ]
+}

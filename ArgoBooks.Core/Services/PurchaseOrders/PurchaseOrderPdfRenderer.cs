@@ -2,6 +2,7 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Services.SalesTax;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -14,9 +15,10 @@ namespace ArgoBooks.Core.Services.PurchaseOrders;
 /// </summary>
 public static class PurchaseOrderPdfRenderer
 {
-    public static byte[] Render(PurchaseOrder order, CompanyData companyData)
+    /// <param name="freePlanLine">True on the free plan, which prints the free plan's line under the page number.</param>
+    public static byte[] Render(PurchaseOrder order, CompanyData companyData, bool freePlanLine, SalesTaxRulesService? rules = null)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         var supplier = companyData.GetSupplier(order.SupplierId);
         var company = companyData.Settings.Company;
@@ -46,6 +48,9 @@ public static class PurchaseOrderPdfRenderer
                                 .Where(s => !string.IsNullOrWhiteSpace(s)));
                             if (!string.IsNullOrWhiteSpace(cityLine))
                                 left.Item().Text(cityLine);
+                            // A supplier selling free of tax to a registered business needs its number on the order.
+                            foreach (var number in SalesTaxRegistrations.NumberLines(companyData, rules))
+                                left.Item().Text(number);
                             if (!string.IsNullOrWhiteSpace(company.Email))
                                 left.Item().Text(company.Email);
                             if (!string.IsNullOrWhiteSpace(company.Phone))
@@ -193,10 +198,16 @@ public static class PurchaseOrderPdfRenderer
                     });
 
                     // The supplier reading this keeps books of their own.
-                    footer.Item().PaddingTop(2).Text(t =>
-                        t.Hyperlink("Prepared in Argo Books", "https://argorobots.com/downloads/?source=loop-po-pdf")
-                            .FontSize(8)
-                            .FontColor(Colors.Grey.Medium));
+                    if (freePlanLine && MadeWithLineRelease.Ready)
+                        footer.Item().PaddingTop(2).Text(t =>
+                            t.Hyperlink(MadeWithArgoBooks.Text, MadeWithArgoBooks.Url)
+                                .FontSize(MadeWithArgoBooks.FontSize)
+                                .FontColor(MadeWithArgoBooks.Grey));
+                    else if (freePlanLine)
+                        footer.Item().PaddingTop(2).Text(t =>
+                            t.Hyperlink(PreparedInArgoBooks.Text, PreparedInArgoBooks.Url(PreparedInArgoBooks.PurchaseOrderSource))
+                                .FontSize(8)
+                                .FontColor(Colors.Grey.Medium));
                 });
             });
         }).GeneratePdf(ms);

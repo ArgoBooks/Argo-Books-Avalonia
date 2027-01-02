@@ -1,0 +1,102 @@
+{
+  "formatVersion": 1,
+  "country": "NL",
+  "name": "Netherlands",
+  "memberOf": "EU",
+  "revision": 4,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "nl-bd",
+      "name": "Belastingdienst",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }
+      ],
+      "filingMethods": [ "regular", "kor" ]
+    }
+  ],
+  "parts": [
+    { "id": "nl-vat-standard", "name": "BTW", "agencyId": "nl-bd", "rates": [ { "from": "2024-01-01", "percent": 21 } ], "aliases": [ "VAT", "Omzetbelasting" ] },
+    { "id": "nl-vat-reduced", "name": "BTW", "agencyId": "nl-bd", "rates": [ { "from": "2024-01-01", "percent": 9 } ] },
+    { "id": "nl-vat-accommodation", "name": "BTW", "agencyId": "nl-bd", "rates": [ { "from": "2024-01-01", "percent": 9 }, { "from": "2026-01-01", "percent": 21 } ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "BTW {rate}", "treatment": "Standard", "parts": [ { "partId": "nl-vat-standard" } ], "isDefault": true },
+    { "id": "reduced", "name": "BTW {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ] },
+    { "id": "groceries", "name": "BTW {rate} (food and drink)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "groceries" },
+    { "id": "books", "name": "BTW {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "BTW {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "newspapers" },
+    { "id": "medicine", "name": "BTW {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "medicine" },
+    { "id": "accommodation", "name": "BTW {rate} (accommodation)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-accommodation" } ], "productKind": "accommodation" },
+    { "id": "restaurant-meals", "name": "BTW {rate} (restaurant food and soft drinks)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "restaurantMeals", "forPurchases": false },
+    { "id": "passenger-transport", "name": "BTW {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "passengerTransport" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Vrijgesteld van btw (art. 11 lid 1 Wet OB 1968)" },
+    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Vrijgesteld van btw (art. 11 lid 1 onderdeel g Wet OB 1968)" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Vrijgesteld van btw (art. 11 lid 1 onderdeel o Wet OB 1968)" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Vrijgesteld van btw (art. 11 lid 1 onderdelen i en j Wet OB 1968)" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Vrijgesteld van btw (art. 11 lid 1 onderdeel k Wet OB 1968)" },
+    { "id": "exempt-residential-rent", "name": "Exempt (residential rent)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Vrijgesteld van btw (art. 11 lid 1 onderdeel b Wet OB 1968)" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "kor", "name": "Small business scheme (KOR), no BTW", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "Kleineondernemersregeling (KOR) toegepast", "noTaxMention": true },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge BTW {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "nl-vat-standard" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Btw verlegd" },
+    { "id": "meals", "name": "BTW {rate} (restaurant meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "nl-vat-reduced", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "meals-standard", "name": "BTW {rate} (restaurant drinks and catering, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "nl-vat-standard", "claimableShare": 0 } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "kor",
+      "name": "Small business scheme (KOR, no BTW charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "kor",
+      "rates": [ { "option": "kor", "name": "Turnover up to EUR 20,000 in the calendar year", "from": "2025-01-01", "percent": 0 } ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "nl-bd", "amount": 20000, "currency": "EUR", "basis": "calendarYear", "text": "A business established in the Netherlands may use the small business scheme (KOR) while its turnover stays at EUR 20,000 or less in a calendar year." }
+  ],
+  "sources": [
+    { "title": "Belastingdienst Btw-tarief personenvervoer", "edition": "Read 2026-12-23", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/diensten_9_btw/personenvervoer", "file": "NL/BD-btw-personenvervoer.txt" },
+    { "title": "Belastingdienst Btw-tarief voedingsmiddelen", "edition": "Read 2026-12-23", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/goederen_9_btw/voedingsmiddelen/voedingsmiddelen", "file": "NL/BD-btw-voedingsmiddelen.txt" },
+    { "title": "Belastingdienst Vrijstellingen van btw", "edition": "Read 2026-12-23", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/vrijstellingen/vrijstellingen", "file": "NL/BD-btw-vrijstellingen.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "Belastingdienst Btw-tarieven", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/btw_berekenen_aan_uw_klanten/btw_berekenen/btw_tarief/btw_tarief", "file": "NL/BD-btw-tarieven.txt" },
+    { "title": "Belastingdienst Vanaf 1 januari 2026: btw-tarief logies omhoog naar 21%", "edition": "2025-10-30", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/berichten/nieuws/btw-logies", "file": "NL/BD-btw-logies-2026.txt" },
+    { "title": "Belastingdienst Voorwaarden voor deelname aan de kleineondernemersregeling (KOR)", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/btw/content/kor-voorwaarden", "file": "NL/BD-kor-voorwaarden.txt" },
+    { "title": "Belastingdienst Btw-aangifte: waar moet u aan denken?", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/btw_aangifte_doen_en_betalen/btw-aangifte-waar-moet-u-aan-denken/btw-aangifte-waar-moet-u-aan-denken", "file": "NL/BD-btw-aangifte-waar-moet-u-aan-denken.txt" },
+    { "title": "Belastingdienst Aangiftetijdvak voor de btw", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/btw/content/wijziging-aangiftetijdvak-btw", "file": "NL/BD-aangiftetijdvak-wijziging.txt" },
+    { "title": "Belastingdienst Voor wie geldt het kasstelsel?", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/btw_aangifte_doen_en_betalen/bereken_het_bedrag/hoe_berekent_u_het_btw_bedrag/kasstelsel/voor_wie_geldt_het_kasstelsel", "file": "NL/BD-kasstelsel.txt" },
+    { "title": "Belastingdienst Btw aftrekken bij uitgaven in de horeca", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/btw_aftrekken/welke_btw_is_aftrekbaar/bijzondere_situaties/uitgaven_in_de_horeca", "file": "NL/BD-horeca-aftrek.txt" },
+    { "title": "Belastingdienst Verlegging bij zakendoen met het buitenland", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/btw_berekenen_aan_uw_klanten/waarover_btw_berekenen/verleggingsregeling/wanneer_btw_verleggen/verlegging_bij_zakendoen_met_het_buitenland", "file": "NL/BD-verlegging.txt" },
+    { "title": "Belastingdienst Btw voor buitenlandse ondernemers", "edition": "Read 2026-12-21", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/internationaal/btw_voor_buitenlandse_ondernemers/btw_voor_buitenlandse_ondernemers", "file": "NL/BD-buitenlandse-ondernemers.txt" },
+    { "title": "ACM Prijzen vermelden", "edition": "Read 2026-12-21", "url": "https://www.acm.nl/nl/verkoop-aan-consumenten/consumenten-informeren/prijzen-vermelden", "file": "NL/ACM-prijzen-vermelden.txt" },
+    { "title": "Rijksoverheid Belastingplan 2027 (VAT changes from 2028 only)", "edition": "2026-09-15", "url": "https://www.rijksoverheid.nl/actueel/nieuws/2026/09/15/belastingplan-2027-voorstellen-voor-beter-werkend-belastingstelsel-en-gezonde-overheidsfinancien", "file": "NL/Rijksoverheid-belastingplan-2027.txt" },
+    { "title": "Belastingdienst: U levert vrijgestelde goederen of diensten (factuureisen)", "edition": "Read 2026-12-25", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/administratie_bijhouden/facturen_maken/factuureisen/aangepaste_regels_facturen/u_levert_vrijgestelde_goederen_of_diensten", "file": "NL/NL-belastingdienst-vrijgestelde-prestaties.html" },
+    { "title": "Belastingdienst: U maakt gebruik van de kleineondernemersregeling (factuureisen); Wet OB 1968 art. 25a lid 4", "edition": "Read 2026-12-25", "url": "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/administratie_bijhouden/facturen_maken/factuureisen/aangepaste_regels_facturen/u_maakt_gebruik_van_de_kleineondernemersregeling", "file": "NL/NL-belastingdienst-kor-facturen.html" }
+  ]
+}

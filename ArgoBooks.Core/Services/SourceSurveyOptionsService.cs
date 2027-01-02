@@ -7,9 +7,10 @@ namespace ArgoBooks.Core.Services;
 /// A single answer option for a survey question.
 /// <paramref name="Key"/> is the stable identifier POSTed to and stored by the
 /// server; <paramref name="Label"/> is the (English) display text;
-/// <paramref name="Freeform"/> marks the option that reveals the freeform text box.
+/// <paramref name="Freeform"/> marks the option that reveals the freeform text box;
+/// <paramref name="Placeholder"/> is the (English) hint shown in that box, or null for the question's usual one.
 /// </summary>
-public sealed record SurveyOption(string Key, string Label, bool Freeform);
+public sealed record SurveyOption(string Key, string Label, bool Freeform, string? Placeholder = null);
 
 /// <summary>
 /// The choices for the app's two questions: where the person heard about Argo Books, and what
@@ -30,6 +31,9 @@ public sealed class SourceSurveyOptionsService
     private readonly HttpClient _httpClient;
     private readonly IErrorLogger? _errorLogger;
 
+    /// <summary>The hint in the AI option's text box, held as a constant so the translation tool picks it up.</summary>
+    public const string AiPlaceholder = "Which one, and what did you ask it?";
+
     /// <summary>
     /// The options baked into the app. Used as a fallback when the server is
     /// unreachable or returns an unusable payload. Keys must stay in sync with
@@ -40,8 +44,12 @@ public sealed class SourceSurveyOptionsService
         new SurveyOption("google",      "Google",       false),
         new SurveyOption("bing",        "Bing",         false),
         new SurveyOption("youtube",     "YouTube",      false),
+        new SurveyOption("ai",          "An AI assistant like ChatGPT", true, AiPlaceholder),
         new SurveyOption("reddit",      "Reddit",       false),
         new SurveyOption("friend",      "A friend",     false),
+        new SurveyOption("accountant",  "My accountant or bookkeeper", false),
+        new SurveyOption("association", "An association or chamber of commerce", false),
+        new SurveyOption("bank",        "My bank",      false),
         new SurveyOption("email",       "Email",        false),
         new SurveyOption("capterra",    "Capterra",     false),
         new SurveyOption("producthunt", "Product Hunt", false),
@@ -132,7 +140,8 @@ public sealed class SourceSurveyOptionsService
         {
             if (string.IsNullOrWhiteSpace(o.Key) || string.IsNullOrWhiteSpace(o.Label))
                 continue;
-            parsed.Add(new SurveyOption(o.Key!, o.Label!, o.Freeform));
+            parsed.Add(new SurveyOption(o.Key!, o.Label!, o.Freeform,
+                string.IsNullOrWhiteSpace(o.Placeholder) ? null : o.Placeholder.Trim()));
         }
         return parsed;
     }
@@ -156,5 +165,8 @@ public sealed class SourceSurveyOptionsService
 
         [JsonPropertyName("freeform")]
         public bool Freeform { get; set; }
+
+        [JsonPropertyName("placeholder")]
+        public string? Placeholder { get; set; }
     }
 }

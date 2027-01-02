@@ -73,6 +73,11 @@ public sealed class CapturedTransaction
     [JsonPropertyName("tax")]
     public decimal Tax { get; set; }
 
+    /// <summary>Each tax line the receipt printed; left out when there are none, so an older desktop reads the payload as before.</summary>
+    [JsonPropertyName("taxLines")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ScannedTaxLine>? TaxLines { get; set; }
+
     [JsonPropertyName("lineItems")]
     public List<CapturedLineItem> LineItems { get; set; } = [];
 

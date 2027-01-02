@@ -1,0 +1,146 @@
+{
+  "formatVersion": 1,
+  "country": "ZA",
+  "name": "South Africa",
+  "revision": 2,
+  "currency": "ZAR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "za-sars",
+      "name": "South African Revenue Service",
+      "currency": "ZAR",
+      "frequencies": [ "Monthly", "TwoMonthly", "HalfYearly", "Yearly" ],
+      "defaultFrequency": "TwoMonthly",
+      "defaultYearStartMonth": 3,
+      "due": [
+        {
+          "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 25,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 31, "filingMethods": [ "efiling" ] }
+          ]
+        },
+        {
+          "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 25,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 31, "filingMethods": [ "efiling" ] }
+          ]
+        },
+        {
+          "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 25,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 31, "filingMethods": [ "efiling" ] }
+          ]
+        },
+        {
+          "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 25,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 31, "filingMethods": [ "efiling" ] }
+          ]
+        }
+      ],
+      "filingMethods": [ "regular", "efiling" ],
+      "weekend": "before"
+    }
+  ],
+  "parts": [
+    {
+      "id": "za-vat",
+      "name": "VAT",
+      "agencyId": "za-sars",
+      "rates": [ { "from": "2018-04-01", "percent": 15 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "za-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "zero-basic-foods", "name": "Zero-rated basic foodstuffs", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-rent", "name": "Exempt dwelling rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "exempt-transport", "name": "Exempt road and rail passenger transport", "treatment": "Exempt", "productKind": "passengerTransport" },
+    { "id": "exempt-education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "export", "name": "Zero-rated export of goods", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "export-services", "name": "Zero-rated services to a non-resident", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "imported-services", "name": "VAT {rate} on imported services", "treatment": "ReverseCharge", "parts": [ { "partId": "za-vat" } ], "forSales": false },
+    { "id": "entertainment-vat", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "za-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "meals-vat", "name": "VAT {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "za-vat", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "motor-car-vat", "name": "VAT {rate} (motor car, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "za-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "export-services",
+    "importedServicesCode": "imported-services"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "VAT 201 return by the 25th", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    { "id": "efiling", "name": "VAT 201 on eFiling, paid electronically (last business day of the month)", "kind": "Regular", "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "za-sars", "amount": 2300000, "currency": "ZAR", "basis": "previous12Months", "text": "You must register for VAT once your taxable supplies pass R2,300,000 in any 12 months." },
+    { "agencyId": "za-sars", "amount": 120000, "currency": "ZAR", "basis": "previous12Months", "text": "You may register for VAT voluntarily once your taxable supplies pass R120,000 in 12 months." },
+    { "agencyId": "za-sars", "amount": 2300000, "currency": "ZAR", "basis": "previous12Months", "text": "A seller outside South Africa must register for VAT on electronic services to South African customers once those supplies pass R2,300,000 in 12 months." }
+  ],
+  "sources": [
+    { "title": "SARS Value-Added Tax", "edition": "Read 2026-12-21", "url": "https://www.sars.gov.za/types-of-tax/value-added-tax/", "file": "ZA/types-of-tax_value-added-tax_.html" },
+    { "title": "SARS Tax periods for VAT vendors", "edition": "Last updated 2025-01-31", "url": "https://www.sars.gov.za/types-of-tax/value-added-tax/tax-periods-for-vat-vendors/", "file": "ZA/types-of-tax_value-added-tax_tax-periods-for-vat-vendors_.html" },
+    { "title": "SARS Obligations of a VAT vendor", "edition": "Read 2026-12-21", "url": "https://www.sars.gov.za/types-of-tax/value-added-tax/obligations-of-a-vat-vendor/", "file": "ZA/types-of-tax_value-added-tax_obligations-of-a-vat-vendor_.html" },
+    { "title": "SARS Register for VAT", "edition": "Read 2026-12-21", "url": "https://www.sars.gov.za/types-of-tax/value-added-tax/register-for-vat/", "file": "ZA/types-of-tax_value-added-tax_register-for-vat_.html" },
+    { "title": "SARS Budget 2026 frequently asked questions", "edition": "2026-03-20", "url": "https://www.sars.gov.za/about/sars-tax-and-customs-system/budget/budget-2026-frequently-asked-questions/", "file": "ZA/budget-2026-faq.html" },
+    { "title": "SARS VAT 404 Guide for Vendors", "edition": "Issue 15", "url": "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/Legal-Pub-Guide-VAT404-VAT-404-Guide-for-Vendors.pdf", "file": "ZA/VAT404-guide.pdf" }
+  ]
+}

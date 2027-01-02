@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -654,6 +655,11 @@ public partial class RefundModalViewModel : ObservableObject
                 case "failed":
                     TerminalMessage = result.Message ?? "Refund failed.";
                     CurrentStep = Step.Failure;
+                    break;
+                case "processing":
+                    // Some providers, Razorpay among them, accept a refund and finish it later, and the payment sync records it then.
+                    TerminalMessage = "The refund has started. Argo Books records it once the payment provider confirms it.".Translate();
+                    CurrentStep = Step.Success;
                     break;
                 default:
                     StatusMessage = $"Server returned unexpected state: {result.State}.";

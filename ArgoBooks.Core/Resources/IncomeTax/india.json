@@ -1,0 +1,188 @@
+{
+  "revision": 1,
+  "reviewedOn": "2026-12-29",
+  "years": [
+    {
+      "taxYear": "2025-26",
+      "from": "2025-04-01",
+      "to": "2026-03-31",
+      "formYear": "2025-26",
+      "act": 1961,
+      "presumptive": {
+        "businessLimit": 20000000, "businessLimitLowCash": 30000000, "cashSharePercent": 5,
+        "digitalPercent": 6, "otherPercent": 8,
+        "professionLimit": 5000000, "professionLimitLowCash": 7500000, "professionPercent": 50,
+        "itr4IncomeLimit": 5000000
+      },
+      "audit": { "businessLimit": 10000000, "businessLimitLowCash": 100000000, "cashSharePercent": 5, "professionLimit": 5000000 },
+      "newRegime": {
+        "slabs": [
+          { "upTo": 400000, "percent": 0 }, { "upTo": 800000, "percent": 5 }, { "upTo": 1200000, "percent": 10 },
+          { "upTo": 1600000, "percent": 15 }, { "upTo": 2000000, "percent": 20 }, { "upTo": 2400000, "percent": 25 },
+          { "percent": 30 }
+        ],
+        "rebateIncomeLimit": 1200000, "rebateMax": 60000, "rebateMarginalRelief": true,
+        "surcharge": [ { "over": 5000000, "percent": 10 }, { "over": 10000000, "percent": 15 }, { "over": 20000000, "percent": 25 } ]
+      },
+      "oldRegime": {
+        "slabs": [ { "upTo": 250000, "percent": 0 }, { "upTo": 500000, "percent": 5 }, { "upTo": 1000000, "percent": 20 }, { "percent": 30 } ],
+        "rebateIncomeLimit": 500000, "rebateMax": 12500, "rebateMarginalRelief": false,
+        "surcharge": [ { "over": 5000000, "percent": 10 }, { "over": 10000000, "percent": 15 }, { "over": 20000000, "percent": 25 }, { "over": 50000000, "percent": 37 } ]
+      },
+      "cessPercent": 4,
+      "roundTo": 10,
+      "advanceTax": {
+        "threshold": 10000,
+        "instalments": [ { "due": "06-15", "percent": 15 }, { "due": "09-15", "percent": 45 }, { "due": "12-15", "percent": 75 }, { "due": "03-15", "percent": 100 } ],
+        "presumptiveDue": "03-15"
+      },
+      "challan": "Pay with challan 280 on the e-filing portal under e-Pay Tax, choosing Advance Tax.",
+      "unconfirmed": []
+    },
+    {
+      "taxYear": "2026-27",
+      "from": "2026-04-01",
+      "to": "2027-03-31",
+      "formYear": "2025-26",
+      "act": 2025,
+      "presumptive": {
+        "businessLimit": 20000000, "businessLimitLowCash": 30000000, "cashSharePercent": 5,
+        "digitalPercent": 6, "otherPercent": 8,
+        "professionLimit": 5000000, "professionLimitLowCash": 7500000, "professionPercent": 50,
+        "itr4IncomeLimit": 5000000
+      },
+      "audit": { "businessLimit": 10000000, "businessLimitLowCash": 100000000, "cashSharePercent": 5, "professionLimit": 5000000 },
+      "returnDue": { "withoutAudit": "08-31", "withAudit": "10-31" },
+      "newRegime": {
+        "slabs": [
+          { "upTo": 400000, "percent": 0 }, { "upTo": 800000, "percent": 5 }, { "upTo": 1200000, "percent": 10 },
+          { "upTo": 1600000, "percent": 15 }, { "upTo": 2000000, "percent": 20 }, { "upTo": 2400000, "percent": 25 },
+          { "percent": 30 }
+        ],
+        "rebateIncomeLimit": 1200000, "rebateMax": 60000, "rebateMarginalRelief": true,
+        "surcharge": [ { "over": 5000000, "percent": 10 }, { "over": 10000000, "percent": 15 }, { "over": 20000000, "percent": 25 } ]
+      },
+      "oldRegime": {
+        "slabs": [ { "upTo": 250000, "percent": 0 }, { "upTo": 500000, "percent": 5 }, { "upTo": 1000000, "percent": 20 }, { "percent": 30 } ],
+        "rebateIncomeLimit": 500000, "rebateMax": 12500, "rebateMarginalRelief": false,
+        "surcharge": [ { "over": 5000000, "percent": 10 }, { "over": 10000000, "percent": 15 }, { "over": 20000000, "percent": 25 }, { "over": 50000000, "percent": 37 } ]
+      },
+      "cessPercent": 4,
+      "roundTo": 10,
+      "advanceTax": {
+        "threshold": 10000,
+        "instalments": [ { "due": "06-15", "percent": 15 }, { "due": "09-15", "percent": 45 }, { "due": "12-15", "percent": 75 }, { "due": "03-15", "percent": 100 } ],
+        "presumptiveDue": "03-15"
+      },
+      "challan": "Pay with challan 280N on the e-filing portal under e-Pay Tax: choose the Income Tax Act 2025, then Advance Tax (100) for {0}.",
+      "unconfirmed": []
+    }
+  ],
+  "forms": [
+    {
+      "form": "ITR-4",
+      "formYear": "2025-26",
+      "lines": [
+        { "code": "INbizTurnover", "number": "E1", "name": "Gross turnover", "kind": "Total", "part": "presumptive" },
+        { "code": "INbizDigital", "number": "E1a", "name": "Turnover by bank, UPI, card or cheque", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizCash", "number": "E1b", "name": "Turnover in cash", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizOther", "number": "E1c", "name": "Turnover by any other mode", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizAt6", "number": "E2a", "name": "Profit at 6% of non-cash turnover", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizAt8", "number": "E2b", "name": "Profit at 8% of cash turnover", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizIncome", "number": "E2c", "name": "Business income", "kind": "Total", "part": "presumptive" },
+        { "code": "INproReceipts", "number": "E3", "name": "Gross receipts", "kind": "Total", "part": "presumptive" },
+        { "code": "INproDigital", "number": "E3a", "name": "Receipts by bank, UPI, card or cheque", "kind": "Income", "part": "presumptive" },
+        { "code": "INproCash", "number": "E3b", "name": "Receipts in cash", "kind": "Income", "part": "presumptive" },
+        { "code": "INproOther", "number": "E3c", "name": "Receipts by any other mode", "kind": "Income", "part": "presumptive" },
+        { "code": "INproIncome", "number": "E4", "name": "Professional income at 50% of receipts", "kind": "Total", "part": "presumptive" },
+        { "code": "INcreditors", "number": "E15", "name": "Sundry creditors", "kind": "Balance", "part": "particulars" },
+        { "code": "INstock", "number": "E19", "name": "Stock", "kind": "Balance", "part": "particulars" },
+        { "code": "INdebtors", "number": "E20", "name": "Sundry debtors", "kind": "Balance", "part": "particulars" },
+        { "code": "INbank", "number": "E21", "name": "Bank balances", "kind": "Balance", "part": "particulars" },
+        { "code": "INcash", "number": "E22", "name": "Cash in hand", "kind": "Balance", "part": "particulars" }
+      ]
+    },
+    {
+      "form": "ITR-3",
+      "formYear": "2025-26",
+      "lines": [
+        { "code": "INbizTurnover", "number": "61i", "name": "Gross turnover", "kind": "Total", "part": "presumptive" },
+        { "code": "INbizDigital", "number": "61iA", "name": "Turnover by bank, UPI, card or cheque", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizCash", "number": "61iB", "name": "Turnover in cash", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizOther", "number": "61iC", "name": "Turnover by any other mode", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizAt6", "number": "61iiA", "name": "Profit at 6% of non-cash turnover", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizAt8", "number": "61iiB", "name": "Profit at 8% of cash turnover", "kind": "Income", "part": "presumptive" },
+        { "code": "INbizIncome", "number": "61ii", "name": "Business income", "kind": "Total", "part": "presumptive" },
+        { "code": "INproReceipts", "number": "62i", "name": "Gross receipts", "kind": "Total", "part": "presumptive" },
+        { "code": "INproIncome", "number": "62ii", "name": "Professional income at 50% of receipts", "kind": "Total", "part": "presumptive" },
+        { "code": "INsales", "number": "4Aiv", "name": "Sales", "kind": "Income", "part": "trading" },
+        { "code": "INopening", "number": "7", "name": "Opening stock", "kind": "Purchases", "part": "trading" },
+        { "code": "INpurchases", "number": "8", "name": "Purchases", "kind": "Purchases", "pickable": true, "part": "trading" },
+        { "code": "INcarriage", "number": "9i", "name": "Carriage inward", "kind": "CostOfGoods", "pickable": true, "part": "trading" },
+        { "code": "INdirectPower", "number": "9ii", "name": "Power and fuel used in making goods", "kind": "CostOfGoods", "pickable": true, "part": "trading" },
+        { "code": "INdirectOther", "number": "9iii", "name": "Other direct expenses", "kind": "CostOfGoods", "pickable": true, "part": "trading" },
+        { "code": "INclosing", "number": "5", "name": "Closing stock", "kind": "Purchases", "part": "trading" },
+        { "code": "INgross", "number": "12", "name": "Gross profit", "kind": "Total", "part": "trading" },
+        { "code": "INfreight", "number": "16", "name": "Freight outward", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INstores", "number": "17", "name": "Consumption of stores and spare parts", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INpower", "number": "18", "name": "Power and fuel", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INrent", "number": "19", "name": "Rent", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INrepairsBuilding", "number": "20", "name": "Repairs to building", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INrepairsMachinery", "number": "21", "name": "Repairs to machinery", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INsalaries", "number": "22i", "name": "Salaries and wages", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INbonus", "number": "22ii", "name": "Bonus", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INmedical", "number": "22iii", "name": "Reimbursement of medical expenses", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INleave", "number": "22iv", "name": "Leave encashment", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INleaveTravel", "number": "22v", "name": "Leave travel benefits", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INsuperannuation", "number": "22vi", "name": "Contribution to an approved superannuation fund", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INpf", "number": "22vii", "name": "Contribution to the provident fund", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INgratuity", "number": "22viii", "name": "Contribution to a gratuity fund", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INotherFund", "number": "22ix", "name": "Contribution to any other fund, such as ESI", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INstaffBenefit", "number": "22x", "name": "Any other benefit to employees", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INmedicalInsurance", "number": "23i", "name": "Medical insurance", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INlifeInsurance", "number": "23ii", "name": "Life insurance", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INkeymanInsurance", "number": "23iii", "name": "Keyman insurance", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INinsurance", "number": "23iv", "name": "Other insurance, such as shop, office, vehicle and goods", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INwelfare", "number": "24", "name": "Workmen and staff welfare", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INentertainment", "number": "25", "name": "Entertainment", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INhospitality", "number": "26", "name": "Hospitality", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INconference", "number": "27", "name": "Conference", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INpromotion", "number": "28", "name": "Sales promotion, other than advertisement", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INadvertising", "number": "29", "name": "Advertisement", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INcommission", "number": "30ii", "name": "Commission", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INroyalty", "number": "31ii", "name": "Royalty", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INprofessional", "number": "32ii", "name": "Professional and consultancy fees", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INhotel", "number": "33", "name": "Hotel, boarding and lodging", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INtravel", "number": "34", "name": "Travel, other than abroad", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INforeignTravel", "number": "35", "name": "Travel abroad", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INconveyance", "number": "36", "name": "Conveyance", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INtelephone", "number": "37", "name": "Telephone", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INguestHouse", "number": "38", "name": "Guest house", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INclub", "number": "39", "name": "Club", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INfestival", "number": "40", "name": "Festival celebrations", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INscholarship", "number": "41", "name": "Scholarships", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INgift", "number": "42", "name": "Gifts", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INdonation", "number": "43", "name": "Donations", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INrates", "number": "44ix", "name": "Rates and taxes, other than taxes on income", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INaudit", "number": "45", "name": "Audit fee", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INother", "number": "46", "name": "Other expenses", "kind": "Other", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INbadDebts", "number": "47iv", "name": "Bad debts", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INinterest", "number": "51ii", "name": "Interest", "kind": "Expense", "pickable": true, "part": "profitAndLoss" },
+        { "code": "INdepreciation", "number": "52", "name": "Depreciation", "kind": "Fixed", "part": "profitAndLoss" },
+        { "code": "INnet", "number": "53", "name": "Net profit", "kind": "Total", "part": "profitAndLoss" }
+      ]
+    }
+  ],
+  "sources": [
+    "https://egazette.gov.in/WriteReadData/2026/271423.pdf (ITR-4 for AY 2026-27, G.S.R. 226(E), 30 March 2026)",
+    "https://egazette.gov.in/WriteReadData/2026/271436.pdf (ITR-3 for AY 2026-27, G.S.R. 228(E), 30 March 2026)",
+    "https://www.incometaxindia.gov.in/w/section-58-144 (presumptive schemes)",
+    "https://www.incometaxindia.gov.in/w/section-63-134 (tax audit)",
+    "https://www.incometaxindia.gov.in/w/section-263-74 (return due dates)",
+    "https://www.incometaxindia.gov.in/w/section-404-6 and section-408-6 (advance tax)",
+    "https://www.incometaxindia.gov.in/w/section-202-78 and section-156-88 (new regime slabs and rebate)",
+    "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2 (surcharge, cess, old regime slabs)",
+    "https://www.incometaxindia.gov.in/w/section-516-3 (rounding to Rs 10)",
+    "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/create-challan-pan-login-UM (e-Pay Tax, ITNS 280N)"
+  ]
+}

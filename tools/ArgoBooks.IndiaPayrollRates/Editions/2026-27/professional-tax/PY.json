@@ -1,0 +1,112 @@
+{
+  "state": "PY",
+  "name": "Professional Tax",
+  "agencyName": "Puducherry Professional Tax",
+  "shape": "HalfYearlyByLocalBody",
+  "bands": [
+    { "below": 100000, "amount": 0 },
+    { "upTo": 200000, "amount": 250 },
+    { "upTo": 300000, "amount": 500 },
+    { "upTo": 400000, "amount": 750 },
+    { "upTo": 500000, "amount": 1000 },
+    { "amount": 1250 }
+  ],
+  "deductionMonths": [ 7, 1 ],
+  "joinerPaysFromNextPay": true,
+  "leaverPaysFromFinalPay": true,
+  "deductionMonthsChecked": false,
+  "minimumDaysEmployed": 60,
+  "exemptionReasons": [ "ArmedForces", "SeniorCitizen", "ParentOfChildWithDisability", "Other" ],
+  "uncheckedReasons": [ "ArmedForces", "SeniorCitizen", "ParentOfChildWithDisability", "Other" ],
+  "customBandsAllowed": true,
+  "defaultLocalBody": "puducherry",
+  "localBodies": [
+    {
+      "id": "puducherry",
+      "name": "Puducherry (Pondicherry) Municipality",
+      "payee": "Puducherry Municipality",
+      "checked": true,
+      "sources": [
+        {
+          "title": "Puducherry Municipality: Know about tax, Profession Tax (Chapter VIII, sections 144 to 151), maximum half-yearly tax by class",
+          "url": "https://pdymun.in/know-about-tax.php"
+        }
+      ]
+    },
+    {
+      "id": "oulgaret",
+      "name": "Oulgaret Municipality",
+      "payee": "Oulgaret Municipality",
+      "checked": false,
+      "sources": [
+        {
+          "title": "Oulgaret Municipality: Taxes (lists Profession Tax among the taxes it collects; no rates published)",
+          "url": "https://oulmun.in/taxes"
+        }
+      ]
+    },
+    { "id": "karaikal", "name": "Karaikal Municipality", "payee": "Karaikal Municipality", "checked": false },
+    { "id": "mahe", "name": "Mahe Municipality", "payee": "Mahe Municipality", "checked": false },
+    { "id": "yanam", "name": "Yanam Municipality", "payee": "Yanam Municipality", "checked": false },
+    {
+      "id": "ariyankuppam",
+      "name": "Ariyankuppam Commune Panchayat",
+      "payee": "Ariyankuppam Commune Panchayat",
+      "checked": true,
+      "sources": [
+        {
+          "title": "Gazette of Puducherry, Ordinary No. 46, 14 November 2017, Government Notifications: Ariyankuppam Commune Panchayat notification No. 20-67/2017-Rev./ACP, Profession Tax at the Schedule-III maximum from the first half of 2017-18",
+          "url": "https://styandptg.py.gov.in/2017/November/ORDINARY/46/46%20Notifications%20No%2046%20dt%2014-11-2017.pdf"
+        }
+      ]
+    },
+    { "id": "bahour", "name": "Bahour Commune Panchayat", "payee": "Bahour Commune Panchayat", "checked": false },
+    { "id": "mannadipet", "name": "Mannadipet Commune Panchayat", "payee": "Mannadipet Commune Panchayat", "checked": false },
+    { "id": "nettapakkam", "name": "Nettapakkam Commune Panchayat", "payee": "Nettapakkam Commune Panchayat", "checked": false },
+    { "id": "villianur", "name": "Villianur Commune Panchayat", "payee": "Villianur Commune Panchayat", "checked": false },
+    { "id": "kottucherry", "name": "Kottucherry Commune Panchayat", "payee": "Kottucherry Commune Panchayat", "checked": false },
+    { "id": "nedungadu", "name": "Nedungadu Commune Panchayat", "payee": "Nedungadu Commune Panchayat", "checked": false },
+    { "id": "neravy", "name": "Neravy Commune Panchayat", "payee": "Neravy Commune Panchayat", "checked": false },
+    { "id": "thirunallar", "name": "Thirunallar Commune Panchayat", "payee": "Thirunallar Commune Panchayat", "checked": false },
+    { "id": "tr-pattinam", "name": "Thirumalairayanpattinam (T.R. Pattinam) Commune Panchayat", "payee": "T.R. Pattinam Commune Panchayat", "checked": false }
+  ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Puducherry Municipalities (Amendment) Act, 2017 (Act No. 5 of 2017), Gazette Part II Extraordinary No. 28, 17 May 2017: Schedule IV, maximum half-yearly Profession Tax by class",
+      "url": "https://pdymun.in/images/act-and-rules/Puducherry%20Municipality%20(Amendment)%20Act%202017.pdf"
+    },
+    {
+      "title": "Puducherry Village and Commune Panchayats (Amendment) Act, 2017 (Act No. 4 of 2017), Gazette Part II Extraordinary No. 25, 11 May 2017: Schedule III, maximum half-yearly Profession Tax by class",
+      "url": "https://styandptg.py.gov.in/2017/May/EXTRAORDINARYPART-II/1/25-PART-II%20No%2025%20dated%2011-5-2017.pdf"
+    },
+    {
+      "title": "Puducherry Municipalities Act, 1973: section 144 (at least 60 days in the half-year, class by half-yearly income) and section 151 (employer deducts and pays)",
+      "url": "https://pdymun.in/images/act-and-rules/Puducherry%20Municipality%20Act%201973.pdf"
+    },
+    {
+      "title": "Government of Puducherry, Finance Department, G.O.Ms.No.24/F3/2017, 4 July 2017: the six half-yearly classes from the 2017 Amendment Acts",
+      "url": "https://finance.py.gov.in/sites/default/files/proftaxgo04jul17.pdf"
+    }
+  ],
+  "note": "One scale since May 2017 for all 5 municipalities and 10 commune panchayats. The Acts set it as a maximum each council may go below; Pondicherry Municipality and Ariyankuppam Commune are confirmed at the maximum, the other 13 bodies are assumed to be (no rate published), so they ship unchecked, and customBandsAllowed covers a body that charges less. Half-years are April to September and October to March. The July and January deduction months follow the payment dates on payroll sites (before 31 July and before 31 January); no official page names the months, so they are marked unchecked. The wage is gross pay: the Act's 'salary' leaves out house rent, carriage hire and travelling allowances, but the schedule classes by half-yearly income. No exemption is in the Act; the reasons listed come from payroll sites, so each is marked unchecked and applies only when the owner ticks one. Disability is left out so the ESI disability flag does not exempt anyone automatically. Government departments deduct quarterly (May, August, November, February) under the 2017 G.O.; that scheme is not modelled here. An employer's own table applies to staff at the local body it picked and is paid to that body.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [ 7, 1 ],
+      "monthsAfter": 0,
+      "day": 30,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Zoho Payroll: Puducherry Professional Tax, remit before the 31st of July (first half) and before the 31st of January (second half), so the 30th is the safe date",
+          "url": "https://www.zoho.com/in/payroll/academy/payroll-laws/puducherry/professional-tax.html"
+        },
+        {
+          "title": "CalcGuru: Professional Tax in Puducherry, FY 2026-27 due dates",
+          "url": "https://calcguru.in/professional-tax-puducherry/"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "formatVersion": 1,
+  "country": "EE",
+  "name": "Estonia",
+  "memberOf": "EU",
+  "revision": 4,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-01-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "ee-emta",
+      "name": "Maksu- ja Tolliamet (Estonian Tax and Customs Board)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "ee-vat-standard", "name": "Käibemaks", "agencyId": "ee-emta", "rates": [ { "from": "2024-01-01", "percent": 22 }, { "from": "2025-07-01", "percent": 24 } ], "aliases": [ "VAT", "KM" ] },
+    { "id": "ee-vat-reduced", "name": "Käibemaks", "agencyId": "ee-emta", "rates": [ { "from": "2020-05-01", "percent": 9 } ] },
+    { "id": "ee-vat-press", "name": "Käibemaks", "agencyId": "ee-emta", "rates": [ { "from": "2022-08-01", "percent": 5 }, { "from": "2025-01-01", "percent": 9 } ] },
+    { "id": "ee-vat-accommodation", "name": "Käibemaks", "agencyId": "ee-emta", "rates": [ { "from": "2025-01-01", "percent": 13 } ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "Käibemaks {rate}", "treatment": "Standard", "parts": [ { "partId": "ee-vat-standard" } ], "isDefault": true },
+    { "id": "reduced", "name": "Käibemaks {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "ee-vat-reduced" } ] },
+    { "id": "books", "name": "Käibemaks {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "ee-vat-reduced" } ], "productKind": "books" },
+    { "id": "medicine", "name": "Käibemaks {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "ee-vat-reduced" } ], "productKind": "medicine" },
+    { "id": "newspapers", "name": "Käibemaks {rate} (press)", "treatment": "Reduced", "parts": [ { "partId": "ee-vat-press" } ], "productKind": "newspapers" },
+    { "id": "accommodation", "name": "Käibemaks {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "ee-vat-accommodation" } ], "productKind": "accommodation" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export or supply to another EU country", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt export or intra-Community supply, Articles 146 and 138 of Directive 2006/112/EC" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Maksuvaba käive (KMS § 16)" },
+    { "id": "healthcare", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 1 p 2)" },
+    { "id": "education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 1 p 6)" },
+    { "id": "insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 2 p 1)" },
+    { "id": "financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 2¹)" },
+    { "id": "rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 2 p 2)" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge käibemaks {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "ee-vat-standard" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (pöördmaksustamine)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "pöördmaksustamine" },
+    { "id": "meals", "name": "Käibemaks {rate} (meals and guests, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ee-vat-standard", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "Käibemaks {rate} (guest entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ee-vat-standard", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "Käibemaks {rate} (passenger car, half claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ee-vat-standard", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "Käibemaks {rate} (passenger car fuel, half claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ee-vat-standard", "claimableShare": 0.5 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "kassapõhine käibemaksuarvestus" }
+  ],
+  "thresholds": [
+    { "agencyId": "ee-emta", "amount": 40000, "currency": "EUR", "basis": "calendarYear", "text": "Estonia asks businesses to register for VAT once taxable sales in Estonia pass EUR 40,000 from the start of the calendar year." },
+    { "agencyId": "ee-emta", "amount": 200000, "currency": "EUR", "basis": "calendarYear", "text": "A VAT-registered business may use cash accounting while its taxable sales stay at EUR 200,000 or less in the last and the current calendar year." }
+  ],
+  "sources": [
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "EMTA Üldine käibemaksumäär", "edition": "2026-08-04", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksumaarad-ja-maksuvaba-kaive/uldine-kaibemaksumaar", "file": "EE/uldine-kaibemaksumaar.html.txt" },
+    { "title": "EMTA Käibemaksumääraga 9% maksustatav käive", "edition": "2026-08-04", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksumaarad-ja-maksuvaba-kaive/kaibemaksumaaraga-9-maksustatav-kaive", "file": "EE/kaibemaksumaaraga-9-maksustatav-kaive.html.txt" },
+    { "title": "EMTA Käibemaksumääraga 13% maksustatav käive", "edition": "2025-08-08", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksumaarad-ja-maksuvaba-kaive/kaibemaksumaaraga-13-maksustatav-kaive", "file": "EE/kaibemaksumaaraga-13-maksustatav-kaive.html.txt" },
+    { "title": "EMTA Käibemaksumääraga 0% maksustatav käive, kaubad", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksumaarad-ja-maksuvaba-kaive/kaibemaksumaaraga-0-maksustatav-kaive-kaubad", "file": "EE/kaibemaksumaaraga-0-maksustatav-kaive-kaubad.html.txt" },
+    { "title": "EMTA Maksuvabad teenused ja erikord", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksuarvestus-ja-arved/maksuvabad-teenused-ja-erikord", "file": "EE/maksuvabad-teenused.txt" },
+    { "title": "EMTA Maksuvabad finantsteenused", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksumaarad-ja-maksuvaba-kaive/maksuvabad-finantsteenused", "file": "EE/finantsteenused.txt" },
+    { "title": "Käibemaksuseadus (consolidated text from 2027-01-01)", "edition": "RT I, 01.12.2026, 2", "url": "https://www.riigiteataja.ee/akt/101122026002", "file": "EE/kms-101122026002.txt" },
+    { "title": "EMTA Form KMD 2024 (English)", "edition": "2023-12", "url": "https://www.emta.ee/sites/default/files/documents/2023-12/vorm_kmd_2024_eng.pdf", "file": "EE/vorm_kmd_2024_eng.pdf" },
+    { "title": "EMTA Maksukohustuslasena registreerimise kohustus", "edition": "2026-02-05", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksukohustuslasena-registreerimine/maksukohustuslasena-registreerimise-kohustus", "file": "EE/registreerimise-kohustus.txt" },
+    { "title": "EMTA Isik, kellel puudub Eestis püsiv tegevuskoht", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksukohustuslasena-registreerimine/isik-kellel-puudub-eestis-pusiv-tegevuskoht", "file": "EE/mittekohalik.txt" },
+    { "title": "EMTA Maksustamisperiood", "edition": "2026-12-04", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibedeklaratsiooni-ja-aruannete-esitamine/maksustamisperiood", "file": "EE/maksustamisperiood.txt" },
+    { "title": "EMTA Kassapõhise käibemaksukohustuslase meelespea", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksukohustuslasena-registreerimine/kassapohise-kaibemaksukohustuslase-meelespea", "file": "EE/kassapohine-meelespea.txt" },
+    { "title": "EMTA Kassapõhine käibemaksuarvestus", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksukohustuslasena-registreerimine/kassapohine-kaibemaksuarvestus", "file": "EE/kassapohine-arvestus.txt" },
+    { "title": "EMTA Sisendkäibemaksu mahaarvamise piirangud", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksu-arvutamine-ja-tagastamine/sisendkaibemaksu-mahaarvamise-piirangud", "file": "EE/sisendkm-piirangud.txt" },
+    { "title": "EMTA Sõiduautodega seotud käibemaksuarvestus", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksu-arvutamine-ja-tagastamine/soiduautodega-seotud-kaibemaksuarvestus", "file": "EE/soiduautod.txt" },
+    { "title": "EMTA Siseriikliku pöördmaksustamise olemus", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/erisatted-ja-kinnisasja-maksustamine/siseriikliku-poordmaksustamise-olemus", "file": "EE/siseriiklik-poordmaksustamine.txt" },
+    { "title": "EMTA Käibe tekkimise koht ei ole Eesti", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/teenuste-maksustamine/kaibe-tekkimise-koht-ei-ole-eesti", "file": "EE/tekkimise-koht-ei-ole-eesti.txt" },
+    { "title": "EMTA Maksumuudatused 2027. aastal", "edition": "Read 2026-12-21", "url": "https://emta.ee/uudised/maksumuudatused-2027-aastal", "file": "EE/muudatused-2027.html.txt" },
+    { "title": "Kauba ja teenuse hinna avaldamise ja kauba hinna alandamisest teavitamise nõuded", "edition": "In force from 2022-05-28", "url": "https://www.riigiteataja.ee/akt/126042022004", "file": "EE/hinna-avaldamine-maarus.txt" },
+    { "title": "EMTA: Arvele märgitavad viited (references to print on invoices) and its subpages", "edition": "Updated 2025-11-05, read 2026-12-25", "url": "https://www.emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksuarvestus-ja-arved/arvele-margitavad-viited", "file": "EE/EE-emta-arvele-margitavad-viited.txt" }
+  ]
+}

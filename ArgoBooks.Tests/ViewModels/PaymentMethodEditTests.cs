@@ -40,6 +40,7 @@ public class PaymentMethodEditTests : ModalViewModelTestBase
     [Theory]
     [InlineData(PaymentMethod.Stripe)]
     [InlineData(PaymentMethod.Square)]
+    [InlineData(PaymentMethod.Razorpay)]
     public void EditingAnImportedPayment_OffersItsOwnMethod(PaymentMethod method)
     {
         Company.Payments.Add(new Payment { Id = "PAY-001", Date = new DateTime(2026, 3, 1), Amount = 50m, PaymentMethod = method });

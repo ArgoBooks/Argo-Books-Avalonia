@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="using:ArgoBooks.Controls"
+             mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="80"
+             x:Class="ArgoBooks.Controls.HsnCodePicker"
+             x:DataType="controls:HsnCodePicker"
+             x:Name="Root">
+
+    <StackPanel Spacing="6">
+        <controls:SearchableDropdown SearchProvider="{Binding #Root.SearchProvider}"
+                                     SelectedItem="{Binding #Root.SelectedItem, Mode=TwoWay}"
+                                     DisplayMemberPath="Label"
+                                     SelectedDisplayMemberPath="Code"
+                                     EnterSelectsBestMatch="True"
+                                     Placeholder="{Binding #Root.Placeholder}"
+                                     ShowAddNew="False" />
+        <TextBlock Text="{Binding #Root.Description}"
+                   IsVisible="{Binding #Root.Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   FontSize="13" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+    </StackPanel>
+
+</UserControl>

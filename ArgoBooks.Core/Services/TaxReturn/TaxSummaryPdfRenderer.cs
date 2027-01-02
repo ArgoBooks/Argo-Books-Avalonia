@@ -1,5 +1,4 @@
 using System.Globalization;
-using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.TaxReturn;
 using QuestPDF.Fluent;
@@ -15,7 +14,7 @@ public static class TaxSummaryPdfRenderer
     public static string FileName(TaxSummary summary)
     {
         ArgumentNullException.ThrowIfNull(summary);
-        return $"{FormFile(summary.Form)}-{summary.Year.ToString(CultureInfo.InvariantCulture)}.pdf";
+        return $"{summary.Profile.FileName}-{summary.YearName}.pdf";
     }
 
     public static byte[] Render(TaxSummary summary, CompanyInfo company)
@@ -23,10 +22,11 @@ public static class TaxSummaryPdfRenderer
         ArgumentNullException.ThrowIfNull(summary);
         ArgumentNullException.ThrowIfNull(company);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
-        string year = summary.Year.ToString(CultureInfo.InvariantCulture);
+        string year = summary.YearName;
+        var profile = summary.Profile;
 
         Document.Create(container => container.Page(page =>
         {
@@ -40,9 +40,9 @@ public static class TaxSummaryPdfRenderer
                 {
                     row.RelativeItem().Column(left =>
                     {
-                        left.Item().Text($"{FormName(summary.Form)} {year}")
+                        left.Item().Text($"{profile.Name} {year}")
                             .FontSize(20).SemiBold().FontColor(Colors.Blue.Darken2);
-                        left.Item().Text(FormTitle(summary.Form)).FontSize(11);
+                        left.Item().Text(profile.Title).FontSize(11);
                     });
 
                     row.ConstantItem(200).AlignRight().Column(right =>
@@ -141,7 +141,7 @@ public static class TaxSummaryPdfRenderer
 
                 if (summary.UsesStandardRate)
                 {
-                    LabelledRow(c, string.Empty, "Standard mileage rate", "Used", 0, 160);
+                    LabelledRow(c, string.Empty, summary.Profile.MileageRateLabel, "Used", 0, 160);
                 }
             }
 
@@ -150,14 +150,14 @@ public static class TaxSummaryPdfRenderer
                 return;
             }
 
-            if (summary.Form == TaxForm.T2125)
-            {
-                LabelledRow(c, string.Empty, "Home used for business", Percent(summary.Inputs.HomePercent), 0, 160);
-            }
-            else
+            if (summary.Profile.Home == HomeClaim.SquareFeet)
             {
                 LabelledRow(c, string.Empty, "Your home", Feet(summary.Inputs.HomeSquareFeet), 0, 160);
                 LabelledRow(c, string.Empty, "Used for business", Feet(summary.Inputs.BusinessSquareFeet), 0, 160);
+            }
+            else
+            {
+                LabelledRow(c, string.Empty, "Home used for business", Percent(summary.Inputs.HomePercent), 0, 160);
             }
         });
     }
@@ -165,12 +165,4 @@ public static class TaxSummaryPdfRenderer
     private static string Percent(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture) + "%";
 
     private static string Feet(decimal value) => value.ToString("#,0.##", CultureInfo.InvariantCulture) + " sq ft";
-
-    private static string FormFile(TaxForm form) => form == TaxForm.T2125 ? "T2125" : "ScheduleC";
-
-    private static string FormName(TaxForm form) => form == TaxForm.T2125 ? "T2125" : "Schedule C";
-
-    private static string FormTitle(TaxForm form) => form == TaxForm.T2125
-        ? "Statement of Business or Professional Activities"
-        : "Profit or Loss From Business";
 }

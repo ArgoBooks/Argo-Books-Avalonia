@@ -25,15 +25,18 @@ public static class TaxSystems
         or "CHINA" or "TAIWAN" or "ICELAND" => TaxSystem.VAT,
 
         "CANADA" => TaxSystem.GstHst,
-        "INDIA" or "SINGAPORE" or "MALAYSIA" or "AUSTRALIA" or "NEW ZEALAND"
+        "INDIA" or "SINGAPORE" or "AUSTRALIA" or "NEW ZEALAND"
         or "PAKISTAN" => TaxSystem.GST,
         "JAPAN" => TaxSystem.JCT,
         "UNITED STATES" or "PUERTO RICO" => TaxSystem.SalesTax,
 
+        // Malaysia charges a sales tax on goods and a service tax on services, so the plain label fits both.
+        "MALAYSIA" => TaxSystem.Tax,
+
         _ => TaxSystem.Tax
     };
 
-    /// <summary>The short name an invoice prints beside its tax line.</summary>
+    /// <summary>The short name an invoice with no tax parts prints beside its tax line; a document with parts names each part instead.</summary>
     public static string InvoiceLabel(TaxSystem system) => system switch
     {
         TaxSystem.VAT => "VAT",

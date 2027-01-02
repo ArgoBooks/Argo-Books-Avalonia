@@ -1,0 +1,17 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryAmount"
+              Title="Add expense"
+              ShowClose="True"
+              ScrollContent="False">
+  <m:DetailPage.Footer>
+    <Button Theme="{StaticResource PrimaryButton}" Content="Next" HorizontalAlignment="Stretch" />
+  </m:DetailPage.Footer>
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="16,8,16,0" Spacing="8">
+      <m:SegmentedControl x:Name="Kind" SelectedIndex="0" />
+    </StackPanel>
+    <m:AmountPad x:Name="Pad" Value="84.2" CurrencySymbol="$" Caption="Staples · Office supplies" />
+  </DockPanel>
+</m:DetailPage>

@@ -19,6 +19,9 @@ public partial class QuickActionsViewModel : ViewModelBase
     private readonly List<QuickActionItem> _allActions = [];
     private SidebarViewModel? _sidebarViewModel;
 
+    /// <summary>Whether an action's title or description contains the current search as typed.</summary>
+    private bool _actionsMatchAsTyped;
+
     #region Properties
 
     [ObservableProperty]
@@ -175,6 +178,7 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("Analytics", "View analytics and charts", Icons.Analytics, QuickActionType.Navigation, "Analytics"),
             new QuickActionItem("Reports", "Generate and view reports", Icons.Reports, QuickActionType.Navigation, "Reports"),
             new QuickActionItem("Insights", "View business insights (Premium)", Icons.Insights, QuickActionType.Navigation, "Insights"),
+            new QuickActionItem("Sales Tax", "Sales tax collected, paid and owed", Icons.SalesTax, QuickActionType.Navigation, "SalesTax"),
 
             // Transactions
             new QuickActionItem("Expenses", "View and manage expenses", Icons.Expenses, QuickActionType.Navigation, "Expenses"),
@@ -185,6 +189,7 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("Invoices", "Manage invoices", Icons.Invoices, QuickActionType.Navigation, "Invoices"),
             new QuickActionItem("Quotes", "Manage quotes", Icons.Quotes, QuickActionType.Navigation, "Quotes"),
             new QuickActionItem("Receipts", "View and manage receipts", Icons.Receipts, QuickActionType.Navigation, "Receipts"),
+            new QuickActionItem("Bank Matching", "Match bank transactions to your records", Icons.Bank, QuickActionType.Navigation, "BankMatching"),
             new QuickActionItem("Purchase Orders", "Manage purchase orders", Icons.PurchaseOrders, QuickActionType.Navigation, "PurchaseOrders"),
             new QuickActionItem("Returns", "Manage returns", Icons.Returns, QuickActionType.Navigation, "Returns"),
             new QuickActionItem("Lost & Damaged", "Track lost and damaged items", Icons.LostDamaged, QuickActionType.Navigation, "LostDamaged"),
@@ -193,6 +198,10 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("Customers", "Manage customers", Icons.Customers, QuickActionType.Navigation, "Customers"),
             new QuickActionItem("Suppliers", "Manage suppliers", Icons.Suppliers, QuickActionType.Navigation, "Suppliers"),
             new QuickActionItem("Assets", "Land, buildings, vehicles and equipment", Icons.Assets, QuickActionType.Navigation, "Assets"),
+
+            // Payroll
+            new QuickActionItem("Employees", "The people you pay", Icons.Customers, QuickActionType.Navigation, "Employees"),
+            new QuickActionItem("Pay Runs", "Run payroll and see past pay runs", Icons.Payments, QuickActionType.Navigation, "PayRuns"),
 
             // Inventory
             new QuickActionItem("Products", "Manage products and services", Icons.Products, QuickActionType.Navigation, "Products"),
@@ -204,6 +213,11 @@ public partial class QuickActionsViewModel : ViewModelBase
             // Rentals
             new QuickActionItem("Rental Inventory", "Manage rental items", Icons.RentalInventory, QuickActionType.Navigation, "RentalInventory"),
             new QuickActionItem("Rental Records", "View rental transactions", Icons.RentalRecords, QuickActionType.Navigation, "RentalRecords"),
+
+            // Franchise
+            new QuickActionItem("Royalty roll-up", "Every location's sales, royalties and payments", Icons.Percent, QuickActionType.Navigation, PageNames.RoyaltyRollUp),
+            new QuickActionItem("Franchisees", "Locations and their franchise agreements", Icons.Locations, QuickActionType.Navigation, PageNames.Franchisees),
+            new QuickActionItem("Royalties", "Monthly royalty statements for head office", Icons.Percent, QuickActionType.Navigation, PageNames.Royalties),
         ]);
 
         // Tools & Settings
@@ -227,6 +241,18 @@ public partial class QuickActionsViewModel : ViewModelBase
     }
 
 
+    /// <summary>Whether the company has the page an action goes to: the franchise pages only for head office or a location, and each only for its side.</summary>
+    private static bool Offered(QuickActionItem action)
+    {
+        var role = Core.Services.Franchise.FranchisePack.RoleOf(App.CompanyManager?.CompanyData);
+        return action.PageName switch
+        {
+            PageNames.RoyaltyRollUp or PageNames.Franchisees => role == Core.Services.Franchise.FranchiseRole.HeadOffice,
+            PageNames.Royalties => role == Core.Services.Franchise.FranchiseRole.Location,
+            _ => true
+        };
+    }
+
     /// <summary>
     /// Filters all action lists based on query using fuzzy matching.
     /// </summary>
@@ -237,17 +263,18 @@ public partial class QuickActionsViewModel : ViewModelBase
         ToolsItems.Clear();
         TopResults.Clear();
 
-        IEnumerable<(QuickActionItem Item, double Score, double TitleScore)> scoredItems;
+        IEnumerable<(QuickActionItem Item, double Score, double TitleScore, double FieldScore)> scoredItems;
 
         if (string.IsNullOrWhiteSpace(query))
         {
             // No query - show all items with score 1, no title score tracking needed
-            scoredItems = _allActions.Select(a => (a, 1.0, 0.0));
+            scoredItems = _allActions.Where(Offered).Select(a => (a, 1.0, 0.0, 1.0));
         }
         else
         {
             // Use Levenshtein-based fuzzy search with title prioritization
             scoredItems = _allActions
+                .Where(Offered)
                 .Select(a =>
                 {
                     var titleScore = LevenshteinDistance.ComputeSearchScore(query, a.Title);
@@ -272,19 +299,21 @@ public partial class QuickActionsViewModel : ViewModelBase
                         finalScore = Math.Max(titleScore, descScore);
                     }
 
-                    return (Item: a, Score: finalScore, TitleScore: titleScore);
+                    return (Item: a, Score: finalScore, TitleScore: titleScore, FieldScore: Math.Max(titleScore, descScore));
                 })
                 .Where(x => x.Score > 0) // Only include matches
                 .OrderByDescending(x => x.Score);
         }
 
         var filteredList = scoredItems.ToList();
+        _actionsMatchAsTyped = !string.IsNullOrWhiteSpace(query) && filteredList.Exists(x => x.FieldScore >= LevenshteinDistance.StrongMatchScore);
+        LevenshteinDistance.KeepLiteralMatchesIfAny(filteredList, x => x.FieldScore);
 
         // When searching, put strong title matches in Top Results section
         if (!string.IsNullOrWhiteSpace(query))
         {
             var topResultItems = new HashSet<QuickActionItem>();
-            foreach (var (item, _, _) in filteredList.Where(x => x.TitleScore >= LevenshteinDistance.StrongMatchScore).Take(4))
+            foreach (var (item, _, _, _) in filteredList.Where(x => x.TitleScore >= LevenshteinDistance.StrongMatchScore).Take(4))
             {
                 TopResults.Add(item);
                 topResultItems.Add(item);
@@ -484,6 +513,11 @@ public partial class QuickActionsViewModel : ViewModelBase
         {
             ExecuteAction(allItems[SelectedIndex]);
         }
+        // Typing clears the highlight, so Enter straight after a search opens the top match.
+        else if (SelectedIndex < 0 && !string.IsNullOrWhiteSpace(SearchQuery) && allItems.Count > 0)
+        {
+            ExecuteAction(allItems[0]);
+        }
     }
 
     #endregion
@@ -499,7 +533,17 @@ public partial class QuickActionsViewModel : ViewModelBase
     private void RunDataSearch(string query)
     {
         SearchResults.Clear();
-        SearchCompanyData(query);
+
+        // Actions that only look like the search go once a record contains it as typed.
+        if (SearchCompanyData(query) && !_actionsMatchAsTyped)
+        {
+            QuickActions.Clear();
+            NavigationItems.Clear();
+            ToolsItems.Clear();
+            OnPropertyChanged(nameof(HasQuickActions));
+            OnPropertyChanged(nameof(HasNavigationItems));
+            OnPropertyChanged(nameof(HasToolsItems));
+        }
 
         OnPropertyChanged(nameof(HasSearchResults));
         OnPropertyChanged(nameof(HasResults));
@@ -507,12 +551,13 @@ public partial class QuickActionsViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Searches CompanyData collections and populates SearchResults.
+    /// Searches CompanyData collections and populates SearchResults. Returns whether any record
+    /// contains the search as typed.
     /// </summary>
-    private void SearchCompanyData(string query)
+    private bool SearchCompanyData(string query)
     {
         var companyData = App.CompanyManager?.CompanyData;
-        if (companyData == null) return;
+        if (companyData == null) return false;
 
         // Every match is scored, but only the few shown get a row, which formats amounts and dates.
         var results = new List<(double Score, string Target, Func<QuickActionItem> Create)>();
@@ -632,6 +677,11 @@ public partial class QuickActionsViewModel : ViewModelBase
                 () => new QuickActionItem(po.PoNumber, $"{supplierName} · {po.Status}", Icons.PurchaseOrders, QuickActionType.SearchResult, "PurchaseOrders", entityId: po.Id));
         }
 
+        // Records that only look like the search go when a record or an action contains it as typed.
+        var recordsMatchAsTyped = results.Exists(r => r.Score >= LevenshteinDistance.StrongMatchScore);
+        if (recordsMatchAsTyped || _actionsMatchAsTyped)
+            results.RemoveAll(r => r.Score < LevenshteinDistance.StrongMatchScore);
+
         // Sort by score and take top results, max 3 per type
         var typeCounts = new Dictionary<string, int>();
         var added = 0;
@@ -644,6 +694,8 @@ public partial class QuickActionsViewModel : ViewModelBase
             SearchResults.Add(create());
             added++;
         }
+
+        return recordsMatchAsTyped;
     }
 
     #endregion

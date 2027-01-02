@@ -85,52 +85,32 @@ public class MobileSyncAckTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public async Task CaptureIngestedWhileEditsAreUnsaved_IsNotAckedOnTheNextCycle()
+    public async Task WhileEditsAreUnsaved_TheCaptureIsNeitherBookedNorAcked()
     {
         await RunWithQueueAsync(async handler =>
         {
             Company.MarkAsModified(); // the user is mid-edit, so the sync must not save
 
             await App.AutoMobileSyncAsync();
-            Assert.Single(Company.Expenses);
-            Assert.Empty(handler.Acked);
-
-            // The capture is in memory only. Acking it now would delete the only copy that
-            // survives quitting with "Don't save".
             await App.AutoMobileSyncAsync();
-            Assert.Single(Company.Expenses);
+
+            // Booked in memory only, the capture could be lost by "Don't save" or land in a Save As copy, so it waits on the server.
+            Assert.Empty(Company.Expenses);
             Assert.Empty(handler.Acked);
         });
     }
 
+    // A company with no file behind it can't receive phone items, so nothing is booked and nothing acked.
     [Fact]
-    public async Task CaptureIngestedWhileEditsAreUnsaved_IsAckedOnceTheUserHasSaved()
-    {
-        await RunWithQueueAsync(async handler =>
-        {
-            Company.MarkAsModified();
-            await App.AutoMobileSyncAsync();
-
-            Company.MarkAsSaved(); // the user's save wrote the capture along with their edits
-            await App.AutoMobileSyncAsync();
-
-            Assert.Equal([QueueItemId], handler.Acked);
-            Assert.Single(Company.Expenses);
-        });
-    }
-
-    // With no company file behind it the save writes nothing, as when it is skipped because another
-    // company has been opened. Nothing was saved, so nothing may be acked.
-    [Fact]
-    public async Task CaptureWhoseSaveWroteNothing_IsNotAcked()
+    public async Task ACompanyWithNoFile_BooksNothing_AndAcksNothing()
     {
         await RunWithQueueAsync(async handler =>
         {
             await App.AutoMobileSyncAsync();
 
-            Assert.Single(Company.Expenses);
+            Assert.Empty(Company.Expenses);
             Assert.Empty(handler.Acked);
-            Assert.True(Company.ChangesMade);
+            Assert.False(Company.ChangesMade);
         });
     }
 

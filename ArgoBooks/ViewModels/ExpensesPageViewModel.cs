@@ -244,6 +244,7 @@ public partial class ExpensesPageViewModel : SortablePageViewModelBase
         entry.NeedsReview = false;
         item.NeedsReview = false;
 
+        HistoryFields.Note(HistoryFields.OneChange("Needs review", "Yes", "No"));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Accept {entry.Id}",
             () => { entry.NeedsReview = true; item.NeedsReview = true; },
@@ -265,6 +266,7 @@ public partial class ExpensesPageViewModel : SortablePageViewModelBase
         foreach (var entry in accepted)
             entry.NeedsReview = false;
 
+        HistoryFields.Note(HistoryFields.ForEach(accepted.Select(e => (e.Id, HistoryFields.OneChange("Needs review", "Yes", "No")))));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Accept {accepted.Count} generated entries",
             () => { foreach (var entry in accepted) entry.NeedsReview = true; },
@@ -371,7 +373,7 @@ public ExpensesPageViewModel()
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterExpenses();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.ExpenseModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -390,7 +392,7 @@ public ExpensesPageViewModel()
         FilterReceiptStatus = "All";
         SearchQuery = null;
         CurrentPage = 1;
-        FilterExpenses();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -401,6 +403,7 @@ public ExpensesPageViewModel()
     {
         _allExpenses.Clear();
         Expenses.Clear();
+        RefreshIncomingButton();
 
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData?.Expenses == null)
@@ -563,10 +566,12 @@ public ExpensesPageViewModel()
                 Date = purchase.Date,
                 LockedTooltip = FiledPeriodText.Tooltip(companyData, purchase.Date),
                 DeleteLockedTooltip = FiledPeriodText.DeleteTooltip(companyData, purchase.Id, purchase.Date),
+                VoidsInsteadOfDeleting = Core.Services.Philippines.BirVoids.Locks(companyData, purchase),
                 UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, purchase.Id),
+                UndoLostLockedTooltip = statusDisplay == "Lost / Damaged" ? FiledPeriodText.UndoLostTooltip(companyData, purchase.Id) : null,
                 Total = purchase.Total,
                 TotalUSD = purchase.EffectiveTotalUSD,
-                AmountUSD = purchase.Amount > 0 && purchase.Total > 0 ? purchase.EffectiveTotalUSD * (purchase.Amount / purchase.Total) : 0,
+                AmountUSD = purchase.Amount > 0 && purchase.Total > 0 ? purchase.EffectiveTotalUSD * purchase.BeforeTax(purchase.Amount) / purchase.Total : 0,
                 TaxAmountUSD = purchase.TaxAmountUSD > 0 ? purchase.TaxAmountUSD : purchase.TaxAmount,
                 ShippingCostUSD = purchase.EffectiveShippingCostUSD,
                 DiscountUSD = purchase.DiscountUSD > 0 ? purchase.DiscountUSD : purchase.Discount,
@@ -575,10 +580,13 @@ public ExpensesPageViewModel()
                 HasReceipt = hasReceipt,
                 ReceiptFilePath = receiptFilePath,
                 StatusDisplay = statusDisplay,
+                HasReturn = returned.ContainsKey(purchase.Id),
+                HasLeft = companyData == null || (!returned.ContainsKey(purchase.Id) && !lostDamagedIds.Contains(purchase.Id))
+                          || TransactionReturns.HasLeft(companyData, purchase),
                 Notes = purchase.Notes,
                 SupplierId = purchase.SupplierId,
                 CategoryId = categoryId,
-                Amount = purchase.Amount,
+                Amount = purchase.BeforeTax(purchase.Amount),
                 TaxAmount = purchase.TaxAmount,
                 TaxRate = purchase.TaxRate,
                 ShippingCost = purchase.ShippingCost,
@@ -678,6 +686,11 @@ public ExpensesPageViewModel()
     partial void OnBulkProductChanged(NamedOption? value)
     {
         if (value?.Id is not { Length: > 0 } productId || App.ExpenseModalsViewModel is not { } modals) return;
+        if (RefusedForBirBooks())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => BulkProduct = null);
+            return;
+        }
         var result = modals.SetProduct(Selection.SelectedIds.ToList(), productId);
         Selection.ShowResult(result,
             result.Changed == 1
@@ -690,6 +703,11 @@ public ExpensesPageViewModel()
     partial void OnBulkCounterpartyChanged(NamedOption? value)
     {
         if (value == null || App.ExpenseModalsViewModel is not { } modals) return;
+        if (RefusedForBirBooks())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => BulkCounterparty = null);
+            return;
+        }
         var counterpartyId = string.IsNullOrEmpty(value.Id) ? null : value.Id;
         var result = modals.SetCounterparty(Selection.SelectedIds.ToList(), counterpartyId);
         var text = counterpartyId == null
@@ -708,6 +726,7 @@ public ExpensesPageViewModel()
     {
         var count = Selection.SelectedIds.Count;
         if (count == 0 || App.ExpenseModalsViewModel is not { } modals) return;
+        if (RefusedForBirBooks()) return;
 
         if (!await ConfirmDeleteAsync(
                 count == 1 ? "Delete Expense".Translate() : "Delete Expenses".Translate(),
@@ -982,9 +1001,14 @@ public partial class ExpenseDisplayItem : ObservableObject, ISelectableRow
             0 => "Due today".Translate(),
             var d => "Due in {0} days ({1})".TranslateFormat(d, DateFormatService.Format(due))
         };
-    public bool HasReturn => IsReturned || IsPartialReturn;
-    public bool CanMarkAsReturned => !IsReturned && !IsLostDamaged;
-    public bool CanMarkAsLostDamaged => !HasReturn && !IsLostDamaged;
+    /// <summary>Whether the purchase has a return, which its status doesn't show once some of it is lost.</summary>
+    public bool HasReturn { get; init; }
+
+    /// <summary>Whether some of it is neither returned nor lost yet, so more of it can be returned or marked lost.</summary>
+    public bool HasLeft { get; init; } = true;
+
+    public bool CanMarkAsReturned => HasLeft;
+    public bool CanMarkAsLostDamaged => HasLeft;
 
     /// <summary>A purchase with a return keeps its lines as they were, since the return points at them.</summary>
     public bool CanEdit => !HasReturn;
@@ -995,19 +1019,26 @@ public partial class ExpenseDisplayItem : ObservableObject, ISelectableRow
     public bool IsLocked => LockedTooltip != null;
 
     // Edit and Delete give the filed-return reason while the row is locked.
-    public string EditTip => LockedTooltip ?? "Edit".Translate();
+    public string EditTip => LockedTooltip ?? (VoidsInsteadOfDeleting ? "Void and enter again".Translate() : "Edit".Translate());
     /// <summary>Why a filed return keeps this row from being deleted, which includes the refund of one of its returns.</summary>
     public string? DeleteLockedTooltip { get; init; }
 
     public bool IsDeleteLocked => DeleteLockedTooltip != null;
 
-    public string DeleteTip => DeleteLockedTooltip ?? "Delete".Translate();
+    public string DeleteTip => DeleteLockedTooltip ?? (VoidsInsteadOfDeleting ? "Void expense".Translate() : "Delete".Translate());
     /// <summary>Why a filed refund keeps the latest return from being undone, or null when its refund is in an open period.</summary>
     public string? UndoReturnLockedTooltip { get; init; }
 
     public bool IsUndoReturnLocked => UndoReturnLockedTooltip != null;
 
     public string UndoReturnTip => UndoReturnLockedTooltip ?? "Undo Return".Translate();
+
+    /// <summary>Why a filed return keeps the purchase's losses from being undone, or null when none of them took back tax a filed return counted.</summary>
+    public string? UndoLostLockedTooltip { get; init; }
+
+    public bool IsUndoLostLocked => UndoLostLockedTooltip != null;
+
+    public string UndoLostTip => UndoLostLockedTooltip ?? "Undo Lost / Damaged".Translate();
 
     [ObservableProperty]
     private bool _isHighlighted;

@@ -1,8 +1,13 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -375,5 +380,159 @@ public class BankLineImportServiceTests
         Assert.Equal(entry.Id, statementLine.MatchedRecordId);
         Assert.True(entry.BankMatched);
         Assert.Equal("S1", entry.BankMatchedLineId);
+    }
+
+    [Fact]
+    public void AnIndianCompanysUpiLineBecomesAUpiRecordWithItsUtr()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "India";
+        var line = new BankStatementLine { Id = "L1", Date = new DateTime(2027, 1, 4), Description = "UPI/436812045781/CAFE MOCHA HOSP/cafemocha@okhdfcbank/Payment", Amount = 42_480m };
+
+        new BankLineImportService().CreateFromLines(data, [new BankLineResolution { Line = line, Type = BookRecordType.Revenue }]);
+
+        Assert.Equal(PaymentMethod.Upi, data.Revenues[0].PaymentMethod);
+        Assert.Equal("436812045781", data.Revenues[0].ReferenceNumber);
+    }
+
+    [Fact]
+    public void OtherCompaniesKeepTheirImportedRecordsAsTheyWere()
+    {
+        var data = new CompanyData();
+        var line = new BankStatementLine { Id = "L1", Date = new DateTime(2027, 1, 4), Description = "UPI/436812045781/CAFE MOCHA HOSP/cafemocha@okhdfcbank/Payment", Amount = 42_480m };
+
+        new BankLineImportService().CreateFromLines(data, [new BankLineResolution { Line = line, Type = BookRecordType.Revenue }]);
+
+        Assert.NotEqual(PaymentMethod.Upi, data.Revenues[0].PaymentMethod);
+        Assert.Equal(string.Empty, data.Revenues[0].ReferenceNumber);
+    }
+}
+
+/// <summary>A bank line gives only the total that left or reached the account, so its tax is worked out from inside that total.</summary>
+public class BankLineImportTaxTests
+{
+    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("CA", "GB", "IN", "US");
+
+    private static decimal? AnyRate(string currency, DateTime date) => 0.7m;
+
+    private static CompanyData Company(string country, string region, string? agencyId, string registeredIn, string currency)
+    {
+        var data = new CompanyData();
+        data.Settings.Localization.Currency = currency;
+        data.Settings.Company.Country = country;
+        data.Settings.Company.ProvinceState = region;
+        if (agencyId != null)
+            data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = registeredIn, AgencyId = agencyId, IsHome = true });
+        return data;
+    }
+
+    private static CompanyData Ontario(bool registered = true) =>
+        Company("Canada", "Ontario", registered ? "ca-cra" : null, "CA", "CAD");
+
+    private static (Transaction Record, BankImportCreation Creation) Import(CompanyData data, decimal amount, string? taxCodeId = null)
+    {
+        var line = new BankStatementLine { Id = "L1", Date = new DateTime(2026, 4, 5), Description = "STAPLES 1234", Amount = amount };
+        var resolution = new BankLineResolution
+        {
+            Line = line,
+            Type = amount < 0 ? BookRecordType.Expense : BookRecordType.Revenue,
+            TaxCodeId = taxCodeId
+        };
+        var creation = new BankLineImportService(AnyRate, Rules).CreateFromLines(data, [resolution], linkToBankLine: false);
+        return (Assert.Single(creation.CreatedTransactions), creation);
+    }
+
+    [Fact]
+    public void AnOntarioPurchaseOf113_ImportsAs100PlusA13InputTaxCredit()
+    {
+        var data = Ontario();
+
+        var expense = (Expense)Import(data, -113m).Record;
+
+        Assert.Equal("CA:hst-on", expense.TaxCodeId);
+        Assert.True(expense.PricesIncludeTax);
+        Assert.Equal(113.00m, expense.Total);
+        Assert.Equal(13.00m, expense.TaxAmount);
+        var part = Assert.Single(expense.TaxParts);
+        Assert.Equal(13.00m, part.Amount);
+        Assert.Equal(100.00m, part.Taxable);
+        var rule = PurchaseTax.RuleFor(data, Rules);
+        Assert.Equal(13.00m, PurchaseTax.Claimable(expense, rule));
+        Assert.Equal(100.00m, PurchaseTax.Cost(expense, rule));
+    }
+
+    [Fact]
+    public void AnOntarioSaleOf113_ImportsWithItsTaxSplitOut()
+    {
+        var revenue = (Revenue)Import(Ontario(), 113m).Record;
+
+        Assert.Equal("CA:hst-on", revenue.TaxCodeId);
+        Assert.True(revenue.PricesIncludeTax);
+        Assert.Equal(113.00m, revenue.Total);
+        Assert.Equal(13.00m, revenue.TaxAmount);
+        var part = Assert.Single(revenue.TaxParts);
+        Assert.Equal(13.00m, part.Amount);
+        Assert.Equal(100.00m, part.Taxable);
+    }
+
+    [Theory]
+    [InlineData(-113, "CA:none")]
+    [InlineData(113, "CA:none")]
+    public void ACompanyNotRegisteredForSalesTax_ImportsNoTax(decimal amount, string code)
+    {
+        var record = Import(Ontario(registered: false), amount).Record;
+
+        Assert.Equal(code, record.TaxCodeId);
+        Assert.Equal(0m, record.TaxAmount);
+        Assert.Empty(record.TaxParts);
+        Assert.Equal(113.00m, record.Total);
+    }
+
+    [Fact]
+    public void ACodePickedForTheLine_IsKept()
+    {
+        var expense = (Expense)Import(Ontario(), -105m, "CA:gst").Record;
+
+        Assert.Equal("CA:gst", expense.TaxCodeId);
+        Assert.Equal(5.00m, expense.TaxAmount);
+        Assert.Equal(105.00m, expense.Total);
+    }
+
+    [Theory]
+    [InlineData("Canada", "Quebec", "ca-rq", "CA", "CAD", "114.98", "14.98", "14.98")]
+    [InlineData("Canada", "British Columbia", "ca-cra", "CA", "CAD", "112", "12", "5")]
+    [InlineData("United Kingdom", "", "gb-hmrc", "GB", "GBP", "120", "20", "20")]
+    [InlineData("India", "Karnataka", "in-gst", "IN", "INR", "118", "18", "18")]
+    [InlineData("United States", "Texas", "us-tx", "US", "USD", "106.25", "6.25", "0")]
+    public void APurchaseAnywhere_TakesItsTaxFromInsideTheTotal_AndClaimsWhatTheRulesAllow(
+        string country, string region, string agencyId, string registeredIn, string currency, string paid, string tax, string claimed)
+    {
+        var data = Company(country, region, agencyId, registeredIn, currency);
+
+        var expense = (Expense)Import(data, -Money(paid)).Record;
+
+        Assert.NotNull(expense.TaxCodeId);
+        Assert.Equal(Money(paid), expense.Total);
+        Assert.Equal(Money(tax), expense.TaxAmount);
+        Assert.Equal(Money(tax), expense.TaxParts.Sum(p => p.Amount));
+        Assert.Equal(Money(claimed), PurchaseTax.Claimable(expense, PurchaseTax.RuleFor(data, Rules)));
+    }
+
+    private static decimal Money(string text) => decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
+    [Fact]
+    public void UndoingAnImportThatMadeANoTaxCode_TakesTheCodeAwayAgain()
+    {
+        var data = Company("Atlantis", "", null, "", "USD");
+
+        var (record, creation) = Import(data, -50m);
+        var made = Assert.Single(data.TaxCodes);
+        Assert.Equal(made.Id, record.TaxCodeId);
+
+        creation.Undo(data);
+        Assert.Empty(data.TaxCodes);
+
+        creation.Redo(data);
+        Assert.Same(made, Assert.Single(data.TaxCodes));
     }
 }

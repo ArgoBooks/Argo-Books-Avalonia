@@ -105,6 +105,14 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _showContractorSlips;
 
+    /// <summary>Australian companies report contractor payments to the ATO once a year instead, from the same window.</summary>
+    [ObservableProperty]
+    private bool _showTaxablePayments;
+
+    /// <summary>Indian companies take TDS from some suppliers' bills and keep its deposits and returns in the TDS window.</summary>
+    [ObservableProperty]
+    private bool _showTds;
+
     #endregion
 
     #region Suppliers Collection
@@ -178,7 +186,7 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
             ActiveFilterCount = App.SupplierModalsViewModel.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterSuppliers();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.SupplierModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -193,7 +201,7 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
         FilterStatus = "All";
         SearchQuery = null;
         CurrentPage = 1;
-        FilterSuppliers();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -203,7 +211,7 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Loads suppliers from the company data.
     /// </summary>
-    private void LoadSuppliers()
+    internal void LoadSuppliers()
     {
         _allSuppliers.Clear();
         Suppliers.Clear();
@@ -211,6 +219,8 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
         var companyData = App.CompanyManager?.CompanyData;
         var country = companyData?.Settings.Company.Country;
         ShowContractorSlips = CraFormat.IsCanada(country) || CraFormat.IsUnitedStates(country);
+        ShowTaxablePayments = CraFormat.IsAustralia(country);
+        ShowTds = CraFormat.IsIndia(country);
 
         if (companyData?.Suppliers == null)
             return;
@@ -419,6 +429,13 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
     private void OpenContractorSlips()
     {
         App.ContractorSlipsModalViewModel?.Open();
+    }
+
+    /// <summary>Opens the TDS window.</summary>
+    [RelayCommand]
+    private void OpenTds()
+    {
+        App.SupplierTdsModalViewModel?.Open();
     }
 
     #endregion

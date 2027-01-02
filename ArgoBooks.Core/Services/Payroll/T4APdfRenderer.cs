@@ -18,7 +18,7 @@ public static class T4APdfRenderer
         ArgumentNullException.ThrowIfNull(t4a);
         ArgumentNullException.ThrowIfNull(slip);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 
@@ -125,7 +125,7 @@ public static class T4APdfRenderer
     {
         ArgumentNullException.ThrowIfNull(t4a);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 

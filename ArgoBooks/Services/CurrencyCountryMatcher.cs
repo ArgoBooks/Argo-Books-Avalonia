@@ -25,6 +25,7 @@ public static class CurrencyCountryMatcher
     private static readonly Dictionary<string, string> CountryToCurrency = new(StringComparer.OrdinalIgnoreCase)
     {
         ["US"] = "USD",
+        ["PR"] = "USD",
         ["CA"] = "CAD",
         ["GB"] = "GBP",
         ["AU"] = "AUD",
@@ -41,7 +42,6 @@ public static class CurrencyCountryMatcher
         ["CZ"] = "CZK",
         ["HU"] = "HUF",
         ["RO"] = "RON",
-        ["BG"] = "BGN",
         ["RS"] = "RSD",
         ["BA"] = "BAM",
         ["MK"] = "MKD",
@@ -55,6 +55,9 @@ public static class CurrencyCountryMatcher
         ["AE"] = "AED",
         ["AR"] = "ARS",
         ["BD"] = "BDT",
+        ["BW"] = "BWP",
+        ["JM"] = "JMD",
+        ["TT"] = "TTD",
         ["CL"] = "CLP",
         ["CO"] = "COP",
         ["EG"] = "EGP",
@@ -78,8 +81,8 @@ public static class CurrencyCountryMatcher
         ["TH"] = "THB",
         ["VN"] = "VND",
         ["ZA"] = "ZAR",
-        // Eurozone (official euro users plus the European microstates)
-        ["AT"] = "EUR", ["BE"] = "EUR", ["HR"] = "EUR", ["CY"] = "EUR",
+        // Eurozone (official euro users plus the European microstates); Bulgaria joined on 1 January 2026, and BGN stays selectable for older books.
+        ["AT"] = "EUR", ["BE"] = "EUR", ["BG"] = "EUR", ["HR"] = "EUR", ["CY"] = "EUR",
         ["EE"] = "EUR", ["FI"] = "EUR", ["FR"] = "EUR", ["DE"] = "EUR",
         ["GR"] = "EUR", ["IE"] = "EUR", ["IT"] = "EUR", ["LV"] = "EUR",
         ["LT"] = "EUR", ["LU"] = "EUR", ["MT"] = "EUR", ["NL"] = "EUR",

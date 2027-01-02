@@ -38,6 +38,21 @@ public class SourceSurveyOptionsServiceTests
     }
 
     [Fact]
+    public async Task GetChoicesAsync_Placeholder_ParsedWhenGivenAndNullOtherwise()
+    {
+        var service = BuildService(HttpStatusCode.OK,
+            "{\"options\":[" +
+            "{\"key\":\"ai\",\"label\":\"An AI assistant like ChatGPT\",\"freeform\":true,\"placeholder\":\"Which one, and what did you ask it?\"}," +
+            "{\"key\":\"other\",\"label\":\"Other\",\"freeform\":true}" +
+            "]}");
+
+        var options = (await service.GetChoicesAsync()).Sources;
+
+        Assert.Equal("Which one, and what did you ask it?", options[0].Placeholder);
+        Assert.Null(options[1].Placeholder);
+    }
+
+    [Fact]
     public async Task GetChoicesAsync_NonSuccessStatus_ReturnsDefaults()
     {
         var service = BuildService(HttpStatusCode.InternalServerError, "{\"error\":\"boom\"}");
@@ -146,13 +161,14 @@ public class SourceSurveyOptionsServiceTests
     }
 
     [Fact]
-    public void DefaultOptions_IncludeNewPlatformsAndSingleFreeform()
+    public void DefaultOptions_IncludeNewPlatformsAndFreeformAiAndOther()
     {
         var defaults = SourceSurveyOptionsService.DefaultOptions;
 
         Assert.Contains(defaults, o => o.Key == "capterra");
         Assert.Contains(defaults, o => o.Key == "producthunt");
-        Assert.Single(defaults, o => o.Freeform);
+        Assert.Equal(["ai", "other"], defaults.Where(o => o.Freeform).Select(o => o.Key));
+        Assert.Equal(SourceSurveyOptionsService.AiPlaceholder, defaults.Single(o => o.Key == "ai").Placeholder);
         Assert.Equal("other", defaults[^1].Key);
     }
 

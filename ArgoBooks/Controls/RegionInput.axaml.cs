@@ -116,6 +116,9 @@ public partial class RegionInput : UserControl, INotifyPropertyChanged
                     var shown = region.EnglishName == null
                         ? region.Name.Translate()
                         : $"{region.Name.Translate()} ({region.EnglishName})";
+                    // Indian states show the GST code that starts every GSTIN registered there, as "Maharashtra (27)".
+                    if (ReferenceEquals(list, Regions.India) && GstStates.ForRegion(region.IsoCode) is { } gstState)
+                        shown = $"{shown} ({gstState.Code})";
                     Options.Add(new RegionOption(region.Code, region.Name, shown,
                         flagPath: Regions.FlagPathFor(Country, region), fallbackFlagPath: countryFlag,
                         alias: region.EnglishName));

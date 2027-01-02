@@ -1,3 +1,4 @@
+using System.Reflection;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
@@ -174,7 +175,7 @@ public class PayrollRateServiceTests : IDisposable
     {
         // A correction to an edition already shipped inside the app has to win, otherwise it
         // could only be fixed by a release, which is the situation this exists to avoid.
-        WriteCached("2026-07.json", Edition("2026-07", "2026-07-01", "2026-12-31"));
+        WriteCached("2026-07.json", Edition("2026-07", "2026-07-01", "2026-12-31").Replace("\"editionId\"", "\"revision\": 99, \"editionId\""));
 
         PayrollRateTable table = Service().GetForDate(new DateTime(2026, 8, 15))!;
 
@@ -214,6 +215,19 @@ public class PayrollRateServiceTests : IDisposable
     {
         Assert.False(Directory.Exists(_cache));
         Assert.NotNull(Service().GetForDate(new DateTime(2026, 8, 15)));
+    }
+
+    [Fact]
+    public void EveryEditionTheLoaderReturns_IsACraHalfYear()
+    {
+        // Other countries' rate files sit under the same resource folder, so one saved as plain .json would be read as a CRA edition.
+        MethodInfo? loadAll = typeof(PayrollRateService).GetMethod("LoadAll", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(loadAll);
+
+        var editions = (List<PayrollRateTable>)loadAll.Invoke(Service(), null)!;
+
+        Assert.NotEmpty(editions);
+        Assert.All(editions, t => Assert.Matches(@"^\d{4}-(01|07)$", t.EditionId));
     }
 
     #endregion

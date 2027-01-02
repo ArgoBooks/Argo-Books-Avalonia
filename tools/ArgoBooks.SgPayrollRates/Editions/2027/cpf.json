@@ -1,0 +1,213 @@
+{
+  "sources": [
+    "https://www.cpf.gov.sg/content/dam/web/employer/employer-obligations/documents/jan2027cpfcontributionrates.pdf",
+    "https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay",
+    "https://www.cpf.gov.sg/employer/infohub/news/cpf-related-announcements/new-contribution-rates",
+    "https://www.cpf.gov.sg/service/article/what-is-the-ordinary-wage-ow-ceiling",
+    "https://www.cpf.gov.sg/service/article/what-is-the-additional-wage-aw-ceiling",
+    "https://www.cpf.gov.sg/service/sfc/servlet.shepherd/document/download/069IW00000jyH92YAE",
+    "https://www.cpf.gov.sg/employer/compliance-and-rectifications/enforcement-and-penalties-for-non-compliance",
+    "https://www.cpf.gov.sg/service/article/how-does-cpf-board-calculate-interest-on-late-payment"
+  ],
+  "owCeiling": 8000,
+  "annualCeiling": 102000,
+  "noCpfUpTo": 50,
+  "employeeShareFrom": 500,
+  "fullRateFrom": 750,
+  "lateInterestMonthlyPercent": 1.5,
+  "lateInterestMinimum": 5,
+  "dueDayOfNextMonth": 14,
+  "tables": [
+    {
+      "id": "1",
+      "name": "Singapore Citizens or Singapore Permanent Residents (3rd year onwards)",
+      "bands": [
+        {
+          "label": "55 and below",
+          "ageAbove": 0,
+          "employer": 17,
+          "employee": 20,
+          "phaseIn": 60
+        },
+        {
+          "label": "Above 55 to 60",
+          "ageAbove": 55,
+          "employer": 16.5,
+          "employee": 19,
+          "phaseIn": 57
+        },
+        {
+          "label": "Above 60 to 65",
+          "ageAbove": 60,
+          "employer": 13,
+          "employee": 13,
+          "phaseIn": 39
+        },
+        {
+          "label": "Above 65 to 70",
+          "ageAbove": 65,
+          "employer": 9,
+          "employee": 7.5,
+          "phaseIn": 22.5
+        },
+        {
+          "label": "Above 70",
+          "ageAbove": 70,
+          "employer": 7.5,
+          "employee": 5,
+          "phaseIn": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "name": "Singapore Permanent Residents during 1st year of SPR status under Graduated contribution rates (G/G)",
+      "bands": [
+        {
+          "label": "55 and below",
+          "ageAbove": 0,
+          "employer": 4,
+          "employee": 5,
+          "phaseIn": 15
+        },
+        {
+          "label": "Above 55 to 60",
+          "ageAbove": 55,
+          "employer": 4,
+          "employee": 5,
+          "phaseIn": 15
+        },
+        {
+          "label": "Above 60 to 65",
+          "ageAbove": 60,
+          "employer": 3.5,
+          "employee": 5,
+          "phaseIn": 15
+        },
+        {
+          "label": "Above 65",
+          "ageAbove": 65,
+          "employer": 3.5,
+          "employee": 5,
+          "phaseIn": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "name": "Singapore Permanent Residents during 2nd year of SPR status under Graduated contribution rates (G/G)",
+      "bands": [
+        {
+          "label": "55 and below",
+          "ageAbove": 0,
+          "employer": 9,
+          "employee": 15,
+          "phaseIn": 45
+        },
+        {
+          "label": "Above 55 to 60",
+          "ageAbove": 55,
+          "employer": 6,
+          "employee": 12.5,
+          "phaseIn": 37.5
+        },
+        {
+          "label": "Above 60 to 65",
+          "ageAbove": 60,
+          "employer": 3.5,
+          "employee": 7.5,
+          "phaseIn": 22.5
+        },
+        {
+          "label": "Above 65",
+          "ageAbove": 65,
+          "employer": 3.5,
+          "employee": 5,
+          "phaseIn": 15
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "name": "Singapore Permanent Residents during 1st year of SPR status under Full Employer & Graduated Employee contribution rates (F/G)",
+      "bands": [
+        {
+          "label": "55 and below",
+          "ageAbove": 0,
+          "employer": 17,
+          "employee": 5,
+          "phaseIn": 15
+        },
+        {
+          "label": "Above 55 to 60",
+          "ageAbove": 55,
+          "employer": 16.5,
+          "employee": 5,
+          "phaseIn": 15
+        },
+        {
+          "label": "Above 60 to 65",
+          "ageAbove": 60,
+          "employer": 13,
+          "employee": 5,
+          "phaseIn": 15
+        },
+        {
+          "label": "Above 65 to 70",
+          "ageAbove": 65,
+          "employer": 9,
+          "employee": 5,
+          "phaseIn": 15
+        },
+        {
+          "label": "Above 70",
+          "ageAbove": 70,
+          "employer": 7.5,
+          "employee": 5,
+          "phaseIn": 15
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "name": "Singapore Permanent Residents during 2nd year of SPR status under Full Employer & Graduated Employee contribution rates (F/G)",
+      "bands": [
+        {
+          "label": "55 and below",
+          "ageAbove": 0,
+          "employer": 17,
+          "employee": 15,
+          "phaseIn": 45
+        },
+        {
+          "label": "Above 55 to 60",
+          "ageAbove": 55,
+          "employer": 16.5,
+          "employee": 12.5,
+          "phaseIn": 37.5
+        },
+        {
+          "label": "Above 60 to 65",
+          "ageAbove": 60,
+          "employer": 13,
+          "employee": 7.5,
+          "phaseIn": 22.5
+        },
+        {
+          "label": "Above 65 to 70",
+          "ageAbove": 65,
+          "employer": 9,
+          "employee": 5,
+          "phaseIn": 15
+        },
+        {
+          "label": "Above 70",
+          "ageAbove": 70,
+          "employer": 7.5,
+          "employee": 5,
+          "phaseIn": 15
+        }
+      ]
+    }
+  ]
+}

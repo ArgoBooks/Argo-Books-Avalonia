@@ -1,0 +1,289 @@
+{
+    "employerName": "Corrib Bakehouse Limited",
+    "employerRegistrationNumber": "1234567FA",
+    "taxYear": 2027,
+    "totalRPNCount": 5,
+    "dateTimeEffective": "2027-01-29T08:38:12.000+0000",
+    "rpns": [
+        {
+            "rpnNumber": "3",
+            "employeeID": {
+                "employeePpsn": "0000001B",
+                "employmentID": "1"
+            },
+            "rpnIssueDate": "2026-12-15",
+            "name": {
+                "firstName": "Aoife",
+                "familyName": "Brennan"
+            },
+            "effectiveDate": "2027-01-01",
+            "endDate": "2027-12-31",
+            "incomeTaxCalculationBasis": "CUMULATIVE",
+            "exclusionOrder": false,
+            "statePensionCont": false,
+            "yearlyTaxCredits": 4250.0,
+            "taxRates": [
+                {
+                    "index": 1,
+                    "taxRatePercent": 20,
+                    "yearlyRateCutOff": 46500.0
+                },
+                {
+                    "index": 2,
+                    "taxRatePercent": 40
+                }
+            ],
+            "payForIncomeTaxToDate": 0,
+            "incomeTaxDeductedToDate": 0,
+            "uscStatus": "ORDINARY",
+            "uscRates": [
+                {
+                    "index": 1,
+                    "uscRatePercent": 0.5,
+                    "yearlyUSCRateCutOff": 12012.0
+                },
+                {
+                    "index": 2,
+                    "uscRatePercent": 2,
+                    "yearlyUSCRateCutOff": 30300.0
+                },
+                {
+                    "index": 3,
+                    "uscRatePercent": 3,
+                    "yearlyUSCRateCutOff": 70044.0
+                },
+                {
+                    "index": 4,
+                    "uscRatePercent": 8
+                }
+            ],
+            "payForUSCToDate": 0,
+            "uscDeductedToDate": 0,
+            "lptToDeduct": 0.0
+        },
+        {
+            "rpnNumber": "5",
+            "employeeID": {
+                "employeePpsn": "0000002D",
+                "employmentID": "2"
+            },
+            "rpnIssueDate": "2027-01-20",
+            "name": {
+                "firstName": "Cian",
+                "familyName": "Murphy"
+            },
+            "effectiveDate": "2027-01-01",
+            "endDate": "2027-12-31",
+            "incomeTaxCalculationBasis": "CUMULATIVE",
+            "exclusionOrder": false,
+            "statePensionCont": false,
+            "yearlyTaxCredits": 4250.0,
+            "taxRates": [
+                {
+                    "index": 1,
+                    "taxRatePercent": 20,
+                    "yearlyRateCutOff": 46500.0
+                },
+                {
+                    "index": 2,
+                    "taxRatePercent": 40
+                }
+            ],
+            "payForIncomeTaxToDate": 0,
+            "incomeTaxDeductedToDate": 0,
+            "uscStatus": "ORDINARY",
+            "uscRates": [
+                {
+                    "index": 1,
+                    "uscRatePercent": 0.5,
+                    "yearlyUSCRateCutOff": 12012.0
+                },
+                {
+                    "index": 2,
+                    "uscRatePercent": 2,
+                    "yearlyUSCRateCutOff": 30300.0
+                },
+                {
+                    "index": 3,
+                    "uscRatePercent": 3,
+                    "yearlyUSCRateCutOff": 70044.0
+                },
+                {
+                    "index": 4,
+                    "uscRatePercent": 8
+                }
+            ],
+            "payForUSCToDate": 0,
+            "uscDeductedToDate": 0,
+            "lptToDeduct": 540.0
+        },
+        {
+            "rpnNumber": "2",
+            "employeeID": {
+                "employeePpsn": "0000003F",
+                "employmentID": "4"
+            },
+            "rpnIssueDate": "2026-12-15",
+            "name": {
+                "firstName": "Siobhán",
+                "familyName": "Walsh"
+            },
+            "effectiveDate": "2027-01-01",
+            "endDate": "2027-12-31",
+            "incomeTaxCalculationBasis": "CUMULATIVE",
+            "exclusionOrder": false,
+            "statePensionCont": false,
+            "yearlyTaxCredits": 4250.0,
+            "taxRates": [
+                {
+                    "index": 1,
+                    "taxRatePercent": 20,
+                    "yearlyRateCutOff": 46500.0
+                },
+                {
+                    "index": 2,
+                    "taxRatePercent": 40
+                }
+            ],
+            "payForIncomeTaxToDate": 0,
+            "incomeTaxDeductedToDate": 0,
+            "uscStatus": "ORDINARY",
+            "uscRates": [
+                {
+                    "index": 1,
+                    "uscRatePercent": 0.5,
+                    "yearlyUSCRateCutOff": 12012.0
+                },
+                {
+                    "index": 2,
+                    "uscRatePercent": 2,
+                    "yearlyUSCRateCutOff": 30300.0
+                },
+                {
+                    "index": 3,
+                    "uscRatePercent": 3,
+                    "yearlyUSCRateCutOff": 70044.0
+                },
+                {
+                    "index": 4,
+                    "uscRatePercent": 8
+                }
+            ],
+            "payForUSCToDate": 0,
+            "uscDeductedToDate": 0,
+            "lptToDeduct": 0.0
+        },
+        {
+            "rpnNumber": "1",
+            "employeeID": {
+                "employeePpsn": "0000004H",
+                "employmentID": "7"
+            },
+            "rpnIssueDate": "2026-12-15",
+            "name": {
+                "firstName": "Darragh",
+                "familyName": "O'Connor"
+            },
+            "effectiveDate": "2027-01-01",
+            "endDate": "2027-12-31",
+            "incomeTaxCalculationBasis": "WEEK_1",
+            "exclusionOrder": false,
+            "statePensionCont": false,
+            "yearlyTaxCredits": 4250.0,
+            "taxRates": [
+                {
+                    "index": 1,
+                    "taxRatePercent": 20,
+                    "yearlyRateCutOff": 46500.0
+                },
+                {
+                    "index": 2,
+                    "taxRatePercent": 40
+                }
+            ],
+            "payForIncomeTaxToDate": 0,
+            "incomeTaxDeductedToDate": 0,
+            "uscStatus": "ORDINARY",
+            "uscRates": [
+                {
+                    "index": 1,
+                    "uscRatePercent": 0.5,
+                    "yearlyUSCRateCutOff": 12012.0
+                },
+                {
+                    "index": 2,
+                    "uscRatePercent": 2,
+                    "yearlyUSCRateCutOff": 30300.0
+                },
+                {
+                    "index": 3,
+                    "uscRatePercent": 3,
+                    "yearlyUSCRateCutOff": 70044.0
+                },
+                {
+                    "index": 4,
+                    "uscRatePercent": 8
+                }
+            ],
+            "payForUSCToDate": 0,
+            "uscDeductedToDate": 0,
+            "lptToDeduct": 0.0
+        },
+        {
+            "rpnNumber": "4",
+            "employeeID": {
+                "employeePpsn": "1234567T",
+                "employmentID": "5"
+            },
+            "rpnIssueDate": "2026-12-15",
+            "name": {
+                "firstName": "Tomás",
+                "familyName": "Byrne"
+            },
+            "effectiveDate": "2027-01-01",
+            "endDate": "2027-12-31",
+            "incomeTaxCalculationBasis": "CUMULATIVE",
+            "exclusionOrder": false,
+            "statePensionCont": false,
+            "yearlyTaxCredits": 4250.0,
+            "taxRates": [
+                {
+                    "index": 1,
+                    "taxRatePercent": 20,
+                    "yearlyRateCutOff": 46500.0
+                },
+                {
+                    "index": 2,
+                    "taxRatePercent": 40
+                }
+            ],
+            "payForIncomeTaxToDate": 0,
+            "incomeTaxDeductedToDate": 0,
+            "uscStatus": "ORDINARY",
+            "uscRates": [
+                {
+                    "index": 1,
+                    "uscRatePercent": 0.5,
+                    "yearlyUSCRateCutOff": 12012.0
+                },
+                {
+                    "index": 2,
+                    "uscRatePercent": 2,
+                    "yearlyUSCRateCutOff": 30300.0
+                },
+                {
+                    "index": 3,
+                    "uscRatePercent": 3,
+                    "yearlyUSCRateCutOff": 70044.0
+                },
+                {
+                    "index": 4,
+                    "uscRatePercent": 8
+                }
+            ],
+            "payForUSCToDate": 0,
+            "uscDeductedToDate": 0,
+            "lptToDeduct": 0.0
+        }
+    ]
+}

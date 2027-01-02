@@ -19,7 +19,7 @@ public static class Form1099NecPdfRenderer
         ArgumentNullException.ThrowIfNull(r);
         ArgumentNullException.ThrowIfNull(slip);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
         var year = r.TaxYear.ToString(CultureInfo.InvariantCulture);
@@ -162,7 +162,7 @@ public static class Form1099NecPdfRenderer
     {
         ArgumentNullException.ThrowIfNull(r);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
         var year = r.TaxYear.ToString(CultureInfo.InvariantCulture);

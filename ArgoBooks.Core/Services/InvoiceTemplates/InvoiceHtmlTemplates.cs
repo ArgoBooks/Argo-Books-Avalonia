@@ -13,7 +13,7 @@ public static class InvoiceHtmlTemplates
     /// </summary>
     public const string Professional = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{Language}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,8 +24,8 @@ public static class InvoiceHtmlTemplates
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f3f4f6;">
         <tr>
             <td align="center" style="padding: 40px 20px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="background-color: {{BackgroundColor}}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                    <!-- Header -->
+                <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="background-color: {{PrimaryColor}}; padding: 30px 40px; border-radius: 8px 8px 0 0;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -42,22 +42,24 @@ public static class InvoiceHtmlTemplates
                                 </tr>
                             </table>
                         </td>
-                    </tr>
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{/IsIndia}}
 
-                    <!-- Invoice Info -->
+                    {{^IsIndia}}<!-- Invoice Info -->
                     <tr>
                         <td style="padding: 30px 40px 20px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                                 <tr>
                                     <td style="vertical-align: top; width: 50%;">
-                                        <p style="margin: 0 0 5px 0; font-size: 12px; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px;">Bill To</p>
+                                        <p style="margin: 0 0 5px 0; font-size: 12px; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px;">{{WordBillTo}}</p>
                                         <p style="margin: 0 0 5px 0; font-size: 16px; font-weight: 600; color: {{TextColor}};"><span data-field="customer">{{CustomerName}}</span></p>
+                                        {{#CustomerCompanyName}}<p style="margin: 0 0 2px 0; font-size: 13px; color: {{TextColor}};">{{CustomerCompanyName}}</p>{{/CustomerCompanyName}}
                                         {{#CustomerAddress}}
                                         <p style="margin: 0; font-size: 14px; color: {{TextColor}}; line-height: 1.5;">{{CustomerAddress}}</p>
                                         {{/CustomerAddress}}
                                         {{#CustomerEmail}}
                                         <p style="margin: 5px 0 0 0; font-size: 14px; color: {{TextColor}};">{{CustomerEmail}}</p>
                                         {{/CustomerEmail}}
+                                        {{#CustomerTaxNumberLine}}<p style="margin: 4px 0 0 0; font-size: 13px; color: {{TextColor}};">{{CustomerTaxNumberLine}}</p>{{/CustomerTaxNumberLine}}
                                     </td>
                                     <td style="vertical-align: top; text-align: right;">
                                         <table role="presentation" cellpadding="0" cellspacing="0" style="margin-left: auto;">
@@ -66,18 +68,24 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 4px 0; font-size: 13px; font-weight: 600; color: {{TextColor}};">{{InvoiceNumber}}</td>
                                             </tr>
                                             <tr>
-                                                <td style="padding: 4px 15px 4px 0; font-size: 13px; color: {{TextColor}};">Issue Date</td>
+                                                <td style="padding: 4px 15px 4px 0; font-size: 13px; color: {{TextColor}};">{{WordIssueDate}}</td>
                                                 <td style="padding: 4px 0; font-size: 13px; color: {{TextColor}};"><span data-field="issueDate" data-iso="{{IssueDateIso}}">{{IssueDate}}</span></td>
                                             </tr>
                                             <tr>
                                                 <td style="padding: 4px 15px 4px 0; font-size: 13px; color: {{TextColor}};">{{DueDateLabel}}</td>
                                                 <td style="padding: 4px 0; font-size: 13px; {{#IsOverdue}}color: #dc2626; font-weight: 600;{{/IsOverdue}}{{^IsOverdue}}color: {{TextColor}};{{/IsOverdue}}"><span data-field="dueDate" data-iso="{{DueDateIso}}">{{DueDate}}</span></td>
                                             </tr>
+                                            {{#ShowSupplyDate}}
+                                            <tr>
+                                                <td style="padding: 4px 15px 4px 0; font-size: 13px; color: {{TextColor}};">{{SupplyDateLabel}}</td>
+                                                <td style="padding: 4px 0; font-size: 13px; color: {{TextColor}};"><span data-field="supplyDate" data-iso="{{SupplyDateIso}}">{{SupplyDate}}</span></td>
+                                            </tr>
+                                            {{/ShowSupplyDate}}
                                             {{#ShowDueDateProminent}}
                                             <tr>
                                                 <td colspan="2" style="padding-top: 10px;">
                                                     <span style="display: inline-block; background-color: {{#IsOverdue}}#fef2f2{{/IsOverdue}}{{^IsOverdue}}#f0fdf4{{/IsOverdue}}; color: {{#IsOverdue}}#dc2626{{/IsOverdue}}{{^IsOverdue}}{{AccentColor}}{{/IsOverdue}}; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600;">
-                                                        {{#IsOverdue}}OVERDUE{{/IsOverdue}}{{^IsOverdue}}{{DueLabelShortUpper}}: {{DueDate}}{{/IsOverdue}}
+                                                        {{#IsOverdue}}{{WordOverdueUpper}}{{/IsOverdue}}{{^IsOverdue}}{{DueLabelShortUpper}}: {{DueDate}}{{/IsOverdue}}
                                                     </span>
                                                 </td>
                                             </tr>
@@ -87,17 +95,18 @@ public static class InvoiceHtmlTemplates
                                 </tr>
                             </table>
                         </td>
-                    </tr>
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaInfoHtml}}{{/IsIndia}}
 
-                    <!-- Line Items -->
+                    {{^IsIndia}}<!-- Line Items -->
                     <tr>
                         <td style="padding: 0 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse;">
                                 <tr style="background-color: {{SecondaryColor}};">
-                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; border-radius: 4px 0 0 4px;">Description</td>
-                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; text-align: center; width: 80px;">Qty</td>
-                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; text-align: right; width: 100px;">Price</td>
-                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; text-align: right; width: 100px; border-radius: 0 4px 4px 0;">Amount</td>
+                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; border-radius: 4px 0 0 4px;">{{WordDescription}}</td>
+                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; text-align: center; width: 80px;">{{WordQuantity}}</td>
+                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; text-align: right; width: 100px;">{{WordPrice}}</td>
+                                    {{#ShowLineRates}}<td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; text-align: right; width: 60px;">{{LineRateHeader}}</td>{{/ShowLineRates}}
+                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; text-align: right; width: 100px; border-radius: 0 4px 4px 0;">{{WordAmount}}</td>
                                 </tr>
                                 {{#LineItems}}
                                 <tr>
@@ -107,21 +116,38 @@ public static class InvoiceHtmlTemplates
                                     </td>
                                     <td style="padding: 15px; font-size: 14px; color: {{TextColor}}; text-align: center; border-bottom: 1px solid {{SecondaryColor}};"><span data-field="quantity" data-line-index="{{Index}}">{{Quantity}}</span>{{#QuantityUnit}} {{QuantityUnit}}{{/QuantityUnit}}</td>
                                     <td style="padding: 15px; font-size: 14px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-field="rate" data-line-index="{{Index}}">{{UnitPrice}}</span></td>
+                                    {{#ShowLineRates}}<td style="padding: 15px; font-size: 14px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">{{LineRate}}</td>{{/ShowLineRates}}
                                     <td style="padding: 15px; font-size: 14px; font-weight: 500; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-out="lineAmount" data-line-index="{{Index}}" data-line-discount="{{LineDiscountRaw}}">{{Amount}}</span></td>
                                 </tr>
                                 {{/LineItems}}
                             </table>
                         </td>
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaLinesHtml}}{{/IsIndia}}
+
+                    {{#ShowTaxNotes}}<!-- Tax Notes -->
+                    <tr>
+                        <td style="padding: 15px 40px 0 40px;">
+                            {{#TaxNotes}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{NoteText}}</p>{{/TaxNotes}}
+                            {{#ShowPricesIncludeTax}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PricesIncludeTaxNote}}</p>{{/ShowPricesIncludeTax}}
+                            {{#IncludedTaxRows}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}: {{PartAmount}}</p>{{/IncludedTaxRows}}
+                            {{TaxDetailsHtml}}
+                        </td>
                     </tr>
 
-                    <!-- Totals -->
+                    {{/ShowTaxNotes}}{{^IsIndia}}<!-- Totals -->
                     <tr>
                         <td style="padding: 20px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="280" style="margin-left: auto;">
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">Subtotal</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{WordSubtotal}}</td>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;"><span data-out="subtotal">{{Subtotal}}</span></td>
                                 </tr>
+                                {{#TaxPartRows}}
+                                <tr>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{PartLabel}}</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;"><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></td>
+                                </tr>
+                                {{/TaxPartRows}}
                                 {{#ShowTaxRow}}
                                 <tr>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></td>
@@ -130,13 +156,13 @@ public static class InvoiceHtmlTemplates
                                 {{/ShowTaxRow}}
                                 {{#ShowShipping}}
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">Shipping</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{WordShipping}}</td>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;"><span data-total="shipping" data-total-raw="{{ShippingRaw}}" data-total-symbol="{{CurrencySymbol}}">{{ShippingAmount}}</span></td>
                                 </tr>
                                 {{/ShowShipping}}
                                 {{#ShowSecurityDeposit}}
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">Security Deposit</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{WordSecurityDeposit}}</td>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;">{{SecurityDeposit}}</td>
                                 </tr>
                                 {{/ShowSecurityDeposit}}
@@ -148,7 +174,7 @@ public static class InvoiceHtmlTemplates
                                 {{/ShowCustomFee}}
                                 {{#ShowDiscount}}
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">Discount</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{WordDiscount}}</td>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;"><span data-total="discount" data-total-raw="{{DiscountRaw}}" data-total-mode="{{DiscountModeRaw}}" data-total-symbol="{{CurrencySymbol}}">{{DiscountAmount}}</span></td>
                                 </tr>
                                 {{/ShowDiscount}}
@@ -157,16 +183,22 @@ public static class InvoiceHtmlTemplates
                                 </tr>
                                 {{#AmountPaid}}
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}};">Amount Paid</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}};">{{WordAmountPaid}}</td>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}}; text-align: right;">-{{AmountPaid}}</td>
                                 </tr>
                                 {{/AmountPaid}}
                                 {{#AmountCredited}}
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}};">Credit</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}};">{{WordCredit}}</td>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}}; text-align: right;">-{{AmountCredited}}</td>
                                 </tr>
                                 {{/AmountCredited}}
+                                {{#AmountWrittenOff}}
+                                <tr>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}};">{{WordWrittenOff}}</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}}; text-align: right;">-{{AmountWrittenOff}}</td>
+                                </tr>
+                                {{/AmountWrittenOff}}
                                 {{#ShowProcessingFee}}
                                 <tr>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{ProcessingFeeLabel}}</td>
@@ -175,19 +207,24 @@ public static class InvoiceHtmlTemplates
                                 {{/ShowProcessingFee}}
                                 {{#ShowTotal}}
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 18px; font-weight: 700; color: {{TextColor}};">Total</td>
+                                    <td style="padding: 8px 0; font-size: 18px; font-weight: 700; color: {{TextColor}};">{{WordTotal}}</td>
                                     <td style="padding: 8px 0; font-size: 18px; font-weight: 700; color: {{HeaderColor}}; text-align: right;"><span data-out="total">{{Total}}</span></td>
                                 </tr>
                                 {{/ShowTotal}}
-                                {{#ShowAmountToPay}}
+                                {{#WithholdingRows}}
                                 <tr>
-                                    <td style="padding: 8px 0; font-size: 18px; font-weight: 700; color: {{TextColor}};">Amount to Pay</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{WithholdingLabel}}</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}}; text-align: right;">{{WithholdingAmount}}</td>
+                                </tr>
+                                {{/WithholdingRows}}{{#ShowAmountToPay}}
+                                <tr>
+                                    <td style="padding: 8px 0; font-size: 18px; font-weight: 700; color: {{TextColor}};">{{WordAmountToPay}}</td>
                                     <td style="padding: 8px 0; font-size: 18px; font-weight: 700; color: {{HeaderColor}}; text-align: right;"><span data-out="amountToPay">{{AmountToPay}}</span></td>
                                 </tr>
                                 {{/ShowAmountToPay}}
                             </table>
                         </td>
-                    </tr>
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaTotalsHtml}}{{/IsIndia}}{{#ShowEInvoiceMarks}}<tr><td style="padding: 0 40px 20px 40px;">{{EInvoiceMarksHtml}}</td></tr>{{/ShowEInvoiceMarks}}
 
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
@@ -197,7 +234,7 @@ public static class InvoiceHtmlTemplates
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #eff6ff; border-radius: 6px; border-left: 4px solid {{PrimaryColor}};">
                                 <tr>
                                     <td style="padding: 15px 20px;">
-                                        <p style="margin: 0 0 5px 0; font-size: 12px; font-weight: 600; color: {{HeaderColor}}; text-transform: uppercase;">Payment Instructions</p>
+                                        <p style="margin: 0 0 5px 0; font-size: 12px; font-weight: 600; color: {{HeaderColor}}; text-transform: uppercase;">{{WordPaymentInstructions}}</p>
                                         <p style="margin: 0; font-size: 14px; color: {{TextColor}}; line-height: 1.5; white-space: pre-line;">{{PaymentInstructions}}</p>
                                     </td>
                                 </tr>
@@ -214,7 +251,8 @@ public static class InvoiceHtmlTemplates
                             <p style="margin: 0; font-size: 12px; color: {{TextColor}};">
                                 {{CompanyName}}{{#ShowCompanyAddress}}{{#CompanyAddress}} • {{CompanyAddress}}{{/CompanyAddress}}{{/ShowCompanyAddress}}{{#ShowCompanyCity}}{{#CompanyCity}} • {{CompanyCity}}{{/CompanyCity}}{{/ShowCompanyCity}}{{#ShowCompanyProvinceState}}{{#CompanyProvinceState}} • {{CompanyProvinceState}}{{/CompanyProvinceState}}{{/ShowCompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}} • {{CompanyCountry}}{{/CompanyCountry}}{{/ShowCompanyCountry}}
                             </p>
-                            {{#CompanyEmail}}<p style="margin: 5px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyEmail}}{{#ShowCompanyPhone}}{{#CompanyPhone}} • {{CompanyPhone}}{{/CompanyPhone}}{{/ShowCompanyPhone}}</p>{{/CompanyEmail}}
+                            {{#CompanyTaxNumbers}}<p style="margin: 5px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyTaxNumbers}}</p>
+                            {{/CompanyTaxNumbers}}{{#CompanyEmail}}<p style="margin: 5px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyEmail}}{{#ShowCompanyPhone}}{{#CompanyPhone}} • {{CompanyPhone}}{{/CompanyPhone}}{{/ShowCompanyPhone}}</p>{{/CompanyEmail}}
                             {{^CompanyEmail}}{{#ShowCompanyPhone}}{{#CompanyPhone}}<p style="margin: 5px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyPhone}}</p>{{/CompanyPhone}}{{/ShowCompanyPhone}}{{/CompanyEmail}}
                         </td>
                     </tr>
@@ -231,7 +269,7 @@ public static class InvoiceHtmlTemplates
     /// </summary>
     public const string Modern = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{Language}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -242,8 +280,8 @@ public static class InvoiceHtmlTemplates
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f0f4f8;">
         <tr>
             <td align="center" style="padding: 40px 20px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="background-color: {{BackgroundColor}}; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
-                    <!-- Header with accent bar -->
+                <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header with accent bar -->
                     <tr>
                         <td>
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -276,10 +314,12 @@ public static class InvoiceHtmlTemplates
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                                 <tr>
                                     <td style="width: 55%; vertical-align: top; padding-right: 20px;">
-                                        <p style="margin: 0 0 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: {{HeaderColor}}; font-weight: 600;">Bill To</p>
+                                        <p style="margin: 0 0 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: {{HeaderColor}}; font-weight: 600;">{{WordBillTo}}</p>
                                         <p style="margin: 0 0 4px 0; font-size: 16px; font-weight: 600; color: {{TextColor}};"><span data-field="customer">{{CustomerName}}</span></p>
+                                        {{#CustomerCompanyName}}<p style="margin: 0 0 2px 0; font-size: 13px; color: {{TextColor}};">{{CustomerCompanyName}}</p>{{/CustomerCompanyName}}
                                         {{#CustomerAddress}}<p style="margin: 0 0 2px 0; font-size: 13px; color: {{TextColor}}; line-height: 1.5;">{{CustomerAddress}}</p>{{/CustomerAddress}}
                                         {{#CustomerEmail}}<p style="margin: 4px 0 0 0; font-size: 13px; color: {{TextColor}};">{{CustomerEmail}}</p>{{/CustomerEmail}}
+                                        {{#CustomerTaxNumberLine}}<p style="margin: 4px 0 0 0; font-size: 13px; color: {{TextColor}};">{{CustomerTaxNumberLine}}</p>{{/CustomerTaxNumberLine}}
                                     </td>
                                     <td style="width: 45%; vertical-align: top;">
                                         <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: {{SecondaryColor}}; border-radius: 6px;">
@@ -287,18 +327,24 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 15px;">
                                                     <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                                                         <tr>
-                                                            <td style="padding: 4px 0; font-size: 12px; color: {{TextColor}};">Issue Date</td>
+                                                            <td style="padding: 4px 0; font-size: 12px; color: {{TextColor}};">{{WordIssueDate}}</td>
                                                             <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: {{TextColor}}; text-align: right;"><span data-field="issueDate" data-iso="{{IssueDateIso}}">{{IssueDate}}</span></td>
                                                         </tr>
                                                         <tr>
                                                             <td style="padding: 4px 0; font-size: 12px; color: {{TextColor}};">{{DueDateLabel}}</td>
                                                             <td style="padding: 4px 0; font-size: 13px; font-weight: 500; text-align: right; {{#IsOverdue}}color: #dc2626;{{/IsOverdue}}{{^IsOverdue}}color: {{TextColor}};{{/IsOverdue}}"><span data-field="dueDate" data-iso="{{DueDateIso}}">{{DueDate}}</span></td>
                                                         </tr>
+                                                        {{#ShowSupplyDate}}
+                                                        <tr>
+                                                            <td style="padding: 4px 0; font-size: 12px; color: {{TextColor}};">{{SupplyDateLabel}}</td>
+                                                            <td style="padding: 4px 0; font-size: 13px; font-weight: 500; color: {{TextColor}}; text-align: right;"><span data-field="supplyDate" data-iso="{{SupplyDateIso}}">{{SupplyDate}}</span></td>
+                                                        </tr>
+                                                        {{/ShowSupplyDate}}
                                                         {{#ShowDueDateProminent}}
                                                         <tr>
                                                             <td colspan="2" style="padding-top: 10px;">
                                                                 <span style="display: inline-block; width: 100%; text-align: center; background-color: {{#IsOverdue}}#fef2f2{{/IsOverdue}}{{^IsOverdue}}{{BackgroundColor}}{{/IsOverdue}}; color: {{#IsOverdue}}#dc2626{{/IsOverdue}}{{^IsOverdue}}{{PrimaryColor}}{{/IsOverdue}}; padding: 8px 0; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-                                                                    {{#IsOverdue}}⚠ Overdue{{/IsOverdue}}{{^IsOverdue}}{{DueLabelShort}}: {{DueDate}}{{/IsOverdue}}
+                                                                    {{#IsOverdue}}⚠ {{WordOverdue}}{{/IsOverdue}}{{^IsOverdue}}{{DueLabelShort}}: {{DueDate}}{{/IsOverdue}}
                                                                 </span>
                                                             </td>
                                                         </tr>
@@ -318,10 +364,11 @@ public static class InvoiceHtmlTemplates
                         <td style="padding: 0 35px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse;">
                                 <tr style="background-color: {{PrimaryColor}};">
-                                    <td style="padding: 12px 15px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; border-radius: 6px 0 0 6px;">Description</td>
-                                    <td style="padding: 12px 10px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; text-align: center; width: 70px;">Qty</td>
-                                    <td style="padding: 12px 10px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 90px;">Rate</td>
-                                    <td style="padding: 12px 15px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 100px; border-radius: 0 6px 6px 0;">Amount</td>
+                                    <td style="padding: 12px 15px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; border-radius: 6px 0 0 6px;">{{WordDescription}}</td>
+                                    <td style="padding: 12px 10px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; text-align: center; width: 70px;">{{WordQuantity}}</td>
+                                    <td style="padding: 12px 10px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 90px;">{{WordRate}}</td>
+                                    {{#ShowLineRates}}<td style="padding: 12px 10px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 60px;">{{LineRateHeader}}</td>{{/ShowLineRates}}
+                                    <td style="padding: 12px 15px; font-size: 11px; font-weight: 600; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 100px; border-radius: 0 6px 6px 0;">{{WordAmount}}</td>
                                 </tr>
                                 {{#LineItems}}
                                 <tr>
@@ -331,6 +378,7 @@ public static class InvoiceHtmlTemplates
                                     </td>
                                     <td style="padding: 16px 10px; font-size: 14px; color: {{TextColor}}; text-align: center; border-bottom: 1px solid {{SecondaryColor}};"><span data-field="quantity" data-line-index="{{Index}}">{{Quantity}}</span>{{#QuantityUnit}} {{QuantityUnit}}{{/QuantityUnit}}</td>
                                     <td style="padding: 16px 10px; font-size: 14px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-field="rate" data-line-index="{{Index}}">{{UnitPrice}}</span></td>
+                                    {{#ShowLineRates}}<td style="padding: 16px 10px; font-size: 14px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">{{LineRate}}</td>{{/ShowLineRates}}
                                     <td style="padding: 16px 15px; font-size: 14px; font-weight: 600; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-out="lineAmount" data-line-index="{{Index}}" data-line-discount="{{LineDiscountRaw}}">{{Amount}}</span></td>
                                 </tr>
                                 {{/LineItems}}
@@ -338,7 +386,17 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
-                    <!-- Totals and Notes Row -->
+                    {{#ShowTaxNotes}}<!-- Tax Notes -->
+                    <tr>
+                        <td style="padding: 15px 35px 0 35px;">
+                            {{#TaxNotes}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{NoteText}}</p>{{/TaxNotes}}
+                            {{#ShowPricesIncludeTax}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PricesIncludeTaxNote}}</p>{{/ShowPricesIncludeTax}}
+                            {{#IncludedTaxRows}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}: {{PartAmount}}</p>{{/IncludedTaxRows}}
+                            {{TaxDetailsHtml}}
+                        </td>
+                    </tr>
+
+                    {{/ShowTaxNotes}}<!-- Totals and Notes Row -->
                     <tr>
                         <td style="padding: 25px 35px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -348,9 +406,15 @@ public static class InvoiceHtmlTemplates
                                     <td style="width: 45%;">
                                         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Subtotal</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{WordSubtotal}}</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-out="subtotal">{{Subtotal}}</span></td>
                                             </tr>
+                                            {{#TaxPartRows}}
+                                            <tr>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></td>
+                                            </tr>
+                                            {{/TaxPartRows}}
                                             {{#ShowTaxRow}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></td>
@@ -359,13 +423,13 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowTaxRow}}
                                             {{#ShowShipping}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Shipping</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{WordShipping}}</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-total="shipping" data-total-raw="{{ShippingRaw}}" data-total-symbol="{{CurrencySymbol}}">{{ShippingAmount}}</span></td>
                                             </tr>
                                             {{/ShowShipping}}
                                             {{#ShowSecurityDeposit}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Security Deposit</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{WordSecurityDeposit}}</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;">{{SecurityDeposit}}</td>
                                             </tr>
                                             {{/ShowSecurityDeposit}}
@@ -377,7 +441,7 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowCustomFee}}
                                             {{#ShowDiscount}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Discount</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{WordDiscount}}</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-total="discount" data-total-raw="{{DiscountRaw}}" data-total-mode="{{DiscountModeRaw}}" data-total-symbol="{{CurrencySymbol}}">{{DiscountAmount}}</span></td>
                                             </tr>
                                             {{/ShowDiscount}}
@@ -386,16 +450,22 @@ public static class InvoiceHtmlTemplates
                                             </tr>
                                             {{#AmountPaid}}
                                             <tr>
-                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">Paid</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">{{WordPaid}}</td>
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountPaid}}</td>
                                             </tr>
                                             {{/AmountPaid}}
                                             {{#AmountCredited}}
                                             <tr>
-                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">Credit</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">{{WordCredit}}</td>
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountCredited}}</td>
                                             </tr>
                                             {{/AmountCredited}}
+                                            {{#AmountWrittenOff}}
+                                            <tr>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">{{WordWrittenOff}}</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountWrittenOff}}</td>
+                                            </tr>
+                                            {{/AmountWrittenOff}}
                                             {{#ShowProcessingFee}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{ProcessingFeeLabel}}</td>
@@ -404,13 +474,18 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowProcessingFee}}
                                             {{#ShowTotal}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 16px; font-weight: 700; color: {{TextColor}};">Total</td>
+                                                <td style="padding: 8px 0; font-size: 16px; font-weight: 700; color: {{TextColor}};">{{WordTotal}}</td>
                                                 <td style="padding: 8px 0; font-size: 20px; font-weight: 700; color: {{HeaderColor}}; text-align: right;"><span data-out="total">{{Total}}</span></td>
                                             </tr>
                                             {{/ShowTotal}}
-                                            {{#ShowAmountToPay}}
+                                            {{#WithholdingRows}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 16px; font-weight: 700; color: {{TextColor}};">Amount to Pay</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}};">{{WithholdingLabel}}</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}}; text-align: right;">{{WithholdingAmount}}</td>
+                                            </tr>
+                                            {{/WithholdingRows}}{{#ShowAmountToPay}}
+                                            <tr>
+                                                <td style="padding: 8px 0; font-size: 16px; font-weight: 700; color: {{TextColor}};">{{WordAmountToPay}}</td>
                                                 <td style="padding: 8px 0; font-size: 20px; font-weight: 700; color: {{HeaderColor}}; text-align: right;"><span data-out="amountToPay">{{AmountToPay}}</span></td>
                                             </tr>
                                             {{/ShowAmountToPay}}
@@ -421,6 +496,8 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}{{#ShowEInvoiceMarks}}<tr><td style="padding: 0 35px 25px 35px;">{{EInvoiceMarksHtml}}</td></tr>{{/ShowEInvoiceMarks}}
+
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
                     <!-- Payment Instructions -->
@@ -429,7 +506,7 @@ public static class InvoiceHtmlTemplates
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: {{SecondaryColor}}; border-radius: 6px; border-left: 4px solid {{AccentColor}};">
                                 <tr>
                                     <td style="padding: 18px 20px;">
-                                        <p style="margin: 0 0 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{AccentColor}}; font-weight: 600;">Payment Instructions</p>
+                                        <p style="margin: 0 0 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{AccentColor}}; font-weight: 600;">{{WordPaymentInstructions}}</p>
                                         <p style="margin: 0; font-size: 13px; color: {{TextColor}}; line-height: 1.6; white-space: pre-line;">{{PaymentInstructions}}</p>
                                     </td>
                                 </tr>
@@ -450,7 +527,8 @@ public static class InvoiceHtmlTemplates
                                         <p style="margin: 0; font-size: 11px; color: {{TextColor}};">
                                             {{CompanyName}}{{#ShowCompanyAddress}}{{#CompanyAddress}} • {{CompanyAddress}}{{/CompanyAddress}}{{/ShowCompanyAddress}}{{#ShowCompanyCity}}{{#CompanyCity}} • {{CompanyCity}}{{/CompanyCity}}{{/ShowCompanyCity}}{{#ShowCompanyProvinceState}}{{#CompanyProvinceState}} • {{CompanyProvinceState}}{{/CompanyProvinceState}}{{/ShowCompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}} • {{CompanyCountry}}{{/CompanyCountry}}{{/ShowCompanyCountry}}{{#ShowCompanyPhone}}{{#CompanyPhone}} • {{CompanyPhone}}{{/CompanyPhone}}{{/ShowCompanyPhone}}
                                         </p>
-                                    </td>
+                                    {{#CompanyTaxNumbers}}    <p style="margin: 4px 0 0 0; font-size: 11px; color: {{TextColor}};">{{CompanyTaxNumbers}}</p>
+                                    {{/CompanyTaxNumbers}}</td>
                                 </tr>
                             </table>
                         </td>
@@ -468,7 +546,7 @@ public static class InvoiceHtmlTemplates
     /// </summary>
     public const string Classic = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{Language}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -479,8 +557,8 @@ public static class InvoiceHtmlTemplates
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #ffffff;">
         <tr>
             <td align="center" style="padding: 30px 20px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="background-color: {{BackgroundColor}}; border: 2px solid {{PrimaryColor}};">
-                    <!-- Header -->
+                <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border: 2px solid {{PrimaryColor}};">
+                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="padding: 20px; border-bottom: 2px solid {{PrimaryColor}};">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -493,14 +571,18 @@ public static class InvoiceHtmlTemplates
                                         {{#ShowCompanyAddress}}{{#CompanyAddress}}<p style="margin: 5px 0 0 0; font-size: 12px; color: {{TextColor}}; line-height: 1.5;">{{CompanyAddress}}</p>{{/CompanyAddress}}{{/ShowCompanyAddress}}
                                         {{#ShowCompanyCity}}{{#CompanyCity}}<p style="margin: 2px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyCity}}{{#ShowCompanyProvinceState}}{{#CompanyProvinceState}}, {{CompanyProvinceState}}{{/CompanyProvinceState}}{{/ShowCompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}}, {{CompanyCountry}}{{/CompanyCountry}}{{/ShowCompanyCountry}}</p>{{/CompanyCity}}{{/ShowCompanyCity}}
                                         {{^ShowCompanyCity}}{{#ShowCompanyProvinceState}}{{#CompanyProvinceState}}<p style="margin: 2px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}}, {{CompanyCountry}}{{/CompanyCountry}}{{/ShowCompanyCountry}}</p>{{/CompanyProvinceState}}{{/ShowCompanyProvinceState}}{{^ShowCompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}}<p style="margin: 2px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyCountry}}</p>{{/CompanyCountry}}{{/ShowCompanyCountry}}{{/ShowCompanyProvinceState}}{{/ShowCompanyCity}}
-                                        {{#CompanyEmail}}<p style="margin: 2px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyEmail}}</p>{{/CompanyEmail}}
+                                        {{#CompanyTaxNumbers}}<p style="margin: 2px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyTaxNumbers}}</p>
+                                        {{/CompanyTaxNumbers}}{{#CompanyEmail}}<p style="margin: 2px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyEmail}}</p>{{/CompanyEmail}}
                                         {{#ShowCompanyPhone}}{{#CompanyPhone}}<p style="margin: 2px 0 0 0; font-size: 12px; color: {{TextColor}};">{{CompanyPhone}}</p>{{/CompanyPhone}}{{/ShowCompanyPhone}}
                                     </td>
                                     <td style="width: 40%; text-align: right; vertical-align: top;">
                                         <p style="margin: 0; font-size: 28px; font-weight: bold; color: {{HeaderColor}};">{{HeaderText}}</p>
                                         <p style="margin: 10px 0 0 0; font-size: 14px; color: {{TextColor}};"><strong>{{NumberLabel}}:</strong> {{InvoiceNumber}}</p>
-                                        <p style="margin: 5px 0 0 0; font-size: 14px; color: {{TextColor}};"><strong>Date:</strong> <span data-field="issueDate" data-iso="{{IssueDateIso}}">{{IssueDate}}</span></p>
+                                        <p style="margin: 5px 0 0 0; font-size: 14px; color: {{TextColor}};"><strong>{{WordDate}}:</strong> <span data-field="issueDate" data-iso="{{IssueDateIso}}">{{IssueDate}}</span></p>
                                         <p style="margin: 5px 0 0 0; font-size: 14px; {{#IsOverdue}}color: #dc2626;{{/IsOverdue}}{{^IsOverdue}}color: {{TextColor}};{{/IsOverdue}}"><strong>{{DueLabelShort}}:</strong> <span data-field="dueDate" data-iso="{{DueDateIso}}">{{DueDate}}</span></p>
+                                        {{#ShowSupplyDate}}
+                                        <p style="margin: 5px 0 0 0; font-size: 14px; color: {{TextColor}};"><strong>{{SupplyDateLabel}}:</strong> <span data-field="supplyDate" data-iso="{{SupplyDateIso}}">{{SupplyDate}}</span></p>
+                                        {{/ShowSupplyDate}}
                                     </td>
                                 </tr>
                             </table>
@@ -513,10 +595,12 @@ public static class InvoiceHtmlTemplates
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                                 <tr>
                                     <td>
-                                        <p style="margin: 0 0 5px 0; font-size: 12px; font-weight: bold; color: {{HeaderColor}}; text-transform: uppercase;">Bill To:</p>
+                                        <p style="margin: 0 0 5px 0; font-size: 12px; font-weight: bold; color: {{HeaderColor}}; text-transform: uppercase;">{{WordBillTo}}:</p>
                                         <p style="margin: 0; font-size: 15px; font-weight: bold; color: {{TextColor}};"><span data-field="customer">{{CustomerName}}</span></p>
+                                        {{#CustomerCompanyName}}<p style="margin: 0 0 2px 0; font-size: 13px; color: {{TextColor}};">{{CustomerCompanyName}}</p>{{/CustomerCompanyName}}
                                         {{#CustomerAddress}}<p style="margin: 3px 0 0 0; font-size: 13px; color: {{TextColor}};">{{CustomerAddress}}</p>{{/CustomerAddress}}
                                         {{#CustomerEmail}}<p style="margin: 3px 0 0 0; font-size: 13px; color: {{TextColor}};">{{CustomerEmail}}</p>{{/CustomerEmail}}
+                                        {{#CustomerTaxNumberLine}}<p style="margin: 4px 0 0 0; font-size: 13px; color: {{TextColor}};">{{CustomerTaxNumberLine}}</p>{{/CustomerTaxNumberLine}}
                                     </td>
                                 </tr>
                             </table>
@@ -528,10 +612,11 @@ public static class InvoiceHtmlTemplates
                         <td style="padding: 0;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse;">
                                 <tr style="background-color: {{PrimaryColor}};">
-                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: bold; color: #ffffff; border: 1px solid {{PrimaryColor}};">DESCRIPTION</td>
-                                    <td style="padding: 12px 10px; font-size: 12px; font-weight: bold; color: #ffffff; text-align: center; width: 60px; border: 1px solid {{PrimaryColor}};">QTY</td>
-                                    <td style="padding: 12px 10px; font-size: 12px; font-weight: bold; color: #ffffff; text-align: right; width: 90px; border: 1px solid {{PrimaryColor}};">RATE</td>
-                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: bold; color: #ffffff; text-align: right; width: 90px; border: 1px solid {{PrimaryColor}};">AMOUNT</td>
+                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: bold; color: #ffffff; border: 1px solid {{PrimaryColor}};">{{WordDescriptionUpper}}</td>
+                                    <td style="padding: 12px 10px; font-size: 12px; font-weight: bold; color: #ffffff; text-align: center; width: 60px; border: 1px solid {{PrimaryColor}};">{{WordQuantityUpper}}</td>
+                                    <td style="padding: 12px 10px; font-size: 12px; font-weight: bold; color: #ffffff; text-align: right; width: 90px; border: 1px solid {{PrimaryColor}};">{{WordRateUpper}}</td>
+                                    {{#ShowLineRates}}<td style="padding: 12px 10px; font-size: 12px; font-weight: bold; color: #ffffff; text-align: right; width: 60px; border: 1px solid {{PrimaryColor}};">{{LineRateHeader}}</td>{{/ShowLineRates}}
+                                    <td style="padding: 12px 15px; font-size: 12px; font-weight: bold; color: #ffffff; text-align: right; width: 90px; border: 1px solid {{PrimaryColor}};">{{WordAmountUpper}}</td>
                                 </tr>
                                 {{#LineItems}}
                                 <tr>
@@ -541,6 +626,7 @@ public static class InvoiceHtmlTemplates
                                     </td>
                                     <td style="padding: 12px 10px; font-size: 13px; color: {{TextColor}}; text-align: center; border: 1px solid {{SecondaryColor}};"><span data-field="quantity" data-line-index="{{Index}}">{{Quantity}}</span>{{#QuantityUnit}} {{QuantityUnit}}{{/QuantityUnit}}</td>
                                     <td style="padding: 12px 10px; font-size: 13px; color: {{TextColor}}; text-align: right; border: 1px solid {{SecondaryColor}};"><span data-field="rate" data-line-index="{{Index}}">{{UnitPrice}}</span></td>
+                                    {{#ShowLineRates}}<td style="padding: 12px 10px; font-size: 13px; color: {{TextColor}}; text-align: right; border: 1px solid {{SecondaryColor}};">{{LineRate}}</td>{{/ShowLineRates}}
                                     <td style="padding: 12px 15px; font-size: 13px; font-weight: bold; color: {{TextColor}}; text-align: right; border: 1px solid {{SecondaryColor}};"><span data-out="lineAmount" data-line-index="{{Index}}" data-line-discount="{{LineDiscountRaw}}">{{Amount}}</span></td>
                                 </tr>
                                 {{/LineItems}}
@@ -548,7 +634,17 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
-                    <!-- Totals -->
+                    {{#ShowTaxNotes}}<!-- Tax Notes -->
+                    <tr>
+                        <td style="padding: 12px 15px 0 15px;">
+                            {{#TaxNotes}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{NoteText}}</p>{{/TaxNotes}}
+                            {{#ShowPricesIncludeTax}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PricesIncludeTaxNote}}</p>{{/ShowPricesIncludeTax}}
+                            {{#IncludedTaxRows}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}: {{PartAmount}}</p>{{/IncludedTaxRows}}
+                            {{TaxDetailsHtml}}
+                        </td>
+                    </tr>
+
+                    {{/ShowTaxNotes}}<!-- Totals -->
                     <tr>
                         <td style="padding: 0;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -558,9 +654,15 @@ public static class InvoiceHtmlTemplates
                                     <td style="width: 40%; border-left: 1px solid {{SecondaryColor}};">
                                         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                                             <tr>
-                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">Subtotal</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WordSubtotal}}</td>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-out="subtotal">{{Subtotal}}</span></td>
                                             </tr>
+                                            {{#TaxPartRows}}
+                                            <tr>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{PartLabel}}</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></td>
+                                            </tr>
+                                            {{/TaxPartRows}}
                                             {{#ShowTaxRow}}
                                             <tr>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></td>
@@ -569,13 +671,13 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowTaxRow}}
                                             {{#ShowShipping}}
                                             <tr>
-                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">Shipping</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WordShipping}}</td>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-total="shipping" data-total-raw="{{ShippingRaw}}" data-total-symbol="{{CurrencySymbol}}">{{ShippingAmount}}</span></td>
                                             </tr>
                                             {{/ShowShipping}}
                                             {{#ShowSecurityDeposit}}
                                             <tr>
-                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">Security Deposit</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WordSecurityDeposit}}</td>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">{{SecurityDeposit}}</td>
                                             </tr>
                                             {{/ShowSecurityDeposit}}
@@ -587,22 +689,28 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowCustomFee}}
                                             {{#ShowDiscount}}
                                             <tr>
-                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">Discount</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WordDiscount}}</td>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-total="discount" data-total-raw="{{DiscountRaw}}" data-total-mode="{{DiscountModeRaw}}" data-total-symbol="{{CurrencySymbol}}">{{DiscountAmount}}</span></td>
                                             </tr>
                                             {{/ShowDiscount}}
                                             {{#AmountPaid}}
                                             <tr>
-                                                <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; border-bottom: 1px solid {{SecondaryColor}};">Amount Paid</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WordAmountPaid}}</td>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">-{{AmountPaid}}</td>
                                             </tr>
                                             {{/AmountPaid}}
                                             {{#AmountCredited}}
                                             <tr>
-                                                <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; border-bottom: 1px solid {{SecondaryColor}};">Credit</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WordCredit}}</td>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">-{{AmountCredited}}</td>
                                             </tr>
                                             {{/AmountCredited}}
+                                            {{#AmountWrittenOff}}
+                                            <tr>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WordWrittenOff}}</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">-{{AmountWrittenOff}}</td>
+                                            </tr>
+                                            {{/AmountWrittenOff}}
                                             {{#ShowProcessingFee}}
                                             <tr>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{ProcessingFeeLabel}}</td>
@@ -611,13 +719,18 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowProcessingFee}}
                                             {{#ShowTotal}}
                                             <tr style="background-color: {{PrimaryColor}};">
-                                                <td style="padding: 12px 15px; font-size: 14px; font-weight: bold; color: #ffffff;">TOTAL</td>
+                                                <td style="padding: 12px 15px; font-size: 14px; font-weight: bold; color: #ffffff;">{{WordTotalUpper}}</td>
                                                 <td style="padding: 12px 15px; font-size: 16px; font-weight: bold; color: #ffffff; text-align: right;"><span data-out="total">{{Total}}</span></td>
                                             </tr>
                                             {{/ShowTotal}}
-                                            {{#ShowAmountToPay}}
+                                            {{#WithholdingRows}}
+                                            <tr>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{WithholdingLabel}}</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">{{WithholdingAmount}}</td>
+                                            </tr>
+                                            {{/WithholdingRows}}{{#ShowAmountToPay}}
                                             <tr style="background-color: {{PrimaryColor}};">
-                                                <td style="padding: 12px 15px; font-size: 14px; font-weight: bold; color: #ffffff;">AMOUNT TO PAY</td>
+                                                <td style="padding: 12px 15px; font-size: 14px; font-weight: bold; color: #ffffff;">{{WordAmountToPayUpper}}</td>
                                                 <td style="padding: 12px 15px; font-size: 16px; font-weight: bold; color: #ffffff; text-align: right;"><span data-out="amountToPay">{{AmountToPay}}</span></td>
                                             </tr>
                                             {{/ShowAmountToPay}}
@@ -628,12 +741,14 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}{{#ShowEInvoiceMarks}}<tr><td style="padding: 0 15px 15px 15px;">{{EInvoiceMarksHtml}}</td></tr>{{/ShowEInvoiceMarks}}
+
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
                     <!-- Payment Instructions -->
                     <tr>
                         <td style="padding: 15px; border-top: 1px solid {{SecondaryColor}}; background-color: #f8f9fa;">
-                            <p style="margin: 0 0 5px 0; font-size: 12px; font-weight: bold; color: {{HeaderColor}};">PAYMENT INSTRUCTIONS:</p>
+                            <p style="margin: 0 0 5px 0; font-size: 12px; font-weight: bold; color: {{HeaderColor}};">{{WordPaymentInstructionsUpper}}:</p>
                             <p style="margin: 0; font-size: 12px; color: {{TextColor}}; line-height: 1.5; white-space: pre-line;">{{PaymentInstructions}}</p>
                         </td>
                     </tr>
@@ -659,7 +774,7 @@ public static class InvoiceHtmlTemplates
     /// </summary>
     public const string Elegant = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{Language}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -670,13 +785,13 @@ public static class InvoiceHtmlTemplates
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8f9fa;">
         <tr>
             <td align="center" style="padding: 40px 20px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="background-color: {{BackgroundColor}}; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+                <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
                     <!-- Accent Top Border -->
                     <tr>
                         <td style="height: 4px; background: linear-gradient(90deg, {{PrimaryColor}}, {{AccentColor}});"></td>
                     </tr>
 
-                    <!-- Header -->
+                    {{#ShowTopMarks}}<tr><td style="padding: 18px 40px 0 40px;">{{TopMarksHtml}}</td></tr>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="padding: 35px 40px 25px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -689,7 +804,8 @@ public static class InvoiceHtmlTemplates
                                         {{#ShowCompanyAddress}}{{#CompanyAddress}}<p style="margin: 0 0 3px 0; font-size: 13px; color: {{TextColor}}; line-height: 1.5;">{{CompanyAddress}}</p>{{/CompanyAddress}}{{/ShowCompanyAddress}}
                                         {{#ShowCompanyCity}}{{#CompanyCity}}<p style="margin: 0 0 3px 0; font-size: 13px; color: {{TextColor}};">{{CompanyCity}}{{#ShowCompanyProvinceState}}{{#CompanyProvinceState}}, {{CompanyProvinceState}}{{/CompanyProvinceState}}{{/ShowCompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}}, {{CompanyCountry}}{{/CompanyCountry}}{{/ShowCompanyCountry}}</p>{{/CompanyCity}}{{/ShowCompanyCity}}
                                         {{^ShowCompanyCity}}{{#ShowCompanyProvinceState}}{{#CompanyProvinceState}}<p style="margin: 0 0 3px 0; font-size: 13px; color: {{TextColor}};">{{CompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}}, {{CompanyCountry}}{{/CompanyCountry}}{{/ShowCompanyCountry}}</p>{{/CompanyProvinceState}}{{/ShowCompanyProvinceState}}{{^ShowCompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}}<p style="margin: 0 0 3px 0; font-size: 13px; color: {{TextColor}};">{{CompanyCountry}}</p>{{/CompanyCountry}}{{/ShowCompanyCountry}}{{/ShowCompanyProvinceState}}{{/ShowCompanyCity}}
-                                        {{#CompanyEmail}}<p style="margin: 0 0 3px 0; font-size: 13px; color: {{TextColor}};">{{CompanyEmail}}</p>{{/CompanyEmail}}
+                                        {{#CompanyTaxNumbers}}<p style="margin: 0 0 3px 0; font-size: 13px; color: {{TextColor}};">{{CompanyTaxNumbers}}</p>
+                                        {{/CompanyTaxNumbers}}{{#CompanyEmail}}<p style="margin: 0 0 3px 0; font-size: 13px; color: {{TextColor}};">{{CompanyEmail}}</p>{{/CompanyEmail}}
                                         {{#ShowCompanyPhone}}{{#CompanyPhone}}<p style="margin: 0; font-size: 13px; color: {{TextColor}};">{{CompanyPhone}}</p>{{/CompanyPhone}}{{/ShowCompanyPhone}}
                                     </td>
                                     <td style="width: 40%; text-align: right; vertical-align: top;">
@@ -697,18 +813,24 @@ public static class InvoiceHtmlTemplates
                                         <p style="margin: 0 0 20px 0; font-size: 22px; font-weight: 300; color: {{TextColor}};">{{InvoiceNumber}}</p>
                                         <table role="presentation" cellpadding="0" cellspacing="0" style="margin-left: auto;">
                                             <tr>
-                                                <td style="padding: 3px 12px 3px 0; font-size: 12px; color: {{TextColor}}; text-align: right;">Issued</td>
+                                                <td style="padding: 3px 12px 3px 0; font-size: 12px; color: {{TextColor}}; text-align: right;">{{WordIssued}}</td>
                                                 <td style="padding: 3px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-field="issueDate" data-iso="{{IssueDateIso}}">{{IssueDate}}</span></td>
                                             </tr>
                                             <tr>
-                                                <td style="padding: 3px 12px 3px 0; font-size: 12px; color: {{TextColor}}; text-align: right;">Due</td>
+                                                <td style="padding: 3px 12px 3px 0; font-size: 12px; color: {{TextColor}}; text-align: right;">{{WordDue}}</td>
                                                 <td style="padding: 3px 0; font-size: 13px; text-align: right; {{#IsOverdue}}color: #dc2626; font-weight: 600;{{/IsOverdue}}{{^IsOverdue}}color: {{TextColor}};{{/IsOverdue}}"><span data-field="dueDate" data-iso="{{DueDateIso}}">{{DueDate}}</span></td>
                                             </tr>
+                                            {{#ShowSupplyDate}}
+                                            <tr>
+                                                <td style="padding: 3px 12px 3px 0; font-size: 12px; color: {{TextColor}}; text-align: right;">{{SupplyDateLabel}}</td>
+                                                <td style="padding: 3px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-field="supplyDate" data-iso="{{SupplyDateIso}}">{{SupplyDate}}</span></td>
+                                            </tr>
+                                            {{/ShowSupplyDate}}
                                         </table>
                                         {{#ShowDueDateProminent}}
                                         <p style="margin: 15px 0 0 0;">
                                             <span style="display: inline-block; background-color: {{#IsOverdue}}#fef2f2{{/IsOverdue}}{{^IsOverdue}}{{SecondaryColor}}{{/IsOverdue}}; color: {{#IsOverdue}}#dc2626{{/IsOverdue}}{{^IsOverdue}}{{PrimaryColor}}{{/IsOverdue}}; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">
-                                                {{#IsOverdue}}Overdue{{/IsOverdue}}{{^IsOverdue}}Due {{DueDate}}{{/IsOverdue}}
+                                                {{#IsOverdue}}{{WordOverdue}}{{/IsOverdue}}{{^IsOverdue}}{{WordDue}} {{DueDate}}{{/IsOverdue}}
                                             </span>
                                         </p>
                                         {{/ShowDueDateProminent}}
@@ -724,10 +846,12 @@ public static class InvoiceHtmlTemplates
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-left: 3px solid {{PrimaryColor}}; padding-left: 15px;">
                                 <tr>
                                     <td>
-                                        <p style="margin: 0 0 5px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{TextColor}}; font-weight: 500;">Bill To</p>
+                                        <p style="margin: 0 0 5px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{TextColor}}; font-weight: 500;">{{WordBillTo}}</p>
                                         <p style="margin: 0 0 3px 0; font-size: 16px; font-weight: 600; color: {{TextColor}};"><span data-field="customer">{{CustomerName}}</span></p>
+                                        {{#CustomerCompanyName}}<p style="margin: 0 0 2px 0; font-size: 13px; color: {{TextColor}};">{{CustomerCompanyName}}</p>{{/CustomerCompanyName}}
                                         {{#CustomerAddress}}<p style="margin: 0 0 2px 0; font-size: 13px; color: {{TextColor}}; line-height: 1.5;">{{CustomerAddress}}</p>{{/CustomerAddress}}
                                         {{#CustomerEmail}}<p style="margin: 0; font-size: 13px; color: {{TextColor}};">{{CustomerEmail}}</p>{{/CustomerEmail}}
+                                        {{#CustomerTaxNumberLine}}<p style="margin: 4px 0 0 0; font-size: 13px; color: {{TextColor}};">{{CustomerTaxNumberLine}}</p>{{/CustomerTaxNumberLine}}
                                     </td>
                                 </tr>
                             </table>
@@ -739,10 +863,11 @@ public static class InvoiceHtmlTemplates
                         <td style="padding: 30px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse;">
                                 <tr>
-                                    <td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid {{SecondaryColor}};">Description</td>
-                                    <td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; text-align: center; width: 70px; border-bottom: 2px solid {{SecondaryColor}};">Qty</td>
-                                    <td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 90px; border-bottom: 2px solid {{SecondaryColor}};">Rate</td>
-                                    <td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 100px; border-bottom: 2px solid {{SecondaryColor}};">Amount</td>
+                                    <td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid {{SecondaryColor}};">{{WordDescription}}</td>
+                                    <td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; text-align: center; width: 70px; border-bottom: 2px solid {{SecondaryColor}};">{{WordQuantity}}</td>
+                                    <td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 90px; border-bottom: 2px solid {{SecondaryColor}};">{{WordRate}}</td>
+                                    {{#ShowLineRates}}<td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 60px; border-bottom: 2px solid {{SecondaryColor}};">{{LineRateHeader}}</td>{{/ShowLineRates}}
+                                    <td style="padding: 12px 0; font-size: 11px; font-weight: 600; color: {{TextColor}}; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 100px; border-bottom: 2px solid {{SecondaryColor}};">{{WordAmount}}</td>
                                 </tr>
                                 {{#LineItems}}
                                 <tr>
@@ -752,6 +877,7 @@ public static class InvoiceHtmlTemplates
                                     </td>
                                     <td style="padding: 16px 0; font-size: 14px; color: {{TextColor}}; text-align: center; border-bottom: 1px solid {{SecondaryColor}};"><span data-field="quantity" data-line-index="{{Index}}">{{Quantity}}</span>{{#QuantityUnit}} {{QuantityUnit}}{{/QuantityUnit}}</td>
                                     <td style="padding: 16px 0; font-size: 14px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-field="rate" data-line-index="{{Index}}">{{UnitPrice}}</span></td>
+                                    {{#ShowLineRates}}<td style="padding: 16px 0; font-size: 14px; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">{{LineRate}}</td>{{/ShowLineRates}}
                                     <td style="padding: 16px 0; font-size: 14px; font-weight: 500; color: {{TextColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};"><span data-out="lineAmount" data-line-index="{{Index}}" data-line-discount="{{LineDiscountRaw}}">{{Amount}}</span></td>
                                 </tr>
                                 {{/LineItems}}
@@ -759,7 +885,17 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
-                    <!-- Totals -->
+                    {{#ShowTaxNotes}}<!-- Tax Notes -->
+                    <tr>
+                        <td style="padding: 0 40px 20px 40px;">
+                            {{#TaxNotes}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{NoteText}}</p>{{/TaxNotes}}
+                            {{#ShowPricesIncludeTax}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PricesIncludeTaxNote}}</p>{{/ShowPricesIncludeTax}}
+                            {{#IncludedTaxRows}}<p style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}: {{PartAmount}}</p>{{/IncludedTaxRows}}
+                            {{TaxDetailsHtml}}
+                        </td>
+                    </tr>
+
+                    {{/ShowTaxNotes}}<!-- Totals -->
                     <tr>
                         <td style="padding: 0 40px 30px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -769,9 +905,15 @@ public static class InvoiceHtmlTemplates
                                     <td style="width: 45%;">
                                         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Subtotal</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{WordSubtotal}}</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-out="subtotal">{{Subtotal}}</span></td>
                                             </tr>
+                                            {{#TaxPartRows}}
+                                            <tr>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></td>
+                                            </tr>
+                                            {{/TaxPartRows}}
                                             {{#ShowTaxRow}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></td>
@@ -780,13 +922,13 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowTaxRow}}
                                             {{#ShowShipping}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Shipping</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{WordShipping}}</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-total="shipping" data-total-raw="{{ShippingRaw}}" data-total-symbol="{{CurrencySymbol}}">{{ShippingAmount}}</span></td>
                                             </tr>
                                             {{/ShowShipping}}
                                             {{#ShowSecurityDeposit}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Security Deposit</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{WordSecurityDeposit}}</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;">{{SecurityDeposit}}</td>
                                             </tr>
                                             {{/ShowSecurityDeposit}}
@@ -798,7 +940,7 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowCustomFee}}
                                             {{#ShowDiscount}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">Discount</td>
+                                                <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{WordDiscount}}</td>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}}; text-align: right;"><span data-total="discount" data-total-raw="{{DiscountRaw}}" data-total-mode="{{DiscountModeRaw}}" data-total-symbol="{{CurrencySymbol}}">{{DiscountAmount}}</span></td>
                                             </tr>
                                             {{/ShowDiscount}}
@@ -807,16 +949,22 @@ public static class InvoiceHtmlTemplates
                                             </tr>
                                             {{#AmountPaid}}
                                             <tr>
-                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">Paid</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">{{WordPaid}}</td>
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountPaid}}</td>
                                             </tr>
                                             {{/AmountPaid}}
                                             {{#AmountCredited}}
                                             <tr>
-                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">Credit</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">{{WordCredit}}</td>
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountCredited}}</td>
                                             </tr>
                                             {{/AmountCredited}}
+                                            {{#AmountWrittenOff}}
+                                            <tr>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">{{WordWrittenOff}}</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountWrittenOff}}</td>
+                                            </tr>
+                                            {{/AmountWrittenOff}}
                                             {{#ShowProcessingFee}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{ProcessingFeeLabel}}</td>
@@ -825,13 +973,18 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowProcessingFee}}
                                             {{#ShowTotal}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{TextColor}}; font-weight: 500;">Total</td>
+                                                <td style="padding: 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{TextColor}}; font-weight: 500;">{{WordTotal}}</td>
                                                 <td style="padding: 8px 0; font-size: 22px; font-weight: 600; color: {{HeaderColor}}; text-align: right;"><span data-out="total">{{Total}}</span></td>
                                             </tr>
                                             {{/ShowTotal}}
-                                            {{#ShowAmountToPay}}
+                                            {{#WithholdingRows}}
                                             <tr>
-                                                <td style="padding: 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{TextColor}}; font-weight: 500;">Amount to Pay</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}};">{{WithholdingLabel}}</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}}; text-align: right;">{{WithholdingAmount}}</td>
+                                            </tr>
+                                            {{/WithholdingRows}}{{#ShowAmountToPay}}
+                                            <tr>
+                                                <td style="padding: 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{TextColor}}; font-weight: 500;">{{WordAmountToPay}}</td>
                                                 <td style="padding: 8px 0; font-size: 22px; font-weight: 600; color: {{HeaderColor}}; text-align: right;"><span data-out="amountToPay">{{AmountToPay}}</span></td>
                                             </tr>
                                             {{/ShowAmountToPay}}
@@ -842,6 +995,8 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}{{#ShowEInvoiceMarks}}<tr><td style="padding: 0 40px 30px 40px;">{{EInvoiceMarksHtml}}</td></tr>{{/ShowEInvoiceMarks}}
+
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
                     <!-- Payment Instructions -->
@@ -850,7 +1005,7 @@ public static class InvoiceHtmlTemplates
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: {{SecondaryColor}}; border-radius: 6px;">
                                 <tr>
                                     <td style="padding: 20px 25px;">
-                                        <p style="margin: 0 0 10px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{HeaderColor}}; font-weight: 600;">Payment Instructions</p>
+                                        <p style="margin: 0 0 10px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: {{HeaderColor}}; font-weight: 600;">{{WordPaymentInstructions}}</p>
                                         <p style="margin: 0; font-size: 13px; color: {{TextColor}}; line-height: 1.6; white-space: pre-line;">{{PaymentInstructions}}</p>
                                     </td>
                                 </tr>
@@ -883,7 +1038,7 @@ public static class InvoiceHtmlTemplates
     /// </summary>
     public const string Ribbon = """
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{Language}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -946,8 +1101,8 @@ public static class InvoiceHtmlTemplates
         </div>
 
         <!-- Main Content -->
-        <div style="padding: 50px 50px 50px 140px; position: relative; z-index: 1;">
-            <!-- Header Title -->
+        <div style="padding: {{^IsIndia}}50px 50px 50px 140px{{/IsIndia}}{{#IsIndia}}50px 40px 50px 140px{{/IsIndia}}; position: relative; z-index: 1;">
+            {{#ShowTopMarks}}<div style="margin-bottom: 20px;">{{TopMarksHtml}}</div>{{/ShowTopMarks}}{{^IsIndia}}<!-- Header Title -->
             <h1 style="font-family: 'Oswald', {{FontFamily}}; font-size: 52px; font-weight: bold; color: {{HeaderColor}}; letter-spacing: 2px; margin: 0 0 25px 0; text-transform: uppercase;">{{HeaderText}}</h1>
 
             <!-- Company Info -->
@@ -959,18 +1114,21 @@ public static class InvoiceHtmlTemplates
                 {{#ShowCompanyAddress}}{{#CompanyAddress}}<div style="color: {{TextColor}}; font-size: 14px; line-height: 1.6;">{{CompanyAddress}}</div>{{/CompanyAddress}}{{/ShowCompanyAddress}}
                 {{#ShowCompanyCity}}{{#CompanyCity}}<div style="color: {{TextColor}}; font-size: 14px; line-height: 1.6;">{{CompanyCity}}{{#ShowCompanyProvinceState}}{{#CompanyProvinceState}}, {{CompanyProvinceState}}{{/CompanyProvinceState}}{{/ShowCompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}}, {{CompanyCountry}}{{/CompanyCountry}}{{/ShowCompanyCountry}}</div>{{/CompanyCity}}{{/ShowCompanyCity}}
                 {{^ShowCompanyCity}}{{#ShowCompanyProvinceState}}{{#CompanyProvinceState}}<div style="color: {{TextColor}}; font-size: 14px; line-height: 1.6;">{{CompanyProvinceState}}{{#ShowCompanyCountry}}{{#CompanyCountry}}, {{CompanyCountry}}{{/CompanyCountry}}{{/ShowCompanyCountry}}</div>{{/CompanyProvinceState}}{{/ShowCompanyProvinceState}}{{/ShowCompanyCity}}
-                {{#CompanyEmail}}<div style="color: {{TextColor}}; font-size: 14px; line-height: 1.6;">{{CompanyEmail}}</div>{{/CompanyEmail}}
+                {{#CompanyTaxNumbers}}<div style="color: {{TextColor}}; font-size: 14px; line-height: 1.6;">{{CompanyTaxNumbers}}</div>
+                {{/CompanyTaxNumbers}}{{#CompanyEmail}}<div style="color: {{TextColor}}; font-size: 14px; line-height: 1.6;">{{CompanyEmail}}</div>{{/CompanyEmail}}
                 {{#ShowCompanyPhone}}{{#CompanyPhone}}<div style="color: {{TextColor}}; font-size: 14px; line-height: 1.6;">{{CompanyPhone}}</div>{{/CompanyPhone}}{{/ShowCompanyPhone}}
             </div>
 
             <!-- Info Section: Sold To + Receipt Details -->
             <div style="display: flex; justify-content: space-between; margin-bottom: 35px; gap: 20px;">
                 <div style="flex: 1;">
-                    <div style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">Sold To</div>
+                    <div style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">{{WordSoldTo}}</div>
                     <div style="color: {{TextColor}}; font-size: 14px; line-height: 1.6;">
                         <strong><span data-field="customer">{{CustomerName}}</span></strong><br>
+                        {{#CustomerCompanyName}}{{CustomerCompanyName}}<br>{{/CustomerCompanyName}}
                         {{#CustomerAddress}}{{CustomerAddress}}<br>{{/CustomerAddress}}
                         {{#CustomerEmail}}{{CustomerEmail}}{{/CustomerEmail}}
+                        {{#CustomerTaxNumberLine}}<br>{{CustomerTaxNumberLine}}{{/CustomerTaxNumberLine}}
                     </div>
                 </div>
                 <div style="flex: 0.2;"></div>
@@ -978,15 +1136,19 @@ public static class InvoiceHtmlTemplates
                     <div style="display: grid; grid-template-columns: auto 1fr; gap: 5px 20px;">
                         <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase; white-space: nowrap;">{{ReceiptNumberLabel}}</span>
                         <span style="text-align: right; color: {{TextColor}}; font-size: 14px; white-space: nowrap;">{{InvoiceNumber}}</span>
-                        <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase; white-space: nowrap;">Receipt Date</span>
+                        <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase; white-space: nowrap;">{{WordReceiptDate}}</span>
                         <span style="text-align: right; color: {{TextColor}}; font-size: 14px; white-space: nowrap;"><span data-field="issueDate" data-iso="{{IssueDateIso}}">{{IssueDate}}</span></span>
                         <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase; white-space: nowrap;">{{DueDateLabel}}</span>
                         <span style="text-align: right; font-size: 14px; white-space: nowrap; {{#IsOverdue}}color: #dc2626; font-weight: bold;{{/IsOverdue}}{{^IsOverdue}}color: {{TextColor}};{{/IsOverdue}}"><span data-field="dueDate" data-iso="{{DueDateIso}}">{{DueDate}}</span></span>
+                        {{#ShowSupplyDate}}
+                        <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase; white-space: nowrap;">{{SupplyDateLabel}}</span>
+                        <span style="text-align: right; color: {{TextColor}}; font-size: 14px; white-space: nowrap;"><span data-field="supplyDate" data-iso="{{SupplyDateIso}}">{{SupplyDate}}</span></span>
+                        {{/ShowSupplyDate}}
                     </div>
                     {{#ShowDueDateProminent}}
                     <div style="text-align: right; margin-top: 10px;">
                         <span style="display: inline-block; background-color: {{#IsOverdue}}#fef2f2{{/IsOverdue}}{{^IsOverdue}}#f0fdf4{{/IsOverdue}}; color: {{#IsOverdue}}#dc2626{{/IsOverdue}}{{^IsOverdue}}{{AccentColor}}{{/IsOverdue}}; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600;">
-                            {{#IsOverdue}}OVERDUE{{/IsOverdue}}{{^IsOverdue}}{{DueLabelShortUpper}}: {{DueDate}}{{/IsOverdue}}
+                            {{#IsOverdue}}{{WordOverdueUpper}}{{/IsOverdue}}{{^IsOverdue}}{{DueLabelShortUpper}}: {{DueDate}}{{/IsOverdue}}
                         </span>
                     </div>
                     {{/ShowDueDateProminent}}
@@ -997,10 +1159,11 @@ public static class InvoiceHtmlTemplates
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px; font-family: {{FontFamily}}; font-weight: 600;">
                 <thead style="border-top: 2px solid {{HeaderColor}}; border-bottom: 2px solid {{HeaderColor}};">
                     <tr>
-                        <th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: left; width: 60px; background: transparent;">QTY</th>
-                        <th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: left; background: transparent;">Description</th>
-                        <th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: right; background: transparent;">Unit Price</th>
-                        <th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: right; background: transparent;">Amount</th>
+                        <th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: left; width: 60px; background: transparent;">{{WordQuantityUpper}}</th>
+                        <th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: left; background: transparent;">{{WordDescription}}</th>
+                        <th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: right; background: transparent;">{{WordUnitPrice}}</th>
+                        {{#ShowLineRates}}<th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: right; background: transparent;">{{LineRateHeader}}</th>{{/ShowLineRates}}
+                        <th style="color: {{HeaderColor}}; font-weight: bold; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 15px; text-align: right; background: transparent;">{{WordAmount}}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1012,19 +1175,34 @@ public static class InvoiceHtmlTemplates
                             {{#ShowItemDescriptions}}{{#ItemDescription}}<br><span style="font-size: 12px; color: {{TextColor}};">{{ItemDescription}}</span>{{/ItemDescription}}{{/ShowItemDescriptions}}
                         </td>
                         <td style="padding: 16px 15px; border-bottom: 1px solid #e8e8e8; font-size: 14px; color: {{TextColor}}; text-align: right;"><span data-field="rate" data-line-index="{{Index}}">{{UnitPrice}}</span></td>
+                        {{#ShowLineRates}}<td style="padding: 16px 15px; border-bottom: 1px solid #e8e8e8; font-size: 14px; color: {{TextColor}}; text-align: right;">{{LineRate}}</td>{{/ShowLineRates}}
                         <td style="padding: 16px 15px; border-bottom: 1px solid #e8e8e8; font-size: 14px; color: {{TextColor}}; text-align: right;"><span data-out="lineAmount" data-line-index="{{Index}}" data-line-discount="{{LineDiscountRaw}}">{{Amount}}</span></td>
                     </tr>
                     {{/LineItems}}
                 </tbody>
             </table>
 
-            <!-- Totals Section -->
+            {{#ShowTaxNotes}}<!-- Tax Notes -->
+            <div style="margin: -15px 0 25px 0;">
+                {{#TaxNotes}}<div style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{NoteText}}</div>{{/TaxNotes}}
+                {{#ShowPricesIncludeTax}}<div style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PricesIncludeTaxNote}}</div>{{/ShowPricesIncludeTax}}
+                {{#IncludedTaxRows}}<div style="margin: 0 0 4px 0; font-size: 13px; color: {{TextColor}};">{{PartLabel}}: {{PartAmount}}</div>{{/IncludedTaxRows}}
+                {{TaxDetailsHtml}}
+            </div>
+
+            {{/ShowTaxNotes}}<!-- Totals Section -->
             <div style="display: flex; justify-content: flex-end; margin-bottom: 50px;">
                 <div style="width: 280px;">
                     <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}}; border-top: 1px solid #e0e0e0;">
-                        <span>Subtotal</span>
+                        <span>{{WordSubtotal}}</span>
                         <span><span data-out="subtotal">{{Subtotal}}</span></span>
                     </div>
+                    {{#TaxPartRows}}
+                    <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
+                        <span>{{PartLabel}}</span>
+                        <span><span data-out="taxPart" data-part-key="{{PartKey}}">{{PartAmount}}</span></span>
+                    </div>
+                    {{/TaxPartRows}}
                     {{#ShowTaxRow}}
                     <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
                         <span>{{TaxLabel}}<span data-out="taxRateLabel">{{TaxRateLabel}}</span></span>
@@ -1033,13 +1211,13 @@ public static class InvoiceHtmlTemplates
                     {{/ShowTaxRow}}
                     {{#ShowShipping}}
                     <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
-                        <span>Shipping</span>
+                        <span>{{WordShipping}}</span>
                         <span data-total="shipping" data-total-raw="{{ShippingRaw}}" data-total-symbol="{{CurrencySymbol}}">{{ShippingAmount}}</span>
                     </div>
                     {{/ShowShipping}}
                     {{#ShowSecurityDeposit}}
                     <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
-                        <span>Security Deposit</span>
+                        <span>{{WordSecurityDeposit}}</span>
                         <span>{{SecurityDeposit}}</span>
                     </div>
                     {{/ShowSecurityDeposit}}
@@ -1051,22 +1229,28 @@ public static class InvoiceHtmlTemplates
                     {{/ShowCustomFee}}
                     {{#ShowDiscount}}
                     <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
-                        <span>Discount</span>
+                        <span>{{WordDiscount}}</span>
                         <span><span data-total="discount" data-total-raw="{{DiscountRaw}}" data-total-mode="{{DiscountModeRaw}}" data-total-symbol="{{CurrencySymbol}}">{{DiscountAmount}}</span></span>
                     </div>
                     {{/ShowDiscount}}
                     {{#AmountPaid}}
                     <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: {{AccentColor}};">
-                        <span>Amount Paid</span>
+                        <span>{{WordAmountPaid}}</span>
                         <span>-{{AmountPaid}}</span>
                     </div>
                     {{/AmountPaid}}
                     {{#AmountCredited}}
                     <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: {{AccentColor}};">
-                        <span>Credit</span>
+                        <span>{{WordCredit}}</span>
                         <span>-{{AmountCredited}}</span>
                     </div>
                     {{/AmountCredited}}
+                    {{#AmountWrittenOff}}
+                    <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: {{AccentColor}};">
+                        <span>{{WordWrittenOff}}</span>
+                        <span>-{{AmountWrittenOff}}</span>
+                    </div>
+                    {{/AmountWrittenOff}}
                     {{#ShowProcessingFee}}
                     <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
                         <span>{{ProcessingFeeLabel}}</span>
@@ -1075,24 +1259,31 @@ public static class InvoiceHtmlTemplates
                     {{/ShowProcessingFee}}
                     {{#ShowTotal}}
                     <div style="display: flex; justify-content: space-between; padding: 15px 0 8px 0; font-size: 14px; border-top: 2px solid {{HeaderColor}}; margin-top: 10px;">
-                        <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase;">Total</span>
+                        <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase;">{{WordTotal}}</span>
                         <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 22px;"><span data-out="total">{{Total}}</span></span>
                     </div>
                     {{/ShowTotal}}
-                    {{#ShowAmountToPay}}
+                    {{#WithholdingRows}}
+                    <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: {{TextColor}};">
+                        <span>{{WithholdingLabel}}</span>
+                        <span>{{WithholdingAmount}}</span>
+                    </div>
+                    {{/WithholdingRows}}{{#ShowAmountToPay}}
                     <div style="display: flex; justify-content: space-between; padding: 15px 0 8px 0; font-size: 14px; border-top: 2px solid {{HeaderColor}}; margin-top: 10px;">
-                        <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase;">Amount to Pay</span>
+                        <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 16px; text-transform: uppercase;">{{WordAmountToPay}}</span>
                         <span style="font-weight: bold; color: {{HeaderColor}}; font-size: 22px;"><span data-out="amountToPay">{{AmountToPay}}</span></span>
                     </div>
                     {{/ShowAmountToPay}}
                 </div>
             </div>
 
+            {{/IsIndia}}{{#IsIndia}}<table role="presentation" cellpadding="0" cellspacing="0" width="100%">{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}</table>{{/IsIndia}}{{#ShowEInvoiceMarks}}<div style="margin-bottom: 20px;">{{EInvoiceMarksHtml}}</div>{{/ShowEInvoiceMarks}}
+
             {{#ShowPaymentInstructions}}
             {{#PaymentInstructions}}
             <!-- Terms & Conditions -->
             <div style="border-top: 3px solid {{HeaderColor}}; padding-top: 20px;">
-                <div style="font-weight: bold; color: {{HeaderColor}}; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">Terms &amp; Conditions</div>
+                <div style="font-weight: bold; color: {{HeaderColor}}; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">{{WordTerms}}</div>
                 <div style="color: {{TextColor}}; font-size: 13px; line-height: 1.8; white-space: pre-line;">{{PaymentInstructions}}</div>
             </div>
             {{/PaymentInstructions}}

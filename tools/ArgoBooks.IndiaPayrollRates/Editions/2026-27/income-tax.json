@@ -1,0 +1,87 @@
+{
+  "newRegime": {
+    "slabs": [
+      { "from": 0, "rate": 0 },
+      { "from": 400000, "rate": 0.05 },
+      { "from": 800000, "rate": 0.10 },
+      { "from": 1200000, "rate": 0.15 },
+      { "from": 1600000, "rate": 0.20 },
+      { "from": 2000000, "rate": 0.25 },
+      { "from": 2400000, "rate": 0.30 }
+    ],
+    "standardDeduction": 75000,
+    "rebate": { "incomeUpTo": 1200000, "maximum": 60000, "marginalRelief": true },
+    "surcharge": [
+      { "from": 5000000, "rate": 0.10 },
+      { "from": 10000000, "rate": 0.15 },
+      { "from": 20000000, "rate": 0.25 }
+    ]
+  },
+  "oldRegime": {
+    "slabs": [
+      { "from": 0, "rate": 0 },
+      { "from": 250000, "rate": 0.05 },
+      { "from": 500000, "rate": 0.20 },
+      { "from": 1000000, "rate": 0.30 }
+    ],
+    "ageSlabs": [
+      {
+        "fromAge": 60,
+        "slabs": [
+          { "from": 0, "rate": 0 },
+          { "from": 300000, "rate": 0.05 },
+          { "from": 500000, "rate": 0.20 },
+          { "from": 1000000, "rate": 0.30 }
+        ]
+      },
+      {
+        "fromAge": 80,
+        "slabs": [
+          { "from": 0, "rate": 0 },
+          { "from": 500000, "rate": 0.20 },
+          { "from": 1000000, "rate": 0.30 }
+        ]
+      }
+    ],
+    "standardDeduction": 50000,
+    "rebate": { "incomeUpTo": 500000, "maximum": 12500, "marginalRelief": false },
+    "surcharge": [
+      { "from": 5000000, "rate": 0.10 },
+      { "from": 10000000, "rate": 0.15 },
+      { "from": 20000000, "rate": 0.25 },
+      { "from": 50000000, "rate": 0.37 }
+    ]
+  },
+  "cessRate": 0.04,
+  "noPanRate": 0.20,
+  "proofsNeededFromMonth": 1,
+  "oldRegimeClaims": {
+    "savingsLimit": 150000,
+    "ownPensionLimit": 50000,
+    "healthInsuranceLimit": 25000,
+    "healthInsuranceSeniorLimit": 50000,
+    "homeLoanInterestLimit": 200000,
+    "hraHigherRate": 0.50,
+    "hraOtherRate": 0.40,
+    "hraRentOverSalary": 0.10,
+    "hraHigherRateCities": [
+      "Mumbai", "Bombay", "Kolkata", "Calcutta", "Delhi", "New Delhi", "Chennai", "Madras",
+      "Hyderabad", "Pune", "Poona", "Ahmedabad", "Bengaluru", "Bangalore"
+    ],
+    "seniorAge": 60
+  },
+  "sources": [
+    { "figure": "newRegime", "url": "https://wm.incometaxindia.gov.in/w/section-202-76", "checked": true },
+    { "figure": "newRegime", "url": "https://wm.incometaxindia.gov.in/w/section-156-84", "checked": true },
+    { "figure": "newRegime", "url": "https://wm.incometaxindia.gov.in/w/section-19-206", "checked": true },
+    { "figure": "oldRegime", "url": "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2", "checked": true },
+    { "figure": "cessRate", "url": "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2", "checked": true },
+    { "figure": "rounding", "url": "https://wm.incometaxindia.gov.in/w/section-516-3", "checked": true },
+    { "figure": "hra", "url": "https://wm.incometaxindia.gov.in/w/rule-279-1", "checked": true },
+    { "figure": "savings", "url": "https://wm.incometaxindia.gov.in/w/section-123-96", "checked": true },
+    { "figure": "ownPension", "url": "https://wm.incometaxindia.gov.in/w/section-124-98", "checked": true },
+    { "figure": "healthInsurance", "url": "https://wm.incometaxindia.gov.in/w/section-126-92", "checked": true },
+    { "figure": "homeLoanInterest", "url": "https://wm.incometaxindia.gov.in/w/section-22-211", "checked": true },
+    { "figure": "noPanRate", "url": "https://wm.incometaxindia.gov.in/w/section-397-5", "checked": false }
+  ]
+}

@@ -13,20 +13,26 @@ public static class TextFileDecoder
     /// </summary>
     public static string Decode(byte[] content)
     {
+        string text;
         using (var reader = new StreamReader(new MemoryStream(content), new UTF8Encoding(false, throwOnInvalidBytes: true), detectEncodingFromByteOrderMarks: true))
         {
-            try { return reader.ReadToEnd(); }
-            catch (DecoderFallbackException) { }
+            try { text = reader.ReadToEnd(); }
+            catch (DecoderFallbackException) { text = Windows1252.GetString(content); }
         }
-        return Windows1252.GetString(content);
+
+        // Some bank downloads, FNB's among them, are two-byte text with no byte order mark, which reads as each letter followed by a zero.
+        return text.Contains('\0') ? text.Replace("\0", "") : text;
     }
 
     /// <summary>Reads and decodes a whole file, sharing it so it still reads while open in Excel or another program.</summary>
-    public static string ReadAllText(string path)
+    public static string ReadAllText(string path) => Decode(ReadAllBytes(path));
+
+    /// <summary>Reads a whole file's bytes, sharing it so it still reads while open in Excel or another program.</summary>
+    public static byte[] ReadAllBytes(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
-        return Decode(buffer.ToArray());
+        return buffer.ToArray();
     }
 }

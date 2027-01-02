@@ -1,6 +1,7 @@
 using ClosedXML.Excel;
 using NPOI.HSSF.UserModel;
 using NPOI.SS.UserModel;
+using NPOI.XSSF.UserModel;
 
 namespace ArgoBooks.Core.Services;
 
@@ -131,10 +132,29 @@ public static class LegacyXlsConverter
         return output;
     }
 
+    /// <summary>
+    /// Rewrites an <c>.xlsx</c> through NPOI to a fresh temp <c>.xlsx</c> and returns that path, for a file
+    /// ClosedXML refuses to open. The caller deletes it.
+    /// </summary>
+    public static string RewriteXlsxToTempXlsx(string xlsxPath)
+    {
+        using var inStream = new FileStream(xlsxPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var source = new XSSFWorkbook(inStream);
+        using var output = FromWorkbook(source);
+
+        var tempPath = Path.Combine(Path.GetTempPath(), $"argo-xlsx-{Guid.NewGuid():N}.xlsx");
+        output.SaveAs(tempPath);
+        return tempPath;
+    }
+
     private static XLWorkbook FromBinaryWorkbook(byte[] content)
     {
         using var source = new HSSFWorkbook(new MemoryStream(content));
+        return FromWorkbook(source);
+    }
 
+    private static XLWorkbook FromWorkbook(IWorkbook source)
+    {
         var output = new XLWorkbook();
 
         for (int s = 0; s < source.NumberOfSheets; s++)

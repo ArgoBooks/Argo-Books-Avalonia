@@ -1,0 +1,20 @@
+{
+  "state": "HR",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Haryana Finance Department, Explanatory Memorandum on the Budget 2026-27, page [5] (2-C General Abstract of Receipts): State Taxes, Taxes on Income and Expenditure are nil for 2024-25 actuals through 2026-27 budget estimates",
+      "url": "https://cdnbbsr.s3waas.gov.in/s386e78499eeb33fb9cac16b7555b50767/uploads/2026/03/20260320819223074.pdf"
+    },
+    {
+      "title": "Punjab Professions, Trades, Callings and Employments Taxation (Haryana Repealing) Act, 1977 (Haryana Act 12 of 1977): repeals Punjab Act 7 of 1956 in Haryana (PRS copy)",
+      "url": "https://prsindia.org/files/bills_acts/acts_states/haryana/1977/1977HR12.pdf"
+    },
+    {
+      "title": "India Code: Haryana Municipal Corporation Act, 1994, section 87(2)(a), a profession tax a corporation may levy with the Government's approval (none is levied)",
+      "url": "https://indiacode.gov.in/handle/123456789/554530"
+    }
+  ],
+  "note": "No state profession tax since the 1977 repeal, and no Haryana PT Act in India Code. Corporations (HMC Act 1994 s.87(2)(a)) and municipal committees (Haryana Municipal Act 1973 s.70(1)(i)) may levy one with Government approval at rates the Government notifies; none was found doing so. Payroll sites that quote a 1975 Haryana PT Act with 175 / 200 / 300 slabs copy Maharashtra's old table."
+}

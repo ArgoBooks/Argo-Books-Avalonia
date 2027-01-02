@@ -1,0 +1,182 @@
+{
+  "agencies": [
+    {
+      "id": "us-dc",
+      "name": "District of Columbia Office of Tax and Revenue",
+      "region": "DC",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "defaultYearStartMonth": 10,
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-dc-state",
+      "name": "District of Columbia sales tax",
+      "agencyId": "us-dc",
+      "rates": [
+        {
+          "from": "2018-10-01",
+          "percent": 6
+        },
+        {
+          "from": "2027-10-01",
+          "percent": 7
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-dc-restaurant",
+      "name": "District of Columbia sales tax (restaurant meals)",
+      "agencyId": "us-dc",
+      "rates": [
+        {
+          "from": "2018-10-01",
+          "percent": 10
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-dc-alcohol",
+      "name": "District of Columbia sales tax (alcohol to take away)",
+      "agencyId": "us-dc",
+      "rates": [
+        {
+          "from": "2018-10-01",
+          "percent": 10.25
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "dc",
+      "name": "District of Columbia {rate}",
+      "treatment": "Standard",
+      "region": "DC",
+      "parts": [
+        {
+          "partId": "us-dc-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "dc-restaurant-meals",
+      "name": "District of Columbia {rate} (restaurant meals)",
+      "treatment": "Standard",
+      "region": "DC",
+      "parts": [
+        {
+          "partId": "us-dc-restaurant"
+        }
+      ],
+      "productKind": "restaurantMeals"
+    },
+    {
+      "id": "dc-alcohol",
+      "name": "District of Columbia {rate} (alcohol to take away)",
+      "treatment": "Standard",
+      "region": "DC",
+      "parts": [
+        {
+          "partId": "us-dc-alcohol"
+        }
+      ],
+      "productKind": "alcohol"
+    },
+    {
+      "id": "dc-groceries",
+      "name": "District of Columbia exempt groceries",
+      "treatment": "Exempt",
+      "region": "DC",
+      "productKind": "groceries"
+    },
+    {
+      "id": "dc-medicine",
+      "name": "District of Columbia exempt medicine",
+      "treatment": "Exempt",
+      "region": "DC",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-dc",
+      "region": "DC",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "The District of Columbia asks remote sellers to register once sales into the District pass US$100,000.00 or 200 separate retail sales in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "D.C. Law 22-168, Fiscal Year 2019 Budget Support Act of 2018 (Sec. 6004: 6 percent; Sec. 9001: applies as of October 1, 2018)",
+      "edition": "Read 2026-12-22",
+      "url": "https://code.dccouncil.gov/us/dc/council/laws/22-168",
+      "file": "US/DC/DC-law-22-168-fy2019-budget-support-act.html"
+    },
+    {
+      "title": "D.C. Code 47-2002 Imposition of tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://code.dccouncil.gov/us/dc/council/code/sections/47-2002",
+      "file": "US/DC/DC-code-47-2002.html"
+    },
+    {
+      "title": "DC Office of Tax and Revenue: Sales and Use Tax FAQs",
+      "edition": "Read 2026-12-22",
+      "url": "https://otr.cfo.dc.gov/page/sales-and-use-tax-faqs",
+      "file": "US/DC/DC-sales-use-tax-faqs.html"
+    },
+    {
+      "title": "D.C. Code 47-2002.02 Tax on gross receipts for transient lodgings or accommodations; food or drink for immediate consumption (1% on food or drink for immediate consumption)",
+      "edition": "Read 2026-12-23",
+      "url": "https://code.dccouncil.gov/us/dc/council/code/sections/47-2002.02",
+      "file": "US/DC/DC-code-47-2002.02.html"
+    },
+    {
+      "title": "D.C. Code 47-2001 Definitions (47-2001(n)(2)(E): eligible foods are not a retail sale)",
+      "edition": "Read 2026-12-25",
+      "url": "https://code.dccouncil.gov/us/dc/council/code/sections/47-2001",
+      "file": "US/DC/DC-code-47-2001.html"
+    },
+    {
+      "title": "D.C. Code 47-2005 Exemptions (47-2005(14): medicines, pharmaceuticals, and drugs)",
+      "edition": "Read 2026-12-25",
+      "url": "https://code.dccouncil.gov/us/dc/council/code/sections/47-2005",
+      "file": "US/DC/DC-code-47-2005.html"
+    }
+  ]
+}

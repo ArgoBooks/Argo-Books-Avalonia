@@ -1,4 +1,7 @@
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Core.Data;
 
@@ -114,22 +117,46 @@ public class IdGenerator(CompanyData companyData)
         Next(() => checked(++Counters.Expense), n => FormatExpenseId(date, n), taken, companyData.Expenses.Select(e => e.Id));
 
     /// <summary>
-    /// Generates a new invoice ID (INV-2024-00001) whose display number is not already an
-    /// invoice's number either. A <paramref name="taken"/> set must hold the invoices' numbers as
-    /// well as their IDs.
+    /// Generates a new invoice ID (INV-2024-00001) whose display number is not already an invoice's number, so a
+    /// <paramref name="taken"/> set must hold the invoices' numbers as well as their IDs. An Indian business's invoice takes the next number of its series as both.
     /// </summary>
-    public string NextInvoiceId(ISet<string>? taken = null) =>
-        Next(() => checked(++Counters.Invoice), FormatInvoiceId, taken, InvoiceIdsAndNumbers(), FormatInvoiceNumber);
+    /// <param name="issueDate">The day an Indian invoice is numbered for; today when null.</param>
+    /// <param name="kind">The series an Indian invoice is numbered from; the document its registration issues when null.</param>
+    public string NextInvoiceId(ISet<string>? taken = null, DateTime? issueDate = null, DocumentKind? kind = null)
+    {
+        if (DocumentNumbering.For(companyData) is { } series)
+        {
+            var claimed = series.Claim(kind ?? series.KindForNewInvoice(), issueDate ?? DateTime.Today, taken);
+            LastInvoiceSeries = claimed.Series;
+            _lastSeriesNumber = claimed.Number;
+            return claimed.Number;
+        }
+
+        LastInvoiceSeries = null;
+        _lastSeriesNumber = null;
+        return Next(() => checked(++Counters.Invoice), FormatInvoiceId, taken, InvoiceIdsAndNumbers(), FormatInvoiceNumber);
+    }
+
+    private string? _lastSeriesNumber;
+
+    /// <summary>Where the invoice ID just generated sits in its Indian series, or null when the company's invoices aren't numbered from one.</summary>
+    public SeriesNumber? LastInvoiceSeries { get; private set; }
 
     /// <summary>
     /// The display number (#INV-2024-00001) of the invoice ID just generated. Must be called after
     /// <see cref="NextInvoiceId"/>, which moves the counter.
     /// </summary>
-    public string NextInvoiceNumber() => FormatInvoiceNumber(Counters.Invoice);
+    public string NextInvoiceNumber() => _lastSeriesNumber ?? FormatInvoiceNumber(Counters.Invoice);
 
-    /// <summary>What the next invoice ID and number would be, without moving the counter.</summary>
-    public (string Id, string Number) PeekNextInvoice()
+    /// <summary>What the next invoice ID and number would be for an invoice dated <paramref name="issueDate"/> (today when null), without moving the counter.</summary>
+    public (string Id, string Number) PeekNextInvoice(DateTime? issueDate = null, DocumentKind? kind = null)
     {
+        if (DocumentNumbering.For(companyData) is { } series)
+        {
+            var number = series.Peek(kind ?? series.KindForNewInvoice(), issueDate ?? DateTime.Today);
+            return (number, number);
+        }
+
         var n = PeekFreeNumber(Counters.Invoice, FormatInvoiceId, FormatInvoiceNumber, InvoiceIdsAndNumbers());
         return (FormatInvoiceId(n), FormatInvoiceNumber(n));
     }
@@ -138,9 +165,11 @@ public class IdGenerator(CompanyData companyData)
     /// Gives back the number of an invoice that was never issued, when it is the last one
     /// <see cref="NextInvoiceId"/> handed out, so the next invoice takes it instead of leaving a gap.
     /// </summary>
-    public void ReleaseInvoiceNumber(string invoiceId)
+    public void ReleaseInvoiceNumber(Invoice invoice)
     {
-        if (Counters.Invoice > 0 && FormatInvoiceId(Counters.Invoice) == invoiceId)
+        if (invoice.Series != null)
+            new DocumentNumbering(companyData).Release(invoice.Series);
+        else if (Counters.Invoice > 0 && FormatInvoiceId(Counters.Invoice) == invoice.Id)
             Counters.Invoice--;
     }
 

@@ -1,0 +1,142 @@
+[
+  {
+    "state": "KY",
+    "name": "Kentucky",
+    "hasIncomeTax": true,
+    "implemented": true,
+    "usesFederalW4": false,
+    "withholdingAgency": { "id": "state:KY", "name": "Kentucky Department of Revenue" },
+    "unemploymentAgency": { "id": "sui:KY", "name": "Kentucky Office of Unemployment Insurance" },
+    "newHire": { "url": "https://www.ky-newhire.com/", "days": 20 },
+    "deposits": [
+      { "frequency": "Annually", "due": { "rule": "annual", "month": 1, "day": 31 } },
+      { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+      { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+      { "frequency": "SemiMonthly", "due": { "rule": "semiMonthly", "days": 10 } }
+    ],
+    "unemployment": {
+      "wageBase": 12000,
+      "newEmployerRate": 0.027,
+      "employeeRate": 0,
+      "employeeWageBase": 0,
+      "due": { "rule": "lastDayOfMonthAfterQuarter" }
+    },
+    "programs": [],
+    "reciprocity": ["IL", "IN", "MI", "OH", "VA", "WV", "WI"],
+    "residentCredit": false,
+    "deductionTaxability": {
+      "Traditional401k": { "local": false },
+      "SimpleIra": { "local": false },
+      "Section125Health": { "local": false },
+      "Hsa": { "local": false }
+    },
+    "effectiveFrom": "2026-07-01",
+    "withholding": {
+      "standardDeduction": 3360,
+      "rate": 0.035
+    },
+    "incomeTax": {
+      "year": 2026,
+      "base": "federalAgi",
+      "standardDeduction": 3360,
+      "brackets": [
+        {
+          "over": 0,
+          "rate": 0.035
+        }
+      ],
+      "personalCreditRate": [
+        {
+          "over": 15960.0,
+          "rate": 0.9
+        },
+        {
+          "over": 16598.4,
+          "rate": 0.8
+        },
+        {
+          "over": 17236.8,
+          "rate": 0.7
+        },
+        {
+          "over": 17875.2,
+          "rate": 0.6
+        },
+        {
+          "over": 18513.6,
+          "rate": 0.5
+        },
+        {
+          "over": 19152.0,
+          "rate": 0.4
+        },
+        {
+          "over": 19790.4,
+          "rate": 0.3
+        },
+        {
+          "over": 20269.2,
+          "rate": 0.2
+        },
+        {
+          "over": 20748.0,
+          "rate": 0.1
+        },
+        {
+          "over": 21226.8,
+          "rate": 0.0
+        }
+      ],
+      "zeroTaxIfIncomeAtMost": 15960,
+      "sources": [
+        {
+          "title": "KY Publication 1345, Handbook for Electronic Filers, Tax Year 2026 (standard deduction increased from $3,270 to $3,360; for 2026 the individual income tax rate is 3.5%; 2026 family size tax credit threshold $15,960 for a family size of one)",
+          "edition": "Version 1.0, July 20, 2026",
+          "url": "https://revenue.ky.gov/Software-Developer/Documents/TY2026%20E-File%20HandBook%20Publication%201345%20v1.0.pdf"
+        },
+        {
+          "title": "2026 Kentucky Withholding Tax Formula 42A003 (TCF) (standard deduction $3,360, rate 3.5%)",
+          "edition": "10-2025",
+          "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
+        },
+        {
+          "title": "KRS 141.066(3), family size tax credit (100% of tax at or below the threshold, then 90% to 10% in steps up to 133%)",
+          "edition": "current statute",
+          "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=49188"
+        }
+      ]
+    },
+    "sources": [
+      {
+        "title": "2026 Kentucky Withholding Tax Formula (42A003 TCF)",
+        "edition": "10-2025",
+        "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
+      },
+      {
+        "title": "Kentucky Withholding Tax Tables 2026 (daily, weekly, bi-weekly, semi-monthly, monthly)",
+        "edition": "2026",
+        "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
+      },
+      {
+        "title": "Form K-4, Kentucky's Withholding Certificate (42A804)",
+        "edition": "12-2025",
+        "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
+      },
+      {
+        "title": "Kentucky Withholding Tax Instructions (42A003), filing frequencies and due dates",
+        "edition": "March 2026",
+        "url": "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx"
+      },
+      {
+        "title": "Employer Guide to Kentucky Unemployment Insurance (2026 wage base 12,000, new employer rate 2.7%, quarterly reports due the last day of the month after the quarter)",
+        "edition": "approved 07-31-2026",
+        "url": "https://ui.ky.gov/Documents/KY-OUI_Employer%20Guide_2026.pdf"
+      },
+      {
+        "title": "Kentucky New Hire Reporting Center (20 days, KRS 405.435)",
+        "edition": "current",
+        "url": "https://www.ky-newhire.com/"
+      }
+    ]
+  }
+]

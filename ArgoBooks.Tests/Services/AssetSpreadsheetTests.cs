@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.SalesTax;
 using ClosedXML.Excel;
 using Xunit;
 
@@ -141,10 +143,13 @@ public class AssetSpreadsheetTests : IDisposable
         var path = SampleInventoryResolutionTests.SampleXlsxPath();
         Assert.True(File.Exists(path), $"Sample workbook not found from {Directory.GetCurrentDirectory()}");
 
+        var rules = SalesTaxTestRules.Service("CA");
         var data = new CompanyData();
         data.Settings.Company.Country = "Canada";
+        data.Settings.Company.ProvinceState = "ON";
         data.Settings.Localization.Currency = "CAD";
-        await new SpreadsheetImportService().ImportFromExcelAsync(path, data, new ImportOptions { AutoCreateMissingReferences = true });
+        data.Settings.Company.SalesTaxRegistrations.AddRange(RegistrationSuggestions.For("Canada", "ON", rules));
+        await new SpreadsheetImportService { SalesTaxRules = rules }.ImportFromExcelAsync(path, data, new ImportOptions { AutoCreateMissingReferences = true });
 
         Assert.Equal(6, data.Assets.Count);
         Assert.Single(data.Assets, a => a.Type == AssetType.Land && a.ExpenseId == null);
@@ -152,7 +157,7 @@ public class AssetSpreadsheetTests : IDisposable
         foreach (var asset in data.Assets.Where(a => a.ExpenseId != null))
         {
             var expense = Assert.Single(data.Expenses, e => e.Id == asset.ExpenseId);
-            Assert.Equal(1m, AssetDepreciation.CapitalizedShare(expense, data.Assets, PurchaseTax.RuleFor(data)));
+            Assert.Equal(1m, AssetDepreciation.CapitalizedShare(expense, data.Assets, PurchaseTax.RuleFor(data, rules)));
             Assert.True(asset.FollowsCca, $"{asset.Name} should follow CRA's method");
         }
     }

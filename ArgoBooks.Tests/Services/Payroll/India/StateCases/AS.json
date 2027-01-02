@@ -1,0 +1,152 @@
+{
+  "state": "AS",
+  "cases": [
+    {
+      "name": "The business's own tax by kind, and a late enrolment",
+      "source": "Assam Professions Tax Schedule entries 2, 6, 7, 8, 15 and 16; Act s.12(1): before 30 September, or within one month of an enrolment after 31 August",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-09-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-08", "task": "Pay", "enrolled": "2026-08-20", "due": "2026-09-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-10", "task": "Pay", "enrolled": "2026-10-05", "due": "2026-11-05" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Firm", "amount": 2500 },
+        { "staff": 0, "kind": "Dealer", "turnover": 400000, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 400001, "amount": 1000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 700001, "amount": 1500 },
+        { "staff": 0, "kind": "Dealer", "turnover": 1000001, "amount": 2500 },
+        { "staff": 5, "kind": "Factory", "amount": 350 },
+        { "staff": 14, "kind": "Factory", "amount": 2000 },
+        { "staff": 15, "kind": "Factory", "amount": 2500 },
+        { "staff": 0, "kind": "ShopOrEstablishment", "amount": 0 },
+        { "staff": 0, "kind": "Other", "turnover": 120000, "amount": 0 },
+        { "staff": 0, "kind": "Other", "turnover": 120001, "amount": 1800 },
+        { "staff": 0, "kind": "Other", "turnover": 179999, "amount": 1800 },
+        { "staff": 0, "kind": "Other", "turnover": 180000, "amount": 2160 },
+        { "staff": 0, "kind": "Other", "turnover": 299999, "amount": 2160 },
+        { "staff": 0, "kind": "Other", "turnover": 300000, "amount": 2500 },
+        { "staff": 3, "amount": 2500 }
+      ]
+    },
+    {
+      "name": "Whole year at each band, the same every month, no welfare fund",
+      "source": "Assam research worked employees A to E; Gazette No. 139 (2 April 2025) Schedule entry 1; no general welfare fund",
+      "company": { "staff": 8 },
+      "employees": [
+        { "name": "A under the lowest band", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "B exactly at the nil limit", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "C middle band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 20000, "pt": 180, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:AS" },
+            { "month": "2026-05", "through": "2027-03", "gross": 20000, "pt": 180, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "D exactly at the top band", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 25000, "pt": 208, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "E top band", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 100000, "pt": 208, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Band edges, and February is an ordinary month",
+      "source": "Gazette No. 139: up to 15,000.00 nil; 15,001.00 or more but less than 25,000.00 180; 25,000.00 and more 208",
+      "employees": [
+        { "name": "At 15,000", "months": [ { "month": "2026-12", "gross": 15000, "pt": 0 } ] },
+        { "name": "At 15,000.50", "months": [ { "month": "2026-12", "gross": 15000.50, "pt": 180 } ] },
+        { "name": "At 15,001", "months": [ { "month": "2026-12", "gross": 15001, "pt": 180 } ] },
+        { "name": "At 24,999.99", "months": [ { "month": "2026-12", "gross": 24999.99, "pt": 180 } ] },
+        { "name": "At 25,000", "months": [ { "month": "2026-12", "gross": 25000, "pt": 208 } ] },
+        { "name": "Middle band in February", "months": [ { "month": "2027-02", "gross": 20000, "pt": 180 } ] },
+        { "name": "Top band in February", "months": [ { "month": "2027-02", "gross": 80000, "pt": 208 } ] }
+      ]
+    },
+    {
+      "name": "Above 60 with the 5 lakh income test",
+      "source": "Assam research worked employees F and G; notification FTX.76/2006/2: above 60 and gross income not over Rs 5,00,000 in the year",
+      "employees": [
+        { "name": "F age 62 at 35,000 (4,20,000 a year)", "dateOfBirth": "1964-06-15", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 35000, "pt": 0 } ] },
+        { "name": "G age 62 at 45,000 (5,40,000 a year)", "dateOfBirth": "1964-06-15", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 208 } ] },
+        { "name": "Age 62 at 41,666 (4,99,992 a year)", "dateOfBirth": "1964-06-15", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 41666, "pt": 0 } ] },
+        { "name": "Age 62 at 41,667 (5,00,004 a year)", "dateOfBirth": "1964-06-15", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 41667, "pt": 208 } ] },
+        { "name": "Age 62 in the middle band", "dateOfBirth": "1964-06-15", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 20000, "pt": 0 } ] },
+        { "name": "Age 59 all year at 35,000", "dateOfBirth": "1967-06-15", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 35000, "pt": 208 } ] }
+      ]
+    },
+    {
+      "name": "Turning 60 in November, under the income limit",
+      "source": "Notification FTX.76/2006/2. The birthday month itself is left unchecked: the notification says only 'above the age of 60'",
+      "employees": [
+        { "name": "Born 15 November 1966 at 30,000", "dateOfBirth": "1966-11-15", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-10", "gross": 30000, "pt": 208 },
+            { "month": "2026-11", "gross": 30000 },
+            { "month": "2026-12", "through": "2027-03", "gross": 30000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A raise in October moves her into the middle band",
+      "source": "Assam research worked employee H",
+      "employees": [
+        { "name": "H", "gender": "Female", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 14000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2027-03", "gross": 18000, "pt": 180, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Ticked exemptions: armed forces, Form IIB or IIC, casual; disability is not an Assam reason",
+      "source": "Act s.3 second proviso and 2021 Explanation; s.5 second proviso (Form IIB/IIC); s.2(f) Explanation I (casual, 180 days or fewer); no official disability exemption found",
+      "employees": [
+        { "name": "Armed forces posted in Assam", "ptExemptReason": "ArmedForces",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 50000, "pt": 0 } ] },
+        { "name": "Gave Form IIB", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 50000, "pt": 0 } ] },
+        { "name": "Casual worker", "ptExemptReason": "CasualWorker", "joined": "2026-07-01", "left": "2026-10-31",
+          "months": [ { "month": "2026-07", "through": "2026-10", "gross": 20000, "pt": 0 } ] },
+        { "name": "Disability ticked", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 50000, "pt": 208 } ] }
+      ]
+    },
+    {
+      "name": "Pay months before 2 April 2025 use the 2014 table",
+      "source": "Gazette No. 224 (15 October 2014) until Gazette No. 139 was published on 2 April 2025",
+      "employees": [
+        { "name": "At 10,000", "months": [ { "month": "2025-03", "gross": 10000, "pt": 0 } ] },
+        { "name": "At 10,001", "months": [ { "month": "2025-03", "gross": 10001, "pt": 150 } ] },
+        { "name": "At 12,000", "months": [ { "month": "2025-03", "gross": 12000, "pt": 150 }, { "month": "2025-04", "gross": 12000, "pt": 0 } ] },
+        { "name": "At 15,000", "months": [ { "month": "2025-03", "gross": 15000, "pt": 180 }, { "month": "2025-04", "gross": 15000, "pt": 0 } ] },
+        { "name": "At 24,999", "months": [ { "month": "2025-03", "gross": 24999, "pt": 180 }, { "month": "2025-04", "gross": 24999, "pt": 180 } ] },
+        { "name": "At 25,000", "months": [ { "month": "2025-03", "gross": 25000, "pt": 208 }, { "month": "2025-04", "gross": 25000, "pt": 208 } ] }
+      ]
+    },
+    {
+      "name": "Due dates and the business's own tax",
+      "source": "Rules, rule 12(1) and (2): Form III by the last day of the next month, paid first; Act s.12(1)(a): before 30 September; Schedule entry 8",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "PayAndFile", "form": "Form III", "due": "2026-05-31" },
+        { "levy": "pt", "wageMonth": "2026-05", "task": "PayAndFile", "form": "Form III", "due": "2026-06-30" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form III", "due": "2027-01-31" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Form III", "due": "2027-02-28" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "Form III", "due": "2027-04-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "due": "2026-09-29" }
+      ],
+      "businessOwnTax": [
+        { "staff": 1, "kind": "ShopOrEstablishment", "amount": 300 },
+        { "staff": 5, "kind": "ShopOrEstablishment", "amount": 300 },
+        { "staff": 6, "kind": "ShopOrEstablishment", "amount": 1500 },
+        { "staff": 10, "kind": "ShopOrEstablishment", "amount": 1500 },
+        { "staff": 11, "kind": "ShopOrEstablishment", "amount": 2500 }
+      ]
+    }
+  ]
+}

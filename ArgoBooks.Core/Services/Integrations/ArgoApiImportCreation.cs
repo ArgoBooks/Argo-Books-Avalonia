@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.SalesTax;
 
 namespace ArgoBooks.Core.Services.Integrations;
 
@@ -23,10 +24,16 @@ public class ArgoApiImportCreation : IntegrationImportCreation
     /// <summary>API id to the local id it became, sent to the server so developers can trace it.</summary>
     public Dictionary<string, string> LocalRefs { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The "No tax" code made for a company whose home country has no rules.</summary>
+    public List<TaxCode> TaxCodes { get; } = [];
+
+    public override bool AnyCreated => base.AnyCreated || TaxCodes.Count > 0;
+
     protected override void UndoIntegrationState(CompanyData data)
     {
         var api = data.Settings.Integrations.ArgoApi;
         if (BatchId != null) api.ImportedBatches.Remove(BatchId);
+        IntegrationTaxCodes.RemoveUnused(data, TaxCodes);
         api.LastSyncTime = PreviousSyncTime;
     }
 
@@ -34,6 +41,7 @@ public class ArgoApiImportCreation : IntegrationImportCreation
     {
         var api = data.Settings.Integrations.ArgoApi;
         if (BatchId != null && !api.ImportedBatches.Contains(BatchId)) api.ImportedBatches.Add(BatchId);
+        foreach (var code in TaxCodes) if (!data.TaxCodes.Contains(code)) data.TaxCodes.Add(code);
         api.LastSyncTime = NewSyncTime;
     }
 }

@@ -67,8 +67,10 @@ public static class InvoiceTotalsService
         return BalanceFrom(invoice, SumInInvoiceCurrency(invoice, counted));
     }
 
+    // Tax a customer withholds goes to the tax office for the business, IRPF in Spain, ISS in Brazil and creditable tax in the Philippines, so the customer never owes it.
     private static decimal BalanceFrom(Invoice invoice, (decimal Paid, decimal Refunded, decimal Credited, decimal WrittenOff) sums) =>
-        Math.Max(0, invoice.Total - sums.Paid - sums.Credited - sums.WrittenOff);
+        Math.Max(0, invoice.Total - (invoice.Spain?.Withheld ?? 0m) - (invoice.Brazil is { IssWithheld: true } brazil ? brazil.IssAmount : 0m)
+            - (invoice.BirCwt?.Tax ?? 0m) - sums.Paid - sums.Credited - sums.WrittenOff);
 
     // A missing currency counts as USD and the codes compare without regard to case, as the payment portal compares them.
     private static bool MatchesInvoiceCurrency(Invoice invoice, Payment p) =>

@@ -113,7 +113,7 @@ public partial class StockLevelsPageViewModel : SortablePageViewModelBase
         OnPropertyChanged(nameof(EmptyStateTitle));
         OnPropertyChanged(nameof(EmptyStateMessage));
         CurrentPage = 1;
-        FilterItems();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -241,7 +241,7 @@ public partial class StockLevelsPageViewModel : SortablePageViewModelBase
         FilterStatus = e.Status;
         ActiveFilterCount = (sender as StockLevelsModalsViewModel)?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterItems();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.StockLevelsModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -253,7 +253,7 @@ public partial class StockLevelsPageViewModel : SortablePageViewModelBase
         FilterLocation = "All";
         FilterStatus = "All";
         CurrentPage = 1;
-        FilterItems();
+        RefreshShowingLoading();
     }
 
     /// <summary>

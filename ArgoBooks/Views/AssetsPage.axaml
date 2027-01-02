@@ -40,6 +40,7 @@
             <table:ArgoTable Grid.Row="1"
                              Title="{loc:Loc Assets}"
                              ItemsSource="{Binding Assets}"
+                             IsLoading="{Binding IsTableLoading}"
                              SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                              SearchPlaceholder="{loc:Loc 'Search assets...'}"
                              ShowFilterButton="False"

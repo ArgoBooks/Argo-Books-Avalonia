@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sat.gob.mx/cfd/3 http://www.sat.gob.mx/sitio_internet/cfd/3/cfdv33.xsd" Version="3.3" Serie="A" Folio="1187" Fecha="2021-11-15T10:20:00" Sello="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsZx91Qk4=" FormaPago="01" NoCertificado="30001000000400002434" Certificado="TUlJRmFrZUNlcnRpZmljYXRlRm9yVGVzdHNPbmx5" SubTotal="2400.00" Moneda="MXN" Total="2480.00" TipoDeComprobante="I" MetodoPago="PUE" LugarExpedicion="06600">
+  <cfdi:Emisor Rfc="ABA0505052T4" Nombre="Abarrotes del Bajío" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" UsoCFDI="G01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="50201706" Cantidad="10" ClaveUnidad="H87" Unidad="Pieza" Descripcion="Café molido 500 g" ValorUnitario="120.00" Importe="1200.00">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="1200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.000000" Importe="0.00"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="24111503" Cantidad="200" ClaveUnidad="H87" Unidad="Pieza" Descripcion="Bolsa de papel kraft" ValorUnitario="2.50" Importe="500.00">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="500.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="80.00"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="55101500" Cantidad="2" ClaveUnidad="H87" Unidad="Pieza" Descripcion="Libro de recetas mexicanas" ValorUnitario="350.00" Importe="700.00">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="700.00" Impuesto="002" TipoFactor="Exento"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="80.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="80.00"/>
+      <cfdi:Traslado Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.000000" Importe="0.00"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="4f7c2d1a-8b3e-4c5d-9e6f-a1b2c3d4e5f6" FechaTimbrado="2021-11-15T10:21:12" RfcProvCertif="SPR190613I52" SelloCFD="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsrH8/bw==" NoCertificadoSAT="30001000000400002495" SelloSAT="U2VsbG8gZGUgcHJ1ZWJhIGRlbCBTQVQgcXVlIG5vIGVzIHJlYWw="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

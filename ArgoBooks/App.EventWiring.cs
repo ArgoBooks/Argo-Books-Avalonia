@@ -1,12 +1,15 @@
+using System.Text.Json;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using ArgoBooks.Helpers;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -193,7 +196,8 @@ public partial class App
                     // every single time, and worse, called SaveCompanyAsync on a file the app
                     // treats as read-only everywhere else. This is the second notification path;
                     // CheckAndSendNotifications below is gated separately.
-                    if (CompanyManager.CompanyData != null && !CompanyManager.IsSampleCompany)
+                    if (CompanyManager.CompanyData != null && !CompanyManager.IsSampleCompany
+                        && !Core.Services.Accountant.AccountantLock.IsCopy(CompanyManager.CompanyData))
                     {
                         var generatedRecurring = RecurringInvoiceService
                             .GenerateDueInvoices(CompanyManager.CompanyData, DateTime.Today);
@@ -282,16 +286,18 @@ public partial class App
 
                     ApplyPortalSyncInterval();
 
-                    await AutoMobileSyncAsync();
-                    StartMobileSyncTimer();
-
                     // Here as well as on the Revenue page, so data a connected app sent while the app was closed is announced without visiting it.
                     await ArgoApiPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
+                    await ShopifyPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
                 }
                 catch (Exception ex)
                 {
                     ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Deferred post-open initialization failed");
                 }
+
+                // Outside the try above, so a failed step there still brings in what the phone sent; the sync reports its own failures.
+                StartMobileSyncTimer();
+                await AutoMobileSyncAsync();
             }, Avalonia.Threading.DispatcherPriority.Background);
 
             if (samplePrepareError != null)
@@ -302,6 +308,12 @@ public partial class App
 
         CompanyManager.CompanyClosed += async (_, _) =>
         {
+            // A window left open would show this company's records over the next one and save its work there.
+            _appShellViewModel.CloseCompanyWindows();
+            CompanyWindows.Close(ReceiptViewerModal);
+            CompanyWindows.Close(ShopifyImportPreview);
+            CompanyWindows.Close(SquareImportPreview);
+
             ReceiptTempCleanup.ClearProtected();
 
             // Clear the portal API key so a new company starts fresh
@@ -362,6 +374,10 @@ public partial class App
 
                 BackUpAfterSaveIfDue();
 
+                ScheduleShopifySummary();
+
+                ScheduleMobileSyncAfterSave();
+
                 // The UI stays usable while a save writes, and an edit made meanwhile that has no undo
                 // entry is not in the file either.
                 if (CompanyManager.HasUnsavedChanges)
@@ -387,6 +403,7 @@ public partial class App
         // A save that renames the file strips the old path from the recent-companies caches but adds the new one only to settings.json, so the caches refresh from disk.
         CompanyManager.CompanyRenamed += async (_, e) =>
         {
+            _ = FollowRenamedCompanyFileAsync();
             MoveBiometricPassword(e.OldFilePath, e.NewFilePath);
             RenameBackupCopies(e.OldFilePath, e.NewFilePath);
             if (SettingsService != null)
@@ -496,6 +513,12 @@ public partial class App
                 "Logo Not Supported".Translate(),
                 (path, _) => _appShellViewModel.InvoiceTemplateDesignerViewModel.SetLogoFromFile(path),
                 "TemplateLogo");
+        _appShellViewModel.InvoiceTemplateDesignerViewModel.BrowseSignatureRequested += async (_, _) =>
+            await PickPictureAsync(
+                "Select Signature".Translate(),
+                "Image Not Supported".Translate(),
+                (path, _) => _appShellViewModel.InvoiceTemplateDesignerViewModel.SetSignatureFromFile(path),
+                "TemplateSignature");
 
         // Customer modals: let the user pick an avatar image.
         _appShellViewModel.CustomerModalsViewModel.BrowseAvatarRequested += async (_, _) =>
@@ -630,8 +653,10 @@ public partial class App
             {
                 Name = args.CompanyName,
                 Industry = args.Industry,
+                BusinessType = args.BusinessType,
                 Country = args.Country,
-                ProvinceState = args.ProvinceState
+                ProvinceState = args.ProvinceState,
+                SalesTaxRegistrations = args.SalesTaxRegistrations
             };
 
             // Keep the loading overlay up across the close-then-open transition inside
@@ -683,6 +708,7 @@ public partial class App
                     await LoadRecentCompaniesAsync();
                     // Here, not on the wizard's button: a cancelled save dialog creates nothing.
                     _ = TelemetryManager?.TrackFeatureAsync(FeatureName.CompanyCreated);
+                    _ = OnboardingEmailService.SendAsync(args.Email, args.Country, LanguageService.Instance.CurrentIsoCode, ErrorLogger);
 
                     if (logoFailed)
                     {
@@ -884,6 +910,8 @@ public partial class App
                     // Capture old values for undo
                     var oldName = settings.Company.Name;
                     var oldBusinessType = settings.Company.BusinessType;
+                    var oldCorporationFromBefore = settings.Company.CorporationFromBefore;
+                    var oldYearStart = FinancialYear.Stored(settings.Company);
                     var oldIndustry = settings.Company.Industry;
                     var oldPhone = settings.Company.Phone;
                     var oldEmail = settings.Company.Email;
@@ -893,6 +921,12 @@ public partial class App
                     var oldProvinceState = settings.Company.ProvinceState;
                     var oldLogoFileName = settings.Company.LogoFileName;
                     var oldOpeningBalance = settings.OpeningBalance;
+                    var oldRegistrations = settings.Company.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                    var oldIndia = settings.Company.India is { } savedIndia ? savedIndia with { } : null;
+                    var oldRegimen = CompanyManager.CompanyData is { } before ? MexicoRegimen.Current(before) : null;
+                    var oldCzech = settings.Company.Czech;
+                    var oldSpain = settings.Company.Spain;
+                    var history = HistoryFields.Company.Capture(settings);
 
                     // Save old logo bytes for potential undo restore
                     byte[]? oldLogoBytes = null;
@@ -904,17 +938,41 @@ public partial class App
 
                     var nameChanged = oldName != args.CompanyName;
 
+                    void SetYearStart(YearStart? start)
+                    {
+                        settings.Company.FinancialYearStartMonth = start?.Month;
+                        settings.Company.FinancialYearStartDay = start?.Day;
+                    }
+
                     // Apply new values
                     settings.Company.Name = args.CompanyName;
                     settings.Company.BusinessType = args.BusinessType;
+                    if (oldBusinessType != args.BusinessType)
+                        settings.Company.CorporationFromBefore = false;
+                    var newCorporationFromBefore = settings.Company.CorporationFromBefore;
+                    SetYearStart(args.FinancialYearStart);
                     settings.Company.Industry = args.Industry;
                     settings.Company.Phone = args.Phone;
                     settings.Company.Email = args.Email;
+                    if (CompanyManager.CompanyData is { } companyData)
+                        MileageLog.KeepUnitAcrossCountryChange(companyData, oldCountry, args.Country);
                     settings.Company.Country = args.Country;
                     settings.Company.City = args.City;
                     settings.Company.Address = args.Address;
                     settings.Company.ProvinceState = args.ProvinceState;
                     settings.OpeningBalance = args.OpeningBalance;
+                    var newIndia = args.India is { } typedIndia ? typedIndia with { } : null;
+                    settings.Company.India = newIndia is null ? null : newIndia with { };
+                    var newCzech = args.Czech;
+                    settings.Company.Czech = newCzech;
+                    var newSpain = args.Spain;
+                    settings.Company.Spain = newSpain;
+                    var newRegistrations = args.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                    var registrationsChanged = JsonSerializer.Serialize(oldRegistrations) != JsonSerializer.Serialize(newRegistrations);
+                    settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                    if ((oldBusinessType != args.BusinessType || oldCountry != args.Country) && CompanyManager.CompanyData is { } mexican)
+                        MexicoRegimen.Follow(mexican);
+                    var newRegimen = CompanyManager.CompanyData is { } after ? MexicoRegimen.Current(after) : null;
 
                     // Handle logo update if a new one was uploaded
                     if (!string.IsNullOrEmpty(args.LogoPath))
@@ -973,6 +1031,7 @@ public partial class App
                     // Record undo/redo action only if non-currency fields changed
                     var newName = args.CompanyName;
                     var newBusinessType = args.BusinessType;
+                    var newYearStart = args.FinancialYearStart;
                     var newIndustry = args.Industry;
                     var newPhone = args.Phone;
                     var newEmail = args.Email;
@@ -984,6 +1043,7 @@ public partial class App
 
                     var hasNonCurrencyChanges = oldName != newName
                         || oldBusinessType != newBusinessType
+                        || oldYearStart != newYearStart
                         || oldIndustry != newIndustry
                         || oldPhone != newPhone
                         || oldEmail != args.Email
@@ -992,72 +1052,82 @@ public partial class App
                         || oldAddress != newAddress
                         || oldProvinceState != newProvinceState
                         || oldOpeningBalance != newOpeningBalance
+                        || registrationsChanged
+                        || oldIndia != newIndia
+                        || oldCzech != newCzech
+                        || oldSpain != newSpain
                         || oldLogoFileName != newLogoFileName
                         || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
                     if (!hasNonCurrencyChanges) return;
 
-                    // The history lists each changed field, as it does for a customer or supplier edit.
-                    var changes = new Dictionary<string, FieldChange>();
-                    void Track(string field, string? oldValue, string? newValue)
+                    var changes = HistoryFields.Company.Changes(history, settings);
+                    HistoryFields.Concealed(changes, "PAN", oldIndia?.Pan, settings.Company.India?.Pan);
+                    if (!(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []))
+                        changes["Company Logo"] = new FieldChange { OldValue = oldLogoBytes == null ? "" : "Logo", NewValue = newLogoBytes == null ? "" : "New logo" };
+                    HistoryFields.Note(changes);
+
+                    void UndoEdit()
                     {
-                        if (!string.Equals(oldValue ?? "", newValue ?? "", StringComparison.Ordinal))
-                            changes[field] = new FieldChange { OldValue = oldValue ?? "", NewValue = newValue ?? "" };
+                        // Restore old values
+                        settings.Company.Name = oldName;
+                        settings.Company.BusinessType = oldBusinessType;
+                        settings.Company.CorporationFromBefore = oldCorporationFromBefore;
+                        SetYearStart(oldYearStart);
+                        settings.Company.Industry = oldIndustry;
+                        settings.Company.Phone = oldPhone;
+                        settings.Company.Email = oldEmail;
+                        settings.Company.Country = oldCountry;
+                        settings.Company.City = oldCity;
+                        settings.Company.Address = oldAddress;
+                        settings.Company.ProvinceState = oldProvinceState;
+                        settings.OpeningBalance = oldOpeningBalance;
+                        settings.Company.SalesTaxRegistrations = oldRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                        settings.Company.India = oldIndia is null ? null : oldIndia with { };
+                        if (CompanyManager?.CompanyData is { } undone)
+                            MexicoRegimen.Restore(undone, oldRegimen);
+                        settings.Company.Czech = oldCzech;
+                        settings.Company.Spain = oldSpain;
+
+                        // An earlier edit may have queued a rename of its own, which stays queued.
+                        CompanyManager?.RestorePendingRename(renameBefore);
+
+                        settings.ChangesMade = true;
+                        CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
                     }
-                    Track("Name", oldName, newName);
-                    Track("Business type", oldBusinessType, newBusinessType);
-                    Track("Industry", oldIndustry, newIndustry);
-                    Track("Phone", oldPhone, newPhone);
-                    Track("Email", oldEmail, newEmail);
-                    Track("Country", oldCountry, newCountry);
-                    Track("Province / State", oldProvinceState, newProvinceState);
-                    Track("City", oldCity, newCity);
-                    Track("Address", oldAddress, newAddress);
-                    if (oldOpeningBalance != newOpeningBalance)
-                        Track("Opening bank balance", OpeningBalanceInput.Describe(oldOpeningBalance), OpeningBalanceInput.Describe(newOpeningBalance));
-                    if (changes.Count > 0) EventLogService?.SetPendingChanges(changes);
 
-                    UndoRedoManager.RecordAction(new DelegateAction(
-                        $"Edit company '{newName}'",
-                        () =>
-                        {
-                            // Restore old values
-                            settings.Company.Name = oldName;
-                            settings.Company.BusinessType = oldBusinessType;
-                            settings.Company.Industry = oldIndustry;
-                            settings.Company.Phone = oldPhone;
-                            settings.Company.Email = oldEmail;
-                            settings.Company.Country = oldCountry;
-                            settings.Company.City = oldCity;
-                            settings.Company.Address = oldAddress;
-                            settings.Company.ProvinceState = oldProvinceState;
-                            settings.OpeningBalance = oldOpeningBalance;
+                    void RedoEdit()
+                    {
+                        // Re-apply new values
+                        settings.Company.Name = newName;
+                        settings.Company.BusinessType = newBusinessType;
+                        settings.Company.CorporationFromBefore = newCorporationFromBefore;
+                        SetYearStart(newYearStart);
+                        settings.Company.Industry = newIndustry;
+                        settings.Company.Phone = newPhone;
+                        settings.Company.Email = newEmail;
+                        settings.Company.Country = newCountry;
+                        settings.Company.City = newCity;
+                        settings.Company.Address = newAddress;
+                        settings.Company.ProvinceState = newProvinceState;
+                        settings.OpeningBalance = newOpeningBalance;
+                        settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                        settings.Company.India = newIndia is null ? null : newIndia with { };
+                        if (CompanyManager?.CompanyData is { } redone)
+                            MexicoRegimen.Restore(redone, newRegimen);
+                        settings.Company.Czech = newCzech;
+                        settings.Company.Spain = newSpain;
 
-                            // An earlier edit may have queued a rename of its own, which stays queued.
-                            CompanyManager?.RestorePendingRename(renameBefore);
+                        CompanyManager?.RestorePendingRename(renameAfter);
 
-                            settings.ChangesMade = true;
-                            CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
-                        },
-                        () =>
-                        {
-                            // Re-apply new values
-                            settings.Company.Name = newName;
-                            settings.Company.BusinessType = newBusinessType;
-                            settings.Company.Industry = newIndustry;
-                            settings.Company.Phone = newPhone;
-                            settings.Company.Email = newEmail;
-                            settings.Company.Country = newCountry;
-                            settings.Company.City = newCity;
-                            settings.Company.Address = newAddress;
-                            settings.Company.ProvinceState = newProvinceState;
-                            settings.OpeningBalance = newOpeningBalance;
+                        settings.ChangesMade = true;
+                        CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
+                    }
 
-                            CompanyManager?.RestorePendingRename(renameAfter);
-
-                            settings.ChangesMade = true;
-                            CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
-                        }));
+                    var description = $"Edit company '{newName}'";
+                    UndoRedoManager.RecordAction(registrationsChanged
+                        ? new RegistrationChangeAction(description, UndoEdit, RedoEdit)
+                        : new DelegateAction(description, UndoEdit, RedoEdit));
                 }
             }
             catch (Exception ex)
@@ -1299,6 +1369,8 @@ public partial class App
             if (CompanyManager?.CurrentCompanySettings != null)
             {
                 CompanyManager.CurrentCompanySettings.Security.BiometricEnabled = args.Enabled;
+                if (args.Enabled)
+                    RecordPremiumTrialUse(PremiumTrialUse.BiometricSignInTurnedOn);
 
                 // Store or clear password for biometric unlock
                 if (CompanyManager.CurrentFilePath != null)
@@ -1342,22 +1414,11 @@ public partial class App
 
         // Portal logo file picker
         settings.BrowsePortalLogoRequested += async (_, _) =>
-        {
-            if (Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
-                return;
-
-            var files = await desktop.MainWindow!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Select Portal Logo".Translate(),
-                AllowMultiple = false,
-                FileTypeFilter = [Utilities.FilePickerTypes.ImageFileType]
-            });
-
-            if (files.Count > 0)
-            {
-                await settings.UploadPortalLogoFromFileAsync(files[0].Path.LocalPath);
-            }
-        };
+            await PickPictureAsync(
+                "Select Portal Logo".Translate(),
+                "Logo Not Supported".Translate(),
+                (path, bitmap) => _ = settings.UploadPortalLogoFromFileAsync(path),
+                "PortalLogo");
 
         // Portal authentication: prompt for password/biometric before allowing portal changes
         settings.PortalAuthenticationRequested += async () =>
@@ -1663,6 +1724,15 @@ public partial class App
                 return;
             }
 
+            if (format.ToUpperInvariant() == "TALLY")
+            {
+                await ImportTallyAsync(desktop);
+                return;
+            }
+
+            if (OpenBooksImport(format))
+                return;
+
             // Excel and CSV import supported
             if (format.ToUpperInvariant() != "EXCEL")
             {
@@ -1725,6 +1795,7 @@ public partial class App
         };
 
         WireQuickBooksImportEvents(desktop);
+        WireBooksImportEvents(desktop);
     }
 
     /// <summary>
@@ -1749,15 +1820,12 @@ public partial class App
                 [
                     new FilePickerFileType("QuickBooks exports")
                     {
-                        Patterns = ["*.xlsx", "*.xls", "*.csv", "*.zip"]
+                        Patterns = ["*.xlsx", "*.xls", "*.csv", "*.zip", "*.iif", .. QuickBooksImportModalViewModel.UnreadableExtensions.Select(e => "*" + e)]
                     }
                 ]
             });
 
-            foreach (var file in files)
-            {
-                quickBooks.AddFile(file.Path.LocalPath);
-            }
+            quickBooks.AddFiles(files.Select(file => file.Path.LocalPath));
         };
 
         quickBooks.ImportRequested += async (_, _) =>
@@ -1774,25 +1842,32 @@ public partial class App
             if (paths.Count == 0)
                 return;
 
+            // IIF files are read as they are and previewed, so they come in first and the reports then find their customers and items.
+            var iif = paths.Where(QuickBooksImportModalViewModel.IsIif).ToList();
+            paths = paths.Except(iif).ToList();
+
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportOpened, $"quickbooks:{paths.Count}");
 
             // One at a time. Each export is a different report with its own columns, so
             // they are analysed and reviewed separately rather than merged beforehand.
             await BackUpBeforeRiskyChangeAsync();
             _importBatchBackedUp = true;
+            _quickBooksImportRunning = true;
             var flattened = Path.Combine(Path.GetTempPath(), "ArgoBooks-quickbooks-" + Guid.NewGuid().ToString("N"));
             try
             {
+                if (iif.Count > 0 && !await ImportIifFilesAsync(iif))
+                    return;
                 foreach (var path in paths)
                 {
-                    var isCsv = SpreadsheetFiles.IsDelimitedText(path);
                     var report = QuickBooksReportFlattener.FlattenOpenInvoices(path, flattened) ?? path;
-                    await PerformAiImportAsync(report, CompanyManager.CompanyData, isCsv);
+                    await PerformAiImportAsync(report, CompanyManager.CompanyData, SpreadsheetFiles.IsDelimitedText(report));
                 }
             }
             finally
             {
                 _importBatchBackedUp = false;
+                _quickBooksImportRunning = false;
                 quickBooks.DiscardUnpacked();
                 if (Directory.Exists(flattened))
                     Directory.Delete(flattened, recursive: true);

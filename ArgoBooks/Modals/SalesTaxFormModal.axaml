@@ -1,0 +1,282 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.SalesTaxFormModal"
+             x:DataType="vm:SalesTaxFormModalViewModel">
+
+    <Design.DataContext>
+        <vm:SalesTaxFormModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Button.form-line">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.form-line:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="TextBlock.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.column">
+            <Setter Property="Width" Value="150" />
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="{Binding CardWidth}" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" Subtitle="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16,24,24" Spacing="18">
+
+                                <!-- When a return still to file is due, and when GIRO takes the payment -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14,12" Margin="0,0,36,0"
+                                        IsVisible="{Binding HasDue}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="16" Height="16"
+                                                  VerticalAlignment="Top" Margin="0,2,12,0"
+                                                  Foreground="{DynamicResource PrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="{Binding DueTitle}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding DueDetail}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- A GST F7: why it is needed, and the description of errors IRAS asks for -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12" Margin="0,0,36,0"
+                                        IsVisible="{Binding IsCorrection}">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.WarningCircle}" Width="16" Height="16"
+                                                      VerticalAlignment="Top" Margin="0,2,12,0"
+                                                      Foreground="{DynamicResource WarningBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CorrectionText}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                        <StackPanel Spacing="6">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Description of errors'}" FontSize="13" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <Button Grid.Column="1" Classes="icon-button" ToolTip.Tip="{loc:Loc 'Copy'}"
+                                                        Command="{Binding CopyErrorDescriptionCommand}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Copy}" Width="14" Height="14" />
+                                                </Button>
+                                            </Grid>
+                                            <TextBox Classes="form-input" Text="{Binding ErrorDescription, Mode=TwoWay}"
+                                                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxLength="1000" />
+                                            <TextBlock Text="{loc:Loc 'myTax Portal takes this in English, without the characters $, % and :.'}"
+                                                       FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border HorizontalAlignment="Left" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="6" Padding="2" IsVisible="{Binding ShowsReportingChoice}">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <RadioButton Classes="segmented-button" GroupName="BasReporting" Content="{loc:Loc 'Simpler BAS'}" IsChecked="{Binding IsSimplerBas}" />
+                                        <RadioButton Classes="segmented-button" GroupName="BasReporting" Content="{loc:Loc 'Full reporting'}" IsChecked="{Binding IsFullReporting}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- The days each part of the return is due -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14,10" IsVisible="{Binding ShowsDueDates}">
+                                    <ItemsControl ItemsSource="{Binding DueDates}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Rows="1" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SalesTaxFormDate">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                    <PathIcon Data="{x:Static icons:Icons.Calendar}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                              Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <StackPanel Grid.Column="1" Spacing="1">
+                                                        <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Text="{Binding Date}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+
+                                <!-- Column heads for a return that prints the value beside the tax -->
+                                <Grid ColumnDefinitions="*,Auto,Auto,44" Margin="8,0,0,-10" IsVisible="{Binding ShowsValues}">
+                                    <TextBlock Grid.Column="1" Classes="column" Text="{loc:Loc 'Value'}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc 'Sales tax'}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding Sections}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="16" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:SalesTaxFormSectionViewModel">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                                                           Margin="8,0,0,2"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           IsVisible="{Binding HasTitle}" />
+                                                <ItemsControl ItemsSource="{Binding Lines}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="vm:SalesTaxFormLineViewModel">
+                                                            <StackPanel>
+                                                                <Grid ColumnDefinitions="*,Auto">
+                                                                    <!-- Only a line made up of sales, refunds or purchases opens, so the others take no clicks. -->
+                                                                    <Button Grid.Column="0" Classes="form-line" Padding="8,7"
+                                                                            HorizontalAlignment="Stretch"
+                                                                            HorizontalContentAlignment="Stretch"
+                                                                            IsHitTestVisible="{Binding HasSources}"
+                                                                            Focusable="{Binding HasSources}"
+                                                                            Command="{Binding ToggleExpandedCommand}">
+                                                                        <Grid ColumnDefinitions="18,50,*,Auto,Auto">
+                                                                            <PathIcon Grid.Column="0" Width="12" Height="12"
+                                                                                      VerticalAlignment="Top" Margin="0,4,0,0"
+                                                                                      Data="{x:Static icons:Icons.ChevronRightNav}"
+                                                                                      Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                      IsVisible="{Binding ShowsClosed}" />
+                                                                            <PathIcon Grid.Column="0" Width="12" Height="12"
+                                                                                      VerticalAlignment="Top" Margin="0,4,0,0"
+                                                                                      Data="{x:Static icons:Icons.ChevronDownSmall}"
+                                                                                      Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                      IsVisible="{Binding ShowsOpen}" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding Number}" FontSize="12"
+                                                                                       Margin="0,2,8,0"
+                                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                            <StackPanel Grid.Column="2" Spacing="2" Margin="0,0,16,0">
+                                                                                <TextBlock Text="{Binding Label}" FontSize="14" TextWrapping="Wrap"
+                                                                                           Classes.total="{Binding IsTotal}"
+                                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                                <TextBlock Text="{Binding Formula}" FontSize="12" TextWrapping="Wrap"
+                                                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                           IsVisible="{Binding HasFormula}" />
+                                                                                <TextBlock Text="{Binding FiledText}" FontSize="12"
+                                                                                           Foreground="{DynamicResource WarningBrush}"
+                                                                                           IsVisible="{Binding HasFiledText}" />
+                                                                            </StackPanel>
+                                                                            <TextBlock Grid.Column="3" Text="{Binding Value}" FontSize="14"
+                                                                                       Classes="column" IsVisible="{Binding ShowsValue}"
+                                                                                       Classes.total="{Binding IsTotal}"
+                                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                            <TextBlock Grid.Column="4" Text="{Binding Amount}" FontSize="14"
+                                                                                       HorizontalAlignment="Right"
+                                                                                       Classes.column="{Binding ShowsValue}"
+                                                                                       Classes.total="{Binding IsTotal}"
+                                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                        </Grid>
+                                                                    </Button>
+                                                                    <Panel Grid.Column="1" Width="36">
+                                                                        <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Copy'}"
+                                                                                VerticalAlignment="Top" Margin="4,2,0,0"
+                                                                                IsVisible="{Binding HasAmount}"
+                                                                                Command="{Binding CopyCommand}">
+                                                                            <PathIcon Data="{x:Static icons:Icons.Copy}" Width="14" Height="14" />
+                                                                        </Button>
+                                                                    </Panel>
+                                                                </Grid>
+
+                                                                <ItemsControl ItemsSource="{Binding Sources}" Margin="84,0,44,6"
+                                                                              IsVisible="{Binding IsExpanded}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate DataType="vm:SalesTaxFormSourceRow">
+                                                                            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                                                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13"
+                                                                                           TextWrapping="Wrap" Margin="0,0,16,0"
+                                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                                <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="13"
+                                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                            </Grid>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- What the period comes to, in plain words -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16,14" Margin="0,0,36,0">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0" Text="{Binding ResultLabel}" FontSize="16" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding ResultAmount}" FontSize="18" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- What InvoiceNow has passed to IRAS for the period -->
+                                <Grid ColumnDefinitions="Auto,*" Margin="0,0,36,0" IsVisible="{Binding HasInvoiceNow}">
+                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Send}" Width="14" Height="14"
+                                              VerticalAlignment="Top" Margin="2,2,12,0"
+                                              Foreground="{DynamicResource PrimaryBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding InvoiceNowText}" FontSize="13" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding Notes}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="6" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Close'}" Command="{Binding CloseCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc 'See Annex-C'}" Command="{Binding SeeAnnexCCommand}" IsVisible="{Binding ShowsAnnexC}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Record GST F7 as filed'}" Command="{Binding RecordCorrectionCommand}"
+                                        IsVisible="{Binding IsCorrection}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Download PDF'}" Command="{Binding DownloadPdfCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+
+</UserControl>

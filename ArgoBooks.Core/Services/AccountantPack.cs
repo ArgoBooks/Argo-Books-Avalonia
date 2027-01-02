@@ -20,9 +20,17 @@ public static class AccountantPack
     /// </summary>
     public const long MaxEmailBytes = 7 * 1024 * 1024;
 
-    public const string DownloadUrl = "https://argorobots.com/downloads/?source=loop-accountant-pack";
+    public const string AccountantPageUrl = "https://argorobots.com/affiliates/accountants/?source=loop-accountant-pack";
+
+    public const string DownloadUrl = "https://argorobots.com/downloads/?source=accountant-pack";
 
     public const string TransactionsFileName = "Transactions.xlsx";
+
+    /// <summary>The email takes only PDF, Excel and zip files, so the company file is emailed inside this zip.</summary>
+    public const string CompanyFileZipName = "Company file.zip";
+
+    /// <summary>A copy of the company file written for the pack, and whether it needs a password to open.</summary>
+    public sealed record CompanyFileCopy(string EntryName, string FilePath, bool IsProtected);
 
     public static readonly IReadOnlyList<(string TemplateName, string FileName)> Reports =
     [
@@ -30,7 +38,7 @@ public static class AccountantPack
         (ReportTemplateFactory.TemplateNames.BalanceSheet, "Balance Sheet.pdf"),
         (ReportTemplateFactory.TemplateNames.CashFlowStatement, "Cash Flow Statement.pdf"),
         (ReportTemplateFactory.TemplateNames.GeneralLedger, "General Ledger.pdf"),
-        (ReportTemplateFactory.TemplateNames.TaxSummary, "Tax Summary.pdf")
+        (ReportTemplateFactory.TemplateNames.TaxSummary, "Sales Tax Summary.pdf")
     ];
 
     public static readonly IReadOnlyList<string> TransactionSheets =
@@ -96,20 +104,44 @@ public static class AccountantPack
             ? start.Year.ToString(CultureInfo.InvariantCulture)
             : $"{start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} to {end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
 
-    public static string Readme(string companyName, string period, bool hasReports, bool hasTransactions, int receiptCount)
+    public static string Readme(string companyName, string period, bool hasReports, bool hasTransactions, int receiptCount,
+        CompanyFileCopy? companyFile = null)
     {
         var lines = new List<string> { $"{companyName}: books for {period}", "", "In this pack:" };
         if (hasReports)
-            lines.Add("- Reports: Income Statement, Balance Sheet, Cash Flow Statement, General Ledger and Tax Summary, as PDFs.");
+            lines.Add("- Reports: Income Statement, Balance Sheet, Cash Flow Statement, General Ledger and Sales Tax Summary, as PDFs.");
         if (hasTransactions)
             lines.Add($"- {TransactionsFileName}: every revenue, expense, invoice and payment in the period, one sheet each.");
         if (receiptCount > 0)
             lines.Add($"- Receipts: {receiptCount} files, each named by its date and the transaction it belongs to.");
+        if (companyFile != null)
+            lines.AddRange(CompanyFileLines(companyName, companyFile));
 
         lines.Add("");
         lines.Add("Prepared in Argo Books, free accounting software for small businesses:");
-        lines.Add(DownloadUrl);
+        lines.Add(AccountantPageUrl);
         return string.Join(Environment.NewLine, lines);
+    }
+
+    /// <summary>The note inside the emailed company file zip, since an email carries no pack README.</summary>
+    public static string CompanyFileReadme(string companyName, CompanyFileCopy companyFile) =>
+        string.Join(Environment.NewLine, [$"{companyName}: company file", "", .. CompanyFileLines(companyName, companyFile)]);
+
+    private static IEnumerable<string> CompanyFileLines(string companyName, CompanyFileCopy companyFile)
+    {
+        yield return $"- {companyFile.EntryName}: the company file, with everything in the books. It opens in Argo Books, which is free from {DownloadUrl}";
+        if (companyFile.IsProtected)
+            yield return $"  It is password-protected. Ask {companyName} for the password.";
+    }
+
+    /// <summary>A copy of the open company through the backup export, so it holds unsaved changes and its password but no e-invoicing secrets, while the open file stays as it is.</summary>
+    public static async Task<CompanyFileCopy> WriteCompanyFileAsync(CompanyManager manager, string folder,
+        CancellationToken cancellationToken = default)
+    {
+        var entryName = CompanyManager.ToCompanyFileNameWithExtension(manager.CurrentCompanyName ?? string.Empty);
+        var path = Path.Combine(folder, entryName);
+        await manager.ExportBackupAsync(path, cancellationToken, withoutSecrets: true);
+        return new CompanyFileCopy(entryName, path, manager.IsEncrypted);
     }
 
     /// <summary>
@@ -117,12 +149,16 @@ public static class AccountantPack
     /// the bytes stored in the company file.
     /// </summary>
     public static void WriteZip(Stream destination, IEnumerable<(string EntryName, string FilePath)> files,
-        IEnumerable<(string EntryName, Receipt Receipt)> receipts, string? readme)
+        IEnumerable<(string EntryName, Receipt Receipt)> receipts, string? readme, CompanyFileCopy? companyFile = null)
     {
         using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
 
         foreach (var (entryName, filePath) in files)
             archive.CreateEntryFromFile(filePath, entryName, CompressionLevel.Optimal);
+
+        // The company file is compressed already, so compressing it again only costs time.
+        if (companyFile != null)
+            archive.CreateEntryFromFile(companyFile.FilePath, companyFile.EntryName, CompressionLevel.NoCompression);
 
         foreach (var (entryName, receipt) in receipts)
         {

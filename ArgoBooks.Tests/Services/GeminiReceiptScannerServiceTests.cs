@@ -20,6 +20,27 @@ public class GeminiReceiptScannerServiceTests
 
     #endregion
 
+    #region Prompt
+
+    [Fact]
+    public void ADesktopScan_AsksOnlyWhatItAlwaysAsked_AndAPhoneReadAsksTheExtras()
+    {
+        using var desktop = new GeminiReceiptScannerService("https://example.com");
+        using var phone = new GeminiReceiptScannerService("https://example.com", phoneReads: true);
+
+        foreach (var extra in new[] { "fieldConfidence", "receiptNumber", "cardLast4", "supplierTaxNumber", "imageProblems", "\"orientation\"", "17. ", "20. " })
+        {
+            Assert.DoesNotContain(extra, desktop.Prompt);
+            Assert.Contains(extra, phone.Prompt);
+        }
+
+        Assert.EndsWith("look at the digit shape carefully before committing to a value.", desktop.Prompt);
+        Assert.Contains("\"lineItems\": [", desktop.Prompt);
+        Assert.Contains("16. DIGIT ACCURACY", desktop.Prompt);
+    }
+
+    #endregion
+
     #region ParseResponse Tests
 
     // "Not a receipt" is about the photo, and a reply that will not parse is about our prompt or the model, so they are reported apart.
@@ -222,6 +243,40 @@ public class GeminiReceiptScannerServiceTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(2.69m, result.TaxAmount);
+    }
+
+    [Fact]
+    public void ParseResponse_TwoTaxLines_KeepsEachLineWithItsPrintedRate()
+    {
+        var json = """
+        {
+          "supplierName": "Vancouver Office Supply",
+          "subtotal": 100.00,
+          "taxes": [
+            {"name": "GST", "amount": 5.00, "percent": 5},
+            {"name": "PST", "amount": 7.00, "percent": null}
+          ],
+          "totalAmount": 112.00,
+          "confidence": 0.9,
+          "lineItems": []
+        }
+        """;
+
+        var result = GeminiReceiptScannerService.ParseResponse(json);
+
+        Assert.Equal(12.00m, result.TaxAmount);
+        Assert.Equal(
+            [new ScannedTaxLine("GST", 5.00m, 5m), new ScannedTaxLine("PST", 7.00m, null)],
+            result.TaxLines);
+    }
+
+    [Fact]
+    public void ParseResponse_OldReplyWithOneTaxAmount_HasNoTaxLines()
+    {
+        var result = GeminiReceiptScannerService.ParseResponse("""{"supplierName": "Store", "taxAmount": 5.50, "totalAmount": 55.50, "lineItems": []}""");
+
+        Assert.Equal(5.50m, result.TaxAmount);
+        Assert.Empty(result.TaxLines);
     }
 
     [Fact]

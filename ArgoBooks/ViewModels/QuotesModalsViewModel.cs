@@ -5,10 +5,12 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Portal;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Validation;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -28,6 +30,16 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     public const int MaxPersonalMessageLength = 500;
 
     private bool _undoRefreshWired;
+
+    public QuotesModalsViewModel() : this(null)
+    {
+    }
+
+    public QuotesModalsViewModel(SalesTaxRulesService? rules) : base(rules)
+    {
+    }
+
+    protected override DateTime TaxDate => (IssueDate ?? DateTimeOffset.Now).Date;
 
     #region Events
 
@@ -126,11 +138,11 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         }
     }
 
-    private sealed record LineState(string? ProductId, string Description, decimal? Quantity, decimal? UnitPrice, decimal Discount);
+    private sealed record LineState(string? ProductId, string Description, decimal? Quantity, decimal? UnitPrice, decimal Discount, string? TaxCodeId);
 
     private sealed record EditState(
         string? CustomerId, DateTimeOffset? IssueDate, DateTimeOffset? ValidUntil,
-        decimal TaxRate, bool TaxIsFixed, decimal Shipping, decimal Discount, bool DiscountIsPercent,
+        decimal TaxRate, bool TaxIsFixed, decimal Tax, bool PricesIncludeTax, decimal Shipping, decimal Discount, bool DiscountIsPercent,
         string FeeLabel, decimal FeeAmount, bool FeeIsPercent,
         string Notes, string? TemplateId, Helpers.EquatableArray<LineState> LineItems);
 
@@ -139,11 +151,11 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
 
     private EditState Capture() => new(
         SelectedCustomer?.Id, IssueDate, ValidUntil,
-        TaxRate, TaxIsFixed, ShippingAmount, DiscountAmount, DiscountIsPercent,
+        TaxRate, TaxIsFixed, CodedTaxAmount, PricesIncludeTax, ShippingAmount, DiscountAmount, DiscountIsPercent,
         CustomFeeLabel, CustomFeeAmount, CustomFeeIsPercent,
         ModalNotes, SelectedTemplate?.Id,
         new Helpers.EquatableArray<LineState>(LineItems.Select(li =>
-            new LineState(li.ProductId, li.Description, li.Quantity, li.UnitPrice, li.Discount))));
+            new LineState(li.ProductId, li.Description, li.Quantity, li.UnitPrice, li.Discount, li.TaxCodeId))));
 
     /// <summary>True when anything has been written into a fresh quote.</summary>
     public bool HasEnteredData =>
@@ -156,7 +168,11 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     /// <summary>True when the editor differs from what it opened with.</summary>
     public bool HasEditorChanges => IsEditMode && Capture() != _original;
 
-    partial void OnIssueDateChanged(DateTimeOffset? value) => RegeneratePaper();
+    partial void OnIssueDateChanged(DateTimeOffset? value)
+    {
+        OnTaxDateChanged();
+        RegeneratePaper();
+    }
     partial void OnValidUntilChanged(DateTimeOffset? value) => RegeneratePaper();
     partial void OnValidationMessageChanged(string value) => HasValidationMessage = !string.IsNullOrEmpty(value);
 
@@ -287,6 +303,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     public void OpenEditor()
     {
         ResetEditor();
+        StartNewDocumentTax();
         IsEditMode = false;
         _editingQuoteId = null;
         ModalTitle = "New Quote";
@@ -312,6 +329,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         SetEditorCurrency(quote.OriginalCurrency);
         SaveButtonText = quote.HasBeenPublished ? "Save changes" : "Save as draft";
         SendButtonText = quote.HasBeenPublished ? "Resend quote" : "Send quote";
+        IsLoadingDocument = true;
         SelectedCustomer = CustomerOptions.FirstOrDefault(c => c.Id == quote.CustomerId);
         IssueDate = new DateTimeOffset(quote.IssueDate);
         ValidUntil = new DateTimeOffset(quote.ValidUntil);
@@ -336,11 +354,16 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
                 Unit = line.Unit,
+                UnitCode = line.UnitCode,
                 Discount = line.Discount,
-                TaxRate = line.TaxRate
+                TaxRate = line.TaxRate,
+                TaxCodeId = line.TaxCodeId
             });
 
         if (LineItems.Count == 0) AddLineItem();
+
+        LoadSavedTax(quote.TaxParts, quote.TaxAmount, quote.PricesIncludeTax, quote.SupplyPlace);
+        IsLoadingDocument = false;
 
         _original = Capture();
 
@@ -560,8 +583,10 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     {
         var quote = companyData.Quotes.FirstOrDefault(q => q.Id == _editingQuoteId);
         if (quote == null) return null;
+        if (!HasEditorChanges) return quote.Id;
 
         var before = Snapshot(quote);
+        var history = HistoryFields.Quote.Capture(quote);
 
         quote.CustomerId = SelectedCustomer?.Id ?? string.Empty;
         quote.IssueDate = IssueDate?.DateTime ?? DateTime.Today;
@@ -573,6 +598,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
 
         var after = Snapshot(quote);
         var edited = quote;
+        HistoryFields.Quote.Note(history, quote);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit quote '{quote.QuoteNumber}'",
             () =>
@@ -599,8 +625,6 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     {
         quote.LineItems = lines;
         quote.Notes = ModalNotes;
-        quote.TaxRate = TaxRate;
-        quote.TaxIsFixed = TaxIsFixed;
         quote.ShippingAmount = ShippingAmount;
         quote.DiscountAmount = DiscountAmount;
         quote.DiscountIsPercent = DiscountIsPercent;
@@ -612,13 +636,19 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         var discount = InvoiceMath.Discount(quote.Subtotal, DiscountAmount, DiscountIsPercent);
         var fee = InvoiceMath.CustomFee(quote.Subtotal, CustomFeeAmount, CustomFeeIsPercent);
         var taxableBase = InvoiceMath.TaxableBase(quote.Subtotal, discount, fee, ShippingAmount);
-        quote.TaxAmount = InvoiceMath.Tax(taxableBase, TaxRate, TaxIsFixed);
-        quote.Total = InvoiceMath.Total(taxableBase, quote.TaxAmount, securityDeposit: 0m);
+        quote.TaxAmount = DocumentTax(taxableBase);
+        quote.TaxRate = TaxRateToSave(taxableBase, quote.TaxAmount);
+        quote.TaxIsFixed = TaxIsFixedToSave;
+        quote.TaxParts = TaxPartsToSave();
+        quote.PricesIncludeTax = HasLineTaxCodes && PricesIncludeTax;
+        quote.SupplyPlace = SupplyPlaceToSave();
+        quote.Total = InvoiceMath.Total(taxableBase, TaxAddedToTotal(quote.TaxAmount), securityDeposit: 0m);
     }
 
     private sealed record QuoteSnapshot(
         string CustomerId, DateTime IssueDate, DateTime ValidUntil, List<LineItem> LineItems,
         decimal Subtotal, decimal TaxRate, bool TaxIsFixed, decimal TaxAmount, decimal Total,
+        List<RecordedTaxPart> TaxParts, bool PricesIncludeTax, SupplyPlace? SupplyPlace,
         decimal Shipping, decimal Discount, bool DiscountIsPercent,
         string FeeLabel, decimal FeeAmount, bool FeeIsPercent,
         string Notes, string TemplateId);
@@ -626,6 +656,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     private static QuoteSnapshot Snapshot(Quote quote) => new(
         quote.CustomerId, quote.IssueDate, quote.ValidUntil, [.. quote.LineItems],
         quote.Subtotal, quote.TaxRate, quote.TaxIsFixed, quote.TaxAmount, quote.Total,
+        [.. quote.TaxParts], quote.PricesIncludeTax, quote.SupplyPlace,
         quote.ShippingAmount, quote.DiscountAmount, quote.DiscountIsPercent,
         quote.CustomFeeLabel, quote.CustomFeeAmount, quote.CustomFeeIsPercent,
         quote.Notes, quote.TemplateId);
@@ -641,6 +672,9 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         quote.TaxIsFixed = state.TaxIsFixed;
         quote.TaxAmount = state.TaxAmount;
         quote.Total = state.Total;
+        quote.TaxParts = [.. state.TaxParts];
+        quote.PricesIncludeTax = state.PricesIncludeTax;
+        quote.SupplyPlace = state.SupplyPlace;
         quote.ShippingAmount = state.Shipping;
         quote.DiscountAmount = state.Discount;
         quote.DiscountIsPercent = state.DiscountIsPercent;
@@ -666,8 +700,10 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
                 Quantity = li.Quantity ?? 0,
                 UnitPrice = li.UnitPrice ?? 0,
                 Unit = li.Unit,
+                UnitCode = li.UnitCode,
                 Discount = li.Discount,
-                TaxRate = li.TaxRate
+                TaxRate = li.TaxRate,
+                TaxCodeId = string.IsNullOrEmpty(li.TaxCodeId) ? null : li.TaxCodeId
             })];
 
     private void ResetEditor()
@@ -692,6 +728,8 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         ModalNotes = string.Empty;
         TaxRate = 0;
         TaxIsFixed = false;
+        ClearSavedTax();
+        IsLoadingDocument = false;
         ShippingAmount = 0;
         DiscountAmount = 0;
         DiscountIsPercent = false;
@@ -736,14 +774,24 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         LineItems.Add(line);
     }
 
-    private void AddLineItem() => AddLine(new QuoteLineViewModel());
+    private void AddLineItem()
+    {
+        var line = new QuoteLineViewModel();
+        if (!IsLoadingDocument)
+            ChooseTaxCode(line);
+        AddLine(line);
+        OnTaxChanged();
+    }
 
     protected override void AddBlankLine() => AddLineItem();
+
+    protected override bool SavesOnlyDescribedLines => true;
 
     protected override void RemoveLineAt(int index)
     {
         LineItems[index].PropertyChanged -= OnLinePropertyChanged;
         LineItems.RemoveAt(index);
+        OnTaxChanged();
     }
 
     /// <summary>The paper gives its second date slot to the due date; on a quote that slot is the valid-until date.</summary>
@@ -848,14 +896,16 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         }
 
         var quote = BuildPreviewQuote();
-        var renderer = new InvoiceHtmlRenderer();
+        var renderer = new InvoiceHtmlRenderer(TaxRules);
         // Customer-facing surfaces show the quote in the currency it was priced in, not the user's
         // display currency (Calculations.md §2).
-        PreviewHtml = renderer.RenderInvoice(
+        var html = renderer.RenderInvoice(
             quote.ToRenderableInvoice(), template, companyData,
             CurrencyInfo.GetSymbol(quote.OriginalCurrency),
             editable: !IsEditorPreviewing,
-            DocumentLabels.ForQuote(template.HeaderText));
+            DocumentLabels.ForQuote(template.HeaderText) with { TotalTaxLabel = "Total tax".Translate() },
+            TaxLineItems());
+        PreviewHtml = IsEditorPreviewing ? html : WithPaperTaxData(html);
     }
 
     /// <summary>The quote as it stands in the editor, for rendering only.</summary>
@@ -881,8 +931,10 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
             Quantity = li.Quantity ?? 0,
             UnitPrice = li.UnitPrice ?? 0,
             Unit = li.Unit,
+            UnitCode = li.UnitCode,
             Discount = li.Discount,
-            TaxRate = li.TaxRate
+            TaxRate = li.TaxRate,
+            TaxCodeId = string.IsNullOrEmpty(li.TaxCodeId) ? null : li.TaxCodeId
         }).ToList();
 
         ApplyEditorToQuote(quote, lines);
@@ -904,6 +956,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
                 symbol = CurrencyInfo.GetSymbol(code),
                 code,
                 decimals = CurrencyInfo.GetByCode(code).DecimalPlaces,
+                locale = MoneyFormat.IsRupees(code) ? "en-IN" : "en-US",
                 deposit = 0m,
                 portal = false,
                 passFee = false,
@@ -940,14 +993,14 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     private async Task OpenViewInBrowserAsync()
     {
         if (string.IsNullOrEmpty(ViewPreviewHtml)) return;
-        await InvoicePreviewService.PreviewInBrowserAsync(ViewPreviewHtml, "quote-preview");
+        await InvoicePreviewService.PreviewInBrowserAsync(MadeWithArgoBooks.ForBrowser(ViewPreviewHtml, !App.HasPremiumFeatures), "quote-preview");
     }
 
     [RelayCommand]
     private async Task OpenEditorPreviewInBrowserAsync()
     {
         if (string.IsNullOrEmpty(PreviewHtml)) return;
-        await InvoicePreviewService.PreviewInBrowserAsync(PreviewHtml, "quote-preview");
+        await InvoicePreviewService.PreviewInBrowserAsync(MadeWithArgoBooks.ForBrowser(PreviewHtml, !App.HasPremiumFeatures), "quote-preview");
     }
 
     /// <summary>
@@ -1311,6 +1364,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     /// <returns>True when the quote actually went out.</returns>
     private bool ApplySendResult(Quote quote, CompanyData companyData, string recipient, PortalQuotePublishResponse response)
     {
+        var history = HistoryFields.Quote.Capture(quote);
         var oldStatus = quote.Status;
         var oldSentAt = quote.SentAt;
         var oldRespondedAt = quote.RespondedAt;
@@ -1369,6 +1423,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         var newSentAt = quote.SentAt;
         var newRespondedAt = quote.RespondedAt;
         var newResponseNote = quote.ResponseNote;
+        HistoryFields.Quote.Note(history, quote);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Send quote '{quote.QuoteNumber}'",
             () =>
@@ -1503,6 +1558,10 @@ public partial class QuoteLineViewModel : ObservableObject, IPaperLine
     [ObservableProperty]
     private string _unit = string.Empty;
 
+    /// <summary>The e-invoice code picked for a unit the owner typed, copied from the product with the unit.</summary>
+    [ObservableProperty]
+    private string? _unitCode;
+
     [ObservableProperty]
     private bool _descriptionTyped;
 
@@ -1511,6 +1570,11 @@ public partial class QuoteLineViewModel : ObservableObject, IPaperLine
 
     [ObservableProperty]
     private decimal _taxRate;
+
+    [ObservableProperty]
+    private string? _taxCodeId;
+
+    public string? LineProductId => ProductId;
 
     /// <summary>
     /// Set from the paper's product picker, which fills the description and price. Write-only in
@@ -1526,6 +1590,7 @@ public partial class QuoteLineViewModel : ObservableObject, IPaperLine
             Description = value.Name;
             UnitPrice = value.UnitPrice;
             Unit = value.Unit;
+            UnitCode = value.UnitCode;
             DescriptionTyped = false;
             if ((Quantity ?? 0) <= 0) Quantity = 1m;
             OnPropertyChanged();

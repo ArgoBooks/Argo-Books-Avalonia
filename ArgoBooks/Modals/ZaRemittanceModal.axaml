@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
+             xmlns:converters="using:ArgoBooks.Converters"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.ZaRemittanceModal"
+             x:DataType="vm:ZaRemittanceModalViewModel">
+
+    <Design.DataContext>
+        <vm:ZaRemittanceModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="720" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Record payments'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="6">
+                                <TextBlock Text="{loc:Loc 'Nothing to record yet. Payments show here once a pay run is approved.'}"
+                                           FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasNothingToRecord}" />
+
+                                <TextBlock Text="{loc:Loc 'Owed'}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,2"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasOwed}" />
+                                <ItemsControl ItemsSource="{Binding OwedRows}" IsVisible="{Binding HasOwed}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:ZaPaymentRow">
+                                            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                    CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                                                <Grid ColumnDefinitions="Auto,*,16,Auto">
+                                                    <RadioButton Grid.Column="0" GroupName="ZaOwedPayment" VerticalAlignment="Top" Margin="0,0,6,0"
+                                                                 IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                                    <StackPanel Grid.Column="1" Spacing="3">
+                                                        <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Text="{Binding StatusText}" FontSize="13"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                   IsVisible="{Binding !IsOverdue}" />
+                                                        <TextBlock Text="{Binding StatusText}" FontSize="13"
+                                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                                   IsVisible="{Binding IsOverdue}" />
+                                                        <TextBlock Text="{Binding Breakdown}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                   IsVisible="{Binding HasBreakdown}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="3" Text="{Binding AmountText}" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16,14" Margin="0,4,0,12"
+                                        IsVisible="{Binding HasSelection}">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{Binding SelectedTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Grid ColumnDefinitions="Auto,16,*">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Paid on'}" FontSize="12" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <DatePicker Classes="form-datepicker" Width="170" SelectedDate="{Binding PaidOn, Mode=TwoWay}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                <TextBlock Text="{Binding ReferenceLabel}" FontSize="12" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBox Classes="form-input" MaxLength="30" Text="{Binding Reference, Mode=TwoWay}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Text="{loc:Loc 'Use the payment reference number eFiling shows on your EMP201.'}"
+                                                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                   IsVisible="{Binding ShowsPrnHelp}" />
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{loc:Loc 'Penalty and interest'}" FontSize="12" FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBox Classes="form-input" Width="170" HorizontalAlignment="Left" PlaceholderText="0.00" MaxLength="13"
+                                                     behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                     Text="{Binding PenaltyAndInterest, Mode=TwoWay, Converter={x:Static converters:OptionalDecimalConverter.Instance}}" />
+                                            <TextBlock Text="{loc:Loc 'Recorded as its own expense, so it shows in your profit and loss.'}"
+                                                       FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Error}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasError}" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                            <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                            <Button Classes="primary-button" Content="{loc:Loc 'Record payment'}" Command="{Binding RecordCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{loc:Loc 'Paid'}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,2"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasPaid}" />
+                                <ItemsControl ItemsSource="{Binding PaidRows}" IsVisible="{Binding HasPaid}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:ZaPaymentRow">
+                                            <Grid ColumnDefinitions="*,16,Auto" Margin="4,0,4,8">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Text="{Binding Title}" FontSize="14" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
+                                                                  Foreground="{DynamicResource SuccessBrush}" />
+                                                        <TextBlock Text="{Binding StatusText}" FontSize="13" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Text="{Binding ReferenceText}" FontSize="13" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                   IsVisible="{Binding HasReference}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding AmountText}" FontSize="14"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

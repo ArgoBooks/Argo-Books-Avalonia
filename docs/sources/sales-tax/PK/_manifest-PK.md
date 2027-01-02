@@ -1,0 +1,27 @@
+# Pakistan sources
+
+| File | Title | Edition | URL |
+|---|---|---|---|
+| STA1990-2026.pdf | Sales Tax Act, 1990 (FBR) | amended up to 30-06-2026 | https://download1.fbr.gov.pk/Docs/20267171373418951SalesTaxAct1990updatedupto30.06.2026.pdf |
+| STA1990-2023-02-23.pdf | Sales Tax Act, 1990 (FBR) | amended up to 23 February 2023 (first edition showing 18%) | https://download1.fbr.gov.pk/Docs/2023371732748541SalesTaxAct,1990withIndexupdatedupto23.02.2023.pdf |
+| sta.txt, old.txt | pdftotext copies of the two PDFs | | |
+
+Index page listing the Act editions: https://fbr.gov.pk/categ/sales-tax-act/301
+
+Figures used (2026 edition): s.3(1) rate "eighteen" per cent, printed p.28; s.3(1A) further tax four percent on supplies to a person not registered or not an active taxpayer, p.28; s.4(a) zero rating of goods exported or in the Fifth Schedule, p.34; s.8(1) input tax not allowed, clauses (a) to (m), pp.40-41; s.2(9) due date "15th day of the month following the end of the tax period" (PDF p.11); s.2(43) tax period one month unless notified (PDF p.23); s.26(1) return, quarterly by notification, p.66; s.14 registration categories, no turnover amount, p.52; s.2(5AB) cottage industry eight million rupees (PDF p.10); s.13 exemption via Sixth Schedule.
+
+Not obtained: provincial sales tax on services (Punjab PRA https://pra.punjab.gov.pk timed out; Sindh SRB https://www.srb.gos.pk certificate refused). Services are taxed provincially, not under this Act.
+The effective date of the 18% rate (Finance (Supplementary) Act, 2023) is not printed in the Act; the file uses 2023-02-23, the date of the earliest saved edition showing it (earliest provable day). Further tax: three percent in the 23 Feb 2023 edition (old.txt s.3(1A)), four percent per footnote 148 (Finance Act 2023); the file dates four from 2023-07-01. Not modelled: s.3(9) retailers outside Tier-1 pay 5% (electricity bill up to Rs 20,000) or 7.5% (above) through the electricity bill, and Third Schedule retail-price and Eighth Schedule reduced rates (s.3(2), 3(2)(a)); these are collected by suppliers or set by schedule and notification.
+
+Added 2026-12-25:
+
+- kpmg-provincial-tax-laws-2026.pdf | KPMG Taseer Hadi, A Brief of Provincial Tax Laws 2026 (Punjab standard rate of 16% continues; Sindh, Khyber Pakhtunkhwa and Balochistan 15%) | July 2026, read 2026-12-25 | https://assets.kpmg.com/content/dam/kpmgsites/pk/pdf/2026/07/A-Brief-of-Provincial-Tax-Laws-2026.pdf.coredownload.inline.pdf (read online 2026-12-25, not saved: no download access from that session)
+- pra-tax-calendar.html | PRA Provincial Tax Management System tax calendar (payment by the 15th, return by the 18th) | Read 2026-12-25 | https://reg.pra.punjab.gov.pk/ptms/TaxeCalander.aspx (read online 2026-12-25, not saved: no download access from that session)
+- ey-2024-1353.html | EY tax alert: Pakistan adopts changes to provincial sales tax laws (Sindh standard rate raised from 13% to 15% from 1 July 2024) | 2024-07-11, read 2026-12-25 | https://www.ey.com/en_gl/technical/tax-alerts/2024-1353-pakistan-adopts-changes-to-provincial-sales-tax-laws (read online 2026-12-25, not saved: no download access from that session)
+- kp-sales-tax-on-services-act-2022.pdf | Khyber Pakhtunkhwa Sales Tax on Services Act 2022, s 2(x) due dates (payment the 15th, return the 18th) and s 9 (15% standard rate) | Updated for the KP Finance Act 2024, read 2026-12-25 | https://finance.gkp.pk/attachments/13974ea04e5e11ef813d2134593d1e65/download (read online 2026-12-25, not saved: no download access from that session)
+- balochistan-tax-on-services-act-2015.pdf | Balochistan Sales Tax on Services Act 2015, s 2(18) due date the 15th, Second Schedule at 15% | As enacted, read 2026-12-25 | https://balochistan.gov.pk/wp-content/uploads/2024/10/the-balochistan-tax-on-services-act-2015-1.pdf (read online 2026-12-25, not saved: no download access from that session)
+- icto-2025-06-30.pdf | Islamabad Capital Territory (Tax on Services) Ordinance 2001 (15% from the Finance Act 2022, charged as sales tax under the Sales Tax Act 1990) | Amended up to 30 June 2025, read 2026-12-25 | https://download1.fbr.gov.pk/Docs/2025711172945966ICTOUpdatedupto30.06.2025.pdf (read online 2026-12-25, not saved: no download access from that session)
+- kpmg-provincial-amendments-2021.pdf | KPMG: Amendments in provincial tax laws 2021 (Punjab standard rate of 16% defined in s 2(41A) from 1 July 2021) | July 2021, read 2026-12-25 | https://assets.kpmg.com/content/dam/kpmg/pk/pdf/2021/07/Amendments-in-provincial-tax-laws-2021.pdf (read online 2026-12-25, not saved: no download access from that session)
+- vatupdate-sindh-2024.html | VATupdate: Sindh raises the standard sales tax on services from 13%, in force since 2016, to 15% | 2024-07-02, read 2026-12-25 | https://www.vatupdate.com/2024/07/02/sindh-government-raises-sales-tax-to-15-and-introduces-8-rate-for-digital-payments (read online 2026-12-25, not saved: no download access from that session)
+- fbr-sales-tax-due-dates.html | FBR Sales Tax Due Dates (payment on the 15th, return by the 18th) | Read 2026-12-25 | https://www.fbr.gov.pk/sales-tax-due-dates/51148/101162 (read online 2026-12-25, not saved: no download access from that session)
+- pra-faqs.html | PRA frequently asked questions (standard rate 16% of the value of a service) | Read 2026-12-25 | https://reg.pra.punjab.gov.pk/ptms/Faqs.aspx (read online 2026-12-25, not saved: no download access from that session)

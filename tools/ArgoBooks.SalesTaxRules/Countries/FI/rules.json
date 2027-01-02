@@ -1,0 +1,115 @@
+{
+  "formatVersion": 1,
+  "country": "FI",
+  "name": "Finland",
+  "memberOf": "EU",
+  "revision": 5,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "fi-vero",
+      "name": "Finnish Tax Administration (Vero Skatt)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 2, "day": 12 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 12 },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 2 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "fi-vat",
+      "name": "VAT",
+      "agencyId": "fi-vero",
+      "rates": [ { "from": "2013-01-01", "percent": 24 }, { "from": "2024-09-01", "percent": 25.5 } ],
+      "aliases": [ "ALV", "Moms" ]
+    },
+    {
+      "id": "fi-vat-reduced",
+      "name": "VAT",
+      "agencyId": "fi-vero",
+      "rates": [ { "from": "2025-01-01", "percent": 14 }, { "from": "2026-01-01", "percent": 13.5 } ],
+      "aliases": [ "ALV", "Moms" ]
+    },
+    {
+      "id": "fi-vat-low",
+      "name": "VAT",
+      "agencyId": "fi-vero",
+      "rates": [ { "from": "2025-01-01", "percent": 10 } ],
+      "aliases": [ "ALV", "Moms" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "fi-vat" } ], "isDefault": true },
+    { "id": "reduced", "name": "Reduced VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ] },
+    { "id": "reduced-groceries", "name": "Groceries VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "groceries" },
+    { "id": "reduced-restaurant", "name": "Restaurant meals VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "restaurantMeals" },
+    { "id": "reduced-books", "name": "Books VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "books" },
+    { "id": "reduced-medicine", "name": "Pharmaceuticals VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "medicine" },
+    { "id": "reduced-transport", "name": "Passenger transport VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "passengerTransport" },
+    { "id": "reduced-accommodation", "name": "Accommodation VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "productKind": "accommodation" },
+    { "id": "reduced-meals", "name": "Meals VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-reduced" } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "low-newspapers", "name": "Newspapers and magazines VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "fi-vat-low" } ], "productKind": "newspapers" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated", "invoiceNote": "Veroton myynti" },
+    { "id": "export", "name": "Zero-rated export or EU supply", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "ALV 0 %, veroton myynti EU:n ulkopuolelle (AVL 70 §)" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Veroton myynti" },
+    { "id": "exempt-healthcare", "name": "Exempt healthcare", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Veroton myynti, AVL 34 §" },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Veroton myynti, AVL 41 §" },
+    { "id": "exempt-insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Veroton myynti, AVL 44 §" },
+    { "id": "exempt-education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Veroton myynti, AVL 39 §" },
+    { "id": "exempt-residential-rent", "name": "Exempt rent of real estate and apartments", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Veroton myynti, AVL 27 §" },
+    { "id": "entertainment-no-claim", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "fi-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "fi-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (services to a business abroad)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Reverse charge" },
+    { "id": "eu-acquisition", "name": "Reverse charge VAT {rate} (goods from the EU)", "treatment": "ReverseCharge", "parts": [ { "partId": "fi-vat" } ], "forSales": false },
+    { "id": "construction-purchase", "name": "Reverse charge VAT {rate} (construction services)", "treatment": "ReverseCharge", "parts": [ { "partId": "fi-vat" } ], "forSales": false },
+    { "id": "construction-sale", "name": "Reverse charge (construction services)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Reverse charge: the buyer files and pays the VAT" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "fi-vero", "amount": 20000, "currency": "EUR", "basis": "calendarYear", "text": "Finland asks sellers to register for VAT once turnover passes EUR 20,000.00 in a calendar year." },
+    { "agencyId": "fi-vero", "amount": 500000, "currency": "EUR", "basis": "calendarYear", "text": "A business may account for VAT when it is paid while its turnover stays at EUR 500,000.00 or less in a calendar year." }
+  ],
+  "sources": [
+    { "title": "Vero Business operations exempt from VAT", "edition": "Page last updated 8/24/2021", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/business-operations-exempt-from-vat/", "file": "FI/VAT-exempt.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "Rates of VAT", "edition": "Page last updated 1/1/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/", "file": "VAT-rates.txt" },
+    { "title": "Laki arvonlisäverolain muuttamisesta 706/2012 (general rate 24% from 1 January 2013)", "edition": "Published 7.12.2012", "url": "https://finlex.fi/api/media/statute/111682/mainPdf/main.pdf", "file": "FI-laki-706-2012-arvonlisaverolain-muuttamisesta.pdf" },
+    { "title": "The changes to VAT rates", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/the-changes-to-VAT-rates/", "file": "VAT-rate-changes.txt" },
+    { "title": "The liability for paying VAT and registration for VAT", "edition": "Page last updated 1/19/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/how-to-register-for-vat/", "file": "VAT-register.txt" },
+    { "title": "Instructions for completing VAT returns", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/when-to-file-and-pay/", "file": "VAT-when-to-file.txt" },
+    { "title": "How to find the information needed for paying VAT in MyTax", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/how-to-find-the-information-needed-for-paying-vat-in-mytax/", "file": "VAT-info.txt" },
+    { "title": "Making changes to the tax period for VAT", "edition": "Page last updated 12/16/2024", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/when-to-file-and-pay/tax-period/", "file": "VAT-tax-period.txt" },
+    { "title": "Deducting the VAT charged on goods and services purchased", "edition": "Page last updated 3/28/2025", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/deducting-vat-on-purchases/", "file": "VAT-deducting.txt" },
+    { "title": "VAT reverse charge in the construction industry", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/vat-in-different-lines-of-business/vat-reverse-charge-in-the-construction-sector/", "file": "VAT-construction.txt" },
+    { "title": "VAT for foreign businesses in Finland", "edition": "Page last updated 1/7/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/business-operations/foreign-business-in-finland/VAT/", "file": "Foreign-VAT.txt" },
+    { "title": "VAT relief scheme", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/vat-relief-scheme/", "file": "VAT-relief.txt" },
+    { "title": "Price information (Competition and Consumer Authority)", "edition": "read 2026-12-21", "url": "https://www.kkv.fi/en/consumer-affairs/marketing-sales-and-indicating-prices/price-information/", "file": "KKV-price-information.txt" },
+    { "title": "Pienyrityksen maksuperusteinen alv (payment-based VAT up to EUR 500,000 of calendar-year turnover)", "edition": "Page last updated 29.5.2026", "url": "https://vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/pienyrityksen-maksuperusteinen-alv/", "file": "FI/VAT-payment-basis.txt" },
+    { "title": "Arvonlisäverolaki 1501/1993, § 209 e and the exemption sections", "edition": "Consolidated to 989/2026", "url": "https://www.finlex.fi/fi/laki/ajantasa/1993/19931501", "file": "FI/FI-arvonlisaverolaki-1501-1993-to-989-2026.txt" },
+    { "title": "Vero: Laskutusvaatimukset arvonlisäverotuksessa (VH/3634/00.01.00/2023)", "edition": "2023-09-01", "url": "https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/48090/", "file": "FI/FI-vero-laskutusvaatimukset.txt" }
+  ]
+}

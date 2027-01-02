@@ -1,0 +1,27 @@
+{
+  "sources": [
+    {
+      "covers": "Contributions in years 1 to 3 (2026 to 2028): employee 1.5%, employer 1.5%, State 0.5% of gross pay; none on gross pay over 80,000; enrolment at ages 23 to 60 with earnings of 20,000 or more across all jobs",
+      "url": "https://www.gov.ie/en/publication/12d1c-auto-enrolment-retirement-savings-system-for-employers",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "The 80,000 threshold is gross pay in a calendar year; contributions stop after the pay period that crosses it, which counts in full, with no refund",
+      "url": "https://www.gov.ie/en/department-of-social-protection/publications/auto-enrolment-your-questions-answered/",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "The contribution submission and payment are due by 18:30 Irish time on the pay date",
+      "url": "https://assets.gov.ie/static/documents/e245c4dc/MyFutureFund_Employer_Handbook.pdf",
+      "checked": "2026-12-31"
+    }
+  ],
+  "employeePercent": 1.5,
+  "employerPercent": 1.5,
+  "statePercent": 0.5,
+  "earningsCap": 80000,
+  "minimumAge": 23,
+  "maximumAge": 60,
+  "eligibleEarnings": 20000,
+  "payDateDeadline": "18:30:00"
+}

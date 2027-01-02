@@ -1,0 +1,44 @@
+{
+"inputFields": {
+
+                   "taxYear": 2025,
+                   "employerReg": "1234567T",
+                   "payrollRunReference": "Week_01",
+                        "submissionID": "Week_01_02",
+                        "softwareUsed": "Payroll Software",
+                        "softwareVersion": "1.2.2",
+                        "agentTAIN": "99999A"
+             },
+"data": {
+            "contributionErrors": [
+                        {
+                        "code": "MFFERR001",
+                        "message": "Incorrect Employer Reg ID."
+                        }
+            ],
+            "contributionWarnings": [],
+            "recordErrors": [
+                        {
+                        "code": "MFFERR025",
+                        "message": "Gross Pay is missing.",
+                        "lineItemID": "Week_01_02_100"
+                        }
+            ],
+            "recordWarnings": [
+                        {
+                        "code": "MFFWAR002",
+                        "message": "AEPN not matched for the records available in the system.",
+                        "lineItemID": "Week_01_02_101"
+                        }
+            ]
+},
+"errors": {
+"empty": true,
+"errorDetails": [
+{
+"errorCode": "",
+"message": ""
+}
+]
+}
+}

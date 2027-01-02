@@ -21,7 +21,8 @@ public class GeminiReceiptScannerService(
     IErrorLogger? errorLogger = null,
     ITelemetryManager? telemetryManager = null,
     HttpClient? httpClient = null,
-    Action<double, double, long, double?>? onTimingRecorded = null)
+    Action<double, double, long, double?>? onTimingRecorded = null,
+    bool phoneReads = false)
     : IReceiptScannerService, IDisposable
 {
     /// <summary>
@@ -43,13 +44,19 @@ Return JSON only (no markdown code blocks), with this exact format:
   ""supplierName"": ""Store or business name"",
   ""transactionDate"": ""YYYY-MM-DD"",
   ""subtotal"": 0.00,
-  ""taxes"": [{""name"": ""GST"", ""amount"": 0.00}, {""name"": ""PST"", ""amount"": 0.00}],
+  ""taxes"": [{""name"": ""GST"", ""amount"": 0.00, ""percent"": 5}, {""name"": ""PST"", ""amount"": 0.00, ""percent"": null}],
   ""discounts"": [{""name"": ""Member Discount"", ""amount"": 0.00}],
   ""shipping"": 0.00,
   ""totalAmount"": 0.00,
   ""currencyCode"": ""USD"",
   ""paymentMethod"": ""Credit Card"",
   ""confidence"": 0.95,
+  ""fieldConfidence"": {""supplierName"": 0.95, ""transactionDate"": 0.95, ""totalAmount"": 0.95, ""taxes"": 0.95},
+  ""receiptNumber"": ""Receipt or invoice number"",
+  ""cardLast4"": ""Last 4 card digits"",
+  ""supplierTaxNumber"": ""Supplier tax registration number"",
+  ""imageProblems"": [],
+  ""orientation"": 0,
   ""lineItems"": [
     {""description"": ""Product Name"", ""quantity"": 1, ""unitPrice"": 0.00, ""totalPrice"": 0.00, ""confidence"": 0.9}
   ]
@@ -57,7 +64,7 @@ Return JSON only (no markdown code blocks), with this exact format:
 
 Rules:
 1. LINE ITEMS: Extract EVERY purchased item on the receipt. Scan the entire receipt top to bottom. Grocery receipts often have 20-40+ items, include ALL of them. Do not summarize or skip items. Each product line with a price is a line item. Return items in the same order they appear on the receipt.
-2. TAX: Return EACH tax line separately in the ""taxes"" array. Do NOT sum them, list every individual tax with its label and amount. Common tax labels: GST, G-GST, PST, P-PST, HST, QST, TVQ, TPS, VAT, state tax, county tax, city tax, sales tax, excise tax. If there is only one tax line, still return it as a single-element array.
+2. TAX: Return EACH tax line separately in the ""taxes"" array. Do NOT sum them, list every individual tax with its label and amount. Common tax labels: GST, G-GST, PST, P-PST, HST, QST, TVQ, TPS, VAT, state tax, county tax, city tax, sales tax, excise tax. If there is only one tax line, still return it as a single-element array. Copy each label as printed. Put the tax's rate in ""percent"" as a number (5 for 5%) only when the receipt prints it, otherwise null.
 3. PRODUCT NAMES: Transcribe EXACTLY as printed on the receipt, character by character. Do NOT normalize, expand abbreviations, correct spelling, or rename items. Keep the original abbreviations and casing. If a character is hard to read, use your best guess but do not substitute a different word. ALWAYS remove SKU codes, barcodes, and internal item numbers that are not part of the product name, especially a leading code printed before the name such as ""6010-0272-0259-0062 Co Palm Refill"" (extract just ""Co Palm Refill"") or a long leading digit string. The description must start with the product name, never with a code.
 4. MONETARY VALUES: All as numbers. Use 0.00 for missing values, null for unknown fields.
 5. CONFIDENCE: Both the overall ""confidence"" and each line item's ""confidence"" must be 0.0-1.0. Be STRICT and CONSERVATIVE with line item confidence: if the text is blurry, smudged, faded, partially obscured, wrinkled, or if ANY digit or character in the description or price required guessing, the confidence MUST be below 0.85. Use 0.5-0.7 for items where you are genuinely unsure about the price or name. Only use 0.9+ when the text is crisp and completely unambiguous. Do NOT default to high confidence, earn it.
@@ -72,7 +79,28 @@ Rules:
 13. SUPPLIER - This is often the largest and boldest text on the receipt, and usually at the very top.
 14. SPATIAL ALIGNMENT: Grocery receipts use a two-column layout: product name on the LEFT, its price on the RIGHT of the SAME row. Match each product name to the price that is horizontally aligned with it, NOT the price on the row above or below. Characters on the same printed line share the same vertical position even if there is a large horizontal gap between the name and the price. If a line has only a name with no price on its right, it is likely a description or category header, do not assign it a price from an adjacent row. IMPORTANT: The receipt photo may be tilted or at an angle. Mentally straighten the image first, then read each row. Two items at the same vertical position on a tilted receipt will appear at slightly different heights in the photo, follow the angle of the printed text lines, not strict horizontal.
 15. CROSS-CHECK: After extracting all items, count the number of distinct price values visible on the right side of the receipt and compare to the number of line items you extracted. If you have fewer line items than prices, you missed an item, re-scan. Every price on the receipt must be accounted for as either a line item, a tax, a discount, or a total/subtotal.
-16. DIGIT ACCURACY: Pay close attention to easily confused digits: 3↔8, 5↔6, 1↔7, 0↔6, swapped digits. When uncertain, look at the digit shape carefully before committing to a value.";
+16. DIGIT ACCURACY: Pay close attention to easily confused digits: 3↔8, 5↔6, 1↔7, 0↔6, swapped digits. When uncertain, look at the digit shape carefully before committing to a value.
+17. FIELD CONFIDENCE: In ""fieldConfidence"", rate supplierName, transactionDate, totalAmount and taxes separately from 0.0 to 1.0, as strictly as rule 5.
+18. EXTRA DETAILS: ""receiptNumber"" is the receipt, invoice or transaction number as printed. ""cardLast4"" is the last 4 digits of the card that paid. ""supplierTaxNumber"" is the supplier's own tax registration number as printed (such as a GST/HST number like 12345 6789 RT0001, a QST number, or a VAT number). Use null for any of these the receipt does not show.
+19. IMAGE PROBLEMS: ""imageProblems"" lists each of ""blurry"", ""cut_off"", ""faint"", ""glare"" and ""several_receipts"" that applies to the picture, or is empty.
+20. ORIENTATION: ""orientation"" is how many degrees the picture must turn clockwise for its text to read upright: 0, 90, 180 or 270.";
+
+    private static readonly string[] PhoneOnlyFields =
+        ["\"fieldConfidence\"", "\"receiptNumber\"", "\"cardLast4\"", "\"supplierTaxNumber\"", "\"imageProblems\"", "\"orientation\""];
+
+    /// <summary>The prompt without the phone's extra fields and rules 17 to 20, so desktop scans cost and read as they always have.</summary>
+    internal static readonly string DesktopPrompt = WithoutPhoneExtras(SystemPrompt);
+
+    /// <summary>The prompt a scan sends.</summary>
+    internal string Prompt => phoneReads ? SystemPrompt : DesktopPrompt;
+
+    private static string WithoutPhoneExtras(string prompt) =>
+        string.Join('\n', prompt.Split('\n').Where(line =>
+        {
+            var text = line.TrimStart();
+            return !PhoneOnlyFields.Any(f => text.StartsWith(f, StringComparison.Ordinal))
+                   && !(text.Length > 3 && text[2] == '.' && int.TryParse(text.AsSpan(0, 2), out var rule) && rule >= 17);
+        })).TrimEnd();
 
     /// <inheritdoc />
     public bool IsConfigured => apiAuth?.IsConfigured ?? false;
@@ -117,7 +145,7 @@ Rules:
 
             // Call Gemini 2.5 Flash vision for receipt scanning
             var response = await SendVisionRequestAsync(
-                SystemPrompt,
+                Prompt,
                 "Extract all data from this receipt. Respond with JSON only.",
                 base64Image,
                 mimeType,
@@ -462,16 +490,20 @@ If nothing was missed, return: {{""missingItems"": []}}";
             if (root.TryGetProperty("subtotal", out var subtotal) && subtotal.ValueKind == JsonValueKind.Number)
                 result.Subtotal = subtotal.GetDecimal();
 
-            // Sum individual tax lines returned by the LLM
             if (root.TryGetProperty("taxes", out var taxes) && taxes.ValueKind == JsonValueKind.Array)
             {
-                decimal taxTotal = 0;
                 foreach (var taxLine in taxes.EnumerateArray())
                 {
-                    if (taxLine.TryGetProperty("amount", out var amt) && amt.ValueKind == JsonValueKind.Number)
-                        taxTotal += amt.GetDecimal();
+                    if (taxLine.ValueKind == JsonValueKind.Object
+                        && taxLine.TryGetProperty("amount", out var amt) && amt.ValueKind == JsonValueKind.Number)
+                    {
+                        var name = taxLine.TryGetProperty("name", out var label) && label.ValueKind == JsonValueKind.String
+                            ? label.GetString()?.Trim() ?? string.Empty
+                            : string.Empty;
+                        result.TaxLines.Add(new ScannedTaxLine(name, amt.GetDecimal(), PrintedPercent(taxLine)));
+                    }
                 }
-                result.TaxAmount = taxTotal;
+                result.TaxAmount = result.TaxLines.Sum(t => t.Amount);
             }
             else if (root.TryGetProperty("taxAmount", out var tax) && tax.ValueKind == JsonValueKind.Number)
             {
@@ -514,6 +546,8 @@ If nothing was missed, return: {{""missingItems"": []}}";
             if (root.TryGetProperty("paymentMethod", out var paymentMethod) && paymentMethod.ValueKind != JsonValueKind.Null)
                 result.PaymentMethod = paymentMethod.GetString();
 
+            ReadExtras(root, result);
+
             if (root.TryGetProperty("lineItems", out var lineItems) && lineItems.ValueKind == JsonValueKind.Array)
             {
                 foreach (var item in lineItems.EnumerateArray())
@@ -543,6 +577,71 @@ If nothing was missed, return: {{""missingItems"": []}}";
         {
             return ReceiptScanResult.Failed("Failed to process the scan result.", UnreadableReplyCode);
         }
+    }
+
+    // Optional details for the phone; a reply without them leaves these empty.
+    private static void ReadExtras(JsonElement root, ReceiptScanResult result)
+    {
+        if (root.TryGetProperty("fieldConfidence", out var fields) && fields.ValueKind == JsonValueKind.Object)
+        {
+            result.SupplierConfidence = Fraction(fields, "supplierName");
+            result.DateConfidence = Fraction(fields, "transactionDate");
+            result.TotalConfidence = Fraction(fields, "totalAmount");
+            result.TaxConfidence = Fraction(fields, "taxes");
+            result.HasExtras = true;
+        }
+
+        result.ReceiptNumber = Text(root, "receiptNumber", result);
+        result.CardLast4 = Text(root, "cardLast4", result);
+        result.SupplierTaxNumber = Text(root, "supplierTaxNumber", result);
+
+        if (root.TryGetProperty("imageProblems", out var problems) && problems.ValueKind == JsonValueKind.Array)
+        {
+            result.HasExtras = true;
+            foreach (var problem in problems.EnumerateArray())
+            {
+                if (problem.ValueKind == JsonValueKind.String && problem.GetString()?.Trim() is { Length: > 0 } name)
+                    result.ImageProblems.Add(name.ToLowerInvariant());
+            }
+        }
+
+        if (root.TryGetProperty("orientation", out var turn) && turn.ValueKind == JsonValueKind.Number && turn.TryGetInt32(out var degrees))
+        {
+            result.HasExtras = true;
+            var upright = ((degrees % 360) + 360) % 360;
+            result.Orientation = upright is 0 or 90 or 180 or 270 ? upright : null;
+        }
+    }
+
+    private static double? Fraction(JsonElement parent, string name) =>
+        parent.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? Math.Clamp(value.GetDouble(), 0, 1) : null;
+
+    private static string? Text(JsonElement root, string name, ReceiptScanResult result)
+    {
+        if (!root.TryGetProperty(name, out var value))
+            return null;
+        result.HasExtras = true;
+        var text = value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString()?.Trim(),
+            JsonValueKind.Number => value.GetRawText(),
+            _ => null
+        };
+        return string.IsNullOrEmpty(text) || text.Equals("null", StringComparison.OrdinalIgnoreCase) ? null : text;
+    }
+
+    // A rate sometimes comes back as text such as "5%", which still names the rate.
+    private static decimal? PrintedPercent(JsonElement taxLine)
+    {
+        if (!taxLine.TryGetProperty("percent", out var percent))
+            return null;
+        if (percent.ValueKind == JsonValueKind.Number)
+            return percent.GetDecimal();
+        return percent.ValueKind == JsonValueKind.String
+               && decimal.TryParse(percent.GetString()?.Trim().TrimEnd('%'), System.Globalization.NumberStyles.Number,
+                   System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : null;
     }
 
     public void Dispose()

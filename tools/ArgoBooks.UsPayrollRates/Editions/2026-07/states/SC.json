@@ -1,0 +1,93 @@
+[
+  {
+    "state": "SC",
+    "name": "South Carolina",
+    "hasIncomeTax": true,
+    "implemented": true,
+    "usesFederalW4": false,
+    "withholdingAgency": { "id": "state:SC", "name": "South Carolina Department of Revenue" },
+    "unemploymentAgency": { "id": "sui:SC", "name": "South Carolina Department of Employment and Workforce" },
+    "newHire": { "url": "https://newhire.sc.gov", "days": 20 },
+    "deposits": [
+      { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } },
+      { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 15 } },
+      { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } }
+    ],
+    "unemployment": {
+      "wageBase": 14000,
+      "newEmployerRate": 0.01,
+      "employeeRate": 0,
+      "employeeWageBase": 0,
+      "due": { "rule": "lastDayOfMonthAfterQuarter" }
+    },
+    "programs": [],
+    "reciprocity": [],
+    "residentCredit": false,
+    "effectiveFrom": "2026-07-01",
+    "withholding": {
+      "allowanceAmount": 5000,
+      "deductionRate": 0.1,
+      "deductionMax": 7500,
+      "brackets": [
+        { "over": 0, "taxBase": 0, "rate": 0 },
+        { "over": 3640, "taxBase": 0, "rate": 0.03 },
+        { "over": 18230, "taxBase": 437.70, "rate": 0.06 }
+      ]
+    },
+    "incomeTax": {
+      "year": 2026,
+      "base": "federalAgi",
+      "standardDeduction": 15000,
+      "standardDeductionPhaseout": {
+        "from": 40000,
+        "to": 95000,
+        "minimum": 0
+      },
+      "brackets": [
+        {
+          "over": 0,
+          "rate": 0.0199
+        },
+        {
+          "over": 30000,
+          "rate": 0.0521
+        }
+      ],
+      "sources": [
+        {
+          "title": "SC Information Letter #26-20, Individual Income Tax Reform (Act 110 of 2026): from tax year 2026 federal AGI is the starting point (federal standard, itemized and QBI deductions decoupled); SCIAD $15,000 single, reduced by (AGI - 40,000)/55,000 between $40,001 and $94,999, $0 at $95,000+, reduction rounded down to $10; tax 1.99% under $30,000, 5.21% x taxable income - $966 at $30,000+",
+          "edition": "August 31, 2026",
+          "url": "https://dor.sc.gov/sites/dor/files/policies/IL26-20.pdf"
+        },
+        {
+          "title": "Act No. 110 of 2026 (H.4216), amending S.C. Code 12-6-510, 12-6-50 and 12-6-1140(15)",
+          "edition": "Signed March 30, 2026",
+          "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm"
+        },
+        {
+          "title": "SCDOR, Information about H. 4216",
+          "edition": "2026",
+          "url": "https://www.dor.sc.gov/news/information-about-h-4216"
+        },
+        {
+          "title": "SCDOR Individual Income Tax FAQs (2026 brackets, use the 2026 SC1040TT tax tables, no conformity to OBBBA, 3% active trade or business election still available)",
+          "edition": "checked 2026-12-25",
+          "url": "https://dor.sc.gov/iit/prepare-you-file/iit-faqs"
+        },
+        {
+          "title": "SC Information Letter #26-23, Tax Legislative Update for 2026 (top rate 6% for 2025, 5.21% for 2026 under Act 110)",
+          "edition": "October 1, 2026",
+          "url": "https://dor.sc.gov/sites/dor/files/policies/IL26-23.pdf"
+        }
+      ]
+    },
+    "sources": [
+      { "title": "Formula for Computing South Carolina 2026 Withholding Tax (WH-1603F)", "edition": "Rev. 11/4/25", "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603F_2026.pdf" },
+      { "title": "SC W-4, South Carolina Employee's Withholding Allowance Certificate", "edition": "Rev. 12/5/25", "url": "https://dor.sc.gov/sites/dor/files/forms/SCW4_2026.pdf" },
+      { "title": "SCDOR Withholding Tax page: deposits follow the federal schedule; quarterly returns due April 30, July 31, October 31 and January 31", "edition": "current", "url": "https://dor.sc.gov/tax/withholding" },
+      { "title": "DOL Significant Provisions of State UI Laws (SC wage base 14,000, new employer rate 1.00%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+      { "title": "SC DEW Tax Rate Information (wage base 14,000; new employer rate 1.0% base plus contingency assessment)", "edition": "current", "url": "https://dew.sc.gov/employers/tax-rate-information" },
+      { "title": "SC New Hire Reporting (20 days, SC W-4 employer instructions)", "edition": "Rev. 12/5/25", "url": "https://newhire.sc.gov" }
+    ]
+  }
+]
