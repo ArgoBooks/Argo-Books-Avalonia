@@ -142,24 +142,31 @@ public static class FbrDigitalInvoicing
     }
 
     /// <summary>
-    /// What a note changes on each line of the invoice it corrects, as positive quantities or prices: what comes off for an FBR debit
-    /// note, or what goes on for the new sales tax invoice that charges more.
+    /// What a note changes on each line, figured as the books figure it: the difference in each line's subtotal against the books'
+    /// after lines, which are none when the note takes the whole invoice back. Positive for what comes off on an FBR debit note, or
+    /// goes on for the new sales tax invoice that charges more; the quantity is the one that moved, else the line's own.
     /// </summary>
     public static List<LineItem> NoteLines(CorrectionNote note, Invoice original)
     {
         var before = note.Before ?? original.LineItems;
-        var after = note.After ?? [];
-        var (more, less) = note.Kind == DocumentKind.DebitNote ? (after, before) : (before, after);
-        return more.Select((line, i) =>
+        var after = CorrectionNotes.AfterOf(note);
+        var sign = note.Kind == DocumentKind.CreditNote ? -1m : 1m;
+        var lines = new List<LineItem>();
+        for (var i = 0; i < Math.Max(before.Count, after.Count); i++)
         {
-            var other = i < less.Count ? less[i] : null;
-            var sameQuantity = other != null && other.Quantity == line.Quantity;
-            var changed = line.Clone();
-            changed.Quantity = other == null || sameQuantity ? line.Quantity : line.Quantity - other.Quantity;
-            changed.UnitPrice = sameQuantity ? line.UnitPrice - other!.UnitPrice : line.UnitPrice;
-            changed.Discount = other == null ? line.Discount : 0m;
-            return changed;
-        }).Where(l => l.Quantity * l.UnitPrice != 0).ToList();
+            var was = i < before.Count ? before[i] : null;
+            var now = i < after.Count ? after[i] : null;
+            var value = sign * ((now?.Subtotal ?? 0m) - (was?.Subtotal ?? 0m));
+            if (value == 0)
+                continue;
+            var line = (now ?? was)!.Clone();
+            var moved = Math.Abs((now?.Quantity ?? 0m) - (was?.Quantity ?? 0m));
+            line.Quantity = moved != 0 ? moved : line.Quantity != 0 ? Math.Abs(line.Quantity) : 1m;
+            line.UnitPrice = value / line.Quantity;
+            line.Discount = 0m;
+            lines.Add(line);
+        }
+        return lines;
     }
 
     /// <summary>The sales tax rate in percent the invoice's sale type charges.</summary>

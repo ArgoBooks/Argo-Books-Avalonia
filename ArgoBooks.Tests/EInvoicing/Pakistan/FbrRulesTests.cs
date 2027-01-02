@@ -133,6 +133,35 @@ public sealed class FbrRulesTests
     }
 
     [Fact]
+    public void ALineWhoseQuantityAndPriceBothFall_TellsFbrWhatTheBooksTakeOff()
+    {
+        var invoice = Sale(FbrBuyerType.Registered, null, Metres(100, 420m));
+        var note = new CorrectionNote { Kind = DocumentKind.CreditNote, Before = [invoice.LineItems[0].Clone()], After = [Metres(90, 400m)] };
+
+        var fbr = Assert.Single(FbrDigitalInvoicing.Lines(invoice, FbrBuyerType.Registered, FbrDigitalInvoicing.NoteLines(note, invoice)));
+
+        Assert.Equal((10m, 6_000m, 1_080m), (fbr.Item.Quantity, fbr.Value, fbr.SalesTax));
+    }
+
+    [Theory]
+    [InlineData(CorrectionKind.FixDetails)]
+    [InlineData(CorrectionKind.CancelInFull)]
+    public void FixingDetailsOrCancelling_TakesTheWholeInvoiceOff_AsTheBooksDo(CorrectionKind kind)
+    {
+        var invoice = Sale(FbrBuyerType.Registered, null, Metres(1000, 420m), Metres(500, 285m, "5513.1100"));
+        var note = new CorrectionNote
+        {
+            Kind = DocumentKind.CreditNote, Correction = kind,
+            Before = [.. invoice.LineItems.Select(l => l.Clone())], After = [.. invoice.LineItems.Select(l => l.Clone())]
+        };
+
+        var lines = FbrDigitalInvoicing.Lines(invoice, FbrBuyerType.Registered, FbrDigitalInvoicing.NoteLines(note, invoice));
+
+        Assert.Equal([(1000m, 420_000m), (500m, 142_500m)], lines.Select(l => (l.Item.Quantity, l.Value)));
+        Assert.Equal(562_500m, lines.Sum(l => l.Value));
+    }
+
+    [Fact]
     public void FbrsNumber_IsTheNtnDiAndTheMillisecondItWasReceived()
     {
         Assert.Equal("4821736DI1801912807413", FbrDigitalInvoicing.InvoiceNumber("4821736", new DateTime(2027, 2, 6, 16, 20, 7, 413)));

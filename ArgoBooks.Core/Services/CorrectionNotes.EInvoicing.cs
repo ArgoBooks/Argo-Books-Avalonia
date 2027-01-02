@@ -48,6 +48,13 @@ public static partial class CorrectionNotes
           ?? ids.Jir ?? ids.B2BrouterId ?? ids.Uuid ?? ids.Cufe ?? ids.FbrInvoiceNumber
         : null;
 
+    /// <summary>Whether the note takes the whole invoice back: a cancellation in full, or a country that fixes details by crediting the invoice and issuing a new one.</summary>
+    public static bool CreditsAll(CorrectionNote note) => note.Correction == CorrectionKind.CancelInFull
+                                                          || (note.Correction == CorrectionKind.FixDetails && note.Kind == DocumentKind.CreditNote);
+
+    /// <summary>The lines the books take the note's difference against: none for a note that takes the whole invoice back.</summary>
+    public static List<LineItem> AfterOf(CorrectionNote note) => CreditsAll(note) ? [] : note.After ?? [];
+
     /// <summary>
     /// Works out a corrective document's lines, tax and total as the difference between its after and
     /// before lines. The amounts are kept positive, as a credit or debit note's are, and a credit in
@@ -56,10 +63,8 @@ public static partial class CorrectionNotes
     public static void FigureCorrection(CompanyData data, Invoice invoice, CorrectionNote note, SalesTaxRulesService? rules = null)
     {
         var before = note.Before ?? [];
-        // A country that fixes details by crediting the whole invoice and issuing a new one credits it in full here.
-        var creditsAll = note.Correction == CorrectionKind.CancelInFull
-                         || (note.Correction == CorrectionKind.FixDetails && note.Kind == DocumentKind.CreditNote);
-        var after = creditsAll ? [] : note.After ?? [];
+        var creditsAll = CreditsAll(note);
+        var after = AfterOf(note);
         var sign = note.Kind == DocumentKind.CreditNote ? -1m : 1m;
 
         var lines = new List<CorrectionNoteLine>();

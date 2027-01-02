@@ -96,12 +96,9 @@ public sealed class PakistanModule : IEInvoiceCountryModule, IEInvoiceCoreProfil
         }
 
         // The books and FBR must carry the same tax, or the return would disagree with Annex-C.
-        if (note == null)
-        {
-            var fbr = FbrDigitalInvoicing.Lines(invoice, buyer);
-            if (Math.Abs(fbr.Sum(l => l.SalesTax + l.FurtherTax) - invoice.TaxAmount) > 0.01m * Math.Max(1, fbr.Count))
-                problems.Add(Problem("ARGO-PK-TAX", TaxDiffers, TaxStep, EInvoiceFieldTarget.TaxCode, ""));
-        }
+        var fbr = FbrDigitalInvoicing.Lines(invoice, buyer, lines);
+        if (Math.Abs(fbr.Sum(l => l.SalesTax + l.FurtherTax) - (note?.Tax ?? invoice.TaxAmount)) > 0.01m * Math.Max(1, fbr.Count))
+            problems.Add(Problem("ARGO-PK-TAX", TaxDiffers, TaxStep, EInvoiceFieldTarget.TaxCode, ""));
 
         var today = DateOnly.FromDateTime(FbrInvoiceHtml.PakistanTime(EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime));
         var date = DateOnly.FromDateTime(note?.Date ?? invoice.IssueDate);
