@@ -85,9 +85,10 @@ public static partial class EInvoiceIssuer
             return issue.Stop(rejected);
 
         // A rejected invoice never existed for the tax system, so it goes again under the same number and date.
-        if (invoice.Series == null)
+        if (invoice.Series == null || PeruChileNumbers.TakesNewNumber(rejected))
         {
-            var claimed = new DocumentNumbering(data, country).Claim(DocumentKind.Invoice, invoice.IssueDate, place: PlaceOf(invoice));
+            if (ClaimNumber(data, country, invoice, null) is not { } claimed)
+                return issue.Stop(rejected, NoNumber(country));
             invoice.InvoiceNumber = claimed.Number;
             invoice.Series = claimed.Series;
             issue.Claimed = claimed.Series;
@@ -112,9 +113,10 @@ public static partial class EInvoiceIssuer
         var rejected = note.EInvoice;
         note.OriginalSystemId ??= CorrectionNotes.SystemIdOf(invoice);
 
-        if (note.Series == null)
+        if (note.Series == null || PeruChileNumbers.TakesNewNumber(rejected))
         {
-            var claimed = new DocumentNumbering(data, country).Claim(note.Kind, note.Date, place: PlaceOf(invoice));
+            if (ClaimNumber(data, country, invoice, note) is not { } claimed)
+                return issue.Stop(rejected, NoNumber(country));
             issue.DraftId = note.Id;
             note.Id = claimed.Number;
             note.Number = claimed.Number;
@@ -173,6 +175,7 @@ public static partial class EInvoiceIssuer
             History = rejected?.History ?? [],
             Ids = rejected?.Ids ?? new EInvoiceIdentifiers()
         };
+        TrackOwnNumber(issue, record, rejected, now);
 
         if (notNeeded)
         {
@@ -199,7 +202,7 @@ public static partial class EInvoiceIssuer
                 record.Log(now, validates ? EInvoiceResults.WaitingForCheck : rejected == null ? EInvoiceResults.Issued : EInvoiceResults.SentAgain,
                     EInvoiceHistoryState.Waiting);
             }
-            record.Deadline = EInvoiceDeadlines.ToSend(country, issue.IssuedOn, offline: false);
+            record.Deadline = EInvoiceDeadlines.ToSend(country, issue.IssuedOn, offline: false) ?? OwnDeadline(record, issue.IssuedOn);
         }
 
         issue.Document = document;
@@ -297,6 +300,8 @@ public static partial class EInvoiceIssuer
             return invoice.InvoiceNumber;
         if (CountryFor(data, issueDate) is not { } country)
             return null;
+        if (country is EInvoiceCountry.Peru or EInvoiceCountry.Chile)
+            return PeruChileNumbers.ForInvoice(data, invoice, issueDate);
         var place = invoice != null ? PlaceOf(invoice) : null;
         if (place == null && country == EInvoiceCountry.Croatia
             && data.Settings.EInvoicing!.Ensure(country) is CroatiaEInvoiceSettings { CurrentPremises: { Length: > 0 } premises, CurrentDevice: { Length: > 0 } device })

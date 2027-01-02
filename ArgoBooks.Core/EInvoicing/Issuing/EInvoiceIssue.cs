@@ -159,7 +159,7 @@ public sealed class EInvoiceIssue
             return;
         }
         EInvoiceResults.Apply(Record, result, now, IssuedOn);
-        KeepsNumber = Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered;
+        KeepsNumber = Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered || EInvoiceIssuer.HoldsNumber(Record);
     }
 
     internal EInvoiceIssue Stop(EInvoiceRecord? rejected, EInvoiceProblem[]? problems = null)

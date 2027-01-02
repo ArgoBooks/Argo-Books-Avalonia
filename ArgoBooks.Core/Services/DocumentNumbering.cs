@@ -307,6 +307,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
     /// <summary>Gives back a number no document went out with, when it is the last one its series gave out, so the next document takes it instead of leaving a gap.</summary>
     public void Release(SeriesNumber number)
     {
+        if (PeruChileNumbers.Release(data, number))
+            return;
         var key = KeyFor(number.Year, RestartEachApril);
         var all = data.Settings.DocumentSeries?.Series ?? [];
         var series = all.FirstOrDefault(s => s.Kind == number.Kind && s.Scope == number.Scope)
