@@ -138,6 +138,30 @@ public static class EInvoiceBuilder
                 LogoId = invoice.LogoId
             };
 
+        if (document.Seller.Address.CountryCode is "SA" or "AE")
+            document.Country.Gulf = new EInvoiceGulfData
+            {
+                CustomerId = customer?.Id,
+                SellerNameArabic = Trimmed(company.EInvoicing?.NameArabic),
+                BuyerNameArabic = Trimmed(customer?.EInvoicing?.NameArabic),
+                Seller = new EInvoiceNationalAddress
+                {
+                    BuildingNumber = Trimmed(company.EInvoicing?.BuildingNumber), AdditionalNumber = Trimmed(company.EInvoicing?.AdditionalNumber),
+                    District = Trimmed(company.EInvoicing?.District)
+                },
+                Buyer = new EInvoiceNationalAddress
+                {
+                    BuildingNumber = Trimmed(customer?.EInvoicing?.BuildingNumber), AdditionalNumber = Trimmed(customer?.EInvoicing?.AdditionalNumber),
+                    District = Trimmed(customer?.EInvoicing?.District)
+                },
+                BuyerIdScheme = Trimmed(customer?.EInvoicing?.SaudiIdScheme),
+                BuyerRegistrationType = customer?.EInvoicing?.UaeRegistrationType,
+                BuyerIssuingAuthority = Trimmed(customer?.EInvoicing?.UaeIssuingAuthority),
+                BuyerEmirate = Trimmed(customer?.EInvoicing?.Emirate),
+                TransactionFlags = Trimmed(details?.UaeTransactionFlags),
+                ItemTypes = details?.UaeItemTypes
+            };
+
         // An empty type lets the Greek module pick the myDATA type from the customer and the lines.
         if (document.Seller.Address.CountryCode == "GR")
             document.Country.Greece = new EInvoiceGreeceData { InvoiceType = Trimmed(details?.GreeceInvoiceType) ?? string.Empty };

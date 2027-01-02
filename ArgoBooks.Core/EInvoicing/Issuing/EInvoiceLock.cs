@@ -21,7 +21,7 @@ public static class EInvoiceLock
     /// <summary>True for an invoice the tax system rejected, which reopens for editing with the same number and date and goes again when saved.</summary>
     public static bool ReopensForEditing(Invoice? invoice) =>
         invoice?.EInvoice is { Status: EInvoiceStatus.Rejected } record && invoice.Series != null
-        && record.Problems.All(p => p.Source != EInvoiceProblemSource.Customer);
+        && !record.IsLocked && record.Problems.All(p => p.Source != EInvoiceProblemSource.Customer);
 
     /// <summary>True when a refund has to start with a credit note, because the invoice it refunds is locked and no credit note has been issued against it.</summary>
     public static bool RefundNeedsCreditNote(CompanyData data, Invoice? invoice) =>

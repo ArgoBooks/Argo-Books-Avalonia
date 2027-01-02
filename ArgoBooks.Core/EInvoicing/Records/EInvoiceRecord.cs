@@ -148,7 +148,9 @@ public class EInvoiceRecord
     /// <summary>True while the document can't be edited, deleted or cancelled, so every change is a corrective document.</summary>
     [JsonIgnore]
     public bool IsLocked => Status is EInvoiceStatus.Sending or EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered
-        or EInvoiceStatus.RejectedByCustomer;
+        or EInvoiceStatus.RejectedByCustomer
+        // A signed Saudi document is in its unit's chain, and a simplified one is already in the customer's hands.
+        || Zatca != null && (Status == EInvoiceStatus.WaitingToSend || Status == EInvoiceStatus.Rejected && Zatca.Flow == Saudi.ZatcaFlow.Reporting);
 
     public void Log(DateTime at, string text, EInvoiceHistoryState state = EInvoiceHistoryState.Done) =>
         History.Add(new EInvoiceHistoryEntry { At = at, Text = text, State = state });

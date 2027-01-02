@@ -26,6 +26,14 @@ public class ZatcaTrack
     [JsonPropertyName("unit")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Unit { get; set; }
 
+    /// <summary>The date and time of issue in Saudi time, as the XML and the printed copy give them.</summary>
+    [JsonPropertyName("issuedAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? IssuedAt { get; set; }
+
+    /// <summary>When ZATCA was last tried and couldn't be reached, for the log of attempts ZATCA asks to keep.</summary>
+    [JsonPropertyName("attempts")]
+    public List<DateTime> FailedAttempts { get; set; } = [];
+
     /// <summary>The latest time a simplified document can reach ZATCA: 24 hours after it was issued.</summary>
     [JsonPropertyName("reportBy")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? ReportBy { get; set; }

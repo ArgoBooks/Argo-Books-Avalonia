@@ -560,6 +560,7 @@ public sealed class EInvoiceCountryData
     public EInvoiceSlovakiaData? Slovakia { get; set; }
     public EInvoiceGermanyData? Germany { get; set; }
     public EInvoiceFranceData? France { get; set; }
+    public EInvoiceGulfData? Gulf { get; set; }
 }
 
 public sealed class EInvoicePolandData
@@ -750,4 +751,37 @@ public sealed class EInvoiceFranceData
 
     /// <summary>The logo the invoice went out under, when the template's logo has changed since.</summary>
     public string? LogoId { get; set; }
+}
+
+/// <summary>The parts of a Saudi national address the shared address has no place for.</summary>
+public sealed class EInvoiceNationalAddress
+{
+    public string? BuildingNumber { get; set; }
+    public string? AdditionalNumber { get; set; }
+    public string? District { get; set; }
+}
+
+/// <summary>What Saudi Arabia's and the UAE's files carry beyond EN 16931.</summary>
+public sealed class EInvoiceGulfData
+{
+    public string? CustomerId { get; set; }
+
+    public string? SellerNameArabic { get; set; }
+    public string? BuyerNameArabic { get; set; }
+
+    public EInvoiceNationalAddress Seller { get; set; } = new();
+    public EInvoiceNationalAddress Buyer { get; set; } = new();
+
+    /// <summary>What the buyer's other ID is when it has no VAT number, such as CRN or NAT, from ZATCA's list.</summary>
+    public string? BuyerIdScheme { get; set; }
+
+    public Emirati.UaeRegistrationType? BuyerRegistrationType { get; set; }
+    public string? BuyerIssuingAuthority { get; set; }
+    public string? BuyerEmirate { get; set; }
+
+    /// <summary>The eight UAE transaction flags (BTAE-02), such as 00001000.</summary>
+    public string? TransactionFlags { get; set; }
+
+    /// <summary>Each line's UAE item type: G goods, S services or B both.</summary>
+    public List<string>? ItemTypes { get; set; }
 }
