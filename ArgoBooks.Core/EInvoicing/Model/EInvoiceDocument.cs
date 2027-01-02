@@ -742,6 +742,9 @@ public sealed class EInvoiceFranceData
     /// <summary>The address the national directory gave for the buyer's invoices, such as 0225:534072194.</summary>
     public string? BuyerDirectoryAddress { get; set; }
 
+    /// <summary>The customer the invoice is to, whose directory entry the checks read.</summary>
+    public string? CustomerId { get; set; }
+
     /// <summary>The invoice template the readable PDF is drawn with.</summary>
     public string? TemplateId { get; set; }
 

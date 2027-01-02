@@ -192,6 +192,8 @@ public static class FrenchInvoicePdf
                     c.Item().Text(line.Name).SemiBold();
                     if (_template.ShowItemDescriptions && !string.IsNullOrWhiteSpace(line.Description) && line.Description != line.Name)
                         c.Item().Text(line.Description).FontSize(8).FontColor(Muted);
+                    foreach (var charge in line.AllowancesCharges)
+                        c.Item().Text($"{Label(charge)} {Money(charge.IsCharge ? charge.Amount : -charge.Amount)}").FontSize(8).FontColor(Muted);
                 });
                 table.Cell().Element(Cell).AlignRight().Text(line.Quantity.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")));
                 table.Cell().Element(Cell).AlignRight().Text(Money(line.NetPrice));
@@ -205,6 +207,12 @@ public static class FrenchInvoicePdf
             row.RelativeItem();
             row.ConstantItem(250).Column(c =>
             {
+                if (d.AllowancesCharges.Count > 0)
+                {
+                    Total(c, "Total des lignes HT", d.Totals.LineNetTotal);
+                    foreach (var charge in d.AllowancesCharges)
+                        Total(c, Label(charge), charge.IsCharge ? charge.Amount : -charge.Amount);
+                }
                 Total(c, "Total HT", d.Totals.TaxExclusive);
                 foreach (var vat in d.VatBreakdown.Where(v => v.Category is "S" or "Z"))
                     Total(c, $"TVA {Rate(vat.Rate)} sur {Money(vat.TaxableAmount)}", vat.TaxAmount);
@@ -219,6 +227,9 @@ public static class FrenchInvoicePdf
                 }
             });
         });
+
+        private static string Label(EInvoiceAllowanceCharge charge) =>
+            (charge.IsCharge ? "Frais" : "Remise") + (string.IsNullOrWhiteSpace(charge.Reason) ? string.Empty : " : " + charge.Reason.Trim());
 
         private void Total(ColumnDescriptor column, string label, decimal amount, bool strong = false) =>
             column.Item().PaddingVertical(1.5f).Row(row =>

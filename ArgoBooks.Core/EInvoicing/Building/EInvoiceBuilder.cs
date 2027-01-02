@@ -133,6 +133,7 @@ public static class EInvoiceBuilder
                 SellerSiret = Trimmed(company.EInvoicing?.FranceSiret),
                 BuyerSiret = Trimmed(customer?.EInvoicing?.FranceSiret),
                 BuyerDirectoryAddress = customer?.EInvoicing?.FranceDirectory is { IsActive: true } entry ? Trimmed(entry.Identifier) : null,
+                CustomerId = customer?.Id,
                 TemplateId = string.IsNullOrEmpty(invoice.TemplateId) ? null : invoice.TemplateId,
                 LogoId = invoice.LogoId
             };

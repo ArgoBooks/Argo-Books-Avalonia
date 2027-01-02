@@ -60,12 +60,14 @@ namespace ArgoBooks.Core.EInvoicing.French
                 document.Seller.LegalRegistrationId = new EInvoiceId(seller, FrenchIds.SirenScheme);
                 document.Seller.ElectronicAddress = new EInvoiceId(
                     Address(settings?.ReceivingAddress) ?? seller, FrenchIds.DirectoryScheme);
+                AddSiret(document.Seller, france.SellerSiret, seller);
             }
 
             if (!document.Buyer.IsConsumer && Siren(document.Buyer) is { } buyer && BuyerCountry(document) == "FR")
             {
                 document.Buyer.LegalRegistrationId = new EInvoiceId(buyer, FrenchIds.SirenScheme);
                 document.Buyer.ElectronicAddress = new EInvoiceId(Address(france.BuyerDirectoryAddress) ?? buyer, FrenchIds.DirectoryScheme);
+                AddSiret(document.Buyer, france.BuyerSiret, buyer);
             }
 
             france.Category ??= CategoryOf(document);
@@ -98,7 +100,7 @@ namespace ArgoBooks.Core.EInvoicing.French
                 return problems;
             if (Siren(document.Buyer) == null)
                 problems.Add(Problem("ARGO-FR-BUYER-SIREN", BuyerSirenText, BuyerSirenStep, EInvoiceFieldTarget.Customer, "LegalId"));
-            else if (data.Customers.FirstOrDefault(c => c.Name == document.Buyer.Name || c.CompanyName == document.Buyer.Name)?.EInvoicing?.FranceDirectory is { IsActive: false })
+            else if (data.Customers.FirstOrDefault(c => c.Id == document.Country.France?.CustomerId)?.EInvoicing?.FranceDirectory is { IsActive: false })
                 problems.Add(Problem("ARGO-FR-DIRECTORY", BuyerNotReceivingText, BuyerNotReceivingStep, EInvoiceFieldTarget.Customer, "FranceDirectory"));
             if (document.Country.France?.Delivery is { } delivery
                 && (string.IsNullOrWhiteSpace(delivery.Line1) || string.IsNullOrWhiteSpace(delivery.PostCode) || string.IsNullOrWhiteSpace(delivery.City)))
@@ -145,6 +147,14 @@ namespace ArgoBooks.Core.EInvoicing.French
                 [] => FrenchOperationCategory.Services,
                 _ => FrenchOperationCategory.Both
             };
+        }
+
+        // The establishment's SIRET goes in BT-29 or BT-46 under scheme 0009, and only when it belongs to the party's SIREN.
+        private static void AddSiret(EInvoiceParty party, string? siret, string siren)
+        {
+            var digits = FrenchIds.Digits(siret);
+            if (FrenchIds.IsSiret(digits) && digits.StartsWith(siren, StringComparison.Ordinal) && party.Identifiers.All(i => i.Scheme != FrenchIds.SiretScheme))
+                party.Identifiers.Add(new EInvoiceId(digits, FrenchIds.SiretScheme));
         }
 
         public static string BuyerCountry(EInvoiceDocument document) =>

@@ -13,7 +13,7 @@ public static class FrenchReasons
     public const string WrongRecipientChoice = "It isn't addressed to your business";
     public const string WrongOrderChoice = "No order of yours matches it";
     public const string WrongTotalChoice = "Prices or amounts are wrong";
-    public const string NotDeliveredChoice = "What it bills wasn't delivered";
+    public const string UnknownTransactionChoice = "I don't recognise this transaction";
     public const string WrongVatRateChoice = "The VAT rate is wrong";
     public const string MiscalculatedChoice = "The totals don't add up";
     public const string MentionMissingChoice = "A mention the law asks for is missing";
@@ -43,7 +43,7 @@ public static class FrenchReasons
         new("DEST_ERR", "Erreur de destinataire", WrongRecipientChoice),
         new("CMD_ERR", OrderNumber, WrongOrderChoice),
         new("MONTANTTOTAL_ERR", TotalWrong, WrongTotalChoice),
-        new("TRANSAC_INC", UnknownTransaction, NotDeliveredChoice),
+        new("TRANSAC_INC", UnknownTransaction, UnknownTransactionChoice),
         new("TX_TVA_ERR", "Taux de TVA erroné", WrongVatRateChoice),
         new("CALCUL_ERR", "Erreur de calcul de la facture", MiscalculatedChoice),
         new("NON_CONFORME", "Mention légale manquante", MentionMissingChoice),
@@ -57,7 +57,7 @@ public static class FrenchReasons
     [
         new("MONTANTTOTAL_ERR", TotalWrong, WrongTotalChoice),
         new("QTE_ERR", "Quantité facturée incorrecte", WrongQuantityChoice),
-        new("TRANSAC_INC", UnknownTransaction, NotDeliveredChoice),
+        new("TRANSAC_INC", UnknownTransaction, UnknownTransactionChoice),
         new("LIVR_INCOMP", "Problème de livraison", IncompleteDeliveryChoice),
         new("AUTRE", "Autre", OtherChoice, NeedsNote: true)
     ];
