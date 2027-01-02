@@ -272,6 +272,7 @@ public class MadeWithArgoBooksTests
         var script = MadeWithArgoBooks.MoveToMarginScript;
 
         Assert.Contains("@bottom-center", script);
+        Assert.Contains($"margin-bottom: {MadeWithArgoBooks.PageMarginBottom}; background: #fff;", script);
         Assert.Contains($"content: \"{MadeWithArgoBooks.Text}\"", script);
         Assert.Contains("s.media='print'", script);
         Assert.DoesNotContain("argorobots.com", script);

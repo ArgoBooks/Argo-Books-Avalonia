@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
 using ArgoBooks.Controls;
-using ArgoBooks.Core.Services;
 using ArgoBooks.Services;
 using Windows.Data.Pdf;
 using Windows.Storage;
@@ -44,29 +43,8 @@ internal sealed class DocumentContext(string outFolder, string name)
         }
     }
 
-    /// <summary>Prints a page the app's invoice renderer made the way the app prints it, with the same scripts run on it first, and saves the PDF.</summary>
-    public async Task SavePrintedPageAsync(string html)
-    {
-        var scripts = PrintScripts.Wrap + PrintScripts.PrintStyle + PrintScripts.SheetPrintStyle;
-        var pdf = await PrintAsync(html, scripts);
-        if (html.Contains(MadeWithArgoBooks.ElementId, StringComparison.Ordinal))
-        {
-            var inMargin = await PrintAsync(html, scripts + MadeWithArgoBooks.MoveToMarginScript);
-            if (!MadeWithArgoBooks.KeepsLineUnderContent(pdf, inMargin))
-                pdf = inMargin;
-        }
-        await SavePdfAsync(pdf);
-    }
-
-    private static async Task<byte[]> PrintAsync(string html, string scripts)
-    {
-        var page = html.Insert(html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase), "<script>" + scripts + "</script>");
-        var work = Edge.WorkName();
-        var pdfPath = Path.Combine(Edge.WorkFolder, work + ".pdf");
-        File.Delete(pdfPath);
-        await Edge.RunAsync(Edge.WritePage(work, page), "--no-pdf-header-footer", $"--print-to-pdf={pdfPath}");
-        return await File.ReadAllBytesAsync(pdfPath);
-    }
+    /// <summary>Prints a page the app's invoice renderer made through a web view with the app's own print steps, and saves the PDF.</summary>
+    public async Task SavePrintedPageAsync(string html) => await SavePdfAsync(await PrintWorker.PrintAsync(html));
 
     /// <summary>Saves a page, such as an email, as a picture the given size in CSS pixels, drawn at twice that for sharpness.</summary>
     public async Task SavePagePictureAsync(string html, int width, int height)
@@ -91,7 +69,7 @@ internal static class PrintScripts
     public static string SheetPrintStyle { get; } = (string)typeof(InvoicePreviewControl).GetField("SheetPrintStyleScript", Any)!.GetRawConstantValue()!;
 }
 
-/// <summary>Edge without a window and with a profile of its own, which prints pages with the same engine as the app's web view.</summary>
+/// <summary>Edge without a window and with a profile of its own, which takes pictures of pages such as emails.</summary>
 internal static class Edge
 {
     private static readonly string[] Places =

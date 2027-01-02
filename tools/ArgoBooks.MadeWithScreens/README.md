@@ -2,7 +2,7 @@
 
 Renders the screens of the design for the "Made with Argo Books" line the free plan prints on the documents a business sends, without a window. The app starts in a sandbox with its own settings and temp folder, opens the sample company as Wren & Finch Print Studio in Peterborough, Ontario, and adds two invoices, a sales receipt, a quote and a purchase order built the way the app's windows build them.
 
-Invoices, the quote and the receipt are rendered by the app's invoice renderer and printed to PDF by Edge without a window, which uses the same engine as the app's web view, after the same print scripts the app runs. The purchase order is the app's own PDF. Each document is saved as a PDF with a PNG of each page. The customer's invoice email is saved as a picture, and the upgrade window as a screen at 1600×900, scale 1.5, in light and dark.
+Invoices, the quote and the receipt are rendered by the app's invoice renderer and printed to PDF the way the app prints them: a second copy of the tool opens a web view in a window off the screen, runs the app's print scripts and prints with the app's own print code, so the pages have the app's real margins. The email is pictured by Edge without a window. The purchase order is the app's own PDF. Each document is saved as a PDF with a PNG of each page. The customer's invoice email is saved as a picture, and the upgrade window as a screen at 1600×900, scale 1.5, in light and dark.
 
 The design is `docs/superpowers/specs/2027-01-01-made-with-argo-books-line-design.md` in the main checkout.
 

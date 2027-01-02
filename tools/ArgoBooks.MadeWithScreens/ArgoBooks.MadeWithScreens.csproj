@@ -6,10 +6,13 @@
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Avalonia.Headless" />
+        <!-- The print worker runs a real web view, which needs the desktop window system. -->
+        <PackageReference Include="Avalonia.Desktop" />
         <PackageReference Include="Avalonia.Skia" />
         <PackageReference Include="Avalonia.Fonts.Inter" />
     </ItemGroup>

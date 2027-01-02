@@ -28,6 +28,9 @@ public static class MadeWithArgoBooks
 
     private static readonly string Size = FontSize.ToString(CultureInfo.InvariantCulture) + "pt";
 
+    /// <summary>The bottom page margin the margin copy prints with, just tall enough for the line, because the app prints every page with no margins at all.</summary>
+    public const string PageMarginBottom = "16pt";
+
     /// <summary>The line as HTML, centred under the last thing on the page.</summary>
     public static string Html() =>
         $"<div id=\"{ElementId}\" style=\"margin: 24px 0 0 0; padding: 0; text-align: center; font-family: Helvetica, Arial, sans-serif; font-size: {Size}; font-weight: 400; line-height: 1.4;\">"
@@ -50,12 +53,13 @@ public static class MadeWithArgoBooks
     /// <summary>A page opened in the browser, with the line added when it prints on the free plan, so a copy printed from the browser carries it too.</summary>
     public static string ForBrowser(string html, bool freePlan) => Prints(freePlan) ? AddTo(html) : html;
 
-    /// <summary>Moves the line out from under the content into the bottom margin of the printed page, where it is plain text because a margin cannot hold a link.</summary>
+    // The web view paints a page margin black unless the page itself is given a background.
+    /// <summary>Moves the line out from under the content into a white bottom margin made for it on each printed page, where it is plain text because a margin cannot hold a link.</summary>
     public static readonly string MoveToMarginScript =
         "(function(){var e=document.getElementById('" + ElementId + "');if(e)e.style.display='none';"
         + "if(document.getElementById('" + MarginStyleId + "'))return;"
         + "var s=document.createElement('style');s.id='" + MarginStyleId + "';s.media='print';"
-        + "s.textContent='@page { @bottom-center { content: \"" + Text + "\"; font-family: Helvetica, Arial, sans-serif; font-size: " + Size + "; font-weight: 400; color: " + Grey + "; } }';"
+        + "s.textContent='@page { margin-bottom: " + PageMarginBottom + "; background: #fff; @bottom-center { content: \"" + Text + "\"; font-family: Helvetica, Arial, sans-serif; font-size: " + Size + "; font-weight: 400; color: " + Grey + "; } }';"
         + "document.head.appendChild(s);})();";
 
     /// <summary>Takes the line off the page again, wherever it was printed.</summary>

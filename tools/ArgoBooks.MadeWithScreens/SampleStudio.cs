@@ -134,6 +134,7 @@ internal static class SampleStudio
             Line("Menu boards", 3, 85.00m),
             Line("Bag labels", 4, 42.50m),
             Line("Loyalty cards", 2, 38.00m),
+            Line("Window decals", 5, 12.00m),
             Line("Design hours", 2.5m, 60.00m));
     }
 

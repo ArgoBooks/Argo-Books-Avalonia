@@ -13,6 +13,9 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == PrintWorker.Flag)
+            return PrintWorker.Run(args[1], args[2]);
+
         var options = Options.Parse(args);
         if (options is null)
         {
