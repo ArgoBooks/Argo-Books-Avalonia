@@ -17,6 +17,12 @@ public static class WebsiteUrls
 
     public const string SteamGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/steam-integration.php";
 
+    public const string SquareGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/square-integration.php";
+
+    public const string WiseGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/wise-integration.php";
+
+    public const string QontoGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/qonto-integration.php";
+
     public const string ShopifyAppStore = "https://apps.shopify.com/argo-books";
 
     public const string SallaGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/salla-integration.php";

@@ -807,7 +807,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (e.PropertyName is nameof(SelectedCustomer) or nameof(ModalIssueDate) or nameof(SelectedCurrency) or nameof(SelectedTemplate))
                 OnIndiaChanged();
             if (e.PropertyName is nameof(SelectedCustomer))
+            {
                 FollowMexicoCustomer();
+                FollowSpainCustomer();
+            }
+            if (IsSpain && e.PropertyName is nameof(ModalIssueDate) or nameof(Total))
+                RefreshSpain();
         };
         PropertyChanged += OnCzechPropertyChanged;
 
@@ -1274,6 +1279,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         LoadSavedTax(invoice.TaxParts, invoice.TaxAmount, invoice.PricesIncludeTax, invoice.SupplyPlace);
         LoadIndiaFrom(invoice);
         LoadMexicoFrom(invoice);
+        LoadSpainFrom(invoice);
         IsLoadingDocument = false;
         UpdateTotals();
         HasCustomerError = false;
@@ -1304,6 +1310,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (item == null) return;
 
             if (await RefusedAsLockedAsync(App.CompanyManager?.CompanyData?.GetInvoice(item.Id)))
+                return;
+
+            if (!await ConfirmFrenchReportedAsync(App.CompanyManager?.CompanyData, App.CompanyManager?.CompanyData?.GetInvoice(item.Id), null, removing: true))
                 return;
 
             if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
@@ -1840,6 +1849,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         invoice.Total = WithRoundOff(exactTotal) + tcs;
         ApplyIndiaTo(invoice, exactTotal + tcs);
         ApplyMexicoTo(invoice);
+        ApplySpainTo(invoice);
     }
 
     private void GeneratePreviewHtml()
@@ -1932,6 +1942,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
+        previewInvoice.Spain = SpainToSave(Core.Services.Spain.SpainCompany.NetBase(previewInvoice));
+        previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m);
         return previewInvoice;
     }
 
@@ -1953,7 +1965,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private async Task OpenPreviewInBrowser()
     {
         if (string.IsNullOrEmpty(PreviewHtml)) return;
-        await InvoicePreviewService.PreviewInBrowserAsync(PreviewHtml, "invoice-preview");
+        await InvoicePreviewService.PreviewInBrowserAsync(MadeWithArgoBooks.ForBrowser(PreviewHtml, !App.HasPremiumFeatures), "invoice-preview");
     }
 
     [RelayCommand]
@@ -2027,7 +2039,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         if (!await ConfirmGermanPdfOnlyAsync(companyData, recipient))
             return;
 
-        if (!await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
+        if (!string.IsNullOrEmpty(_editingInvoiceId)
+            && !await ConfirmFrenchReportedAsync(companyData, companyData.GetInvoice(_editingInvoiceId), ModalIssueDate?.DateTime, removing: false))
+            return;
+
+        if (await ConfirmFrenchSendAsync(companyData) is { } frenchAnswer ? !frenchAnswer : !await ConfirmSendAsync(recipient.Name, recipient.Email, Total))
         {
             return;
         }
@@ -2236,6 +2252,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // Tax applies to the subtotal AFTER discount and the taxable fee plus shipping (docs/Calculations.md §4).
         var taxableBase = InvoiceMath.TaxableBase(invoice.Subtotal, discCalc, feeCalc, invoice.ShippingAmount);
         ApplyTaxTo(invoice, taxableBase);
+        ApplyFranceTo(invoice);
 
         // Set currency fields for multi-currency support
         invoice.OriginalCurrency = SelectedCurrencyCode;
@@ -2918,7 +2935,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         string OriginalCurrency, decimal TotalUSD, decimal Balance, decimal BalanceUSD, bool IsPendingConversion,
         decimal AmountPaid, decimal AmountRefunded, decimal AmountCredited,
         InvoiceStatus Status, InvoiceStatus? StatusBeforePayment, string? RecurringInvoiceId,
-        List<PendingConversion> Queued, ScheduleCopy? Schedule, InvoiceIndia? India, string InvoiceNumber, SeriesNumber? Series, string Id)
+        List<PendingConversion> Queued, ScheduleCopy? Schedule, InvoiceIndia? India, Core.Models.Spain.InvoiceSpain? Spain, string InvoiceNumber, SeriesNumber? Series, string Id)
     {
         public static DraftState Of(Invoice i, CompanyData companyData) => new(
             i.CustomerId, i.IssueDate, i.DueDate, i.SupplyDate, [.. i.LineItems],
@@ -2933,7 +2950,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.Status, i.StatusBeforePayment, i.RecurringInvoiceId,
             UsdConversion.Snapshot(companyData, [UsdConversion.KeyOf(i)]),
             ScheduleCopy.Of(InvoiceSendService.ScheduleFollowing(i, companyData)),
-            i.India?.Copy(), i.InvoiceNumber, i.Series, i.Id);
+            i.India?.Copy(), i.Spain is { } spain ? spain with { } : null, i.InvoiceNumber, i.Series, i.Id);
 
         public void PutInto(Invoice i, CompanyData companyData)
         {
@@ -2976,6 +2993,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.StatusBeforePayment = StatusBeforePayment;
             i.RecurringInvoiceId = RecurringInvoiceId;
             i.India = India?.Copy();
+            i.Spain = Spain is { } spain ? spain with { } : null;
             i.InvoiceNumber = InvoiceNumber;
             i.Series = Series;
             i.UpdatedAt = DateTime.UtcNow;
@@ -3076,6 +3094,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringEndDate = null;
         ResetIndia();
         ResetMexico();
+        ResetSpain();
         ResetCzech();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;

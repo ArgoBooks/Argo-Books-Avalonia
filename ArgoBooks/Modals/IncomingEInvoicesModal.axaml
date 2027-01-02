@@ -30,7 +30,7 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style Selector="Button.pill.selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="Border.status">
@@ -68,7 +68,7 @@
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
         <Style Selector="ListBox.incoming ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
         </Style>
         <Style Selector="TextBlock.head">
             <Setter Property="FontSize" Value="13" />
@@ -290,6 +290,84 @@
                                                 <Button Grid.Column="1" Classes="secondary-button" VerticalAlignment="Center" Content="{Binding SatCheckText}"
                                                         Command="{Binding CheckSatStatusCommand}" IsEnabled="{Binding !IsCheckingSat}" />
                                             </Grid>
+
+                                            <!-- France: the invoice's statuses, and the ones you send back as the buyer -->
+                                            <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="16,12" IsVisible="{Binding ShowFrenchStatus}">
+                                                <StackPanel Spacing="10">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Text="{loc:Loc 'Status with the supplier'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1" Classes="status" Classes.added="{Binding IsFrenchOk}" Classes.look="{Binding IsFrenchWaiting}"
+                                                                Classes.rejected="{Binding IsFrenchFailed}">
+                                                            <TextBlock Text="{Binding FrenchStatusName}" />
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding FrenchStatusMeaning}" FontSize="13" TextWrapping="Wrap" />
+                                                    <ItemsControl ItemsSource="{Binding FrenchHistory}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:EInvoiceHistoryRow">
+                                                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,5">
+                                                                    <Panel Grid.Column="0" Width="18" Margin="0,1,8,0" VerticalAlignment="Top">
+                                                                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="13" Height="13"
+                                                                                  Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsDone}" />
+                                                                        <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="13" Height="13"
+                                                                                  Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding IsFailed}" />
+                                                                    </Panel>
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                    <TextBlock Grid.Column="2" Text="{Binding Time}" FontSize="12" Margin="10,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <StackPanel Spacing="8" IsVisible="{Binding HasFrenchChoices}">
+                                                        <ItemsControl ItemsSource="{Binding FrenchChoices}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <UniformGrid Columns="2" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:FrenchBuyerChoice">
+                                                                    <Panel Margin="0,0,8,8">
+                                                                        <Button Classes="secondary-button" Content="{Binding Text}" IsVisible="{Binding !IsDanger}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                                                Command="{Binding $parent[ItemsControl].((vm:IncomingEInvoicesModalViewModel)DataContext).SetFrenchStatusCommand}"
+                                                                                CommandParameter="{Binding}" />
+                                                                        <Button Classes="secondary-button" Content="{Binding Text}" IsVisible="{Binding IsDanger}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Foreground="{DynamicResource ErrorBrush}"
+                                                                                Command="{Binding $parent[ItemsControl].((vm:IncomingEInvoicesModalViewModel)DataContext).SetFrenchStatusCommand}"
+                                                                                CommandParameter="{Binding}" />
+                                                                    </Panel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <TextBlock Classes="sub" Text="{Binding FrenchChoicesHint}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- France: the reason sent with a refusal, dispute or request -->
+                                            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                    CornerRadius="8" Padding="16,12" IsVisible="{Binding IsFrenchReasonOpen}">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="{Binding FrenchReasonHeading}" FontSize="14" FontWeight="SemiBold" />
+                                                    <TextBlock Classes="sub" Text="{Binding FrenchReasonHint}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="field" Text="{loc:Loc Reason}" Margin="0,4,0,0" />
+                                                    <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch" ItemsSource="{Binding FrenchReasons}"
+                                                              SelectedItem="{Binding SelectedFrenchReason}" />
+                                                    <TextBox Classes="form-input" Text="{Binding FrenchReasonNote, Mode=TwoWay}" MaxLength="500" AcceptsReturn="True"
+                                                             TextWrapping="Wrap" MinHeight="60" PlaceholderText="{loc:Loc 'A note for the supplier'}" />
+                                                    <Border Background="{DynamicResource WarningLightBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasRefusedExpense}">
+                                                        <StackPanel Spacing="8">
+                                                            <TextBlock Text="{Binding RefusedExpenseText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource WarningTextBrush}" />
+                                                            <CheckBox IsChecked="{Binding RemoveRefusedExpense, Mode=TwoWay}" IsVisible="{Binding CanRemoveRefusedExpense}">
+                                                                <TextBlock Text="{Binding RemoveRefusedExpenseText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource WarningTextBrush}" />
+                                                            </CheckBox>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                                        <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CancelFrenchReasonCommand}" />
+                                                        <Button Classes="danger-button" Content="{Binding FrenchReasonButton}" Command="{Binding SendFrenchReasonCommand}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
 
                                             <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="16,12" IsVisible="{Binding IsReadable}">
                                                 <StackPanel Spacing="10">

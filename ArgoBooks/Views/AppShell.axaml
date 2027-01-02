@@ -365,6 +365,7 @@
         <modals:ZaPayrollModals DataContext="{Binding ZaPayrollHub}" />
         <modals:SgPayrollModals DataContext="{Binding SgPayrollHub}" />
         <modals:IePayrollModals DataContext="{Binding IePayrollHub}" />
+        <modals:NonprofitModals DataContext="{Binding NonprofitHub}" />
         <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
         <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />
         <modals:UsYearEndModal DataContext="{Binding UsYearEndModalViewModel}" />
@@ -379,6 +380,10 @@
         <modals:Gstr1Modal DataContext="{Binding Gstr1ModalViewModel}" />
         <modals:Gstr1ChangesModal DataContext="{Binding Gstr1ChangesModalViewModel}" />
         <modals:Gstr3bModal DataContext="{Binding Gstr3bModalViewModel}" />
+        <modals:SpainReturnModal DataContext="{Binding SpainReturnModalViewModel}" />
+        <!-- The settings window opens these two, so they are declared after it and draw on top. -->
+        <modals:VerifactuRecordsModal DataContext="{Binding VerifactuRecordsModalViewModel}" />
+        <modals:VerifactuDeclarationModal DataContext="{Binding VerifactuDeclarationModalViewModel}" />
         <modals:Gstr9Modal DataContext="{Binding Gstr9ModalViewModel}" />
         <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
         <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
@@ -400,6 +405,10 @@
 
         <!-- Incoming supplier invoices, opened from the Expenses page -->
         <modals:IncomingEInvoicesModal DataContext="{Binding IncomingEInvoicesModalViewModel}" />
+
+        <!-- French invoices open the send window from the invoice modal, and e-reporting opens from Settings, so both draw on top. -->
+        <modals:FrenchSendModal DataContext="{Binding FrenchSendModalViewModel}" />
+        <modals:FrenchEReportingModal DataContext="{Binding FrenchEReportingModalViewModel}" />
 
         <!-- Connecting to ZATCA opens from Settings, and the UAE send window from the invoice window, so both draw on top. -->
         <modals:ZatcaConnectModal DataContext="{Binding ZatcaConnectModalViewModel}" />

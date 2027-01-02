@@ -153,6 +153,64 @@ public class CompanyManager : IDisposable
         }
     }
 
+    /// <summary>The path of a file kept with the company, such as a nonprofit's receipt signature, or null when it is not there.</summary>
+    public string? CompanyFilePath(string fileName, string? folder = null)
+    {
+        if (KeptFilePath(fileName, folder) is not { } path)
+            return null;
+        return File.Exists(path) ? path : null;
+    }
+
+    // Both parts are cut to a bare name, so a crafted name in a company file can't reach outside its working folder.
+    private string? KeptFilePath(string fileName, string? folder)
+    {
+        if (_currentTempDirectory == null || string.IsNullOrWhiteSpace(Path.GetFileName(fileName)))
+            return null;
+        var directory = string.IsNullOrWhiteSpace(folder) ? _currentTempDirectory : Path.Combine(_currentTempDirectory, Path.GetFileName(folder));
+        return Path.Combine(directory, Path.GetFileName(fileName));
+    }
+
+    /// <summary>Writes files kept with the company, such as issued donation receipts, so the next save packs them into the company file.</summary>
+    public Task WriteCompanyFilesAsync(IReadOnlyList<(string Name, byte[] Bytes)> files, string? folder = null)
+    {
+        if (CompanyData == null || _currentTempDirectory == null)
+            throw new InvalidOperationException("No company is currently open.");
+
+        return WriteTempFilesAsync(() => Task.Run(() =>
+        {
+            foreach (var (name, bytes) in files)
+            {
+                if (KeptFilePath(name, folder) is not { } path)
+                    continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, bytes);
+            }
+        }));
+    }
+
+    /// <summary>Puts a kept file back as it was, for undo and redo: writes the bytes, or deletes the file when there are none.</summary>
+    public void RestoreCompanyFile(string fileName, byte[]? bytes, Action? whenWritten = null, string? folder = null)
+    {
+        if (CompanyData == null || _currentTempDirectory == null) return;
+
+        WriteTempFilesWhenFree(() =>
+        {
+            if (KeptFilePath(fileName, folder) is { } path)
+            {
+                if (bytes != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    File.WriteAllBytes(path, bytes);
+                }
+                else if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            whenWritten?.Invoke();
+        });
+    }
+
     private const string CustomerAvatarSubdirectory = "customer_avatars";
     private const string SupplierAvatarSubdirectory = "supplier_avatars";
     private const int AvatarMaxDimension = 256;
@@ -2576,7 +2634,7 @@ public class CompanyManager : IDisposable
             mobileSync.SyncRevision++;
     }
 
-    /// <summary>Keeps how far the Stripe, API, Shopify and Steam imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
+    /// <summary>Keeps how far the Stripe, API, Shopify, Steam, Square and Qonto imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
     private static void KeepImportProgressAsSaved(Models.Integrations.IntegrationsSettings toWrite, Models.Integrations.IntegrationsSettings saved)
     {
         // Disconnecting starts the import over, and that is saved at once.
@@ -2599,6 +2657,24 @@ public class CompanyManager : IDisposable
             toWrite.Steam.Highwatermark = saved.Steam.Highwatermark;
             toWrite.Steam.LastSyncTime = saved.Steam.LastSyncTime;
         }
+        if (toWrite.SquareIfUsed is { } square)
+        {
+            var savedSquare = saved.SquareIfUsed ?? new();
+            if (square.Connected)
+                square.LastSyncTime = savedSquare.LastSyncTime;
+            square.ImportedDays = savedSquare.ImportedDays;
+            square.ImportedPayouts = savedSquare.ImportedPayouts;
+        }
+        if (toWrite.QontoIfUsed is { } qonto)
+            KeepBankFeedProgressAsSaved(qonto, saved.QontoIfUsed ?? new());
+    }
+
+    /// <summary>Keeps the time each connected bank account was last read as the file has it, because the lines that read brought in wait for the full save.</summary>
+    private static void KeepBankFeedProgressAsSaved(Models.Integrations.BankFeedSettings toWrite, Models.Integrations.BankFeedSettings saved)
+    {
+        toWrite.LastSyncTime = saved.LastSyncTime;
+        foreach (var account in toWrite.Accounts)
+            account.LastSyncTime = saved.Accounts.FirstOrDefault(a => a.Id == account.Id)?.LastSyncTime;
     }
 
     /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>

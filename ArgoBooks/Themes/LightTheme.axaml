@@ -76,10 +76,6 @@
          as one amber object instead of black-on-cream. -->
     <Color x:Key="WarningNoticeBgColor">#FEF3C7</Color>
     <Color x:Key="WarningNoticeTextColor">#78350F</Color>
-    <Color x:Key="ErrorNoticeBgColor">#FEE2E2</Color>
-    <Color x:Key="ErrorNoticeTextColor">#B91C1C</Color>
-    <Color x:Key="InfoNoticeBgColor">#F0F9FF</Color>
-    <Color x:Key="InfoNoticeTextColor">#0C4A6E</Color>
 
     <!-- Customer tag chip text: dark shades so the small text reads on the pale chip backgrounds. -->
     <Color x:Key="TagChipRedTextColor">#991B1B</Color>
@@ -150,10 +146,6 @@
     <SolidColorBrush x:Key="WarningIconBgBrush" Color="{StaticResource WarningIconBgColor}" />
     <SolidColorBrush x:Key="WarningNoticeBgBrush" Color="{StaticResource WarningNoticeBgColor}" />
     <SolidColorBrush x:Key="WarningNoticeTextBrush" Color="{StaticResource WarningNoticeTextColor}" />
-    <SolidColorBrush x:Key="ErrorNoticeBgBrush" Color="{StaticResource ErrorNoticeBgColor}" />
-    <SolidColorBrush x:Key="ErrorNoticeTextBrush" Color="{StaticResource ErrorNoticeTextColor}" />
-    <SolidColorBrush x:Key="InfoNoticeBgBrush" Color="{StaticResource InfoNoticeBgColor}" />
-    <SolidColorBrush x:Key="InfoNoticeTextBrush" Color="{StaticResource InfoNoticeTextColor}" />
     <SolidColorBrush x:Key="InfoIconBgBrush" Color="{StaticResource InfoIconBgColor}" />
     <SolidColorBrush x:Key="TagChipRedTextBrush" Color="{StaticResource TagChipRedTextColor}" />
     <SolidColorBrush x:Key="TagChipYellowTextBrush" Color="{StaticResource TagChipYellowTextColor}" />

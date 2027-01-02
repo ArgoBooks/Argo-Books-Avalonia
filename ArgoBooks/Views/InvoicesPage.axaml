@@ -448,7 +448,7 @@
                     </Border>
                 </table:ArgoTable.HeaderInfoContent>
 
-                <!-- Extra Buttons Content (Template Designer, document numbers for a company numbering from series, and e-way bills for one selling goods in India) -->
+                <!-- Extra Buttons Content (Template Designer, document numbers for a company numbering from series, e-way bills for one selling goods in India, and a French business's e-reporting) -->
                 <table:ArgoTable.ExtraButtonsContent>
                     <StackPanel Orientation="Horizontal" Spacing="{Binding $parent[table:ArgoTable].HeaderSpacing}">
                         <Button Classes="secondary-button"
@@ -461,6 +461,19 @@
                                 <PathIcon Data="{x:Static icons:Icons.Suppliers}"
                                           Width="16" Height="16" />
                                 <TextBlock Text="{loc:Loc 'E-way bills'}"
+                                           IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding OpenFrenchEReportingCommand}"
+                                IsVisible="{Binding ShowsFrenchEReporting}"
+                                ToolTip.Tip="{loc:Loc 'E-reporting'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.BarChart}"
+                                          Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc 'E-reporting'}"
                                            IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
                             </StackPanel>
                         </Button>

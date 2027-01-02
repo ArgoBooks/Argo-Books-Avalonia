@@ -185,6 +185,11 @@ public class CorrectionNote : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ReasonText { get; set; }
 
+    /// <summary>How much a Spanish rectificativa moves the IRPF the customer withholds: below zero when it lowers the base.</summary>
+    [JsonPropertyName("irpfChange")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal IrpfChange { get; set; }
+
     /// <summary>The code of the tax authority's reason for the document, such as ZATCA's "returned" or PINT AE's DL8.61.1.D.</summary>
     [JsonPropertyName("reasonCode")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -244,6 +249,7 @@ public class CorrectionNote : IRecord
         ReasonText = from.ReasonText;
         ReasonCode = from.ReasonCode;
         SatMotive = from.SatMotive;
+        IrpfChange = from.IrpfChange;
         Tax = from.Tax;
         RoundOff = from.RoundOff;
         Total = from.Total;

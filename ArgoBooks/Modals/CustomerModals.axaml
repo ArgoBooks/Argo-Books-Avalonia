@@ -115,6 +115,13 @@
                                 <TextBox Text="{Binding ModalTaxNumber, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'For business customers'}" MaxLength="50" controls:FieldFocus.Name="TaxNumber" />
                             </StackPanel>
 
+                            <!-- A Spanish professional's business customers withhold IRPF from every invoice. -->
+                            <StackPanel Spacing="4" IsVisible="{Binding ShowsSpainIrpf}">
+                                <CheckBox IsChecked="{Binding ModalWithholdsIrpf}" Content="{loc:Loc 'Withholds IRPF from my invoices'}" />
+                                <TextBlock Text="{loc:Loc 'Tick this for a business or professional in Spain. Private customers and customers abroad withhold nothing.'}"
+                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" Margin="28,0,0,0" />
+                            </StackPanel>
+
                             <!-- An Indian company's customers have a GST status and GSTIN in place of the tax number -->
                             <Panel IsVisible="{Binding IsIndia}">
                                 <controls:IndiaCustomerFields DataContext="{Binding India}" />
@@ -123,6 +130,13 @@
                             <Panel IsVisible="{Binding EInvoicingFields.IsShown}">
                                 <controls:CustomerEInvoicingFields DataContext="{Binding EInvoicingFields}" />
                             </Panel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding DonorTaxId.IsShown}">
+                                <TextBlock Text="{Binding DonorTaxId.Label}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBox Text="{Binding DonorTaxId.Value, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                <TextBlock Text="{Binding DonorTaxId.Error}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" IsVisible="{Binding DonorTaxId.HasError}" />
+                                <TextBlock Text="{Binding DonorTaxId.Help}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Email'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />

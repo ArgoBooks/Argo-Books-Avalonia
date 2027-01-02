@@ -6,6 +6,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -70,10 +71,22 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         }
     }
 
+    protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(LinesIntroText));
+        ShowCoverage();
+        foreach (var row in _allRows)
+            row.Refresh(null);
+        base.OnLanguageChanged(sender, e);
+    }
+
     private void OnNavigated(object? sender, NavigationEventArgs e)
     {
         if (e.PageName == PageNames.BankMatching)
+        {
             Reload();
+            _ = QontoFeedSchedule.SyncOnOpenAsync();
+        }
     }
 
     private void OnCandidateChosen(object? sender, BankMatchChosenEventArgs e)
@@ -116,6 +129,35 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
 
     [ObservableProperty]
     private int _unmatchedBookCount;
+
+    /// <summary>All accounts, each connected bank account, and the statement files, when there is more than one to choose from.</summary>
+    public ObservableCollection<BankAccountOption> Accounts { get; } = [];
+
+    [ObservableProperty]
+    private BankAccountOption? _selectedAccount;
+
+    public bool HasAccounts => Accounts.Count > 2;
+
+    /// <summary>The line above the bank lines, naming the connected account when one is chosen.</summary>
+    public string LinesIntroText => SelectedAccount switch
+    {
+        { Provider: { } provider, LastSync: null, StatementUpTo: not null } account =>
+            "Lines from {0}, imported from your {1} statements. Match each one to a recorded transaction, or ignore lines you do not need to track.".TranslateFormat(account.Name, provider),
+        { Provider: { } provider } account =>
+            "Lines from {0}, synced from {1}. Match each one to a recorded transaction, or ignore lines you do not need to track.".TranslateFormat(account.Name, provider),
+        _ => "Lines from your imported bank statement(s). Match each one to a recorded transaction, or ignore lines you do not need to track.".Translate()
+    };
+
+    private bool _loadingAccounts;
+
+    partial void OnSelectedAccountChanged(BankAccountOption? value)
+    {
+        OnPropertyChanged(nameof(LinesIntroText));
+        if (_loadingAccounts)
+            return;
+        ShowCoverage();
+        RunMatchingAndRebuild();
+    }
 
     #endregion
 
@@ -274,30 +316,94 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         }
 
         HasSession = true;
+        LoadAccounts(data);
+        ShowCoverage();
+        RunMatchingAndRebuild();
+    }
+
+    /// <summary>Lists the connected bank accounts, keeping the one chosen before when it is still there.</summary>
+    private void LoadAccounts(CompanyData data)
+    {
+        _loadingAccounts = true;
+        var chosen = SelectedAccount?.Id;
+        Accounts.Clear();
+        Accounts.Add(new BankAccountOption(null, "All accounts".Translate(), null, null, null));
+        var feeds = FeedsRelease.Ready
+            ? new[] { ("Wise", "wise", data.Settings.Integrations.Wise), ("Qonto", "qonto", data.Settings.Integrations.Qonto) }
+            : [];
+        foreach (var (provider, prefix, feed) in feeds)
+        {
+            foreach (var account in feed.Accounts.Where(a => a.Included))
+            {
+                var id = prefix + ":" + account.Id;
+                if (data.BankImportSessions.Any(s => s.FeedAccountId == id))
+                    Accounts.Add(new BankAccountOption(id, account.Name, account.Currency, provider, account.LastSyncTime ?? feed.LastSyncTime,
+                        account.StatementUpTo));
+            }
+        }
+        if (data.BankImportSessions.Any(s => s.FeedAccountId == null))
+            Accounts.Add(new BankAccountOption(BankAccountOption.FilesId, "Imported statements".Translate(), null, null, null));
+        SelectedAccount = Accounts.FirstOrDefault(a => a.Id == chosen) ?? Accounts[0];
+        OnPropertyChanged(nameof(HasAccounts));
+        _loadingAccounts = false;
+    }
+
+    /// <summary>"Statements imported up to Oct 31", or when the chosen connected account last synced.</summary>
+    private void ShowCoverage()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null)
+            return;
+        if (SelectedAccount is { Provider: { } provider, LastSync: { } synced })
+        {
+            ImportedUpToText = "Synced from {0} on {1} at {2}".TranslateFormat(provider, DateFormatService.Format(synced),
+                synced.ToString(TimeZoneService.Is24HourFormat ? "HH:mm" : "h:mm tt"));
+            return;
+        }
+        if (SelectedAccount is { Provider: { } fileProvider, StatementUpTo: { } upTo })
+        {
+            ImportedUpToText = "{0} statement imported up to {1}".TranslateFormat(fileProvider, DateFormatService.Format(upTo));
+            return;
+        }
         ImportedUpToText = BankImportReminder.Coverage(data) is { } coverage
             ? "Statements imported up to {0}".TranslateFormat(DateFormatService.Format(coverage.UpTo))
             : string.Empty;
-        RunMatchingAndRebuild();
     }
+
+    private bool InSelectedAccount(BankImportSession session) => SelectedAccount?.Id switch
+    {
+        null => true,
+        BankAccountOption.FilesId => session.FeedAccountId == null,
+        var id => session.FeedAccountId == id
+    };
+
+    /// <summary>The currency a book record is kept in, so an account in euros looks only at records in euros.</summary>
+    private static string RecordCurrency(CompanyData data, BookRecordRef record) => record.Currency ?? data.Settings.Localization.Currency;
 
     private void RunMatchingAndRebuild()
     {
         var data = App.CompanyManager?.CompanyData;
         if (data == null) return;
 
-        var allLines = data.BankImportSessions.SelectMany(s => s.Lines).ToList();
+        var allLines = data.BankImportSessions.Where(InSelectedAccount).SelectMany(s => s.Lines).ToList();
         _result = _matcher.MatchDeterministic(allLines, data, _options);
         _candidatesByLineId = _result.CandidatesByLineId;
 
+        var feedAccountOf = data.BankImportSessions.Where(s => s.FeedAccountId != null)
+            .SelectMany(s => s.Lines.Select(l => (Line: l, s.FeedAccountId)))
+            .DistinctBy(p => p.Line)
+            .ToDictionary(p => p.Line, p => p.FeedAccountId);
         _allRows.Clear();
         foreach (var line in _result.Lines)
         {
             var top = ResolveTopCandidate(line)
                       ?? (line.MatchStatus == BankLineMatchStatus.Matched ? BuildMatchedCandidate(line) : null);
-            _allRows.Add(new BankLineRow(line, top));
+            _allRows.Add(new BankLineRow(line, top) { FeedAccountId = feedAccountOf.GetValueOrDefault(line) });
         }
 
-        _allMissing = _result.UnmatchedBookRecords;
+        _allMissing = SelectedAccount?.Currency is { } currency
+            ? _result.UnmatchedBookRecords.Where(r => RecordCurrency(data, r) == currency).ToList()
+            : _result.UnmatchedBookRecords;
         UnmatchedBookCount = _allMissing.Count;
         RefreshMissing();
 
@@ -478,7 +584,9 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             if (recordAmount.HasValue)
                 difference += Math.Abs(row.Line.Amount - recordAmount.Value);
         }
-        MatchedDifferenceDisplay = CurrencyService.Format(difference);
+        MatchedDifferenceDisplay = SelectedAccount?.Currency is { } currency
+            ? Core.Models.Common.CurrencyInfo.GetByCode(currency).Format(difference)
+            : CurrencyService.Format(difference);
     }
 
     /// <summary>Returns the matched record's amount aligned to bank sign convention, or null.</summary>
@@ -726,6 +834,43 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         RefreshAfterMatchChange(line);
     }
 
+    /// <summary>Records money out of a connected account or a Wise statement as an expense matched to the line, with the bank's fees, VAT and receipts, as one undo step.</summary>
+    [RelayCommand]
+    private void RecordAsExpense(BankLineRow? row)
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (row is not { CanRecordAsExpense: true, FeedAccountId: { } feedAccountId } || data == null) return;
+        var line = row.Line;
+
+        var feeItem = FeedLineExpense.BankOf(feedAccountId) == "Qonto" ? "Qonto fees".Translate() : "Wise fees".Translate();
+        var before = CaptureMatchState(line);
+        var creation = new BankLineImportService().CreateFromLines(data, [FeedLineExpense.Resolution(data, line, feedAccountId, feeItem)]);
+        _candidatesByLineId.Remove(line.Id);
+        var after = CaptureMatchState(line);
+        var receipts = new AttachedReceipts();
+
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            "Record as expense".Translate(),
+            () =>
+            {
+                receipts.TakeOut(data);
+                creation.Undo(data);
+                RestoreMatchState(line, before, data);
+                RefreshAfterMatchChange(line);
+            },
+            () =>
+            {
+                creation.Redo(data);
+                receipts.PutBack(data);
+                RestoreMatchState(line, after, data);
+                RefreshAfterMatchChange(line);
+                _ = QontoFeedSchedule.AttachReceiptsAsync(line, receipts);
+            }));
+
+        RefreshAfterMatchChange(line);
+        _ = QontoFeedSchedule.AttachReceiptsAsync(line, receipts);
+    }
+
     /// <summary>The loan forms, which a test can replace since the app's own exist only inside the running shell.</summary>
     internal LoanModalsViewModel? LoanModals { get; set; }
 
@@ -869,6 +1014,8 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             }));
 
         RefreshAfterMatchChange(line);
+        if (candidate.RecordType == BookRecordType.Expense)
+            _ = QontoFeedSchedule.AttachReceiptsAsync(line);
     }
 
     /// <summary>The bills among the records, taken before a match or unlink that can pay them or owe them again.</summary>
@@ -1053,7 +1200,20 @@ public partial class BankLineRow : ObservableObject
 
     public string DateDisplay => Line.Date == DateTime.MinValue ? "-" : Line.Date.ToString(Core.Data.DateFormats.Short);
     public string Description => string.IsNullOrWhiteSpace(Line.Description) ? "-" : Line.Description;
-    public string AmountDisplay => CurrencyService.Format(Line.Amount);
+    public string AmountDisplay => Line.Currency is { } currency
+        ? Core.Models.Common.CurrencyInfo.GetByCode(currency).Format(Line.Amount)
+        : CurrencyService.Format(Line.Amount);
+
+    /// <summary>The connected account or Wise statement the line came from, or null for a statement file.</summary>
+    public string? FeedAccountId { get; init; }
+
+    /// <summary>Whether the row offers to record the line as an expense: money out of a connected account or a Wise statement, not matched yet.</summary>
+    public bool CanRecordAsExpense => FeedsRelease.Ready && FeedLineExpense.CanRecord(FeedAccountId, Line);
+
+    /// <summary>True when the bank holds a receipt for the line, such as one added to a card payment in Qonto.</summary>
+    public bool HasReceipt => Line.Attachments is { Count: > 0 };
+
+    public string? ReceiptTip => Line.Attachments is { Count: > 0 } files ? string.Join(", ", files.Select(f => f.FileName)) : null;
     public string AmountColor => Line.Amount < 0 ? AppColors.ExpenseRed : AppColors.Success;
 
     public string StatusDisplay => Line.MatchStatus switch
@@ -1080,6 +1240,37 @@ public partial class BankLineRow : ObservableObject
     /// <summary>True when the line can still be matched or ignored (not matched, not ignored).</summary>
     public bool IsActionable => IsUnmatched || IsSuggested;
 
+    /// <summary>Why a line was set aside by itself, from what the line records rather than stored text, so it shows in the chosen language.</summary>
+    private static string IgnoredBecause(BankStatementLine line)
+    {
+        if (line.TransferAccountId is { } other)
+            return line.Amount < 0 ? "Moved to {0}".TranslateFormat(AccountName(other)) : "Moved from {0}".TranslateFormat(AccountName(other));
+        if (line.SquarePayoutId != null)
+            return "Square payout (already imported)".Translate();
+        if (line.ShopifyPayoutId != null)
+            return "Shopify payout (already imported)".Translate();
+        if (line.StripePayoutId != null)
+            return "Stripe payout (already imported)".Translate();
+        return "-";
+    }
+
+    /// <summary>The name Bank Matching gives an account such as "wise:GBP", as the business named it in Settings.</summary>
+    private static string AccountName(string accountId)
+    {
+        var parts = accountId.Split(':', 2);
+        var integrations = App.CompanyManager?.CompanyData?.Settings.Integrations;
+        var feed = parts[0] switch
+        {
+            "wise" => integrations?.WiseIfUsed,
+            "qonto" => integrations?.QontoIfUsed,
+            _ => null
+        };
+        var id = parts.Length > 1 ? parts[1] : accountId;
+        return feed?.Accounts.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.OrdinalIgnoreCase))?.Name is { Length: > 0 } name
+            ? name
+            : parts[0] == "wise" ? "Wise " + id : id;
+    }
+
     /// <summary>Recomputes display properties after the line's status changes.</summary>
     public void Refresh(BankMatchCandidate? confirmed, BankMatchCandidate? suggested = null)
     {
@@ -1092,6 +1283,7 @@ public partial class BankLineRow : ObservableObject
             BankLineMatchStatus.Suggested => TopCandidate != null
                 ? $"{TopCandidate.RecordDescription} ({TopCandidate.Confidence:P0})"
                 : "-",
+            BankLineMatchStatus.Ignored => FeedsRelease.Ready ? IgnoredBecause(Line) : "-",
             _ => "-"
         };
 
@@ -1102,5 +1294,16 @@ public partial class BankLineRow : ObservableObject
         OnPropertyChanged(nameof(IsUnmatched));
         OnPropertyChanged(nameof(IsIgnored));
         OnPropertyChanged(nameof(IsActionable));
+        OnPropertyChanged(nameof(CanRecordAsExpense));
     }
+}
+
+/// <summary>An account Bank Matching can show on its own: a connected bank account, the statement files, or all of them.</summary>
+/// <param name="StatementUpTo">For a Wise balance whose lines came from statement files, the last day those files cover.</param>
+public sealed record BankAccountOption(string? Id, string Name, string? Currency, string? Provider, DateTime? LastSync, DateTime? StatementUpTo = null)
+{
+    /// <summary>The lines imported from statement files rather than a connected bank.</summary>
+    public const string FilesId = "files";
+
+    public override string ToString() => Name;
 }

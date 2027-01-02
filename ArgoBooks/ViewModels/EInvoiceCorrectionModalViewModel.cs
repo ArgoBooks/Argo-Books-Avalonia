@@ -262,6 +262,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         BuildRows();
         Recalculate();
         ShowMexico(customer);
+        ShowSpain(customer);
         ShowGulf();
         IsOpen = true;
     }
@@ -377,6 +378,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         Totals.Add(TotalRow(rate is { } r ? $"{vat} {r.ToString("0.##", CultureInfo.CurrentCulture)}%" : vat,
             figures.Before.Vat, figures.After.Vat, figures.Difference.Vat, currency, false));
         Totals.Add(TotalRow(total, figures.Before.Total, figures.After.Total, figures.Difference.Total, currency, true));
+        var owed = figures.Difference.Total - AddSpainWithholding(figures, currency);
 
         var document = CorrectionDocuments.For(Country, Kind);
         DocumentName = document.Name.Translate();
@@ -385,7 +387,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         if (IsMexico && Kind == CorrectionKind.CancelInFull)
             NumberText = "None. The CFDI itself is cancelled.".Translate();
         IssueDateText = DateFormatService.Format(_note.Date);
-        InfoLine = Info(document, number, figures.Difference.Total, currency);
+        InfoLine = Info(document, number, owed, currency);
     }
 
     private List<LineItem> AfterLines()
@@ -422,6 +424,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (IsMexico)
             return MexicoInfo(number, difference, currency);
+        if (IsSpain)
+            return SpainInfo(number, difference, currency);
         if (GulfInfo(document, number, difference, currency) is { } gulf)
             return gulf;
         var record = _invoice!.EInvoice!;

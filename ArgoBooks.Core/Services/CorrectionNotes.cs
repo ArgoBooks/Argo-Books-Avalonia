@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.India;
+using ArgoBooks.Core.Services.Spain;
 using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
@@ -132,9 +133,11 @@ public static partial class CorrectionNotes
     public static CorrectionNoteEffect Effect(CompanyData data, Invoice invoice, CorrectionNote note)
     {
         var owed = InvoiceTotalsService.Owes(invoice, data.Payments) + OpenDebits(data, invoice, note.Id);
+        // A Spanish rectificativa also moves the IRPF the customer withholds, and so what they pay.
+        var withheld = owed - note.IrpfChange;
         return note.Kind == DocumentKind.DebitNote
-            ? new CorrectionNoteEffect(owed, owed + note.Total, 0m)
-            : new CorrectionNoteEffect(owed, Math.Max(0m, owed - note.Total), Math.Max(0m, note.Total - owed));
+            ? new CorrectionNoteEffect(owed, withheld + note.Total, 0m)
+            : new CorrectionNoteEffect(owed, Math.Max(0m, withheld - note.Total), Math.Max(0m, note.Total - withheld));
     }
 
     // Debit notes not yet paid add to what the customer owes on the invoice.
@@ -193,7 +196,7 @@ public static partial class CorrectionNotes
 
     private static CorrectionNoteBooks Credit(CompanyData data, Invoice invoice, CorrectionNote note)
     {
-        var owed = InvoiceTotalsService.Owes(invoice, data.Payments);
+        var owed = InvoiceTotalsService.Owes(invoice, data.Payments) - note.IrpfChange;
         var credit = Math.Min(note.Total, owed);
         var paidPart = note.Total - credit;
         var refundNow = note.Settlement == CorrectionNoteSettlement.RefundNow && paidPart > 0;
@@ -631,6 +634,7 @@ public sealed class CorrectionNoteBooks
     /// <summary>Works the invoice's paid, credited and owed figures out again from its payments.</summary>
     public void Recalculate(CompanyData data, Invoice invoice)
     {
+        SpainCompany.RefreshWithholding(data, invoice);
         InvoiceTotalsService.Recalculate(invoice, data.Payments);
         InvoiceTotalsService.SyncLinkedRevenueStatus(invoice, data.Revenues);
     }

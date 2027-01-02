@@ -13,8 +13,7 @@ namespace ArgoBooks.ViewModels;
 public partial class SettingsModalViewModel
 {
     /// <summary>Salla publishes its payment fees for Saudi stores only, and the sync works them out from those rates, so the tab shows for a Saudi company.</summary>
-    public bool IsSallaTabVisible =>
-        Core.Data.Countries.Find(App.CompanyManager?.CompanyData?.Settings.Company.Country)?.Code == "SA";
+    public bool IsSallaTabVisible => Core.Services.Gulf.SaudiRelease.IsOn(App.CompanyManager?.CompanyData);
 
     [ObservableProperty]
     private bool _sallaConnected;
