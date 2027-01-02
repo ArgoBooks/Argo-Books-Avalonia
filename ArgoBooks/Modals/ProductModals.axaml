@@ -169,6 +169,8 @@
                                 <StackPanel Spacing="6">
                                     <TextBlock Text="{loc:Loc 'Retail price, for Third Schedule goods'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBox Text="{Binding ModalPakistanRetailPrice, Mode=TwoWay}" Classes="form-input" />
+                                    <TextBlock Text="{Binding ModalPakistanRetailPriceError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap"
+                                               IsVisible="{Binding ModalPakistanRetailPriceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <TextBlock Text="{loc:Loc 'Only for goods taxed on the retail price printed on them. Leave it empty for other goods.'}"
                                                FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                                 </StackPanel>

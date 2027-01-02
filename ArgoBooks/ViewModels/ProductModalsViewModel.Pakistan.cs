@@ -28,6 +28,9 @@ public partial class ProductModalsViewModel
     [ObservableProperty]
     private string? _modalPakistanHsCodeError;
 
+    [ObservableProperty]
+    private string? _modalPakistanRetailPriceError;
+
     /// <summary>FBR's units as PRAL's list gives them, or the ones its documents show until Test connection has read the list, with the saved one kept.</summary>
     [ObservableProperty]
     private IReadOnlyList<string> _pakistanUnitChoices = FbrDigitalInvoicing.Units;
@@ -45,6 +48,7 @@ public partial class ProductModalsViewModel
         ModalPakistanUnit = product?.Pakistan?.FbrUnit ?? string.Empty;
         ModalPakistanRetailPrice = product?.Pakistan?.RetailPrice is { } retail ? retail.ToString("0.##", CultureInfo.CurrentCulture) : string.Empty;
         ModalPakistanHsCodeError = null;
+        ModalPakistanRetailPriceError = null;
         var data = App.CompanyManager?.CompanyData;
         IReadOnlyList<string> units = data != null && FbrDigitalInvoicing.SettingsOf(data) is { Units.Count: > 0 } settings ? settings.Units : FbrDigitalInvoicing.Units;
         PakistanUnitChoices = ModalPakistanUnit.Length > 0 && !units.Contains(ModalPakistanUnit) ? [ModalPakistanUnit, .. units] : units;
@@ -81,9 +85,14 @@ public partial class ProductModalsViewModel
     private bool ValidatePakistan()
     {
         ModalPakistanHsCodeError = null;
-        if (!IsPakistan || string.IsNullOrWhiteSpace(ModalPakistanHsCode) || FbrDigitalInvoicing.IsHsCode(ModalPakistanHsCode.Trim()))
+        ModalPakistanRetailPriceError = null;
+        if (!IsPakistan)
             return true;
-        ModalPakistanHsCodeError = "Type the HS code as FBR takes it, four digits, a point and four digits, such as 5208.5200.".Translate();
-        return false;
+        if (!string.IsNullOrWhiteSpace(ModalPakistanHsCode) && !FbrDigitalInvoicing.IsHsCode(ModalPakistanHsCode.Trim()))
+            ModalPakistanHsCodeError = "Type the HS code as FBR takes it, four digits, a point and four digits, such as 5208.5200.".Translate();
+        if (!string.IsNullOrWhiteSpace(ModalPakistanRetailPrice)
+            && !(decimal.TryParse(ModalPakistanRetailPrice, NumberStyles.Number, CultureInfo.CurrentCulture, out var retail) && retail > 0))
+            ModalPakistanRetailPriceError = "Type the retail price printed on the goods, such as 1250, or leave it empty.".Translate();
+        return ModalPakistanHsCodeError == null && ModalPakistanRetailPriceError == null;
     }
 }

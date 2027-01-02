@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Issuing;
@@ -15,9 +16,13 @@ using EInvoiceProfile = ArgoBooks.Core.EInvoicing.Checks.EInvoiceProfile;
 namespace ArgoBooks.Core.EInvoicing.Pakistani;
 
 /// <summary>Pakistan: each sales tax invoice and debit note is posted to FBR Digital Invoicing through PRAL as JSON, not as an EN 16931 e-invoice.</summary>
-public sealed class PakistanModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, IEInvoiceAnswersBeforePrinting
+public sealed class PakistanModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, IEInvoiceAnswersBeforePrinting, IEInvoiceReadsSource
 {
+    private static readonly ConditionalWeakTable<EInvoiceDocument, Tuple<Invoice, CorrectionNote?>> Sources = new();
+
     public EInvoiceCountry Country => EInvoiceCountry.Pakistan;
+
+    public void BuiltFrom(EInvoiceDocument document, Invoice invoice, CorrectionNote? note) => Sources.AddOrUpdate(document, Tuple.Create(invoice, note));
 
     public void Prepare(CompanyData data, EInvoiceDocument document)
     {
@@ -140,6 +145,8 @@ public sealed class PakistanModule : IEInvoiceCountryModule, IEInvoiceCoreProfil
     /// <summary>The invoice a document was built from, and the note when it is one.</summary>
     internal static (Invoice? Invoice, CorrectionNote? Note) Find(CompanyData data, EInvoiceDocument document)
     {
+        if (Sources.TryGetValue(document, out var source))
+            return (source.Item1, source.Item2);
         if (CorrectionNotes.All(data).FirstOrDefault(n => n.Number == document.Number) is { } note)
             return (data.GetInvoice(note.InvoiceId), note);
         return (data.Invoices.LastOrDefault(i => i.InvoiceNumber == document.Number), null);

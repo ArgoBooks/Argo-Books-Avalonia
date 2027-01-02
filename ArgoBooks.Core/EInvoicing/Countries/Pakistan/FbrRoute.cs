@@ -92,15 +92,14 @@ public sealed class FbrRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         }
         catch (FbrUnreachableException ex)
         {
-            // The post may have reached FBR, which offers no way to look an invoice up, so the owner is told to check IRIS for a copy.
-            return Retry(ex.Message, NoAnswerToPost);
+            return Unanswered(record, ex.Message);
         }
         if (Answered(posted) is { } notPosted)
             return notPosted;
 
         var response = FbrResponse.Read(posted.Json)!;
         if (string.IsNullOrWhiteSpace(response.InvoiceNumber))
-            return Retry("FBR answered without an invoice number.", NoAnswerToPost);
+            return Unanswered(record, "FBR answered without an invoice number.");
         if (!production && Settings is { } settings && ScenarioOf(body) is { } scenario)
             settings.ScenariosPassed.TryAdd(scenario, Now);
         return new EInvoiceRouteResult
@@ -278,8 +277,15 @@ public sealed class FbrRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         }
     }
 
-    private static EInvoiceRouteResult Retry(string error, string history) =>
+    private static EInvoiceRouteResult Retry(string error, string? history) =>
         new() { Status = EInvoiceStatus.WaitingToSend, TryAgain = true, Error = error, HistoryText = history };
+
+    /// <summary>A post FBR may have taken without answering; FBR offers no lookup, so the history tells the owner to check IRIS for a copy.</summary>
+    private EInvoiceRouteResult Unanswered(EInvoiceRecord record, string error)
+    {
+        record.Log(Now, NoAnswerToPost, EInvoiceHistoryState.Waiting);
+        return Retry(error, null);
+    }
 
     private static EInvoiceRouteResult Refused(params EInvoiceProblem[] problems) =>
         new() { Status = EInvoiceStatus.Rejected, HistoryText = RefusedByFbr, Problems = [.. problems] };

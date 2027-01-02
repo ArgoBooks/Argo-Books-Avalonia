@@ -60,7 +60,7 @@ public partial class FbrAnnexCModalViewModel : ViewModelBase
     {
         var annex = FbrAnnexC.For(data, start, end);
         var month = start.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
-        var ntn = FbrDigitalInvoicing.SettingsOf(data)?.Ntn ?? string.Empty;
+        var ntn = FbrDigitalInvoicing.SellerNtn(data) ?? string.Empty;
         var dates = FbrDigitalInvoicing.ReturnDates(start);
         Title = "Annex-C, domestic sales invoices · {0}".TranslateFormat(month);
         Subtitle = "The invoices FBR has for NTN {0}. IRIS loads them into Annex-C; check them there and submit it by {1}.".TranslateFormat(
@@ -96,12 +96,15 @@ public partial class FbrAnnexCModalViewModel : ViewModelBase
         var invoices = annex.Rows.Select(r => r.InvoiceNumber).Distinct().Count();
         CountLine = "{0} lines from {1} invoices".TranslateFormat(annex.Rows.Count, invoices);
         TotalsLine = "The totals go to rows 9 and 15 (value and sales tax), 16 (withheld) and 23a (further tax) of your STR-7.".Translate();
-        var notes = Core.Services.CorrectionNotes.All(data)
-            .Where(n => n.Date.Date >= start && n.Date.Date <= end && n.EInvoice is { Country: Core.EInvoicing.EInvoiceCountry.Pakistan }).ToList();
-        AnnexILine = notes.Count == 0
-            ? "Annex-I, debit and credit notes: none dated in {0}.".TranslateFormat(month)
-            : "Annex-I, debit and credit notes: {0} debit notes taking {1} of value and {2} of sales tax off.".TranslateFormat(
-                notes.Count, Amount(notes.Sum(n => n.Taxable)), Amount(notes.Sum(n => n.Tax)));
+        var notes = FbrAnnexI.For(data, start, end);
+        AnnexILine = notes.Rows.Count switch
+        {
+            0 => "Annex-I, debit and credit notes: none dated in {0}.".TranslateFormat(month),
+            1 => "Annex-I, debit and credit notes: 1 debit note, {0}, taking {1} of value and {2} of sales tax off.".TranslateFormat(
+                notes.Rows[0].NoteNumber, Amount(notes.Value), Amount(notes.SalesTax + notes.FurtherTax)),
+            var n => "Annex-I, debit and credit notes: {0} debit notes taking {1} of value and {2} of sales tax off.".TranslateFormat(
+                n, Amount(notes.Value), Amount(notes.SalesTax + notes.FurtherTax))
+        };
         NotPostedLine = annex.NotPosted switch
         {
             0 => null,
