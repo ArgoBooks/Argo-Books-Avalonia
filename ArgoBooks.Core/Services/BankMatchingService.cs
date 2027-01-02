@@ -31,6 +31,8 @@ public class BankMatchingService
 
     public const string ShopifyPayoutIgnoreReason = "Shopify payout (already imported)";
 
+    public const string SquarePayoutIgnoreReason = "Square payout (already imported)";
+
     /// <summary>
     /// Runs deterministic matching over the lines, auto-confirming unambiguous high-confidence
     /// matches and surfacing the rest as suggestions. Mutates the matched book records' flags.
@@ -43,6 +45,7 @@ public class BankMatchingService
         ReconnectRestoredRecords(result.Lines, data);
         AutoIgnoreStripePayouts(result.Lines, data, options);
         AutoIgnoreShopifyPayouts(result.Lines, data, options);
+        AutoIgnoreSquarePayouts(result.Lines, data, options);
 
         // All in-scope book records, aligned to bank sign convention, that aren't already matched.
         var records = new RecordsByAmount(UnmatchedRecordRefs(data, options.Scope));
@@ -396,6 +399,11 @@ public class BankMatchingService
         AutoIgnorePayouts(lines, data, options,
             data.Settings.Integrations.Shopify.ImportedPayouts.Select(p => new RememberedPayout(p.PayoutId, p.AmountCents, p.Currency, p.Date)).ToList(),
             ShopifyPayoutIgnoreReason, l => l.ShopifyPayoutId, (l, id) => l.ShopifyPayoutId = id);
+
+    private static void AutoIgnoreSquarePayouts(List<BankStatementLine> lines, CompanyData data, BankMatchingOptions options) =>
+        AutoIgnorePayouts(lines, data, options,
+            data.Settings.Integrations.Square.ImportedPayouts.Select(p => new RememberedPayout(p.PayoutId, p.AmountCents, p.Currency, p.ArrivalDate)).ToList(),
+            SquarePayoutIgnoreReason, l => l.SquarePayoutId, (l, id) => l.SquarePayoutId = id);
 
     /// <summary>
     /// Auto-ignores deposits that are an already-imported payout (amount within one minor

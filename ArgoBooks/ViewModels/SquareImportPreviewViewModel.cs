@@ -52,7 +52,7 @@ public partial class SquareImportPreviewViewModel : ViewModelBase, ICompanyWindo
     private TaskCompletionSource<bool>? _completionSource;
 
     /// <summary>Shows what the sync found and returns true when the seller chooses Import.</summary>
-    public Task<bool> ShowAsync(SquareSyncPreview preview, CompanyData data, IReadOnlyList<DateTime> closedDays)
+    public Task<bool> ShowAsync(SquareSyncPreview preview, CompanyData data, IReadOnlyList<DateTime> closedDays, int leftOut = 0)
     {
         _completionSource?.TrySetResult(false);
         var money = CurrencyInfo.GetByCode(preview.Currency);
@@ -76,19 +76,29 @@ public partial class SquareImportPreviewViewModel : ViewModelBase, ICompanyWindo
             Amount(preview.Days.Sum(d => d.GrossSales)), Less(preview.Days.Sum(d => d.Discounts)), Less(preview.Days.Sum(d => d.Refunds)),
             Amount(preview.Days.Sum(d => d.NetSales)), Amount(preview.Days.Sum(d => d.Tax)), Amount(preview.Days.Sum(d => d.Tips)),
             Less(preview.Days.Sum(d => d.CardFees)), IsTotal: true));
-        DaysNote = closedDays.Count == 0
-            ? null
-            : "No sales on {0}.".TranslateFormat(string.Join(", ", closedDays.Select(DateFormatService.Format)));
+        var notes = new List<string>();
+        if (closedDays.Count > 0)
+            notes.Add("No sales on {0}.".TranslateFormat(string.Join(", ", closedDays.Select(DateFormatService.Format))));
+        if (preview.UpdatedDays == 1)
+            notes.Add("1 day already in your books is updated with Square's latest figures.".Translate());
+        else if (preview.UpdatedDays > 1)
+            notes.Add("{0} days already in your books are updated with Square's latest figures.".TranslateFormat(preview.UpdatedDays));
+        if (leftOut > 0)
+            notes.Add(IntegrationImportFlow.FiledText(leftOut));
+        DaysNote = notes.Count == 0 ? null : string.Join(" ", notes);
 
         Payouts.Clear();
         foreach (var payout in preview.Payouts.OrderBy(p => p.ArrivalDate))
             Payouts.Add(new SquarePayoutRow(DateFormatService.Format(payout.ArrivalDate), CoversText(payout, preview), Amount(payout.Amount),
                 MatchText(payout), payout.Match));
         var waiting = preview.Payouts.Count(p => p.Match == SquarePayoutMatch.AwaitingStatement);
+        var statementLines = data.BankImportSessions.SelectMany(s => s.Lines).ToList();
         PayoutsNote = waiting == 0
             ? null
-            : "Bank statements are imported up to {0}. Import the next one and the rest are matched by themselves.".TranslateFormat(
-                DateFormatService.Format(data.BankImportSessions.SelectMany(s => s.Lines).Max(l => l.Date)));
+            : statementLines.Count == 0
+                ? "Import your bank statement and the payouts are matched by themselves.".Translate()
+                : "Bank statements are imported up to {0}. Import the next one and the rest are matched by themselves.".TranslateFormat(
+                    DateFormatService.Format(statementLines.Max(l => l.Date)));
 
         Destinations.Clear();
         var sales = preview.Days.Count;

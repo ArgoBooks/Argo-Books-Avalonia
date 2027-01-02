@@ -300,12 +300,28 @@
                                     Padding="10,4"
                                     Content="{loc:Loc Review}"
                                     Command="{Binding ReviewSquareFromBannerCommand}"
+                                    IsVisible="{Binding !IsSyncingSquare}"
                                     Margin="8,0,6,0" />
                             <Button Grid.Column="3"
                                     Classes="secondary-button"
                                     Padding="10,4"
                                     Content="{loc:Loc Later}"
-                                    Command="{Binding DismissSquareBannerCommand}" />
+                                    Command="{Binding DismissSquareBannerCommand}"
+                                    IsVisible="{Binding !IsSyncingSquare}" />
+                            <StackPanel Grid.Column="2" Grid.ColumnSpan="2"
+                                        Orientation="Horizontal" Spacing="8"
+                                        VerticalAlignment="Center"
+                                        Margin="8,0,0,0"
+                                        IsVisible="{Binding IsSyncingSquare}">
+                                <controls:LoadingSpinner SizePreset="Small"
+                                                         IsSpinning="{Binding IsSyncingSquare}"
+                                                         SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                         VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding SquareSyncStatus}"
+                                           FontSize="12"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
                         </Grid>
                     </Border>
 
