@@ -295,6 +295,7 @@
                     <TextBlock Classes="hint" Text="{loc:Loc 'Printed at the foot of every invoice, as the commercial code asks.'}" />
                 </StackPanel>
             </StackPanel>
+
             <!-- Spain: NIF and the name the AEAT holds -->
             <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsSpain}">
                 <StackPanel Grid.Column="0" Spacing="6">
@@ -735,6 +736,8 @@
                     <TextBlock Text="{loc:Loc 'Open e-reporting'}" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
+        </StackPanel>
+
         <!-- Spain: the AEAT certificate, the chain of records and the declaration -->
         <StackPanel Spacing="12" IsVisible="{Binding IsSpain}">
             <Grid ColumnDefinitions="*,Auto">

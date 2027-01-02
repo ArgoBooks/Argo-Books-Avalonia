@@ -214,6 +214,7 @@ public partial class EInvoicingSettingsViewModel
                     new(1, "Open a {0} account and let it check your identity.".TranslateFormat(FrenchPlatformName), "superpdp.tech", FrenchPlatforms.For(FrenchPlatform.SuperPdp).SignUpUrl),
                     new(2, "There, under Applications, make one for Argo Books and paste its client ID and secret above.".Translate(), "superpdp.tech/documentation", FrenchPlatforms.For(FrenchPlatform.SuperPdp).DocsUrl),
                     new(3, "Press Test connection. Argo lists your SIREN in the national directory, so your suppliers' invoices come to {0}.".TranslateFormat(FrenchPlatformName))
+                ],
                 (EInvoiceCountry.Spain, _) =>
                 [
                     new(1, "Get an electronic certificate for the business from the FNMT: a persona física one for an autónomo, a representante one for a company.".Translate(), "sede.fnmt.gob.es", "https://www.sede.fnmt.gob.es/certificados"),
