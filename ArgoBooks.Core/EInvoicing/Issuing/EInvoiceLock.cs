@@ -34,6 +34,10 @@ public static class EInvoiceLock
     /// </summary>
     public static Action Withdraw(CompanyData data, Invoice invoice, DateTime now)
     {
+        // A Spanish invoice's record is already on the chain, so it still goes and a cancellation record follows it.
+        if (invoice.EInvoice is { Country: EInvoiceCountry.Spain, Format: EInvoiceFormat.Verifactu })
+            return Spanish.VerifactuActions.Cancel(data, invoice, now);
+
         if (invoice.EInvoice is not { Status: EInvoiceStatus.WaitingToSend or EInvoiceStatus.Exported or EInvoiceStatus.Rejected } record)
             return () => { };
 

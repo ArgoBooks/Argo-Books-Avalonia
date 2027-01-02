@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using System.Xml;
 using System.Xml.Linq;
 using ArgoBooks.Core.Models.BankMatching;
+using static ArgoBooks.Core.Services.CamtXml;
 
 namespace ArgoBooks.Core.Services.Czech;
 
@@ -11,19 +11,7 @@ public static partial class CzechBankStatements
     /// <summary>A camt.053 statement, in the ČBA's 001.08 standard or the older 001.02 that Komerční banka, ČSOB and Air Bank still write, or null when the text is not one.</summary>
     internal static CzechStatement? ReadCamt(string text)
     {
-        if (!text.Contains("BkToCstmrStmt", StringComparison.Ordinal)) return null;
-
-        // ČSOB's merged download puts several XML documents one after another in a single file, so they are read as one.
-        var body = XmlDeclaration().Replace(text.Replace("\uFEFF", ""), "");
-        XElement root;
-        try
-        {
-            root = XElement.Parse("<Statements>" + body + "</Statements>", LoadOptions.None);
-        }
-        catch (XmlException)
-        {
-            return null;
-        }
+        if (ParseStatements(text) is not { } root) return null;
 
         string? bankCode = null, account = null;
         var lines = new List<BankStatementLine>();
@@ -68,7 +56,7 @@ public static partial class CzechBankStatements
         var debit = string.Equals(Value(entry, "CdtDbtInd"), "DBIT", StringComparison.OrdinalIgnoreCase);
         if (debit) amount = -amount;
 
-        var date = CamtDate(Child(entry, "BookgDt")) ?? CamtDate(Child(entry, "ValDt"));
+        var date = Date(Child(entry, "BookgDt")) ?? Date(Child(entry, "ValDt"));
         if (date == null) return null;
 
         var details = Child(Child(entry, "NtryDtls"), "TxDtls");
@@ -179,36 +167,6 @@ public static partial class CzechBankStatements
         if (code is { Length: 4 } && code.All(char.IsAsciiDigit)) return code;
         return BankCodeOfBic(Value(institution, "BICFI") ?? Value(institution, "BIC"));
     }
-
-    private static DateTime? CamtDate(XElement? element)
-    {
-        var text = Value(element, "Dt") ?? Value(element, "DtTm");
-        return text is { Length: >= 10 } && DateTime.TryParseExact(text[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            ? date
-            : null;
-    }
-
-    private static XElement? Child(XElement? parent, string name) =>
-        parent?.Elements().FirstOrDefault(e => e.Name.LocalName == name);
-
-    private static IEnumerable<XElement> Children(XElement? parent, string name) =>
-        parent?.Elements().Where(e => e.Name.LocalName == name) ?? [];
-
-    private static IEnumerable<XElement> Descendants(XElement? parent, string name) =>
-        parent?.Descendants().Where(e => e.Name.LocalName == name) ?? [];
-
-    /// <summary>The trimmed text at the end of a path of child elements, or null when the path or its text is missing.</summary>
-    private static string? Value(XElement? parent, params string[] path)
-    {
-        var element = parent;
-        foreach (var name in path)
-            element = Child(element, name);
-        var value = element?.Value.Trim();
-        return string.IsNullOrEmpty(value) ? null : value;
-    }
-
-    [GeneratedRegex(@"<\?xml[^>]*\?>")]
-    private static partial Regex XmlDeclaration();
 
     [GeneratedRegex(@"^\s*(?<kind>VS|SS|KS)\s*:?\s*(?<digits>\d{1,10})\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex PrefixedSymbol();

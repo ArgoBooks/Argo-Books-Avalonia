@@ -1,0 +1,206 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="900"
+             x:Class="ArgoBooks.Views.Settings.BankFeedSettingsTab"
+             x:DataType="vm:BankFeedViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.feed-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="0,11" />
+        </Style>
+        <Style Selector="Border.feed-row.last">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TextBlock.row-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <Style Selector="TextBlock.row-detail">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.head">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.head TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.account-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
+        <StackPanel Spacing="22">
+            <StackPanel Spacing="8">
+                <controls:FeedConnectionPanel />
+
+                <!-- Wise's 90-day approval, shown under the connected panel -->
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,2,0,0"
+                            IsVisible="{Binding ApprovalText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <PathIcon Data="{x:Static icons:Icons.ShieldCheck}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,0,0"
+                              Foreground="{DynamicResource TextTertiaryBrush}" />
+                    <TextBlock Text="{Binding ApprovalText}" FontSize="12" TextWrapping="Wrap" MaxWidth="540"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Wise without a connection: a statement file downloaded from Wise -->
+            <StackPanel Spacing="8">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsWise" />
+                        <Binding Path="IsNotConnected" />
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <TextBlock Classes="section" Text="{Binding FileImportHeading}" />
+                <TextBlock Text="{Binding FileImportText}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                <Button Classes="secondary-button" Content="{loc:Loc 'Import a Wise statement'}" HorizontalAlignment="Left"
+                        Command="{Binding ImportStatementCommand}" IsEnabled="{Binding !IsReadOnly}" Padding="12,6" MinHeight="0" />
+            </StackPanel>
+
+            <!-- The accounts at the bank and what Bank Matching calls each -->
+            <StackPanel Spacing="4" IsVisible="{Binding IsSetUp}">
+                <TextBlock Classes="section" Text="{Binding AccountsHeading}" />
+                <TextBlock Text="{Binding AccountsText}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True"
+                        Margin="0,6,0,0" IsEnabled="{Binding IsConnected}">
+                    <StackPanel>
+                        <Border Classes="head">
+                            <Grid ColumnDefinitions="28,*,120,180" ColumnSpacing="10">
+                                <TextBlock Grid.Column="1" Text="{loc:Loc 'At the bank'}" />
+                                <TextBlock Grid.Column="2" Text="{loc:Loc Balance}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="3" Text="{loc:Loc 'Name in Bank Matching'}" />
+                            </Grid>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Accounts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BankFeedAccountRow">
+                                    <Border Classes="account-row">
+                                        <Grid ColumnDefinitions="28,*,120,180" ColumnSpacing="10">
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" MinWidth="0" />
+                                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding BankName}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding BalanceText}" FontSize="13" FontWeight="Medium"
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBox Grid.Column="3" Text="{Binding Name, Mode=TwoWay}" Classes="form-input"
+                                                     VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- How the lines come in -->
+            <StackPanel Spacing="4" IsVisible="{Binding IsSetUp}">
+                <TextBlock Classes="section" Text="{loc:Loc 'What comes in'}" />
+                <TextBlock Text="{loc:Loc 'Lines come into Bank Matching, where each is matched to a record in your books. Nothing is recorded until you match it or record it yourself.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                <StackPanel IsEnabled="{Binding IsConnected}" Margin="0,4,0,0">
+                    <Border Classes="feed-row">
+                        <Grid ColumnDefinitions="170,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc 'Bring in lines from'}" />
+                            <DatePicker Grid.Column="1" SelectedDate="{Binding ImportFrom, Mode=TwoWay}" Classes="form-datepicker"
+                                        HorizontalAlignment="Left" Width="300" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row" IsVisible="{Binding IsWise}">
+                        <Grid ColumnDefinitions="170,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc Conversions}" />
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <CheckBox IsChecked="{Binding ConversionsAsTransfers}" FontSize="13"
+                                          Content="{loc:Loc 'Mark conversions between balances as transfers'}" />
+                                <TextBlock Classes="row-detail" Margin="28,0,0,0"
+                                           Text="{loc:Loc 'Both lines of a conversion are set aside as money moving between your own balances, so neither counts as income or spending.'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row" IsVisible="{Binding IsQonto}">
+                        <Grid ColumnDefinitions="170,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc Receipts}" />
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <CheckBox IsChecked="{Binding AttachReceipts}" FontSize="13"
+                                          Content="{loc:Loc 'Attach the receipts added in Qonto'}" />
+                                <TextBlock Classes="row-detail" Margin="28,0,0,0"
+                                           Text="{loc:Loc 'A receipt your team added to a payment in Qonto is attached to the expense its line matches, or to the expense you record from it.'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row" IsVisible="{Binding IsQonto}">
+                        <Grid ColumnDefinitions="170,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc VAT}" />
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <CheckBox IsChecked="{Binding UseBankVat}" FontSize="13"
+                                          Content="{loc:Loc 'Use the VAT set in Qonto'}" />
+                                <TextBlock Classes="row-detail" Margin="28,0,0,0"
+                                           Text="{loc:Loc 'An expense recorded from a line starts with the VAT amount and rate set on it in Qonto.'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row" IsVisible="{Binding IsQonto}">
+                        <Grid ColumnDefinitions="170,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{loc:Loc 'Pending payments'}" />
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <CheckBox IsChecked="{Binding IncludePending}" FontSize="13"
+                                          Content="{loc:Loc 'Show card payments that have not settled yet'}" />
+                                <TextBlock Classes="row-detail" Margin="28,0,0,0"
+                                           Text="{loc:Loc 'They are marked Pending and can be matched once they settle.'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="feed-row last">
+                        <Grid ColumnDefinitions="170,*">
+                            <TextBlock Grid.Column="0" Classes="row-label" Text="{Binding FeesLabel}" />
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <ComboBox ItemsSource="{Binding ExpenseCategories}" SelectedItem="{Binding FeesCategory}"
+                                          Classes="form-combobox" Width="300" HorizontalAlignment="Left" />
+                                <TextBlock Classes="row-detail" Text="{Binding FeesText}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <controls:FeedSyncStatus IsVisible="{Binding IsSetUp}" Margin="0,0,0,12" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

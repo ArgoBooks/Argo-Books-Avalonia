@@ -362,6 +362,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         UsdConversion.Apply(companyData, revenue, SaveRate);
 
         var (addedReceipts, _) = ApplyAttachments(companyData, revenue, "Revenue", SelectedCustomer?.Name ?? "");
+        Nonprofit.ApplyTo(revenue);
 
         companyData.Revenues.Add(revenue);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.RevenueCreated);
@@ -450,6 +451,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         if (ModalPaid != RevenueAggregator.IsCollected(revenue))
             revenue.PaymentStatus = ModalPaid ? RevenuePaymentStatus.Paid : RevenuePaymentStatus.Unpaid;
         revenue.Notes = ModalNotes;
+        Nonprofit.ApplyTo(revenue);
         revenue.UpdatedAt = DateTime.UtcNow;
         revenue.OriginalCurrency = SaveCurrency;
         // A kept deposit converts at its invoice's rate, as when it was created (Rule 4).
@@ -562,6 +564,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         var state = TransactionState.Capture(revenue, revenue.CustomerId);
         state.Subtotal = revenue.Subtotal;
         state.PaymentStatus = revenue.PaymentStatus;
+        state.Gift = revenue.Gift;
         return state;
     }
 
@@ -571,6 +574,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         revenue.CustomerId = state.CounterpartyId;
         revenue.Subtotal = state.Subtotal;
         revenue.PaymentStatus = state.PaymentStatus;
+        revenue.Gift = state.Gift;
     }
 
     #endregion

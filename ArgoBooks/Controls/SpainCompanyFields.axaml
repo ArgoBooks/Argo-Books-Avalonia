@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="572" d:DesignHeight="600"
+             x:Class="ArgoBooks.Controls.SpainCompanyFields"
+             x:DataType="vm:SpainCompanyFieldsViewModel">
+
+    <Design.DataContext>
+        <vm:SpainCompanyFieldsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="16">
+        <StackPanel Spacing="2">
+            <TextBlock Classes="field-label" Text="{loc:Loc Spain}" />
+            <TextBlock Classes="help" Text="{loc:Loc 'How you pay income tax and the facts your AEAT returns ask for. Your NIF is your tax registration\'s number, under Sales Tax.'}" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <TextBlock Classes="field-label" Text="{loc:Loc 'You pay income tax as'}" />
+            <RadioButton GroupName="SpainIncomeTax" IsChecked="{Binding IsAutonomo, Mode=TwoWay}">
+                <TextBlock Text="{loc:Loc 'An autónomo, paying IRPF on account with Modelo 130'}" TextWrapping="Wrap" />
+            </RadioButton>
+            <StackPanel Orientation="Horizontal" Spacing="16" Margin="28,0,0,0" IsVisible="{Binding IsAutonomo}">
+                <RadioButton GroupName="SpainMethod" IsChecked="{Binding IsSimplified, Mode=TwoWay}" Content="{loc:Loc 'Estimación directa simplificada'}" />
+                <RadioButton GroupName="SpainMethod" IsChecked="{Binding IsNormal, Mode=TwoWay}" Content="{loc:Loc 'Estimación directa normal'}" />
+            </StackPanel>
+            <RadioButton GroupName="SpainIncomeTax" IsChecked="{Binding IsCompany, Mode=TwoWay}">
+                <TextBlock Text="{loc:Loc 'A company (SL or SA), paying Impuesto sobre Sociedades'}" TextWrapping="Wrap" />
+            </RadioButton>
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowsProfessional}">
+            <CheckBox IsChecked="{Binding Professional}">
+                <TextBlock Text="{loc:Loc 'My work is professional, so business customers withhold IRPF from my invoices'}" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock Classes="help" Margin="28,0,0,0"
+                       Text="{loc:Loc 'Designers, consultants, translators, architects and other activities in sections 2 and 3 of the IAE. Shops and trades leave this off.'}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowsProfessional}">
+            <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'Activity started'}" />
+                <DatePicker SelectedDate="{Binding ActivityStart}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                <TextBlock Classes="help" Text="{loc:Loc 'The date on your Modelo 036 or 037.'}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'Net income last year'}" />
+                <TextBox Classes="form-input" Text="{Binding LastYearNetIncomeText, Mode=TwoWay}" MaxLength="16">
+                    <TextBox.InnerRightContent>
+                        <TextBlock Text="€" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+                    </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBlock Classes="error" Text="{Binding LastYearNetIncomeError}"
+                           IsVisible="{Binding LastYearNetIncomeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="help" Text="{loc:Loc '€12,000 or less lowers each Modelo 130 payment.'}" />
+            </StackPanel>
+        </Grid>
+
+        <CheckBox IsChecked="{Binding NewProfessional}" IsVisible="{Binding ShowsNewProfessional}">
+            <TextBlock Text="{Binding NewProfessionalText}" TextWrapping="Wrap" />
+        </CheckBox>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowsProfessional}">
+            <CheckBox IsChecked="{Binding MostlyWithheld}">
+                <TextBlock Text="{loc:Loc 'Customers withheld IRPF from 70 % or more of last year\'s income'}" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock Classes="help" Margin="28,0,0,0" Text="{loc:Loc 'Then you need not file Modelo 130, and Argo Books leaves it off your returns.'}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,16,*">
+            <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'IAE heading'}" />
+                <TextBox Classes="form-input" Text="{Binding IaeHeading, Mode=TwoWay}" MaxLength="12" />
+                <TextBlock Classes="help" Text="{loc:Loc 'Modelo 390 names it beside your activity.'}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'IBAN for direct debits'}" />
+                <TextBox Classes="form-input" Text="{Binding DebitIban, Mode=TwoWay}" MaxLength="29" PlaceholderText="ES00 0000 0000 0000 0000 0000" />
+                <TextBlock Classes="error" Text="{Binding DebitIbanError}"
+                           IsVisible="{Binding DebitIbanError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="help" Text="{loc:Loc 'Optional. A return paid by direct debit is filed five days before its due date.'}" />
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

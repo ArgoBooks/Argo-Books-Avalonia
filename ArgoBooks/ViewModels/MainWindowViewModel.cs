@@ -177,6 +177,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private ShopifyImportPreviewViewModel? _shopifyImportPreviewViewModel;
 
+    [ObservableProperty]
+    private SquareImportPreviewViewModel? _squareImportPreviewViewModel;
+
     /// <summary>
     /// Gets or sets the UnsavedChangesDialogViewModel for showing unsaved changes dialogs.
     /// </summary>

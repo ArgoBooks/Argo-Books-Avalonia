@@ -41,7 +41,10 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
         RegisterColumn("DueDate", new ColumnDef { StarValue = 0.9, MinWidth = 90, PreferredWidth = 110 }, w => DueDateColumnWidth = w);
         RegisterColumn("Amount", new ColumnDef { StarValue = 1.0, MinWidth = 100, PreferredWidth = 120 }, w => AmountColumnWidth = w);
         RegisterColumn("Status", new ColumnDef { StarValue = 0.8, MinWidth = 80, PreferredWidth = 100 }, w => StatusColumnWidth = w);
-        RegisterColumn("EInvoice", new ColumnDef { StarValue = 1.1, MinWidth = 120, PreferredWidth = 160 }, w => EInvoiceColumnWidth = w);
+        // Spain's column also carries the AEAT's receipt code.
+        RegisterColumn("EInvoice", Core.Services.Spain.SpainRelease.Ready
+            ? new ColumnDef { StarValue = 1.3, MinWidth = 120, PreferredWidth = 190 }
+            : new ColumnDef { StarValue = 1.1, MinWidth = 120, PreferredWidth = 160 }, w => EInvoiceColumnWidth = w);
         RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(8), MinWidth = ActionsWidth(8) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();

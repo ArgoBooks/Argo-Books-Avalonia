@@ -16,6 +16,9 @@ public class BookRecordRef
     /// <summary>Signed amount aligned to bank convention: negative = money out, positive = money in.</summary>
     public decimal Amount { get; set; }
 
+    /// <summary>The currency the amount is in; records that keep no currency of their own are in the company's.</summary>
+    public string? Currency { get; set; }
+
     /// <summary>
     /// True when another in-scope book record has the same amount within a few days,
     /// suggesting a possible duplicate entry.

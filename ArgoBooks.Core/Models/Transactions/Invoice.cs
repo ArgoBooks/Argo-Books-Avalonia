@@ -102,6 +102,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Invoices.InvoiceIndia? India { get; set; }
 
+    /// <summary>The IRPF a Spanish professional's customer withholds from the invoice, or null when none is withheld.</summary>
+    [JsonPropertyName("spain")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spain.InvoiceSpain? Spain { get; set; }
+
     /// <summary>A Pakistani company's FBR facts: the sale type, whether the buyer is registered and where the goods go. Null for any other company.</summary>
     [JsonPropertyName("pakistan")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -342,7 +347,7 @@ public partial class Invoice : ObservableObject, IRecord
         {
             if (Total <= 0) return false;
             var places = CurrencyInfo.GetByCode(OriginalCurrency).DecimalPlaces;
-            return Math.Round(AmountPaid + AmountCredited, places, MidpointRounding.AwayFromZero)
+            return Math.Round(AmountPaid + AmountCredited + (Spain?.Withheld ?? 0m), places, MidpointRounding.AwayFromZero)
                    >= Math.Round(Total, places, MidpointRounding.AwayFromZero);
         }
     }

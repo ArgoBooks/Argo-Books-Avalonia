@@ -1,4 +1,5 @@
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.French;
 using ArgoBooks.Core.EInvoicing.Italian;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
@@ -20,6 +21,8 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Croatia => "FINA",
         EInvoiceCountry.Slovakia => "B2Brouter",
         EInvoiceCountry.Mexico => "Facturapi",
+        EInvoiceCountry.France => FrenchPlatformName,
+        EInvoiceCountry.Spain => "AEAT",
         EInvoiceCountry.Pakistan => "FBR",
         _ => SystemName
     };
@@ -37,7 +40,9 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Croatia => "Invoices to businesses go as eRačun through your FINA account, and Argo fiscalises every invoice with the Tax Administration. A consumer invoice gets its JIR before it prints.".Translate(),
         EInvoiceCountry.Slovakia => "From 1 January 2027, Slovak invoices to businesses go through a certified Peppol provider, which delivers them and reports them to the Financial Administration. Argo uses B2Brouter, on an account you open yourself.".Translate(),
         EInvoiceCountry.Germany => "Invoices to German businesses must be e-invoices: XRechnung, or ZUGFeRD, a PDF with the invoice data inside. Argo writes them in the format you choose and reads the ones you receive.".Translate(),
+        EInvoiceCountry.France => "From 1 September 2027, invoices to French businesses go through a registered platform (plateforme agréée), which delivers them and tells the tax administration. Sales to households and abroad are reported instead. Argo uses {0}, on an account you open yourself.".TranslateFormat(FrenchPlatformName),
         EInvoiceCountry.Mexico => "Every invoice in Mexico is a CFDI, stamped by a provider the SAT authorises before your customer gets it. Argo stamps yours through Facturapi, on an account you open and pay for yourself.".Translate(),
+        EInvoiceCountry.Spain => "Under VERI*FACTU, every invoice you issue leaves a record chained to the one before it, which Argo sends to the AEAT as you issue it. The printed invoice carries a QR code your customer can check on the AEAT's website.".Translate(),
         EInvoiceCountry.Pakistan => "Every sales tax invoice must reach FBR before your customer gets it. Argo posts each one through PRAL, FBR's own integrator, with the token IRIS gives your business. FBR returns the invoice number and QR code that print on it, and the invoice loads into your Annex-C.".Translate(),
         _ => string.Empty
     };
@@ -60,6 +65,8 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Greece => "Connected to Invopop's sandbox".Translate(),
             EInvoiceCountry.Slovakia => "Connected to B2Brouter's sandbox".Translate(),
             EInvoiceCountry.Mexico => "Connected to Facturapi in test mode".Translate(),
+            EInvoiceCountry.France => "Connected to {0}'s sandbox".TranslateFormat(FrenchPlatformName),
+            EInvoiceCountry.Spain => "Connected to the AEAT's test environment".Translate(),
             EInvoiceCountry.Pakistan => "Connected to FBR's sandbox".Translate(),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
         },
@@ -70,6 +77,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Italy => "Sending to SdI from your PEC mailbox".Translate(),
             EInvoiceCountry.Romania => "Connected to RO e-Factura with your qualified certificate".Translate(),
             EInvoiceCountry.Croatia => "Connected to FINA and the Tax Administration".Translate(),
+            EInvoiceCountry.Spain => "Sending VERI*FACTU records to the AEAT".Translate(),
             EInvoiceCountry.Pakistan => "Posting invoices to FBR through PRAL".Translate(),
             _ => "Connected to {0}".TranslateFormat(ServiceName)
         }
@@ -106,6 +114,8 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get a test MARK.".Translate(), Plan),
                         EInvoiceCountry.Slovakia => Join("Sandbox invoices aren't delivered.".Translate(), Plan),
                         EInvoiceCountry.Mexico => Join(Organization, "Test invoices never reach the SAT and don't count for tax.".Translate()),
+                        EInvoiceCountry.France => "Sandbox invoices aren't delivered and never reach the tax administration.".Translate(),
+                        EInvoiceCountry.Spain => "Signed with your certificate for NIF {0}. Test records don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Pakistan => "Sandbox token for NTN {0}. Sandbox invoices only prove your scenarios and don't count for sales tax.".TranslateFormat(VatNumber ?? string.Empty),
                         _ => "Test invoices don't count for tax.".Translate()
                     };
@@ -127,8 +137,12 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Croatia => "Signed with the certificate for OIB {0}.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get their MARK from myDATA.".Translate(), Plan),
                         EInvoiceCountry.Slovakia => Join("Invoices are delivered over Peppol and reported to the Financial Administration.".Translate(), Plan),
+                        EInvoiceCountry.France => Join("SIREN {0}. Invoices to French businesses go through {1}, and the rest go into your e-reporting.".TranslateFormat(FrenchIds.Spaced(Siren), FrenchPlatformName),
+                            accepted != null ? "Last invoice déposée {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Mexico => Join(Join(Organization, "Each invoice is stamped and sent to the SAT as you issue it.".Translate()),
                             accepted != null ? "Last invoice stamped {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.Spain => Join("Signed with your certificate for NIF {0}.".TranslateFormat(VatNumber ?? string.Empty),
+                            accepted != null ? "Last record accepted {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Pakistan => Join("Production token for NTN {0}, from {1}.".TranslateFormat(VatNumber ?? string.Empty, PakistanWhitelistedIp ?? string.Empty),
                             accepted != null ? "Last invoice posted {0}.".TranslateFormat(accepted) : null),
                         _ => string.Empty
@@ -202,6 +216,18 @@ public partial class EInvoicingSettingsViewModel
                     new(2, "There, upload your CSD certificate and sign the Carta Manifiesto with your e.firma.".Translate()),
                     new(3, "Paste the organization's test key above. When Facturapi says you are ready, paste the live key.".Translate())
                 ],
+                (EInvoiceCountry.France, _) =>
+                [
+                    new(1, "Open a {0} account and let it check your identity.".TranslateFormat(FrenchPlatformName), "superpdp.tech", FrenchPlatforms.For(FrenchPlatform.SuperPdp).SignUpUrl),
+                    new(2, "There, under Applications, make one for Argo Books and paste its client ID and secret above.".Translate(), "superpdp.tech/documentation", FrenchPlatforms.For(FrenchPlatform.SuperPdp).DocsUrl),
+                    new(3, "Press Test connection. Argo lists your SIREN in the national directory, so your suppliers' invoices come to {0}.".TranslateFormat(FrenchPlatformName))
+                ],
+                (EInvoiceCountry.Spain, _) =>
+                [
+                    new(1, "Get an electronic certificate for the business from the FNMT: a persona física one for an autónomo, a representante one for a company.".Translate(), "sede.fnmt.gob.es", "https://www.sede.fnmt.gob.es/certificados"),
+                    new(2, "Export it with its private key as a .pfx file, choose it above and press Test connection.".Translate()),
+                    new(3, "Nothing to register with the AEAT: the first record Argo sends tells it you use VERI*FACTU.".Translate(), "sede.agenciatributaria.gob.es", "https://sede.agenciatributaria.gob.es")
+                ],
                 (EInvoiceCountry.Pakistan, _) =>
                 [
                     new(1, "Log in to IRIS and open Digital Invoicing. Choose PRAL as your integrator; PRAL charges nothing.".Translate(), "iris.fbr.gov.pk", "https://iris.fbr.gov.pk"),
@@ -240,6 +266,8 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Croatia => "Certificates are kept in this company file, encrypted with its password. Argo sends only signed requests, to FINA and to the Tax Administration.".Translate(),
                 EInvoiceCountry.Slovakia => "The API key is kept in this company file, encrypted with its password, and is sent only to B2Brouter.".Translate(),
                 EInvoiceCountry.Mexico => "The key is kept in this company file, encrypted with its password, and is sent only to Facturapi.".Translate(),
+                EInvoiceCountry.France => "The client secret is kept in this company file, encrypted with its password, and is sent only to {0}.".TranslateFormat(FrenchPlatformName),
+                EInvoiceCountry.Spain => "The certificate is kept in this company file, encrypted with its password, and is used only to sign in to the AEAT.".Translate(),
                 EInvoiceCountry.Pakistan => "Both tokens are kept in this company file, encrypted with its password, and are sent only to FBR's gateway.".Translate(),
                 EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),
                 _ => null

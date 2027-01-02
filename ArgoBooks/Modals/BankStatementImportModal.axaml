@@ -70,7 +70,7 @@
                                 <StackPanel Grid.Column="2" Spacing="2">
                                     <TextBlock Text="{Binding RecognizedFormat}" FontSize="12" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Text="{loc:Loc 'Dates, amounts and the other account are read straight from the bank\'s layout. In Bank Matching, a payment whose variable symbol is the number of an invoice is matched to that invoice.'}"
+                                    <TextBlock Text="{Binding RecognizedDetail}"
                                                FontSize="12" TextWrapping="Wrap"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>

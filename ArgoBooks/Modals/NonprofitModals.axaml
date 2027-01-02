@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:modals="using:ArgoBooks.Modals"
+             x:Class="ArgoBooks.Modals.NonprofitModals"
+             x:DataType="vm:NonprofitHubViewModel">
+
+    <!-- Setup sits last, since the grant and receipt windows open it over themselves. -->
+    <Panel>
+        <modals:FundModal DataContext="{Binding Fund}" />
+        <modals:GrantModal DataContext="{Binding Grant}" />
+        <modals:IssueReceiptsModal DataContext="{Binding IssueReceipts}" />
+        <modals:FundTransferModal DataContext="{Binding Transfer}" />
+        <modals:GiftAidDeclarationModal DataContext="{Binding Declaration}" />
+        <modals:GiftAidClaimModal DataContext="{Binding Claim}" />
+        <modals:NonprofitSetupModal DataContext="{Binding Setup}" />
+    </Panel>
+</UserControl>

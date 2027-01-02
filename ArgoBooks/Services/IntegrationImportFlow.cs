@@ -327,6 +327,105 @@ public static class IntegrationImportFlow
         }
     }
 
+    /// <summary>Checks Square or takes the hourly check's preview, opens the review and imports what the seller accepts as one undo step.</summary>
+    public static async Task<IntegrationImportResult> RunSquareAsync(CompanyData data, FeedApiClient api, Host host, SquareSyncPreview? checkedPreview = null)
+    {
+        const string title = "Square";
+        var square = data.Settings.Integrations.Square;
+        if (!FeedsRelease.Ready || !square.Connected)
+            return new IntegrationImportResult(IntegrationImportOutcome.NothingWaiting);
+
+        try
+        {
+            var preview = checkedPreview;
+            if (preview == null)
+            {
+                host.SetStatus("Checking Square for new sales...".Translate());
+                preview = await new SquareFeedSync(api).CheckAsync(data, DateTimeOffset.Now);
+                if (preview.TaxesAdded > 0)
+                    data.MarkAsModified();
+            }
+            preview = preview.WithoutFiledPeriods(data, out var leftOut);
+            if (!preview.HasActivity)
+            {
+                SquareFeedSync.Record(square, DateTime.Now, "nothing");
+                square.LastSyncTime = DateTime.Now;
+                await SaveSquareAsync(data);
+                SquareFeedSchedule.Forget();
+                return await NothingWaitingAsync(title, host, leftOut);
+            }
+
+            await WarmRatesAsync(data, preview.RateAmounts, host);
+            if (App.SquareImportPreview is not { } review)
+                return new IntegrationImportResult(IntegrationImportOutcome.Cancelled, preview.Days.Count);
+
+            // Nothing is running while the review is open, so the status and spinner from fetching the rates go.
+            host.SetStatus(string.Empty);
+            host.SetBusy?.Invoke(false);
+            var import = await review.ShowAsync(preview, data, preview.ClosedDays ?? [], leftOut);
+            host.SetBusy?.Invoke(true);
+            if (App.CompanyManager?.CompanyData != data)
+                return new IntegrationImportResult(IntegrationImportOutcome.Cancelled, preview.Days.Count);
+            if (!import)
+            {
+                SquareFeedSync.Record(square, DateTime.Now, "cancelled");
+                await SaveSquareAsync(data);
+                return new IntegrationImportResult(IntegrationImportOutcome.Cancelled, preview.Days.Count);
+            }
+
+            host.SetStatus("Importing...".Translate());
+            var creation = await SquareFeedSync.ImportAsync(data, preview, DateTime.Now, RateProgress(host), App.ErrorLogger);
+            if (creation.AnyCreated)
+                App.UndoRedoManager.RecordAction(new DelegateAction(
+                    "Import from Square".Translate(),
+                    () => { creation.Undo(data); Changed(host); },
+                    () => { creation.Redo(data); Changed(host); }));
+            Changed(host);
+            SquareFeedSchedule.Forget();
+
+            await host.Inform(title.Translate(), Entries(creation.RevenuesCreated, creation.ExpensesCreated) is { } squareEntries
+                ? "Imported {0} from Square.".TranslateFormat(squareEntries)
+                : "Import finished.".Translate());
+            if (host.AfterQueueChange != null) await host.AfterQueueChange();
+            return new IntegrationImportResult(IntegrationImportOutcome.Imported);
+        }
+        catch (Exception ex)
+        {
+            if (FeedConnectionEnd.TryEnd(square, ex, DateTime.Now) is { } ended)
+            {
+                await SaveSquareAsync(data);
+                SquareFeedSchedule.Forget();
+                App.ErrorLogger?.LogWarning("Square connection ended", "Square sync failed", ErrorCategory.Api, ended);
+                if (ended != "disconnected")
+                    await host.Inform(title.Translate(), SquareEndedText(ended));
+                return new IntegrationImportResult(IntegrationImportOutcome.Failed, Error: ex.Message);
+            }
+
+            SquareFeedSync.Record(square, DateTime.Now, "failed");
+            await SaveSquareAsync(data);
+            var reason = ex is HttpRequestException or TaskCanceledException
+                         || ex is FeedApiException { Code: "PROVIDER_UNAVAILABLE" or "PROVIDER_RATE_LIMITED" or "RATE_LIMITED" }
+                ? "Could not reach Square".Translate()
+                : ErrorText.For(ex);
+            return await FailedAsync(title, "Sync failed: {0}".TranslateFormat(reason), ex);
+        }
+    }
+
+    /// <summary>What the seller is told when Square stops sharing, which the Square tab then shows in its amber panel.</summary>
+    internal static string SquareEndedText(string reason) =>
+        reason == "revoked"
+            ? "Square stopped sharing your sales, because Argo Books was removed in the Square Dashboard. Everything already brought in stays in your books. Connect again from Settings to keep your sales coming in.".Translate()
+            : "Your Square connection ended. Everything already brought in stays in your books. Connect again from Settings to keep your sales coming in.".Translate();
+
+    private static async Task SaveSquareAsync(CompanyData data)
+    {
+        if (App.CompanyManager?.CompanyData != data)
+            return;
+        data.MarkAsModified();
+        await App.SaveSettingChangeAsync("an integration change");
+        App.SettingsModalViewModel?.SquareFeed.Refresh(data, DateTime.Now);
+    }
+
     /// <summary>The preview's sales and fees for the question, leaving out the zero sales Steam reports for a day that only had refunds.</summary>
     internal static string? SteamAmounts(SteamSyncPreview preview) =>
         Amounts(preview.Sales.Where(a => a.Amount != 0).ToList(), preview.Fees, costsAreFees: true);
@@ -575,6 +674,7 @@ public static class IntegrationImportFlow
             HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } when title == "Steam" => "SteamKeyRejected",
             HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden } => "StripeKeyRejected",
             ArgoApiException { Code: "RATE_LIMITED" or "PREMIUM_REQUIRED" or "API_NOT_ENABLED" } argo => argo.Code,
+            FeedApiException { Code: "PROVIDER_UNAVAILABLE" or "PROVIDER_RATE_LIMITED" or "RATE_LIMITED" or "PROVIDER_NOT_CONFIGURED" } feed => feed.Code,
             _ => null,
         };
         if (refusal != null)

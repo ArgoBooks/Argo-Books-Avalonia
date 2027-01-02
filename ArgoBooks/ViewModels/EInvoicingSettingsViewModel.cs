@@ -68,6 +68,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     public bool IsSlovakia => _country == EInvoiceCountry.Slovakia;
     public bool IsGermany => _country == EInvoiceCountry.Germany;
     public bool IsMexico => _country == EInvoiceCountry.Mexico;
+    public bool IsSpain => _country == EInvoiceCountry.Spain;
 
     /// <summary>The name of the country's e-invoicing system, the page's heading.</summary>
     public string SystemName => _country is EInvoiceCountry.Pakistan ? "FBR Digital Invoicing" : _country is { } country ? EInvoiceCountries.SystemName(country) : string.Empty;
@@ -106,6 +107,9 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         var eInvoicing = data.Settings.EInvoicing;
         _loaded = eInvoicing?.For(country) is { } live ? EInvoiceSettingsDraft.Copy(live) : new EInvoicingSettings().Ensure(country);
         _draft = EInvoiceSettingsDraft.Copy(_loaded);
+        // A French setup not saved yet starts from how the company files its VAT, which the first save keeps.
+        if (eInvoicing?.For(country) == null && _draft is FranceEInvoiceSettings fresh)
+            Core.EInvoicing.French.FrenchReports.FillFromFiling(data, fresh);
         _loadedCredentials = EInvoiceSettingsDraft.Copy(eInvoicing?.Credentials ?? new EInvoiceCredentials());
         _credentials = EInvoiceSettingsDraft.Copy(_loadedCredentials);
         _loadedIdentity = EInvoiceSettingsDraft.Copy(data.Settings.Company.EInvoicing ?? new CompanyEInvoiceIdentity());
@@ -211,7 +215,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         nameof(HasChanges), nameof(StartDate), nameof(SavedCertificateText), nameof(SelectedCertificate),
         nameof(MexicoRegimenChoices), nameof(SelectedMexicoRegimen), nameof(FacturapiKeyHint), nameof(MexicoPendingText), nameof(HasMexicoPending),
         nameof(SelectedPakistanProvince), nameof(SelectedPakistanActivity), nameof(SelectedPakistanSector), nameof(PakistanScenarios),
-        nameof(PakistanScenariosHint), nameof(FbrProductionTokenHint)
+        nameof(PakistanScenariosHint), nameof(FbrProductionTokenHint), nameof(AeatCertificate)
     ];
 
     private void Refresh(string? name = null)

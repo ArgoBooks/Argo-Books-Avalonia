@@ -81,7 +81,7 @@ public static partial class SalesTaxForms
             "ca-rq" => SalesTaxFormKind.QuebecGstHstQst,
             "au-ato" when reg.IsHome => SalesTaxFormKind.AustraliaBas,
             "nz-ird" when reg.IsHome => SalesTaxFormKind.NewZealandGst,
-            "pk-fbr" when reg.IsHome => SalesTaxFormKind.PakistanStr7,
+            "pk-fbr" when reg.IsHome && Pakistan.PakistanRelease.Ready => SalesTaxFormKind.PakistanStr7,
             _ => null
         };
 

@@ -105,4 +105,8 @@ public class IncomingEInvoice
     /// <summary>What the SAT last said about a Mexican CFDI: whether it is current or cancelled, and where a cancellation stands.</summary>
     [JsonPropertyName("satStatus")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Mexican.CfdiSatStatus? SatStatus { get; set; }
+
+    /// <summary>A French supplier invoice's lifecycle: the platforms' statuses and the ones this business set as its customer.</summary>
+    [JsonPropertyName("france")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public French.FrenchInvoiceTrack? France { get; set; }
 }

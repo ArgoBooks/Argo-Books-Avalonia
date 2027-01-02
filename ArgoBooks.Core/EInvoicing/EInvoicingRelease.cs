@@ -29,11 +29,17 @@ public static class EInvoicingRelease
     /// <summary>Mexican CFDI stamped through the business's own Facturapi account.</summary>
     public static bool Mexico { get; internal set; }
 
+    /// <summary>Spanish VERI*FACTU records sent to the AEAT with the business's own electronic certificate.</summary>
+    public static bool Spain { get => Services.Spain.SpainRelease.Ready; internal set => Services.Spain.SpainRelease.Ready = value; }
+
     /// <summary>Pakistani sales tax invoices posted to FBR Digital Invoicing with the business's own token, through PRAL as its integrator.</summary>
-    public static bool Pakistan { get; internal set; }
+    public static bool Pakistan { get => Services.Pakistan.PakistanRelease.Ready; internal set => Services.Pakistan.PakistanRelease.Ready = value; }
 
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
+
+    /// <summary>French e-invoices, statuses and e-reporting through a registered platform, on the business's own account.</summary>
+    public static bool France { get; internal set; }
 
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
@@ -45,6 +51,8 @@ public static class EInvoicingRelease
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.France => France,
+        EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Pakistan => Pakistan,
         _ => Germany
     };
@@ -61,6 +69,8 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Croatia: Croatia = on; break;
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
             case EInvoiceCountry.Mexico: Mexico = on; break;
+            case EInvoiceCountry.France: France = on; break;
+            case EInvoiceCountry.Spain: Spain = on; break;
             case EInvoiceCountry.Pakistan: Pakistan = on; break;
             default: Germany = on; break;
         }

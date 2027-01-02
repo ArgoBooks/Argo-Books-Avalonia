@@ -314,6 +314,10 @@
                             <controls:CzechCompanyFields DataContext="{Binding Czech}" />
                         </Panel>
 
+                        <Panel IsVisible="{Binding IsSpain}">
+                            <controls:SpainCompanyFields DataContext="{Binding Spain}" />
+                        </Panel>
+
                         <!-- Sales tax registrations -->
                         <StackPanel Spacing="10">
                             <Grid ColumnDefinitions="*,Auto">
