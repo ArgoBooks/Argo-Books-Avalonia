@@ -114,8 +114,7 @@ public partial class EInvoiceDetailsModalViewModel
 
         if (record.Peru is { } own)
         {
-            var voidable = record.Status == EInvoiceStatus.Accepted && own.Baja == null && _note == null
-                           && EInvoiceTexts.Today() <= PeruDeadlines.VoidBy(record.IssuedAt ?? EInvoiceTexts.Today());
+            var voidable = _note == null && _invoice != null && own.Baja == null && PeruBajas.CanVoid(_invoice, EInvoiceTexts.Today());
             if (voidable)
                 Add(VoidWithBaja, "Void with a baja".Translate());
             if (_note == null && own.Baja?.State != PeruBajaState.Accepted && record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.Sending)
@@ -158,14 +157,16 @@ public partial class EInvoiceDetailsModalViewModel
         IsBajaPanelOpen = true;
     }
 
-    /// <summary>Records the comunicación de baja for Nubefact to send with the reason the owner gave.</summary>
+    /// <summary>Queues the comunicación de baja for Nubefact to send with the reason the owner gave, and sends it straight away.</summary>
     [RelayCommand]
-    private void SendBaja()
+    private async Task SendBaja()
     {
-        if (Record is not { Peru: { } peru } || string.IsNullOrWhiteSpace(BajaReason))
+        if (_data == null || _invoice == null || _note != null || Record is not { Peru: not null } || string.IsNullOrWhiteSpace(BajaReason))
             return;
-        peru.Baja = new PeruBaja { Reason = BajaReason.Trim(), SentAt = _now(), State = PeruBajaState.Sent };
+        if (!PeruBajas.Request(_data, _invoice, BajaReason, _now()))
+            return;
         IsBajaPanelOpen = false;
         Changed("The baja goes to SUNAT through Nubefact. Argo checks for SUNAT's answer by itself.".Translate());
+        await RunOutbox();
     }
 }

@@ -1394,9 +1394,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     /// <summary>
     /// Cancels an invoice that keeps its number: it stays in the list as cancelled, while the revenue
-    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back.
+    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back,
+    /// unless the tax system cancelled it, as SUNAT does when it accepts a baja.
     /// </summary>
-    internal void CancelInvoice(Invoice invoice)
+    internal void CancelInvoice(Invoice invoice, bool undoable = true)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
@@ -1428,6 +1429,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var history = HistoryFields.Invoice.Capture(invoice);
         Apply();
         HistoryFields.Invoice.Note(history, invoice);
+        if (!undoable)
+            return;
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Cancel invoice '{invoice.Id}'",
             () =>
