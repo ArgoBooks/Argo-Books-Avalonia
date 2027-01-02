@@ -63,7 +63,7 @@ public static class ZatcaOnboarding
                 var renewed = await api.RenewCsidAsync(ZatcaApi.TokenOf(unit.Certificate), oldSecret, code, csr, cancellationToken);
                 if (!renewed.Issued)
                     return new ZatcaOnboardingResult(false, CodeRefused, renewed.Disposition);
-                Keep(data, unit, key, renewed, environment, unit.Checks, clock);
+                Keep(data, unit, key, renewed, environment, unit.Checks, clock, newUnit: false);
                 return new ZatcaOnboardingResult(true);
             }
 
@@ -114,7 +114,7 @@ public static class ZatcaOnboarding
                 return new ZatcaOnboardingResult(false, ProductionRefused, production.Disposition);
 
             unit.ComplianceRequestId = compliance.RequestId;
-            Keep(data, unit, key, production, environment, checks, clock);
+            Keep(data, unit, key, production, environment, checks, clock, newUnit: true);
             return new ZatcaOnboardingResult(true);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
@@ -124,8 +124,14 @@ public static class ZatcaOnboarding
     }
 
     private static void Keep(CompanyData data, SaudiEInvoiceSettings unit, string key, ZatcaCsidAnswer answer, EInvoiceEnvironment environment,
-        List<ZatcaComplianceCheck> checks, TimeProvider clock)
+        List<ZatcaComplianceCheck> checks, TimeProvider clock, bool newUnit)
     {
+        // A new unit starts its own chain, so a counter left from a restored backup or another computer is never carried on.
+        if (newUnit)
+        {
+            unit.Counter = 0;
+            unit.LastHash = ZatcaFacts.FirstPreviousHash;
+        }
         var certificate = ZatcaKeys.FromToken(answer.Token!);
         var credentials = data.Settings.EInvoicing!.Credentials;
         credentials.ZatcaPrivateKey = key;

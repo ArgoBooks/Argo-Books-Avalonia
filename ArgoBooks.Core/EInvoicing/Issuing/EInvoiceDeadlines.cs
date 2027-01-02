@@ -14,8 +14,9 @@ public static class EInvoiceDeadlines
     /// <summary>
     /// The limit for sending a document issued on <paramref name="issuedOn"/>: Romania's 5 working days
     /// (OUG 89/2025), Poland's Offline24 end of the next working day and Croatia's 5 working days to catch
-    /// up after an outage (Fiscalisation Act article 49) for a document issued offline, and Hungary's 48 hours after which
-    /// a report that has not gone must be keyed in by hand (decree 23/2014 NGM, 13/B (5)). Null when none applies.
+    /// up after an outage (Fiscalisation Act article 49) for a document issued offline, Hungary's 48 hours after which
+    /// a report that has not gone must be keyed in by hand (decree 23/2014 NGM, 13/B (5)), and the UAE's 14 days from the
+    /// date of supply (VAT Decree-Law, Article 67). Null when none applies.
     /// </summary>
     public static DateTime? ToSend(EInvoiceCountry country, DateTime issuedOn, bool offline) => country switch
     {

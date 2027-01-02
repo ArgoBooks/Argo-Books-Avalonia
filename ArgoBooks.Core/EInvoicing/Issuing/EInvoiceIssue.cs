@@ -61,6 +61,9 @@ public sealed class EInvoiceIssue
     internal string? DraftId { get; set; }
     internal DateTime IssuedOn => Note?.Date ?? Invoice.IssueDate;
 
+    /// <summary>The day the limit to send counts from: the issue date, or for a UAE invoice its date of supply when it has one (Article 67).</summary>
+    internal DateTime DeadlineFrom => Country == EInvoiceCountry.UnitedArabEmirates && Note == null && Invoice.SupplyDate is { } supplied ? supplied : IssuedOn;
+
     private EInvoiceDocumentKind Kind => Note != null ? EInvoiceDocumentKind.CorrectionNote : EInvoiceDocumentKind.Invoice;
     private string DocumentId => Note?.Id ?? Invoice.Id;
 
@@ -138,9 +141,16 @@ public sealed class EInvoiceIssue
     /// </summary>
     public async Task SendBeforePrintingAsync(TimeSpan wait, HttpClient? http = null, CancellationToken cancellationToken = default)
     {
+        if (!await TryAnswerBeforePrintingAsync(wait, http, cancellationToken))
+            IssueOffline();
+    }
+
+    /// <summary>Sends the document once and waits up to <paramref name="wait"/> for the answer it has to print. False when none came in time, leaving the record waiting.</summary>
+    public async Task<bool> TryAnswerBeforePrintingAsync(TimeSpan wait, HttpClient? http = null, CancellationToken cancellationToken = default)
+    {
         if (!NeedsAnswerBeforePrinting || Record == null || Document == null || File == null
             || EInvoiceModules.For(Country)?.CreateRoute(EInvoiceRouteContext.For(Data, Country, http)) is not { } route)
-            return;
+            return true;
 
         using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timer.CancelAfter(wait);
@@ -154,17 +164,27 @@ public sealed class EInvoiceIssue
         {
             result = EInvoiceRouteResult.Retry(ex.Message);
         }
-
-        var now = EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime;
-        if (result.TryAgain)
+        finally
         {
-            Record.Offline = true;
-            Record.Deadline = EInvoiceDeadlines.ToSend(Country, IssuedOn, offline: true) ?? EInvoiceIssuer.OwnDeadline(Record, IssuedOn);
-            Record.Log(now, EInvoiceResults.IssuedOffline, EInvoiceHistoryState.Waiting);
-            return;
+            // ZATCA may hold a Saudi document from the moment it is sent, so its number and its place in the chain are never given back.
+            KeepsNumber |= Country == EInvoiceCountry.SaudiArabia;
         }
-        EInvoiceResults.Apply(Record, result, now, IssuedOn);
-        KeepsNumber = Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered || EInvoiceIssuer.HoldsNumber(Record);
+
+        if (result.TryAgain)
+            return false;
+        EInvoiceResults.Apply(Record, result, EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime, IssuedOn);
+        KeepsNumber |= Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered || EInvoiceIssuer.HoldsNumber(Record);
+        return true;
+    }
+
+    /// <summary>Issues the document without the answer it would print; the outbox sends it within the country's catch-up window.</summary>
+    public void IssueOffline()
+    {
+        if (Record == null)
+            return;
+        Record.Offline = true;
+        Record.Deadline = EInvoiceDeadlines.ToSend(Country, DeadlineFrom, offline: true) ?? EInvoiceIssuer.OwnDeadline(Record, IssuedOn);
+        Record.Log(EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime, EInvoiceResults.IssuedOffline, EInvoiceHistoryState.Waiting);
     }
 
     internal EInvoiceIssue Stop(EInvoiceRecord? rejected, EInvoiceProblem[]? problems = null)

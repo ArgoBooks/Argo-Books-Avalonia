@@ -56,6 +56,12 @@ public sealed class ZatcaRoute(EInvoiceRouteContext context) : IEInvoiceRoute
             track.FailedAttempts.Add(context.Clock.GetUtcNow().UtcDateTime);
             return EInvoiceRouteResult.Retry(ex.Message);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // A send cut short may still have reached ZATCA, so the next one knows a duplicate answer is its own document.
+            track.FailedAttempts.Add(context.Clock.GetUtcNow().UtcDateTime);
+            throw;
+        }
 
         if (answer.NotReceived)
         {
@@ -70,7 +76,9 @@ public sealed class ZatcaRoute(EInvoiceRouteContext context) : IEInvoiceRoute
             };
 
         track.Warnings = answer.Warnings.Select(w => new ZatcaWarning { Code = w.Code ?? string.Empty, Meaning = w.Message ?? string.Empty }).ToList();
-        if (!answer.Accepted)
+        // After a try whose answer was lost, ZATCA's duplicate answer means it took the document the first time.
+        var tookEarlier = answer.Duplicate && (record.Offline || track.FailedAttempts.Count > 0);
+        if (!answer.Accepted && !tookEarlier)
             return new EInvoiceRouteResult
             {
                 Status = EInvoiceStatus.Rejected,

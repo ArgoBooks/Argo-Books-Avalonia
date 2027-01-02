@@ -56,6 +56,9 @@ public static class ZatcaFacts
 {
     public const string PortalUrl = "https://fatoora.zatca.gov.sa/";
     public const string GuideUrl = "https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Pages/default.aspx";
+
+    /// <summary>ZATCA's form for telling it that invoices couldn't be cleared or reported while its systems or the business's were down.</summary>
+    public const string FailureNoticeUrl = "https://zatca.gov.sa/en/E-Invoicing/FailureNotifications/Pages/VerifyTaxpayer.aspx";
     public const string ProductionApi = "https://gw-fatoora.zatca.gov.sa/e-invoicing/core";
     public const string SimulationApi = "https://gw-fatoora.zatca.gov.sa/e-invoicing/simulation";
 

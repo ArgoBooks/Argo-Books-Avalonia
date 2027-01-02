@@ -39,6 +39,9 @@ public sealed class ZatcaDocumentAnswer
     /// <summary>200 and 202 are accepted; 202 carries warnings, which need no resending.</summary>
     [JsonIgnore] public bool Accepted => Http is HttpStatusCode.OK or HttpStatusCode.Accepted;
 
+    /// <summary>ZATCA already holds a document with this hash: 208 from clearance, with the cleared copy, or 409 from reporting.</summary>
+    [JsonIgnore] public bool Duplicate => (int)Http is 208 or 409;
+
     /// <summary>303: clearance is switched off, so the document goes to the reporting API instead.</summary>
     [JsonIgnore] public bool ClearanceOff => (int)Http == 303;
 

@@ -119,23 +119,56 @@ public sealed class UaeRoute(EInvoiceRouteContext context) : IEInvoiceRoute
             var answer = await client.PostXmlAsync(Path(submission), submission.File.Content, cancellationToken);
             if (Passing(answer) is { } stop)
                 return stop;
-            if (answer.Status == HttpStatusCode.Conflict)
-                return Rejected([Problem("409", Said(answer), Duplicate, DuplicateStep, EInvoiceProblemSource.TaxSystem)]);
-            if (!answer.Ok || answer.Json is not JsonObject created || ACubeAnswer.Text(created["uuid"]) is not { } id)
-                return Rejected(Refusal(answer));
+            if (answer.Ok && answer.Json is JsonObject created && ACubeAnswer.Text(created["uuid"]) is { } id)
+                return Follow(created, id, record);
 
-            track.ProviderId = id;
-            if (ACubeAnswer.Text(created["recipientIdentifier"]) is { Length: > 0 } recipient)
-                track.BuyerEndpoint = recipient;
-            var outcome = Outcome(created, record, Now);
-            return outcome.Status == EInvoiceStatus.Sending
-                ? new EInvoiceRouteResult { Status = EInvoiceStatus.Sending, CheckAgainAfter = TimeSpan.FromMinutes(2), HistoryText = SentToProvider, Ids = outcome.Ids }
-                : outcome;
+            // A-Cube may hold the document from a try whose answer was lost, so it is looked up by number before it counts as refused.
+            var (earlier, lookupStop) = await SentEarlierAsync(client, submission, cancellationToken);
+            if (lookupStop != null)
+                return lookupStop;
+            if (earlier != null && ACubeAnswer.Text(earlier["uuid"]) is { } earlierId)
+                return Follow(earlier, earlierId, record);
+            return answer.Status == HttpStatusCode.Conflict
+                ? Rejected([Problem("409", Said(answer), Duplicate, DuplicateStep, EInvoiceProblemSource.TaxSystem)])
+                : Rejected(Refusal(answer));
         }
         catch (ACubeUnreachableException ex)
         {
             return Retry(ex.Message);
         }
+    }
+
+    private EInvoiceRouteResult Follow(JsonObject document, string id, EInvoiceRecord record)
+    {
+        var track = record.Uae ??= new UaeTrack();
+        track.ProviderId = id;
+        if (ACubeAnswer.Text(document["recipientIdentifier"]) is { Length: > 0 } recipient)
+            track.BuyerEndpoint = recipient;
+        var outcome = Outcome(document, record, Now);
+        return outcome.Status == EInvoiceStatus.Sending
+            ? new EInvoiceRouteResult { Status = EInvoiceStatus.Sending, CheckAgainAfter = TimeSpan.FromMinutes(2), HistoryText = SentToProvider, Ids = outcome.Ids }
+            : outcome;
+    }
+
+    /// <summary>The business's outgoing document at A-Cube with this number, unless the buyer rejected it; a stop when A-Cube can't be asked.</summary>
+    private async Task<(JsonObject? Found, EInvoiceRouteResult? Stop)> SentEarlierAsync(ACubeClient client, EInvoiceSubmission submission,
+        CancellationToken cancellationToken)
+    {
+        var number = submission.Document.Number;
+        if (string.IsNullOrEmpty(number))
+            return (null, null);
+        var field = UaeModule.IsCredit(submission.Document) ? "creditNoteNumber" : "invoiceNumber";
+        var tin = UaeFacts.Tin(EInvoiceSettingsDraft.HomeRegistration(context.Company)?.Number);
+        var list = await client.GetAsync($"{Path(submission)}?direction=outgoing&{field}={Uri.EscapeDataString(number)}"
+            + (tin == null ? string.Empty : "&tin=" + tin), cancellationToken);
+        if (Passing(list) is { } stop)
+            return (null, stop);
+        // A-Cube matches part of a number, so only the exact one counts.
+        var found = list.Ok
+            ? list.Items.FirstOrDefault(i => ACubeAnswer.Text(i[field]) == number
+                && !string.Equals(ACubeAnswer.Text(i["status"]), "rejected", StringComparison.OrdinalIgnoreCase))
+            : null;
+        return (found, null);
     }
 
     public async Task<EInvoiceRouteResult> PollAsync(EInvoiceSubmission submission, CancellationToken cancellationToken)

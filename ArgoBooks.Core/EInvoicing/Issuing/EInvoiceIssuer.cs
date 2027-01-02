@@ -202,7 +202,7 @@ public static partial class EInvoiceIssuer
                 record.Log(now, validates ? EInvoiceResults.WaitingForCheck : rejected == null ? EInvoiceResults.Issued : EInvoiceResults.SentAgain,
                     EInvoiceHistoryState.Waiting);
             }
-            record.Deadline = EInvoiceDeadlines.ToSend(country, issue.IssuedOn, offline: false) ?? OwnDeadline(record, issue.IssuedOn);
+            record.Deadline = EInvoiceDeadlines.ToSend(country, issue.DeadlineFrom, offline: false) ?? OwnDeadline(record, issue.IssuedOn);
         }
 
         issue.Document = document;

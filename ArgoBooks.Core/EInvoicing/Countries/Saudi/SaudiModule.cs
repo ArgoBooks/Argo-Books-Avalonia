@@ -119,8 +119,8 @@ public sealed class SaudiModule : IEInvoiceCountryModule, IEInvoiceAfterIssue, I
         var simplified = IsSimplified(data, document);
         var rejected = Earlier(data, document);
         var now = Clock();
-        // A rejected tax invoice goes again with today's date, while a rejected report keeps the day the sale took place.
-        var issuedAt = rejected != null && !simplified || document.IssueDate == DateOnly.FromDateTime(now)
+        // A rejected tax invoice goes again with today's date; only a tax invoice reopens, since a simplified one is locked once given.
+        var issuedAt = rejected != null || document.IssueDate == DateOnly.FromDateTime(now)
             ? now
             : document.IssueDate.ToDateTime(TimeOnly.FromDateTime(now));
         var signing = new Signing(document, simplified, issuedAt, document.CorrectionReason, rejected?.Zatca?.Counter);
