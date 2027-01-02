@@ -211,6 +211,12 @@ public partial class InvoiceModalsViewModel
     }
 
     /// <summary>The number the comprobante or DTE the form describes takes when it is issued: the next of its series, or the next folio of its type.</summary>
+    /// <summary>The Spanish legal copy the Download button saves for an issued Peruvian or Chilean invoice, or null to save the app's own.</summary>
+    public byte[]? PeruChilePdf() =>
+        IsViewOnly && App.CompanyManager?.CompanyData is { } data && data.GetInvoice(_viewingInvoiceId) is { } invoice
+            ? PeruChilePrint.ForInvoice(data, invoice)
+            : null;
+
     private string? PeruChileNextNumber(CompanyData data)
     {
         if (!IsPeru && !IsChile)

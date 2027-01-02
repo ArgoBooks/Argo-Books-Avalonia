@@ -73,6 +73,12 @@ public partial class InvoiceModals : UserControl
             if (!vm.IsViewOnly)
                 await preview.CommitPendingEditsAsync();
 
+            if (vm.PeruChilePdf() is { } legal)
+            {
+                await SaveLegalPdfAsync(vm.PdfFileName, legal);
+                return;
+            }
+
             var czech = vm.CzechDownload();
             var choice = czech?.Choice ?? CzechInvoiceFile.PdfOnly;
             byte[]? isdoc = null;
@@ -143,6 +149,23 @@ public partial class InvoiceModals : UserControl
                 ErrorText.For(ex),
                 NotificationType.Warning);
         }
+    }
+
+    // An issued Peruvian or Chilean invoice saves its Spanish legal copy, which carries SUNAT's QR code or the SII's timbre.
+    private static async Task SaveLegalPdfAsync(string name, byte[] pdf)
+    {
+        var window = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop ? desktop.MainWindow : null;
+        if (window?.StorageProvider == null) return;
+        var saved = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save Invoice PDF".Translate(),
+            SuggestedFileName = name,
+            DefaultExtension = "pdf",
+            FileTypeChoices = [Utilities.FilePickerTypes.PdfFileType]
+        });
+        if (saved == null) return;
+        await using var file = FileAccessHelper.Create(saved.Path.LocalPath, useAsync: true);
+        await file.WriteAsync(pdf);
     }
 
     // The sidebar info dialogs hide and re-show the native WebView, which re-navigates the paper.

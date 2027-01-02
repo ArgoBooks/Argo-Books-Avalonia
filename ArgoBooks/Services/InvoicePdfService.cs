@@ -1,5 +1,6 @@
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -65,7 +66,10 @@ public static class InvoicePdfService
             var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared)
                 .RenderInvoice(invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data, CurrencyInfo.GetSymbol(invoice.OriginalCurrency),
                     freePlanLine: !App.HasPremiumFeatures);
-            await using var pdf = await Dispatcher.UIThread.InvokeAsync(() => PrintAsync(html));
+            // An issued Peruvian or Chilean invoice goes as its Spanish legal copy, with SUNAT's QR code or the SII's timbre.
+            await using var pdf = PeruChilePrint.ForInvoice(data, invoice) is { } legal
+                ? new MemoryStream(legal)
+                : await Dispatcher.UIThread.InvokeAsync(() => PrintAsync(html));
             if (pdf == null)
                 return null;
 

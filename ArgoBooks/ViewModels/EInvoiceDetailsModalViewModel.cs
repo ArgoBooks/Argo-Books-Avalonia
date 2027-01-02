@@ -966,6 +966,11 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
 
     private async Task SaveNotePdfAsync(CompanyData data, Invoice invoice, CorrectionNote note)
     {
+        if (PeruChilePrint.ForNote(data, note, invoice) is { } legal)
+        {
+            await SaveFile(SafeFileName.Create(note.Number, "Note") + ".pdf", legal);
+            return;
+        }
         var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared).RenderCorrectionNote(note, invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data,
             CurrencyInfo.GetSymbol(invoice.OriginalCurrency), freePlanLine: !App.HasPremiumFeatures);
         if (await PrintPdf(html) is not { } pdf)
