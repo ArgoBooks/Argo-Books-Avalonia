@@ -59,6 +59,9 @@ public partial class CustomerModalsViewModel
         var entry = ph.WithholdingCustomers.FirstOrDefault(w => w.CustomerId == customerId);
         if (entry != null)
             entry.Atc = ModalWithholds ? ModalWithholdingAtc?.Code : null;
+        // A new customer's withholding is saved as part of the step that adds the customer.
+        if (_editingCustomer == null)
+            return;
 
         List<BirWithholdingCustomer> after = entry == null ? [] : [entry];
         string oldText = WithholdingText(before), newText = WithholdingText(after);
