@@ -108,6 +108,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:CoNominaRow">
                                             <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                              <StackPanel>
                                                 <Grid ColumnDefinitions="1.3*,2*,1.2*,*,*,*,1.2*,100">
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                         <TextBlock Classes="cell strong" Text="{Binding Number}" />
@@ -137,6 +138,9 @@
                                                             IsVisible="{Binding CanAdjust}" Command="{Binding AdjustCommand}"
                                                             ToolTip.Tip="{loc:Loc 'Send a nota de ajuste that replaces or deletes this document'}" />
                                                 </Grid>
+                                                <TextBlock Text="{Binding Problem}" IsVisible="{Binding HasProblem}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource ErrorTextBrush}" Margin="0,6,0,0" />
+                                              </StackPanel>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

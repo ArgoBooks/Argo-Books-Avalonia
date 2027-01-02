@@ -76,6 +76,21 @@ public sealed record CoNominaDocument
     [JsonPropertyName("runId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RunId { get; set; }
+
+    /// <summary>What DIAN or Dataico said was wrong, or why the document couldn't go yet.</summary>
+    [JsonPropertyName("problem")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Problem { get; set; }
+
+    /// <summary>True for a document sent to DIAN's test environment, which doesn't count.</summary>
+    [JsonPropertyName("test")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Test { get; set; }
+
+    /// <summary>The validated XML with DIAN's answer, as Dataico returns it.</summary>
+    [JsonPropertyName("xml")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? Xml { get; set; }
 }
 
 public enum CoNominaKind { Individual, Replace, Delete }

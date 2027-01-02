@@ -34,6 +34,11 @@ public partial class CoNominaRow : ObservableObject
 
     public string StatusDetail { get; init; } = string.Empty;
 
+    /// <summary>What DIAN or Dataico said was wrong, or why the document couldn't go yet.</summary>
+    public string? Problem { get; init; }
+
+    public bool HasProblem => !string.IsNullOrEmpty(Problem);
+
     public bool IsAccepted { get; init; }
 
     public bool IsReplaced { get; init; }
@@ -70,6 +75,11 @@ public partial class CoNominaModalViewModel : ViewModelBase
     public event EventHandler? Changed;
 
     public DateTime? AsOf { get; set; }
+
+    /// <summary>Sends the documents through the business's Dataico account; a test hands in its own.</summary>
+    internal CoNominaSender Sender { get; set; } = new();
+
+    internal Func<Task> Save { get; set; } = SaveCompanyAsync;
 
     private DateTime Today => (AsOf ?? DateTime.Today).Date;
 
@@ -195,13 +205,15 @@ public partial class CoNominaModalViewModel : ViewModelBase
                 StatusDetail = document.Status switch
                 {
                     CoNominaStatus.Replaced when replacedBy != null => "by {0}".TranslateFormat(replacedBy),
+                    CoNominaStatus.Accepted when document.Test => "in DIAN's test environment".Translate(),
                     CoNominaStatus.Accepted when document.Adjusts != null => "replaces {0}".TranslateFormat(document.Adjusts),
                     CoNominaStatus.Accepted when document.AcceptedAt is { } at => PayrollDateText.DayMonth(at.Date) + " " + at.ToString("HH:mm"),
                     _ => string.Empty,
                 },
+                Problem = document.Problem?.Translate(),
                 IsAccepted = document.Status == CoNominaStatus.Accepted,
                 IsReplaced = document.Status is CoNominaStatus.Replaced or CoNominaStatus.Deleted,
-                CanAdjust = document.Status == CoNominaStatus.Accepted,
+                CanAdjust = document.Status == CoNominaStatus.Accepted && documents.All(d => d.Adjusts != document.Number),
                 OnAdjust = StartAdjusting,
             });
         }
@@ -209,9 +221,11 @@ public partial class CoNominaModalViewModel : ViewModelBase
         int people = lines.Select(l => l.EmployeeId).Distinct().Count();
         int standing = documents.Where(d => d.Status == CoNominaStatus.Accepted).Select(d => d.EmployeeId).Distinct().Count();
         IsAllAccepted = people > 0 && standing == people;
-        int toSend = lines.Select(l => l.EmployeeId).Distinct().Count(id => documents.All(d => d.EmployeeId != id));
-        CanSend = toSend > 0;
-        SendText = "Send {0} documents to DIAN".TranslateFormat(toSend);
+        int toSend = lines.Select(l => l.EmployeeId).Distinct().Count(id => documents.All(d => d.EmployeeId != id))
+                     + documents.Count(d => d.Status is CoNominaStatus.Draft or CoNominaStatus.Rejected);
+        bool waiting = documents.Any(d => d.Status == CoNominaStatus.Sent);
+        CanSend = toSend > 0 || waiting;
+        SendText = toSend > 0 ? "Send {0} documents to DIAN".TranslateFormat(toSend) : "Check DIAN's answer".Translate();
 
         if (people == 0)
         {
@@ -224,6 +238,11 @@ public partial class CoNominaModalViewModel : ViewModelBase
             StatusLine = "{0} documents for {1}, one per employee, through {2}. DIAN must have them by {3}.".TranslateFormat(
                 people, PayrollDateText.MonthName(Month), provider, PayrollDateText.LongDate(due));
         }
+        else if (documents.All(d => d.Status == CoNominaStatus.Draft))
+        {
+            StatusTitle = "Not sent yet".Translate();
+            StatusLine = documents.First().Problem?.Translate() ?? "DIAN must have them by {0}.".TranslateFormat(PayrollDateText.LongDate(due));
+        }
         else
         {
             DateTimeOffset sent = documents.Where(d => d.Kind == CoNominaKind.Individual).Min(d => d.IssuedAt);
@@ -235,34 +254,63 @@ public partial class CoNominaModalViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Numbers a document for each employee paid who has none, saves, then sends every one not yet accepted and reads DIAN's answers.</summary>
     [RelayCommand]
-    private void Send()
+    private async Task Send()
     {
         if (Data is not { } data)
             return;
         CoPayrollSetup setup = data.Settings.Company.CoPayroll ??= new CoPayrollSetup();
         CoPayrollFilingRecords records = data.CoPayrollFilings ??= new CoPayrollFilingRecords();
-        var now = new DateTimeOffset(DateTime.Now, TimeSpan.FromHours(-5));
-        foreach (PayRunLine line in CoPayrollService.LinesFor(data, Month).Where(l => records.Documents.All(d => d.Month != Month || d.EmployeeId != l.EmployeeId)))
+        DateTime month = Month;
+        foreach (PayRunLine line in CoPayrollService.LinesFor(data, month).Where(l => records.Documents.All(d => d.Month != month || d.EmployeeId != l.EmployeeId)))
         {
             CoEmployee? co = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId)?.Co;
             records.Documents.Add(new CoNominaDocument
             {
                 Number = setup.NominaPrefix + setup.NextNominaNumber++,
                 Kind = CoNominaKind.Individual,
-                Month = Month,
+                Month = month,
                 EmployeeId = line.EmployeeId,
                 EmployeeName = line.EmployeeName,
                 DocumentNumber = co?.DocumentNumber ?? string.Empty,
                 Earned = line.Co!.Earned,
                 Deductions = line.Co.Deductions,
-                Status = CoNominaStatus.Sent,
-                IssuedAt = now,
+                Status = CoNominaStatus.Draft,
+                IssuedAt = Now(),
+                RunId = data.PayRuns.FirstOrDefault(r => r.Lines.Contains(line))?.Id,
             });
         }
-        App.CompanyManager?.MarkAsChanged();
+        await SendAndSave(data, records.Documents.Where(d => d.Month == month && d.Status is CoNominaStatus.Draft or CoNominaStatus.Rejected or CoNominaStatus.Sent));
+    }
+
+    private async Task SendAndSave(CompanyData data, IEnumerable<CoNominaDocument> documents)
+    {
+        List<CoNominaDocument> pending = documents.ToList();
+        // The numbers are saved before anything goes, so a number DIAN has seen is never handed out again.
+        await Save();
+        await Sender.SendAsync(data, pending);
+        await Save();
         Load();
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static DateTimeOffset Now() => DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5));
+
+    private static async Task SaveCompanyAsync()
+    {
+        if (App.CompanyManager is not { } manager)
+            return;
+        manager.MarkChangedWithoutUndo();
+        App.SuppressNextSavedFeedback();
+        try
+        {
+            await manager.SaveCompanyAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ReportInvoiceSaveFailure(ex);
+        }
     }
 
     private void StartAdjusting(CoNominaRow row)
@@ -295,29 +343,31 @@ public partial class CoNominaModalViewModel : ViewModelBase
     private void CancelAdjusting() => IsAdjusting = false;
 
     [RelayCommand]
-    private void SendAdjustment()
+    private async Task SendAdjustment()
     {
         if (Data is not { } data || _adjusting is not { } original)
             return;
         CoPayrollSetup setup = data.Settings.Company.CoPayroll ??= new CoPayrollSetup();
         CoPayrollFilingRecords records = data.CoPayrollFilings ??= new CoPayrollFilingRecords();
         string idNumber = new(AdjustFields[0].Now.Where(char.IsAsciiDigit).ToArray());
-        records.Documents.Add(original with
+        CoNominaDocument adjustment = original with
         {
             Number = setup.AdjustmentPrefix + setup.NextAdjustmentNumber++,
             Kind = IsReplacing ? CoNominaKind.Replace : CoNominaKind.Delete,
             DocumentNumber = IsReplacing ? idNumber : original.DocumentNumber,
             Cune = string.Empty,
-            Status = CoNominaStatus.Sent,
-            IssuedAt = new DateTimeOffset(DateTime.Now, TimeSpan.FromHours(-5)),
+            Status = CoNominaStatus.Draft,
+            IssuedAt = Now(),
             AcceptedAt = null,
+            Problem = null,
+            Test = false,
+            Xml = null,
             Adjusts = original.Number,
             AdjustsCune = original.Cune,
             Reason = string.IsNullOrWhiteSpace(AdjustReason) ? null : AdjustReason.Trim(),
-        });
-        App.CompanyManager?.MarkAsChanged();
+        };
+        records.Documents.Add(adjustment);
         IsAdjusting = false;
-        Load();
-        Changed?.Invoke(this, EventArgs.Empty);
+        await SendAndSave(data, [adjustment]);
     }
 }

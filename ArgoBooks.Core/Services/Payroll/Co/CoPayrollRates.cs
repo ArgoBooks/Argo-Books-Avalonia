@@ -23,8 +23,14 @@ public sealed record CoPayrollRates
 
     public decimal OvertimeDay { get; init; }
 
-    /// <summary>The Sunday and holiday surcharge, which rises on 1 July 2027.</summary>
-    public decimal HolidaySurcharge(DateTime day) => day < new DateTime(2027, 7, 1) ? 0.90m : 1.00m;
+    public decimal HolidaySurchargeBefore { get; init; }
+
+    public decimal HolidaySurchargeAfter { get; init; }
+
+    /// <summary>The day in the year the Sunday and holiday surcharge steps up, as Ley 2466 de 2025 art. 14 phases it in.</summary>
+    public DateTime HolidaySurchargeRisesOn { get; init; }
+
+    public decimal HolidaySurcharge(DateTime day) => day < HolidaySurchargeRisesOn ? HolidaySurchargeBefore : HolidaySurchargeAfter;
 
     /// <summary>The initial ARL rate for each risk class, I to V.</summary>
     public IReadOnlyList<decimal> ArlRates { get; init; } = [];
@@ -41,8 +47,14 @@ public sealed record CoPayrollRates
         MonthlyHours = 210m,
         NightSurcharge = 0.35m,
         OvertimeDay = 1.25m,
+        HolidaySurchargeBefore = 0.90m,
+        HolidaySurchargeAfter = 1.00m,
+        HolidaySurchargeRisesOn = new DateTime(2027, 7, 1),
         ArlRates = [0.00522m, 0.01044m, 0.02436m, 0.04350m, 0.06960m],
     };
+
+    /// <summary>The figures for the year a day falls in; the 2027 edition stands in until the next year's decree is out.</summary>
+    public static CoPayrollRates For(DateTime day) => Y2027;
 
     /// <summary>The employee's health rate, one rate on the whole IBC by how many minimum wages it is (Ley 100 art. 204 as Ley 2646 de 2026 writes it).</summary>
     public decimal EmployeeHealthRate(decimal ibc)
