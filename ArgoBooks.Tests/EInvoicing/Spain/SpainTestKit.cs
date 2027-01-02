@@ -145,7 +145,7 @@ internal sealed class SpainScope : IDisposable
     public SpainScope(bool producer = true)
     {
         EInvoicingRelease.Set(EInvoiceCountry.Spain, true);
-        VerifactuDeclaration.ProducerIdNumber = producer ? SpainTestKit.Passport : null;
+        VerifactuDeclaration.ProducerIdNumber = producer ? SpainTestKit.BusinessNumber : null;
     }
 
     public ManualClock Clock => _scope.Clock;
@@ -161,7 +161,7 @@ internal sealed class SpainScope : IDisposable
 internal static class SpainTestKit
 {
     public const string Nif = "B82417692";
-    public const string Passport = "AB123456";
+    public const string BusinessNumber = "123456789";
     public const string Password = "prueba";
     public const string Botanico = "CUS-ES-11";
     public const string Tostada = "CUS-ES-12";

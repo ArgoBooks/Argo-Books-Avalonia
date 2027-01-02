@@ -274,7 +274,7 @@ public sealed class VerifactuSendingTests : IDisposable
         await Run(data);
 
         var sent = _aeat.Calls.Last().Records.Single();
-        Assert.Equal(("S", (string?)null), (Value(sent, "SinRegistroPrevio"), Value(sent, "RechazoPrevio")));
+        Assert.Equal(("S", "S"), (Value(sent, "SinRegistroPrevio"), Value(sent, "RechazoPrevio")));
         Assert.Equal(EInvoiceStatus.Accepted, invoice.Spain!.Cancellation!.Status);
     }
 
@@ -293,14 +293,16 @@ public sealed class VerifactuSendingTests : IDisposable
 
         Assert.Equal(3, data.Verifactu!.Count);
         var again = data.Verifactu[2];
-        Assert.Equal((VerifactuLinkKind.Anulacion, true, VerifactuLinkStatus.Waiting), (again.Kind, again.SinRegistroPrevio, again.Status));
+        Assert.Equal((VerifactuLinkKind.Anulacion, true, "S", VerifactuLinkStatus.Waiting), (again.Kind, again.SinRegistroPrevio, again.RechazoPrevio, again.Status));
         Assert.Equal(again.Huella, invoice.Spain!.Cancellation!.Ids.Huella);
+        Assert.Equal((2, SpainModule.File(again).FileName), (invoice.Spain.Cancellation.FileCount, invoice.Spain.Cancellation.FileName));
 
         _aeat.States.Clear();
         Later();
         await Run(data);
 
-        Assert.Equal("S", Value(_aeat.Calls.Last().Records.Single(), "SinRegistroPrevio"));
+        var sent = _aeat.Calls.Last().Records.Single();
+        Assert.Equal(("S", "S"), (Value(sent, "SinRegistroPrevio"), Value(sent, "RechazoPrevio")));
         Assert.Equal(EInvoiceStatus.Accepted, invoice.Spain.Cancellation.Status);
         Assert.Empty(data.EInvoiceOutbox!);
     }

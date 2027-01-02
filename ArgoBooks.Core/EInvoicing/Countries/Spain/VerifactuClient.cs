@@ -7,34 +7,26 @@ using System.Xml.Linq;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Settings;
-using ArgoBooks.Core.Platform;
+using ArgoBooks.Core.Data;
 
 namespace ArgoBooks.Core.EInvoicing.Spanish;
 
 /// <summary>A send that got no answer to read, such as a timeout or a server error, which is tried again later.</summary>
 public sealed class VerifactuTransportException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>The number that tells this computer's copy of Argo apart from any other installation the business uses (NumeroInstalacion).</summary>
+/// <summary>The number that tells this company file's copy of Argo apart from any other invoicing system the business uses (NumeroInstalacion).</summary>
 public static class VerifactuInstallation
 {
-    private static string? _computer;
-
-    /// <summary>The number set in the company's settings, or one made from this computer's identity so each computer sends its own.</summary>
-    public static string Number(SpainEInvoiceSettings? settings) =>
-        settings?.InstallationNumber is { Length: > 0 } set ? set : _computer ??= FromComputer();
-
-    private static string FromComputer()
+    /// <summary>The company file's number, made the first time VERI*FACTU needs it and kept in its settings from then on.</summary>
+    public static string Number(CompanyData data)
     {
-        string id;
-        try
+        var settings = (SpainEInvoiceSettings)(data.Settings.EInvoicing ??= new EInvoicingSettings()).Ensure(EInvoiceCountry.Spain);
+        if (string.IsNullOrWhiteSpace(settings.InstallationNumber))
         {
-            id = PlatformServiceFactory.GetPlatformService().GetMachineId();
+            settings.InstallationNumber = "AB-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
+            data.MarkAsModified();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException or InvalidOperationException)
-        {
-            id = Environment.MachineName;
-        }
-        return "AB-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id)))[..12];
+        return settings.InstallationNumber;
     }
 }
 

@@ -13,13 +13,15 @@ public static class VerifactuDeclaration
     /// <summary>The country that issued the producer's identification, as IDOtro's CodigoPais takes it.</summary>
     public const string ProducerIdCountry = "CA";
 
-    /// <summary>The kind of identification in the AEAT's list L7: 03 is a passport.</summary>
-    public const string ProducerIdType = "03";
+    /// <summary>The kind of identification in the AEAT's list L7: 06 is another supporting document, here the CRA Business Number.</summary>
+    public const string ProducerIdType = "06";
 
-    /// <summary>The producer's passport number (item 1.i), which every record also carries; the owner fills it in before release.</summary>
+    // The owner types these four in here before setting SpainRelease.Ready, and SpainDeclarationTests fails while any is empty.
+
+    /// <summary>The producer's Canada Revenue Agency Business Number (item 1.i), nine digits, which every record also carries.</summary>
     public static string? ProducerIdNumber { get; internal set; }
 
-    /// <summary>The producer's full postal address (item 1.j); the owner fills it in before release.</summary>
+    /// <summary>The producer's full postal address (item 1.j).</summary>
     public static string? ProducerAddress { get; internal set; }
 
     /// <summary>The day the owner signs the declaration for this version (item 1.l).</summary>
@@ -31,11 +33,14 @@ public static class VerifactuDeclaration
     /// <summary>Whether the producer's details every record needs are filled in, without which no record can be made.</summary>
     public static bool HasProducerId => !string.IsNullOrWhiteSpace(ProducerIdNumber);
 
-    /// <summary>The producer as the records' SistemaInformatico block names it: a passport issued in Canada, since the producer has no Spanish NIF.</summary>
+    /// <summary>Whether every detail the owner fills in is there, which switching Spain on needs.</summary>
+    public static bool IsComplete => HasProducerId && !string.IsNullOrWhiteSpace(ProducerAddress) && SignedOn != null && !string.IsNullOrWhiteSpace(SignedPlace);
+
+    /// <summary>The producer as the records' SistemaInformatico block names it: a Canadian Business Number, since the producer has no Spanish NIF.</summary>
     public static VerifactuParty Producer => new(ProducerName, null, ProducerIdCountry, ProducerIdType, ProducerIdNumber?.Trim());
 
     private static string? Identification => HasProducerId
-        ? $"País de expedición: Canadá ({ProducerIdCountry}). Tipo de identificación: pasaporte ({ProducerIdType}). Número: {ProducerIdNumber!.Trim()}."
+        ? $"País de expedición: Canadá ({ProducerIdCountry}). Tipo de identificación: otro documento probatorio ({ProducerIdType}), número de empresa (Business Number) de la Agencia Tributaria de Canadá. Número: {ProducerIdNumber!.Trim()}."
         : null;
 
     private static string? SignedText => SignedOn is { } on && !string.IsNullOrWhiteSpace(SignedPlace)

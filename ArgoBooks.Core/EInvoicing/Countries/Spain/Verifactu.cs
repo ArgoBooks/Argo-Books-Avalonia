@@ -39,13 +39,9 @@ public static class Verifactu
         $"{(environment == EInvoiceEnvironment.Production ? LiveQrHost : TestQrHost)}/wlpl/TIKE-CONT/ValidarQR"
         + $"?nif={Uri.EscapeDataString(nif.Trim())}&numserie={Uri.EscapeDataString(number.Trim())}&fecha={Date(issueDate)}&importe={Amount(importeTotal)}";
 
-    /// <summary>A record's time as FechaHoraHusoGenRegistro takes it, with the offset of Spain's peninsular time on that day.</summary>
-    public static string RecordTime(DateTime localTime)
-    {
-        var zone = MadridTime();
-        var offset = zone.GetUtcOffset(localTime);
-        return new DateTimeOffset(DateTime.SpecifyKind(localTime, DateTimeKind.Unspecified), offset).ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
-    }
+    /// <summary>A record's time as FechaHoraHusoGenRegistro takes it: the moment in Spain's peninsular time, with that time's offset.</summary>
+    public static string RecordTime(DateTimeOffset moment) =>
+        TimeZoneInfo.ConvertTime(moment, MadridTime()).ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
 
     /// <summary>A date as the records and the QR code write it, DD-MM-AAAA.</summary>
     public static string Date(DateTime date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);

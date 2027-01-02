@@ -10,10 +10,7 @@ using ArgoBooks.Core.Services.Spain;
 
 namespace ArgoBooks.Core.EInvoicing.Spanish;
 
-/// <summary>
-/// Sends the company's waiting VERI*FACTU records to the AEAT in the order they were made, up to 1,000 at a time and no sooner than
-/// the pause the AEAT asked for after the last send. Each document's answer is read from its own record on the chain.
-/// </summary>
+/// <summary>Sends waiting VERI*FACTU records to the AEAT in chain order, 1,000 at most, after the pause the AEAT asked for.</summary>
 public sealed class VerifactuRoute(EInvoiceRouteContext context) : IEInvoiceRoute
 {
     /// <summary>The follow-up that sends an invoice's cancellation record (RegistroAnulacion).</summary>
@@ -88,15 +85,18 @@ public sealed class VerifactuRoute(EInvoiceRouteContext context) : IEInvoiceRout
         if (!link.IsAnswered && await SendWaitingAsync(cancellationToken) is { } notSent)
             return notSent;
 
-        // The AEAT holds no record to cancel when the invoice's own record was refused, so the cancellation goes again saying so.
+        // The AEAT holds no record to cancel, so the cancellation goes again saying so and that the last one was refused.
         if (link is { Status: VerifactuLinkStatus.Rejected, ErrorCode: "3002", SinRegistroPrevio: false })
         {
-            var again = SpainModule.MakeAnulacion(Data, link.Number, link.IssueDate, sinRegistroPrevio: true, rechazoPrevio: null);
+            var again = SpainModule.MakeAnulacion(Data, link.Number, link.IssueDate, sinRegistroPrevio: true, rechazoPrevio: "S");
             again.DocumentKind = link.DocumentKind;
             again.DocumentId = link.DocumentId;
             VerifactuChain.Append(Data, again);
             SpainModule.Stamp(cancellation, again);
-            cancellation.File = SpainModule.File(again).Content;
+            var file = SpainModule.File(again);
+            cancellation.File = file.Content;
+            cancellation.FileName = file.FileName;
+            cancellation.FileCount++;
             cancellation.Log(Now, CancellationSentAgain, EInvoiceHistoryState.Waiting);
             return new EInvoiceRouteResult { Status = submission.Record.Status, CheckAgainAfter = TimeSpan.FromMinutes(1) };
         }

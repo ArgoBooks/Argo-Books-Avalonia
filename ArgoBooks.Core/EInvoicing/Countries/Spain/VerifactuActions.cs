@@ -15,10 +15,7 @@ public sealed record VerifactuCorrection(IReadOnlyList<EInvoiceProblem> Problems
 /// <summary>The two records the owner makes by hand: a corrected record (subsanación) and a cancellation (anulación).</summary>
 public static class VerifactuActions
 {
-    /// <summary>
-    /// Makes a new record for a document from its current details, as the AEAT asks after it accepted a record with errors or refused one,
-    /// and queues it. The earlier record stays on the chain unchanged.
-    /// </summary>
+    /// <summary>Queues a fresh record of the document's current details after the AEAT flagged or refused the last one.</summary>
     public static VerifactuCorrection SendCorrected(CompanyData data, Invoice invoice, CorrectionNote? note, DateTime now)
     {
         var record = note != null ? note.EInvoice : invoice.EInvoice;
@@ -56,10 +53,7 @@ public static class VerifactuActions
         });
     }
 
-    /// <summary>
-    /// Makes the cancellation record for an invoice that should never have existed and queues it after the invoice's own record.
-    /// Returns what takes it back while the AEAT hasn't seen it.
-    /// </summary>
+    /// <summary>Queues the cancellation record for an invoice and returns what takes it back before the AEAT sees it.</summary>
     public static Action Cancel(CompanyData data, Invoice invoice, DateTime now)
     {
         if (invoice.EInvoice is not { Country: EInvoiceCountry.Spain, Format: EInvoiceFormat.Verifactu } record || invoice.Spain?.Cancellation != null)
@@ -70,8 +64,8 @@ public static class VerifactuActions
         // An invoice record still waiting goes first in the same batch, so the AEAT holds it by the time the cancellation arrives.
         var nothingThere = !held && alta is not { Status: VerifactuLinkStatus.Waiting };
         var lastCancellation = VerifactuChain.Links(data).LastOrDefault(l => l.Kind == VerifactuLinkKind.Anulacion && l.Number == invoice.InvoiceNumber);
-        var link = SpainModule.MakeAnulacion(data, invoice.InvoiceNumber, invoice.IssueDate, nothingThere,
-            !nothingThere && lastCancellation is { Status: VerifactuLinkStatus.Rejected } ? "S" : null);
+        var refused = alta is { Status: VerifactuLinkStatus.Rejected } || lastCancellation is { Status: VerifactuLinkStatus.Rejected };
+        var link = SpainModule.MakeAnulacion(data, invoice.InvoiceNumber, invoice.IssueDate, nothingThere, refused ? "S" : null);
         link.DocumentKind = EInvoiceDocumentKind.Invoice;
         link.DocumentId = invoice.Id;
         VerifactuChain.Append(data, link);

@@ -37,7 +37,7 @@ public class VerifactuRulesTests
     [Fact]
     public void RecordXml_CarriesTheFingerprintOfItsOwnFields_ChainedToThePreviousRecord()
     {
-        var system = new VerifactuSystem(new VerifactuParty("Evan Di Placido", null, "CA", "03", "AB123456"), "2.0.28", "01", MultipleTaxpayers: true);
+        var system = new VerifactuSystem(new VerifactuParty("Evan Di Placido", null, "CA", "06", "123456789"), "2.0.28", "01", MultipleTaxpayers: true);
         var alta = new VerifactuAlta
         {
             Id = new VerifactuInvoiceId("89890001K", "12345679/G34", new DateTime(2024, 1, 1)),
@@ -69,7 +69,7 @@ public class VerifactuRulesTests
     [Fact]
     public void FirstRecord_SaysSo_InsteadOfQuotingAnEarlierOne()
     {
-        var system = new VerifactuSystem(new VerifactuParty("Evan Di Placido", null, "CA", "03", "AB123456"), "2.0.28", "01", MultipleTaxpayers: true);
+        var system = new VerifactuSystem(new VerifactuParty("Evan Di Placido", null, "CA", "06", "123456789"), "2.0.28", "01", MultipleTaxpayers: true);
         var cancellation = new VerifactuAnulacion
         {
             Id = new VerifactuInvoiceId("89890001K", "12345679/G34", new DateTime(2024, 1, 1)),
@@ -106,12 +106,14 @@ public class VerifactuRulesTests
     }
 
     [Theory]
-    [InlineData(2024, 1, 1, 19, 20, 30, "2024-01-01T19:20:30+01:00")]
-    [InlineData(2026, 7, 15, 10, 0, 0, "2026-07-15T10:00:00+02:00")]
-    [InlineData(2027, 3, 28, 1, 30, 0, "2027-03-28T01:30:00+01:00")]
-    [InlineData(2027, 3, 28, 3, 30, 0, "2027-03-28T03:30:00+02:00")]
-    public void RecordTime_GivesSpainsOffsetOnTheDay(int year, int month, int day, int hour, int minute, int second, string expected) =>
-        Assert.Equal(expected, Verifactu.RecordTime(new DateTime(year, month, day, hour, minute, second)));
+    [InlineData(2024, 1, 1, 18, 20, 30, "2024-01-01T19:20:30+01:00")]
+    [InlineData(2026, 7, 15, 8, 0, 0, "2026-07-15T10:00:00+02:00")]
+    [InlineData(2027, 3, 28, 0, 30, 0, "2027-03-28T01:30:00+01:00")]
+    [InlineData(2027, 3, 28, 1, 30, 0, "2027-03-28T03:30:00+02:00")]
+    [InlineData(2026, 10, 25, 0, 30, 0, "2026-10-25T02:30:00+02:00")]
+    [InlineData(2026, 10, 25, 1, 30, 0, "2026-10-25T02:30:00+01:00")]
+    public void RecordTime_GivesSpainsOffsetAtTheMoment_EvenInTheHourThatRepeats(int year, int month, int day, int hour, int minute, int second, string expected) =>
+        Assert.Equal(expected, Verifactu.RecordTime(new DateTimeOffset(year, month, day, hour, minute, second, TimeSpan.Zero)));
 
     [Theory]
     [InlineData("F2027-0001", true)]

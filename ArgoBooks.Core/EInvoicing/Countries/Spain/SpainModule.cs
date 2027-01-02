@@ -16,16 +16,13 @@ using EInvoiceProfile = ArgoBooks.Core.EInvoicing.Checks.EInvoiceProfile;
 
 namespace ArgoBooks.Core.EInvoicing.Spanish;
 
-/// <summary>
-/// Spain: every invoice and factura rectificativa leaves a VERI*FACTU record (RegistroAlta) chained to the one before it, which
-/// goes to the AEAT with the business's own certificate. The record is not an e-invoice, so EN 16931's rules don't apply.
-/// </summary>
+/// <summary>Spain: each invoice and rectificativa leaves a chained VERI*FACTU record for the AEAT, not an EN 16931 e-invoice.</summary>
 public sealed class SpainModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, IEInvoiceAfterIssue
 {
     // The record made for a document waits here until the document has gone out, so an abandoned issue leaves the chain untouched.
     private static readonly ConditionalWeakTable<EInvoiceRecord, VerifactuLink> Pending = new();
 
-    private static readonly HashSet<string> EuCountries =
+    internal static readonly HashSet<string> EuCountries =
         ["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "GR", "FI", "FR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK"];
 
     /// <summary>The largest simplified invoice (F2) a professional may issue (RD 1619/2012 article 4.1).</summary>
@@ -48,7 +45,7 @@ public sealed class SpainModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, 
     {
         var problems = new List<EInvoiceProblem>();
         if (!VerifactuDeclaration.HasProducerId)
-            problems.Add(Problem("ARGO-ES-PRODUCER", ProducerMissing, ProducerStep, EInvoiceFieldTarget.Settings, ""));
+            problems.Add(new EInvoiceProblem { Source = EInvoiceProblemSource.Check, Code = "ARGO-ES-PRODUCER", Meaning = NotAvailableYet });
         if (!SpainCompany.IsValidNif(SpainCompany.Nif(data)))
             problems.Add(Problem("ARGO-ES-NIF", NifMissing, NifStep, EInvoiceFieldTarget.Settings, "SalesTaxRegistrations"));
         if (!IsValidNumber(document.Number))
@@ -138,7 +135,7 @@ public sealed class SpainModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, 
             ImporteTotal = sign * document.Totals.TaxInclusive,
             Previous = VerifactuChain.Previous(data),
             System = SystemOf(data),
-            RecordTime = Verifactu.RecordTime(TimeZoneInfo.ConvertTime(madeAt, MadridZone()).DateTime),
+            RecordTime = Verifactu.RecordTime(madeAt),
             Subsanacion = subsanacion,
             RechazoPrevio = rechazoPrevio,
             Replaced = document.TypeCode == EInvoiceTypeCodes.Corrected ? SubstitutedAmounts(data, corrected) : null
@@ -180,7 +177,7 @@ public sealed class SpainModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, 
             Id = new VerifactuInvoiceId(nif, number, issueDate.Date),
             Previous = VerifactuChain.Previous(data),
             System = SystemOf(data),
-            RecordTime = Verifactu.RecordTime(TimeZoneInfo.ConvertTime(madeAt, MadridZone()).DateTime),
+            RecordTime = Verifactu.RecordTime(madeAt),
             SinRegistroPrevio = sinRegistroPrevio,
             RechazoPrevio = rechazoPrevio
         };
@@ -291,13 +288,13 @@ public sealed class SpainModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, 
     internal static SpainEInvoiceSettings? Settings(CompanyData data) => data.Settings.EInvoicing?.Spain;
 
     internal static VerifactuSystem SystemOf(CompanyData data) =>
-        new(VerifactuDeclaration.Producer, AppInfo.VersionNumber, VerifactuInstallation.Number(Settings(data)), MultipleTaxpayers: true);
+        new(VerifactuDeclaration.Producer, AppInfo.VersionNumber, VerifactuInstallation.Number(data), MultipleTaxpayers: true);
 
     private static VerifactuLink Rechain(CompanyData data, VerifactuLink link)
     {
         var record = XElement.Parse(link.Xml);
         var previous = VerifactuChain.Previous(data);
-        var time = Verifactu.RecordTime(TimeZoneInfo.ConvertTime(EInvoiceIssuer.Clock.GetUtcNow(), MadridZone()).DateTime);
+        var time = Verifactu.RecordTime(EInvoiceIssuer.Clock.GetUtcNow());
         var chain = record.Element(VerifactuXml.Sf + "Encadenamiento")!;
         chain.ReplaceNodes(previous is not { } before
             ? new XElement(VerifactuXml.Sf + "PrimerRegistro", "S")
@@ -368,8 +365,7 @@ public sealed class SpainModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, 
     };
 
     // The problem texts are constants because the windows translate them when they show them, and the translation tool reads constants.
-    public const string ProducerMissing = "This version of Argo Books can't make VERI*FACTU records yet.";
-    public const string ProducerStep = "Update Argo Books to the latest version.";
+    public const string NotAvailableYet = "VERI*FACTU isn't available yet.";
     public const string NifMissing = "Your NIF is missing or isn't a valid Spanish NIF.";
     public const string NifStep = "In Sales tax settings, enter your NIF, nine characters, such as 24587316V or B82417692.";
     public const string NumberWrong = "The invoice number has characters the AEAT doesn't take, or is longer than 60 characters.";

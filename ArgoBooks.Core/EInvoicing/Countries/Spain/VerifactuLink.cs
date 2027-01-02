@@ -19,10 +19,7 @@ public enum VerifactuLinkStatus
     Rejected
 }
 
-/// <summary>
-/// One record in the business's VERI*FACTU chain, kept in the order it was made. Its fields and fingerprint never change once made;
-/// only the AEAT's answer is added. A record that has to be put right is followed by a new one, never edited.
-/// </summary>
+/// <summary>One record in the VERI*FACTU chain: fixed once made, with only the AEAT's answer added later.</summary>
 public class VerifactuLink
 {
     [JsonPropertyName("id")]
