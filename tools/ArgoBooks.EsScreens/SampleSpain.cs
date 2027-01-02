@@ -515,12 +515,9 @@ internal static class SampleSpain
         data.Verifactu = null;
 
         var documents = data.Invoices.Where(i => i.Status != InvoiceStatus.Draft && i.IssueDate >= from)
-            .Select(i => (Date: i.IssueDate, Invoice: i, Note: (CorrectionNote?)null)).ToList();
+            .Select(i => (Date: i.IssueDate, Invoice: i, IsNote: false)).ToList();
         if (withNote)
-        {
-            var note = RectifyingNoteFor(data);
-            documents.Add((note.Date, data.Invoices.Single(i => i.Id == note.InvoiceId), note));
-        }
+            documents.Add((RectifyingNoteDate, data.Invoices.Single(i => i.InvoiceNumber == CorrectedInvoice), true));
 
         var clock = typeof(EInvoiceIssuer).GetProperty("Clock", Any)!;
         var producer = typeof(VerifactuDeclaration).GetProperty(nameof(VerifactuDeclaration.ProducerIdNumber))!;
@@ -529,8 +526,9 @@ internal static class SampleSpain
         producer.SetValue(null, "SAMPLE0001");
         try
         {
-            foreach (var (date, invoice, note) in documents.OrderBy(d => d.Date))
+            foreach (var (date, invoice, isNote) in documents.OrderBy(d => d.Date))
             {
+                var note = isNote ? RectifyingNoteFor(data, invoice) : null;
                 var madeAt = date.AddHours(10).AddMinutes(date.Day * 3 % 50);
                 clock.SetValue(null, new FixedClock(new DateTimeOffset(madeAt, Madrid.GetUtcOffset(madeAt))));
                 if (note == null)
@@ -592,34 +590,20 @@ internal static class SampleSpain
         return new string(bytes.Take(16).Select(b => letters[b % letters.Length]).ToArray());
     }
 
-    /// <summary>A factura rectificativa by differences for the Christmas cards: one colour variant was dropped, so 40 € comes off.</summary>
-    private static CorrectionNote RectifyingNoteFor(CompanyData data)
+    private static readonly DateTime RectifyingNoteDate = new(2026, 12, 10);
+
+    /// <summary>A factura rectificativa by differences for the Christmas cards, made as the rectificativa window makes it: one colour variant was dropped, so 40 € comes off.</summary>
+    private static CorrectionNote RectifyingNoteFor(CompanyData data, Invoice original)
     {
-        var original = data.Invoices.Single(i => i.InvoiceNumber == CorrectedInvoice);
-        var catalog = new TaxCodeCatalog(data, Rules);
-        var date = new DateTime(2026, 12, 10);
-        var parts = TaxPartMath.Compute(catalog.Resolve("ES:standard", date)!, 40m, amountIncludesTax: false);
-        var tax = TaxPartMath.Tax(parts);
-        return new CorrectionNote
-        {
-            Id = "CN-ES-0001",
-            Number = RectifyingNote,
-            Series = new SeriesNumber { Kind = DocumentKind.CorrectiveInvoice, Year = 2026, Number = 1 },
-            Kind = DocumentKind.CreditNote,
-            Correction = CorrectionKind.CreditPart,
-            Date = date,
-            InvoiceId = original.Id,
-            CustomerId = original.CustomerId,
-            Lines = [new CorrectionNoteLine { LineIndex = 1, Description = "Variante de color", Quantity = 1, Taxable = 40m, TaxCodeId = "ES:standard" }],
-            Taxable = 40m,
-            TaxParts = parts,
-            Tax = tax,
-            Total = 40m + tax,
-            ReasonText = "Se entrega una variante de color menos de las facturadas.",
-            Status = CorrectionNoteStatus.Issued,
-            Settlement = CorrectionNoteSettlement.RefundNow,
-            SentAt = date
-        };
+        var note = EInvoiceCorrections.Start(data, original, CorrectionKind.CreditPart, RectifyingNoteDate);
+        note.After![1].Quantity = 1;
+        note.ReasonText = "Se entrega una variante de color menos de las facturadas.";
+        CorrectionNotes.FigureCorrection(data, original, note);
+        note.Id = "CN-ES-0001";
+        note.Status = CorrectionNoteStatus.Issued;
+        note.Settlement = CorrectionNoteSettlement.RefundNow;
+        note.SentAt = RectifyingNoteDate;
+        return note;
     }
 
     public const string CertificatePassword = "muestra";

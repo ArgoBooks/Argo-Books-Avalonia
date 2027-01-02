@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -10,9 +11,20 @@ namespace ArgoBooks.EsScreens;
 /// <summary>Renders the Spain design's screens from the real app to PNG, with no window.</summary>
 internal static class Program
 {
+    // The sample businesses are in Spain, so every time on screen shows as it would on a computer in Madrid.
+    private static void ShowTimesAsInMadrid()
+    {
+        var cache = typeof(TimeZoneInfo).GetField("s_cachedData", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null)
+                    ?? throw new InvalidOperationException("TimeZoneInfo no longer keeps its cache where the screens tool expects it.");
+        var local = cache.GetType().GetField("_localTimeZone", BindingFlags.NonPublic | BindingFlags.Instance)
+                    ?? throw new InvalidOperationException("TimeZoneInfo no longer keeps the local zone where the screens tool expects it.");
+        local.SetValue(cache, TimeZoneInfo.FindSystemTimeZoneById("Romance Standard Time"));
+    }
+
     [STAThread]
     public static int Main(string[] args)
     {
+        ShowTimesAsInMadrid();
         var options = Options.Parse(args);
         if (options is null)
         {
