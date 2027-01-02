@@ -18,10 +18,7 @@ public static partial class SalesTaxForms
     public static Dictionary<string, decimal> Boxes(SalesTaxForm form) =>
         form.Sections.SelectMany(s => s.Lines).ToDictionary(l => l.Number, l => l.Number == "8" ? form.Result : l.Amount, StringComparer.Ordinal);
 
-    /// <summary>
-    /// How far the books are from what a filed GST F5 reported, and whether that needs a GST F7: it does when the net GST moves by more than S$3,000,
-    /// the other boxes together by more than 5% of the filed Box 4 (Box 5 with no supplies), or a pre-registration claim changes.
-    /// </summary>
+    /// <summary>How far the books are from a filed GST F5, and whether IRAS's S$3,000 and 5% limits or a pre-registration claim need a GST F7.</summary>
     public static SingaporeCorrection SingaporeCorrectionFor(SalesTaxForm now, decimal filedOwed, IReadOnlyDictionary<string, decimal>? filedBoxes)
     {
         decimal netError = now.Result - filedOwed;
@@ -47,11 +44,7 @@ public static partial class SalesTaxForms
         return new SingaporeCorrection(netError, reason, changed);
     }
 
-    /// <summary>
-    /// The GST F5 as myTax Portal asks for it: Boxes 6 and 7 in cents, every other value in whole dollars, and a Yes or No on each question box,
-    /// with the errors of earlier returns it puts right added to the boxes they moved, and the period's own errors that later returns
-    /// already put right taken off, as a GST F7 for the period needs.
-    /// </summary>
+    /// <summary>The GST F5 as myTax Portal asks for it, with earlier returns' errors added to the boxes they moved and errors later returns put right taken off.</summary>
     internal static SalesTaxForm Singapore(SalesTaxFormBooks books, IReadOnlyList<FiledCorrection> carried, IReadOnlyList<FiledCorrection>? fixedLater = null)
     {
         SalesTaxForm own = Singapore(books);

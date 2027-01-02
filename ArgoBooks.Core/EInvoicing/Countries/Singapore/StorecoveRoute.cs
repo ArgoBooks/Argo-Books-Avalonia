@@ -12,10 +12,7 @@ using static ArgoBooks.Core.EInvoicing.Singapore.StorecoveMessages;
 
 namespace ArgoBooks.Core.EInvoicing.Singapore;
 
-/// <summary>
-/// InvoiceNow through the business's own Storecove account: sends PINT SG invoices and credit notes, follows IRAS's answer to their data,
-/// passes IRAS the data of sales and purchases made outside the network, and fetches what suppliers send.
-/// </summary>
+/// <summary>InvoiceNow through the business's own Storecove account: PINT SG documents, IRAS's answers, data of sales off the network and suppliers' invoices.</summary>
 public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesTax.SalesTaxRulesService? rules = null) : IEInvoiceRoute, IEInvoiceRejectsIncoming, IEInvoiceRouteChores
 {
     /// <summary>The follow-up that watches IRAS's answer to a delivered invoice's data.</summary>
@@ -529,10 +526,7 @@ public sealed class StorecoveRoute(EInvoiceRouteContext context, Services.SalesT
         };
     }
 
-    /// <summary>
-    /// Reads Storecove's queue of webhooks: suppliers' invoices come back, reports on sent documents are kept for their next check.
-    /// A supplier's invoice stays at the head of the queue until the company file holding it is saved, so closing without saving can't lose it.
-    /// </summary>
+    /// <summary>Reads Storecove's webhook queue, leaving a supplier's invoice at its head until the company file holding it is saved.</summary>
     private async Task<List<IncomingEInvoice>> DrainAsync(StorecoveClient client, bool keepIncoming, CancellationToken cancellationToken)
     {
         var found = new List<IncomingEInvoice>();

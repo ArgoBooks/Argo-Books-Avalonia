@@ -50,10 +50,7 @@ public static class BirDat
         return digits.PadLeft(4, '0')[^4..];
     }
 
-    /// <summary>
-    /// A name or address as the modules accept it: upper case, accents taken off every letter but Ñ, "&amp;" written as AND,
-    /// and the characters they refuse (" $ ' , \ | ` ~) left out, cut to the field's length.
-    /// </summary>
+    /// <summary>A name or address as the modules accept it: upper case, accents off all but Ñ, "&amp;" as AND, refused characters left out, cut to length.</summary>
     public static string Clean(string? text, int length)
     {
         var plain = new StringBuilder();

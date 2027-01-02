@@ -8,10 +8,7 @@ using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.Philippines;
 
-/// <summary>
-/// Annex B item 8 for a registered CAS: a posted record is voided, never modified. An invoice is posted once it leaves draft,
-/// and a purchase once it is entered; a voided invoice stays in the list as cancelled and a voided purchase moves to the void store.
-/// </summary>
+/// <summary>Annex B item 8 for a registered CAS: a posted invoice, one out of draft, or an entered purchase is voided, never modified.</summary>
 public static class BirVoids
 {
     private const string InvoiceKey = "I:";

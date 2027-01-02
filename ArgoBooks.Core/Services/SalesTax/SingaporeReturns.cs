@@ -4,10 +4,7 @@ using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
-/// <summary>
-/// How one filed GST F5 stands against the books: the return as it should read now, less what later returns already put right,
-/// the error left against what was filed, and the first return still to file, which takes the error when it is small enough.
-/// </summary>
+/// <summary>How a filed GST F5 stands against the books: the return as it should read, the error left, and the return still to file that takes it.</summary>
 public sealed record SingaporeFiledCheck(
     SalesTaxFiling Filing,
     SalesTaxPeriods.Period Period,

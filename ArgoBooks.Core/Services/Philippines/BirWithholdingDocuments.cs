@@ -20,10 +20,7 @@ public sealed record BirReturn1601Eq(IReadOnlyList<BirReturnItem> Items, IReadOn
 }
 
 // BIR Form 2307 January 2018 (ENCS): https://bir-cdn.bir.gov.ph/local/pdf/2307%20Jan%202018%20ENCS%20v3.pdf and 1601-EQ January 2019 (ENCS): https://bir-cdn.bir.gov.ph/local/pdf/1601-EQ%20January%202019%20ENCS%20final.pdf
-/// <summary>
-/// The papers of the tax a Philippine company withholds from its suppliers, always in English: BIR Form 2307 for each payee, in the form's own layout,
-/// and BIR Form 1601-EQ item by item for copying into eBIRForms.
-/// </summary>
+/// <summary>The withholding papers, always in English: BIR Form 2307 for each payee in the form's layout, and the 1601-EQ item by item for eBIRForms.</summary>
 public static class BirWithholdingDocuments
 {
     public const string Declaration2307 =

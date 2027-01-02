@@ -22,10 +22,7 @@ namespace ArgoBooks.SgPhScreens;
 
 internal enum SampleBusiness { Cafe, Studio }
 
-/// <summary>
-/// The design's two businesses: Moh Guan Coffee Pte. Ltd., a GST-registered café in Tiong Bahru, Singapore, and Amorsolo Creative Studio, Inc.,
-/// a VAT-registered design studio in Makati whose books Jun Dela Cruz keeps. Every figure the screens show comes from these books.
-/// </summary>
+/// <summary>The design's two businesses, Moh Guan Coffee in Singapore and Amorsolo Creative Studio in Makati, whose books every screen figure comes from.</summary>
 internal static partial class SampleData
 {
     public const string CafeName = "Moh Guan Coffee Pte. Ltd.";

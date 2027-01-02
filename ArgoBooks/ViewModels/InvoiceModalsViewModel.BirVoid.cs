@@ -27,10 +27,7 @@ public partial class InvoiceModalsViewModel
         return true;
     }
 
-    /// <summary>
-    /// Voids a posted invoice: it stays in the list as cancelled with its number, leaves the totals, the books and the VAT return,
-    /// and the void is kept with its reason, who voided it and when. One undo step puts it all back.
-    /// </summary>
+    /// <summary>Voids a posted invoice, which stays in the list as cancelled with its number and the void's reason, author and time, in one undo step.</summary>
     internal void VoidInvoice(Invoice invoice, string reason, string by)
     {
         var data = App.CompanyManager?.CompanyData;

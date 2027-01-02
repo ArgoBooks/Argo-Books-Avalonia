@@ -12,10 +12,7 @@ namespace ArgoBooks.Core.EInvoicing.Singapore;
 /// <summary>One GST code's part of a submission: the value before GST and the GST, negative for a refund.</summary>
 public sealed record IrasDataLine(string GstCode, decimal Amount, decimal Gst);
 
-/// <summary>
-/// A submission as the books make it today, with its lines, the customer's or supplier's UEN when there is one, and for a supplier's
-/// InvoiceNow invoice the access point's id for it.
-/// </summary>
+/// <summary>A submission as the books make it today, with its lines, the other party's UEN and for a supplier's InvoiceNow invoice the access point's id.</summary>
 public sealed record IrasDataItem(IrasDataSubmission Submission, IReadOnlyList<IrasDataLine> Lines, string? PartyUen, string? ReceivedId)
 {
     /// <summary>True when what the books say now differs from what went to IRAS, so it goes again under the same UUID.</summary>

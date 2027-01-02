@@ -4,10 +4,7 @@ using ArgoBooks.Core.Data;
 namespace ArgoBooks.Core.Services.Philippines;
 
 // Record layout and file naming, RMC 61-2024 Annexes: https://bir-cdn.bir.gov.ph/BIR/pdf/RMC%20No.61-2024%20Annexes.xlsx
-/// <summary>
-/// The Quarterly Alphalist of Payees that goes with BIR Form 1601-EQ, as the .dat files BIR's Alphalist Data Entry module makes: one for each month
-/// of the quarter, a header, a D1 line for each payee and ATC, and a C1 line with the totals.
-/// </summary>
+/// <summary>The Quarterly Alphalist of Payees for the 1601-EQ as the Alphalist Data Entry module's .dat files: one a month, with D1 lines and a C1 total.</summary>
 public static class BirAlphalist
 {
     public const string FormType = "1601EQ";

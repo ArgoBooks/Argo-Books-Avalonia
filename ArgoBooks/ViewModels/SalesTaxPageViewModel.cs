@@ -403,8 +403,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
         var rows = _groups.SelectMany(g => g.Rows).ToList();
         var waiting = rows.Where(p => p.Status is "Due" or "Overdue").ToList();
-        // A return filed for several registrations shows in each of their groups, but its change is owed once.
-        // A GST F5 error already sits in the later return that carries it, and one needing a GST F7 is settled on the F7, so neither adds here.
+        // A change is owed once however many groups show its return, and a GST F5 error carried into a later return or settled on a GST F7 adds nothing here.
         var changed = rows.Where(p => p.HasChanged && !p.NeedsF7 && !p.IsCarried).DistinctBy(p => p.Filing!.Id).ToList();
         var f7s = rows.Count(p => p.NeedsF7);
         var owed = Total(waiting.Select(p => (p, p.Amounts.Owed)).Concat(changed.Select(p => (p, p.ChangedBy))));

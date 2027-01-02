@@ -17,10 +17,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>
-/// Singapore's GST F5 and GST F7 on the Sales Tax page, worked on the design's café: the July to September return filed in October,
-/// a S$38,500 fit-out bill for September entered in December, and October to December still to file.
-/// </summary>
+/// <summary>The GST F5 and GST F7 on the Sales Tax page for the design's café, with a September fit-out bill entered after the return was filed.</summary>
 public class SingaporeReturnsTests : ModalViewModelTestBase, IDisposable
 {
     private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("SG");

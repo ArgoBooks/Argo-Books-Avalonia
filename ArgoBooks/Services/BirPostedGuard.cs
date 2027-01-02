@@ -35,7 +35,7 @@ public sealed class BirPostedGuard : IDisposable
         MarkSaved();
     }
 
-    /// <summary>Takes the records as they are now as the ones the file holds, which undo and redo may no longer remove or un-void.</summary>
+    /// <summary>Takes the records as they are now as the ones the file holds, which undo and redo then leave alone.</summary>
     public void MarkSaved()
     {
         _saved = BirVoids.Fingerprints(_company());
