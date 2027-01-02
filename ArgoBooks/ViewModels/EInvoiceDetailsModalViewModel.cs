@@ -488,6 +488,12 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             Totals.Add(new EInvoiceField(netWord, CurrencyInfo.FormatAmount(_note.Taxable, currency)));
             Totals.Add(new EInvoiceField(vatWord, CurrencyInfo.FormatAmount(_note.Tax, currency)));
             Totals.Add(new EInvoiceField(totalWord, CurrencyInfo.FormatAmount(_note.Total, currency)));
+            if (_note.IrpfChange != 0 && _invoice?.Spain is { } corrected)
+            {
+                var change = Math.Abs(_note.IrpfChange);
+                Totals.Add(new EInvoiceField($"Retención IRPF {corrected.IrpfRate.ToString("0.##", CultureInfo.CurrentCulture)}%", CurrencyInfo.FormatAmount(-change, currency)));
+                Totals.Add(new EInvoiceField("Total a pagar", CurrencyInfo.FormatAmount(_note.Total - change, currency)));
+            }
             return;
         }
 

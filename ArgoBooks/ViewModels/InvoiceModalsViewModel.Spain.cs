@@ -45,7 +45,7 @@ public partial class InvoiceModalsViewModel
         {
             if (!SpainWithholds || SpainRate is not { } rate)
                 return "Private customers and customers abroad withhold nothing, so they pay the whole total.".Translate();
-            var withheld = Math.Round(TaxableBase * rate / 100m, 2, MidpointRounding.AwayFromZero);
+            var withheld = SpainCompany.Withheld(Total - Math.Max(0m, SecurityDeposit) - TaxAmount, rate);
             return "{0} withheld, which the customer pays to the AEAT for you. They pay you {1}, and the {0} counts towards your Modelo 130 and your income tax return."
                 .TranslateFormat(CurrencyService.Format(withheld), CurrencyService.Format(Total - withheld));
         }
@@ -85,11 +85,11 @@ public partial class InvoiceModalsViewModel
             SpainWithholds = invoice.Spain?.IrpfAmount > 0;
     }
 
-    private void ApplySpainTo(Invoice invoice, decimal taxableBase)
+    private void ApplySpainTo(Invoice invoice)
     {
         if (!IsSpain)
             return;
-        var spain = SpainToSave(taxableBase);
+        var spain = SpainToSave(SpainCompany.NetBase(invoice));
         if (invoice.Spain?.Cancellation is { } cancellation)
             spain = (spain ?? new InvoiceSpain()) with { Cancellation = cancellation };
         invoice.Spain = spain;
@@ -99,6 +99,6 @@ public partial class InvoiceModalsViewModel
     {
         if (!IsSpain || !SpainWithholds || SpainRate is not { } rate)
             return null;
-        return new InvoiceSpain { IrpfRate = rate, IrpfBase = taxableBase, IrpfAmount = Math.Round(taxableBase * rate / 100m, 2, MidpointRounding.AwayFromZero) };
+        return new InvoiceSpain { IrpfRate = rate, IrpfBase = taxableBase, IrpfAmount = SpainCompany.Withheld(taxableBase, rate) };
     }
 }

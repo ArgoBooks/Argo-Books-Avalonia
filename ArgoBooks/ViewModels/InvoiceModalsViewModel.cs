@@ -1846,7 +1846,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         invoice.Total = WithRoundOff(exactTotal) + tcs;
         ApplyIndiaTo(invoice, exactTotal + tcs);
         ApplyMexicoTo(invoice);
-        ApplySpainTo(invoice, taxableBase);
+        ApplySpainTo(invoice);
     }
 
     private void GeneratePreviewHtml()
@@ -1939,7 +1939,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
-        previewInvoice.Spain = SpainToSave(previewTaxableBase);
+        previewInvoice.Spain = SpainToSave(Core.Services.Spain.SpainCompany.NetBase(previewInvoice));
         previewInvoice.Balance = previewInvoice.Total - (previewInvoice.Spain?.IrpfAmount ?? 0m);
         return previewInvoice;
     }

@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Corrections;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Spain;
 using ArgoBooks.Core.Models.Transactions;
 
@@ -63,12 +65,44 @@ public static class SpainCompany
     {
         if (!Withholds(data.GetCustomer(invoice.CustomerId)) || IrpfRate(data, invoice.IssueDate) is not { } rate)
             return null;
-        var taxBase = invoice.Subtotal;
-        return new InvoiceSpain { IrpfRate = rate, IrpfBase = taxBase, IrpfAmount = Math.Round(taxBase * rate / 100m, 2, MidpointRounding.AwayFromZero) };
+        var taxBase = NetBase(invoice);
+        return new InvoiceSpain { IrpfRate = rate, IrpfBase = taxBase, IrpfAmount = Withheld(taxBase, rate) };
     }
 
+    /// <summary>The invoice's base before IVA, after its discount, fee and shipping, which IRPF and the returns are worked on.</summary>
+    public static decimal NetBase(Invoice invoice) => invoice.Total - Math.Max(0m, invoice.SecurityDeposit) - invoice.TaxAmount;
+
+    public static decimal Withheld(decimal taxBase, decimal rate) => Math.Round(taxBase * rate / 100m, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>What the customer withholds from the invoice without and with the rectificativa: the rate on the base each leaves.</summary>
+    public static (decimal Before, decimal After) WithholdingAcross(CompanyData data, Invoice invoice, CorrectionNote note)
+    {
+        if (invoice.Spain is not { IrpfAmount: > 0 } irpf)
+            return (0m, 0m);
+        var before = irpf.IrpfAmount + IssuedChanges(data, invoice, leaveOut: note.Id);
+        var after = CorrectionFigures.For(data, invoice, note).After.Net;
+        return (before, after > 0 ? Withheld(after, irpf.IrpfRate) : 0m);
+    }
+
+    /// <summary>How much the rectificativa moves the customer's withholding.</summary>
+    public static decimal IrpfChange(CompanyData data, Invoice invoice, CorrectionNote note)
+    {
+        var (before, after) = WithholdingAcross(data, invoice, note);
+        return after - before;
+    }
+
+    /// <summary>Writes onto the invoice what its issued rectificativas took off or added to the withholding.</summary>
+    public static void RefreshWithholding(CompanyData data, Invoice invoice)
+    {
+        if (invoice.Spain is { } spain)
+            spain.IrpfCorrected = IssuedChanges(data, invoice, leaveOut: null);
+    }
+
+    private static decimal IssuedChanges(CompanyData data, Invoice invoice, string? leaveOut) =>
+        CorrectionNotes.For(data, invoice.Id).Where(n => n.Status == CorrectionNoteStatus.Issued && n.Id != leaveOut).Sum(n => n.IrpfChange);
+
     /// <summary>What the customer pays: the invoice total less the IRPF they withhold and pay to the AEAT.</summary>
-    public static decimal AmountToPay(Invoice invoice) => invoice.Total - (invoice.Spain?.IrpfAmount ?? 0m);
+    public static decimal AmountToPay(Invoice invoice) => invoice.Total - (invoice.Spain?.Withheld ?? 0m);
 
     /// <summary>True when the text is a Spanish NIF, NIE or CIF whose check character is right.</summary>
     public static bool IsValidNif(string? text)

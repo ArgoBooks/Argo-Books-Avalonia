@@ -8,7 +8,11 @@ using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Spanish;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Spain;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Core.Services.Spain;
 using ArgoBooks.Tests.Services.EInvoicing;
 using Xunit;
 using static ArgoBooks.Tests.EInvoicing.Spain.SpainTestKit;
@@ -45,7 +49,7 @@ public sealed class VerifactuIssuingTests : IDisposable
             Value(xml.Descendants().Single(e => e.Name.LocalName == "IDDestinatario"), "NombreRazon")));
         Assert.Equal(["01", "01", "S1", "10.00", "1240.00", "124.00"],
             xml.Descendants().Single(e => e.Name.LocalName == "DetalleDesglose").Elements().Select(e => e.Value));
-        Assert.Equal(("CA", "03", Passport, "AB", "01"),
+        Assert.Equal(("CA", "06", BusinessNumber, "AB", "01"),
             (Value(xml, "CodigoPais"), Value(xml, "IDType"), Value(xml, "ID"), Value(xml, "IdSistemaInformatico"), Value(xml, "NumeroInstalacion")));
         Assert.Equal(Verifactu.AltaHuella(Nif, "F2027-0001", IssueDay, "F1", 124m, 1364m, null, "2027-03-10T10:00:00+01:00"), link.Huella);
         Assert.Equal((link.Huella, "F1", link.RecordTime), (record.Ids.Huella, record.Ids.InvoiceType, record.Ids.RecordTime));
@@ -123,7 +127,90 @@ public sealed class VerifactuIssuingTests : IDisposable
         var issue = EInvoiceIssuer.Begin(data, Coffee(data))!;
 
         Assert.True(issue.Stopped);
-        Assert.Contains(issue.Problems, p => p.Code == "ARGO-ES-PRODUCER");
+        var problem = Assert.Single(issue.Problems, p => p.Code == "ARGO-ES-PRODUCER");
+        Assert.Equal((SpainModule.NotAvailableYet, 0, (Core.EInvoicing.Records.EInvoiceFieldRef?)null), (problem.Meaning, problem.WhatToDo.Count, problem.Field));
+    }
+
+    [Fact]
+    public void TheInstallationNumber_IsMadeOnceForTheCompanyFile_AndKeptFromThenOn()
+    {
+        var data = Company();
+        var settings = data.Settings.EInvoicing!.Spain!;
+        settings.InstallationNumber = null;
+
+        var number = VerifactuInstallation.Number(data);
+
+        Assert.Matches("^AB-[0-9A-F]{12}$", number);
+        Assert.Equal((number, number), (settings.InstallationNumber, VerifactuInstallation.Number(data)));
+        Issue(data, Coffee(data));
+        Assert.Equal(number, Value(RecordOf(data.Verifactu!.Single()), "NumeroInstalacion"));
+    }
+
+    [Fact]
+    public void ARectificativaWithIrpf_MovesTheWithholding_SoTheCustomerOwesWhatIsLeft()
+    {
+        var data = Company();
+        data.Settings.Company.Spain = new CompanySpain
+        {
+            IncomeTax = SpainIncomeTax.DirectSimplified, Professional = true, NewProfessional = true, ActivityStart = new DateTime(2026, 1, 1)
+        };
+        Customer(data, "CUS-ES-20", "Editorial Mar de Fons S.L.", "B46921474", "Carrer de la Pau, 3", "46002", withholds: true);
+        var invoice = Draft(data, "INV-IRPF", "CUS-ES-20", IssueDay, Line("Diseño de cubierta", 1m, 1000m, "ES:standard"));
+        Issue(data, invoice);
+        InvoiceTotalsService.Recalculate(invoice, data.Payments);
+        Assert.Equal((70m, 1140m), (invoice.Spain!.IrpfAmount, invoice.Balance));
+        _scope.Clock.Advance(TimeSpan.FromHours(1));
+
+        var note = EInvoiceCorrections.Start(data, invoice, CorrectionKind.CreditPart, IssueDay);
+        note.After![0].UnitPrice = 900m;
+        note.ReasonText = "Descuento acordado.";
+        EInvoiceCorrections.Issue(data, invoice, note);
+
+        Assert.Equal((121m, -7m), (note.Total, note.IrpfChange));
+        Assert.Equal((63m, 1026m), (invoice.Spain.Withheld, invoice.Balance));
+        var form = SpainReturns.Build(data, new SpainPeriod(SpainModel.M130, 2027, 1), new SpainBooks.English());
+        Assert.Equal(63m, form.Sections.SelectMany(x => x.Lines).SelectMany(l => l.Boxes).First(b => b?.Number == "06")!.Value);
+        var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared)
+            .RenderCorrectionNote(note, invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data, "€");
+        Assert.Contains("IRPF 7", html);
+
+        data.Payments.Add(new Core.Models.Transactions.Payment
+        {
+            Id = "PAY-IRPF", InvoiceId = invoice.Id, CustomerId = invoice.CustomerId, Date = IssueDay, Amount = 1026m, OriginalCurrency = "EUR"
+        });
+        InvoiceTotalsService.Recalculate(invoice, data.Payments);
+        Assert.True(invoice.IsPaidInFull);
+    }
+
+    [Fact]
+    public void AFullyPaidInvoiceWithIrpf_RefundsTheCreditLessTheWithholdingItFrees()
+    {
+        var data = Company();
+        data.Settings.Company.Spain = new CompanySpain
+        {
+            IncomeTax = SpainIncomeTax.DirectSimplified, Professional = true, NewProfessional = true, ActivityStart = new DateTime(2026, 1, 1)
+        };
+        Customer(data, "CUS-ES-20", "Editorial Mar de Fons S.L.", "B46921474", "Carrer de la Pau, 3", "46002", withholds: true);
+        var invoice = Draft(data, "INV-IRPF", "CUS-ES-20", IssueDay, Line("Diseño de cubierta", 1m, 1000m, "ES:standard"));
+        Issue(data, invoice);
+        data.Payments.Add(new Core.Models.Transactions.Payment
+        {
+            Id = "PAY-IRPF", InvoiceId = invoice.Id, CustomerId = invoice.CustomerId, Date = IssueDay, Amount = 1140m, OriginalCurrency = "EUR"
+        });
+        InvoiceTotalsService.Recalculate(invoice, data.Payments);
+        _scope.Clock.Advance(TimeSpan.FromHours(1));
+
+        var note = EInvoiceCorrections.Start(data, invoice, CorrectionKind.CreditPart, IssueDay);
+        note.After![0].UnitPrice = 900m;
+        note.ReasonText = "Descuento acordado.";
+        note.Settlement = CorrectionNoteSettlement.RefundNow;
+        EInvoiceCorrections.Issue(data, invoice, note);
+
+        var refund = data.Payments.Single(p => p.Id == note.RefundPaymentId);
+        var credit = data.Payments.Single(p => p.Id == note.CreditPaymentId);
+        Assert.Equal((-114m, -7m), (refund.Amount, credit.Amount));
+        Assert.Equal(0m, invoice.Balance);
+        Assert.True(invoice.IsPaidInFull);
     }
 
     [Fact]

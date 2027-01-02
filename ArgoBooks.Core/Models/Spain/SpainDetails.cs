@@ -82,6 +82,15 @@ public sealed record InvoiceSpain
     [JsonPropertyName("irpfAmount")]
     public decimal IrpfAmount { get; set; }
 
+    /// <summary>How much the issued facturas rectificativas have moved the withholding, below zero when they took some off.</summary>
+    [JsonPropertyName("irpfCorrected")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal IrpfCorrected { get; set; }
+
+    /// <summary>The IRPF the customer withholds now, after the rectificativas.</summary>
+    [JsonIgnore]
+    public decimal Withheld => IrpfAmount + IrpfCorrected;
+
     /// <summary>The cancellation record (RegistroAnulacion) sent when the invoice was issued by mistake, which follows its own record in the chain.</summary>
     [JsonPropertyName("cancellation")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

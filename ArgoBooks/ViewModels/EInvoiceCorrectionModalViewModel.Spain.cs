@@ -30,10 +30,9 @@ public partial class EInvoiceCorrectionModalViewModel
     /// <summary>Adds the IRPF the customer withholds and what they pay, and returns how much the withholding changes.</summary>
     private decimal AddSpainWithholding(CorrectionTotals figures, string currency)
     {
-        if (!IsSpain || _invoice!.Spain is not { IrpfAmount: > 0 } irpf)
+        if (!IsSpain || _invoice!.Spain is not { IrpfAmount: > 0 } irpf || _data == null || _note == null)
             return 0m;
-        var before = Math.Round(figures.Before.Net * irpf.IrpfRate / 100m, 2, MidpointRounding.AwayFromZero);
-        var after = Math.Round(figures.After.Net * irpf.IrpfRate / 100m, 2, MidpointRounding.AwayFromZero);
+        var (before, after) = Core.Services.Spain.SpainCompany.WithholdingAcross(_data, _invoice, _note);
         var label = $"Retención IRPF {irpf.IrpfRate.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)}%";
         Totals.Add(TotalRow(label, -before, -after, before - after, currency, false));
         Totals.Add(TotalRow("Total a pagar", figures.Before.Total - before, figures.After.Total - after,

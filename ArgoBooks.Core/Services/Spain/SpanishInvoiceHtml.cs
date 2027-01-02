@@ -109,10 +109,21 @@ public static class SpanishInvoiceHtml
         var symbol = context["CurrencySymbol"] as string ?? "€";
         string Money(decimal amount) => w.Money(amount, symbol, 2, invoice.OriginalCurrency);
 
+        string Signed(decimal amount) => amount < 0 ? "-" + Money(-amount) : Money(amount);
+
         var note = data.CorrectionNotes?.FirstOrDefault(n => n.Id == invoice.Id);
         if (note?.Kind == DocumentKind.CreditNote)
             Negate(context);
-        else if (!labels.IsQuote && invoice.Spain is { IrpfAmount: > 0 } irpf)
+        if (note is { IrpfChange: not 0 } && data.Invoices.FirstOrDefault(i => i.Id == note.InvoiceId)?.Spain is { } corrected)
+        {
+            context["ShowTotal"] = true;
+            context["WithholdingRows"] = new List<Dictionary<string, object?>>
+            {
+                new() { ["WithholdingLabel"] = $"Retención IRPF {w.Percent(corrected.IrpfRate)}", ["WithholdingAmount"] = Signed(-note.IrpfChange) }
+            };
+            context["AmountToPay"] = Signed(NoteSign(note) * note.Total - note.IrpfChange) + w.CodeSuffix(invoice.OriginalCurrency);
+        }
+        else if (note == null && !labels.IsQuote && invoice.Spain is { IrpfAmount: > 0 } irpf)
         {
             context["ShowTotal"] = true;
             context["WithholdingRows"] = new List<Dictionary<string, object?>>

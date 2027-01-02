@@ -342,7 +342,7 @@ public partial class Invoice : ObservableObject, IRecord
         {
             if (Total <= 0) return false;
             var places = CurrencyInfo.GetByCode(OriginalCurrency).DecimalPlaces;
-            return Math.Round(AmountPaid + AmountCredited + (Spain?.IrpfAmount ?? 0m), places, MidpointRounding.AwayFromZero)
+            return Math.Round(AmountPaid + AmountCredited + (Spain?.Withheld ?? 0m), places, MidpointRounding.AwayFromZero)
                    >= Math.Round(Total, places, MidpointRounding.AwayFromZero);
         }
     }
