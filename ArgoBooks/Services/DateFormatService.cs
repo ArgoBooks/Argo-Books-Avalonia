@@ -42,4 +42,29 @@ public static class DateFormatService
     /// Useful for chart axis labelers.
     /// </summary>
     public static string GetCurrentDotNetFormat() => Core.Data.DateFormats.ToDotNet(CurrentFormat);
+
+    /// <summary>The month's name in the app's language, such as December.</summary>
+    public static string MonthName(DateTime date) => Culture.DateTimeFormat.GetMonthName(date.Month);
+
+    /// <summary>The calendar quarter holding the date by its months' short names in the app's language, such as Oct–Dec.</summary>
+    public static string QuarterName(DateTime date)
+    {
+        int first = (date.Month - 1) / 3 * 3 + 1;
+        return $"{Culture.DateTimeFormat.GetAbbreviatedMonthName(first)}–{Culture.DateTimeFormat.GetAbbreviatedMonthName(first + 2)}";
+    }
+
+    private static System.Globalization.CultureInfo Culture
+    {
+        get
+        {
+            try
+            {
+                return System.Globalization.CultureInfo.GetCultureInfo(LanguageService.Instance.CurrentIsoCode);
+            }
+            catch (System.Globalization.CultureNotFoundException)
+            {
+                return System.Globalization.CultureInfo.InvariantCulture;
+            }
+        }
+    }
 }

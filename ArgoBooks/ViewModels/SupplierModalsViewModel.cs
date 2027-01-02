@@ -229,7 +229,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
     public bool HasTaxNumberError => TaxNumberError.Length > 0;
 
     /// <summary>The tax number as it is stored: digits only for an ABN, the country's own rules otherwise.</summary>
-    private string NormalizedTaxNumber => _isAustraliaCompany
+    private string NormalizedTaxNumber => IsBirCompany ? Bir.TinToSave : _isAustraliaCompany
         ? ContractorDetails.NormalizeAbn(ModalTaxNumber)
         : ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany);
 
@@ -240,6 +240,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
         _isUnitedStatesCompany = CraFormat.IsUnitedStates(country);
         _isAustraliaCompany = CraFormat.IsAustralia(country);
         IsIndia = IndiaCompany.Is(App.CompanyManager?.CompanyData);
+        RefreshBirCompany();
+        IsSingaporeGstCompany = App.CompanyManager?.CompanyData is { } data && Core.Services.DueDates.SgGstDueDates.RegistrationOf(data) != null;
         OnPropertyChanged(nameof(ShowContractorSection));
         OnPropertyChanged(nameof(ShowCorporationChoice));
         OnPropertyChanged(nameof(IsUnitedStatesCompany));
@@ -332,7 +334,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
         string Id, string Name, string Email, string Phone, string Website,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
         bool IsContractor, ContractorKind Kind, string GivenName, string Surname, string LegalName, string TaxNumber,
-        SupplierIndia? India, bool AvatarChanged);
+        SupplierIndia? India, bool SingaporeCustoms, bool AvatarChanged);
 
     // The history keeps only the last 3 characters of a tax number so a deleted number can't be read back from it.
     private static string MaskedTaxNumber(string number) =>
@@ -345,7 +347,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
         ModalId.Trim(), ModalSupplierName, ModalEmail, ModalPhone, ModalWebsite,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
         ModalIsContractor, ModalContractorKind, ModalTaxGivenName.Trim(), ModalTaxSurname.Trim(), ModalTaxLegalName.Trim(),
-        NormalizedTaxNumber, IsIndia ? India.ToSave() : null,
+        NormalizedTaxNumber, IsIndia ? India.ToSave() : null, ModalIsSingaporeCustoms,
         _pendingAvatarSourcePath != null || _pendingFaviconBytes != null || _shouldRemoveAvatarOnSave);
 
     // The India details are records, so a copy keeps undo and redo from sharing one object with the form or each other.
@@ -372,12 +374,14 @@ public partial class SupplierModalsViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(ModalTaxLegalName) ||
         !string.IsNullOrWhiteSpace(ModalTaxNumber) ||
         (IsIndia && India.ToSave() != null) ||
+        (IsBirCompany && (Bir.ToSave() != null || Bir.TinToSave.Length > 0)) ||
+        ModalIsSingaporeCustoms ||
         HasModalAvatar;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal.
     /// </summary>
-    public bool HasEditModalChanges => Capture() != _original;
+    public bool HasEditModalChanges => Capture() != _original || (IsBirCompany && Bir.HasChanges);
 
     #endregion
 
@@ -548,6 +552,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
         ClearModalFields();
         RefreshContractorCountry();
         India.Load(null, App.CompanyManager?.CompanyData?.Settings.Company);
+        Bir.Load(null);
         IsAddModalOpen = true;
     }
 
@@ -613,6 +618,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
             TaxLegalName = ModalTaxLegalName.Trim(),
             TaxNumber = NormalizedTaxNumber,
             India = IsIndia ? this.India.ToSave() : null,
+            Philippines = IsBirCompany ? Bir.ToSave() : null,
+            IsSingaporeCustoms = IsSingaporeGstCompany && ModalIsSingaporeCustoms,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -738,6 +745,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
         ModalTaxLegalName = supplier.TaxLegalName;
         ModalTaxNumber = supplier.TaxNumber;
         India.Load(supplier, companyData?.Settings.Company);
+        Bir.Load(supplier);
+        ModalIsSingaporeCustoms = supplier.IsSingaporeCustoms;
 
         _original = Capture();
 
@@ -794,6 +803,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
         var oldLegalName = _editingSupplier.TaxLegalName;
         var oldTaxNumber = _editingSupplier.TaxNumber;
         var oldIndia = Copy(_editingSupplier.India);
+        var oldBir = _editingSupplier.Philippines;
+        var oldCustoms = _editingSupplier.IsSingaporeCustoms;
 
         var newId = ModalId.Trim();
         var newName = ModalSupplierName.Trim();
@@ -816,6 +827,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
         var newLegalName = ModalTaxLegalName.Trim();
         var newTaxNumber = NormalizedTaxNumber;
         var newIndia = IsIndia ? India.ToSave() : Copy(oldIndia);
+        var newBir = IsBirCompany ? Bir.ToSave() : oldBir;
+        var newCustoms = IsSingaporeGstCompany ? ModalIsSingaporeCustoms : oldCustoms;
 
         // Check if anything actually changed
         var hasIdChange = oldId != newId;
@@ -836,7 +849,9 @@ public partial class SupplierModalsViewModel : ViewModelBase
                          oldSurname != newSurname ||
                          oldLegalName != newLegalName ||
                          oldTaxNumber != newTaxNumber ||
-                         oldIndia != newIndia;
+                         oldIndia != newIndia ||
+                         oldBir != newBir ||
+                         oldCustoms != newCustoms;
 
         var hasAvatarChanges = _pendingAvatarSourcePath != null
                             || _pendingFaviconBytes != null
@@ -913,6 +928,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
         if (oldIndia?.DeductTds != newIndia?.DeductTds || oldIndia?.TdsPayment != newIndia?.TdsPayment)
             changes["TDS"] = new FieldChange { OldValue = oldIndia?.DeductTds == true ? oldIndia.TdsPayment?.ToString() ?? "" : "", NewValue = newIndia?.DeductTds == true ? newIndia.TdsPayment?.ToString() ?? "" : "" };
         if (oldIndia?.LowerRate != newIndia?.LowerRate) changes["Lower TDS certificate"] = new FieldChange { OldValue = oldIndia?.LowerRate?.Number ?? "", NewValue = newIndia?.LowerRate?.Number ?? "" };
+        if (oldBir != newBir) changes["Withholding tax"] = new FieldChange { OldValue = BirHistory(oldBir), NewValue = BirHistory(newBir) };
+        if (oldCustoms != newCustoms) changes["Singapore Customs"] = new FieldChange { OldValue = oldCustoms ? "Yes" : "", NewValue = newCustoms ? "Yes" : "" };
         if (hasAvatarChanges) HistoryFields.Picture(changes, "Photo", oldAvatarBytes, newAvatarBytes);
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
@@ -944,6 +961,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
         supplierToEdit.TaxLegalName = newLegalName;
         supplierToEdit.TaxNumber = newTaxNumber;
         supplierToEdit.India = Copy(newIndia);
+        supplierToEdit.Philippines = newBir;
+        supplierToEdit.IsSingaporeCustoms = newCustoms;
         supplierToEdit.UpdatedAt = DateTime.UtcNow;
 
         companyData.MarkAsModified();
@@ -955,6 +974,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
                 supplierToEdit.Name = oldName; supplierToEdit.Email = oldEmail; supplierToEdit.Phone = oldPhone; supplierToEdit.Website = oldWebsite; supplierToEdit.Address = oldAddress; supplierToEdit.Notes = oldNotes;
                 supplierToEdit.IsContractor = oldIsContractor; supplierToEdit.ContractorKind = oldKind; supplierToEdit.TaxGivenName = oldGivenName; supplierToEdit.TaxSurname = oldSurname; supplierToEdit.TaxLegalName = oldLegalName; supplierToEdit.TaxNumber = oldTaxNumber;
                 supplierToEdit.India = Copy(oldIndia);
+                supplierToEdit.Philippines = oldBir;
+                supplierToEdit.IsSingaporeCustoms = oldCustoms;
                 if (hasAvatarChanges) App.CompanyManager?.RestoreSupplierAvatar(supplierToEdit, oldAvatarBytes);
                 companyData.MarkAsModified(); SupplierSaved?.Invoke(this, EventArgs.Empty);
             },
@@ -963,6 +984,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
                 supplierToEdit.Name = newName; supplierToEdit.Email = newEmail; supplierToEdit.Phone = newPhone; supplierToEdit.Website = newWebsite; supplierToEdit.Address = newAddress; supplierToEdit.Notes = newNotes;
                 supplierToEdit.IsContractor = newIsContractor; supplierToEdit.ContractorKind = newKind; supplierToEdit.TaxGivenName = newGivenName; supplierToEdit.TaxSurname = newSurname; supplierToEdit.TaxLegalName = newLegalName; supplierToEdit.TaxNumber = newTaxNumber;
                 supplierToEdit.India = Copy(newIndia);
+                supplierToEdit.Philippines = newBir;
+                supplierToEdit.IsSingaporeCustoms = newCustoms;
                 if (hasAvatarChanges) App.CompanyManager?.RestoreSupplierAvatar(supplierToEdit, newAvatarBytes);
                 companyData.MarkAsModified(); SupplierSaved?.Invoke(this, EventArgs.Empty);
             }));
@@ -1138,6 +1161,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
         ModalTaxLegalName = string.Empty;
         ModalTaxNumber = string.Empty;
         India.Clear();
+        Bir.Clear();
+        ModalIsSingaporeCustoms = false;
         ModalError = null;
         ModalSupplierNameError = null;
         ModalEmailError = null;
@@ -1217,6 +1242,12 @@ public partial class SupplierModalsViewModel : ViewModelBase
         if (IsIndia && !India.Validate())
         {
             ModalError = India.FirstError;
+            isValid = false;
+        }
+
+        if (IsBirCompany && !Bir.Validate())
+        {
+            ModalError = Bir.FirstError;
             isValid = false;
         }
 

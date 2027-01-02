@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:modals="using:ArgoBooks.Modals"
+             x:Class="ArgoBooks.Modals.CoPayrollModals"
+             x:DataType="vm:CoPayrollHubViewModel">
+
+    <!-- No background, so the panel lets clicks through to the page while none of its windows is open. -->
+    <Panel>
+        <modals:CoPayRunModal DataContext="{Binding PayRun}" />
+        <modals:CoNominaModal DataContext="{Binding Nomina}" />
+        <modals:CoPilaModal DataContext="{Binding Pila}" />
+        <modals:CoPrestacionesModal DataContext="{Binding Prestaciones}" />
+        <modals:CoEmployeeModal DataContext="{Binding Employee}" />
+        <modals:CoPayrollSetupModal DataContext="{Binding Setup}" />
+    </Panel>
+</UserControl>

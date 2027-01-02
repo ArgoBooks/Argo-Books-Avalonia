@@ -626,6 +626,8 @@ public partial class MainWindow : Window
             await App.TelemetryManager.EndSessionAsync();
         }
 
+        await App.SignOutOfBirAsync();
+
         // Saves write the file in the background, and exiting would cut one off part-way.
         if (App.CompanyManager != null)
         {

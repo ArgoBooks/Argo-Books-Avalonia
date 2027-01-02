@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "SG",
   "name": "Singapore",
-  "revision": 2,
+  "revision": 3,
   "currency": "SGD",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -36,17 +36,17 @@
     }
   ],
   "codes": [
-    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
-    { "id": "gst", "name": "GST {rate}", "treatment": "Standard", "parts": [ { "partId": "sg-gst" } ], "isDefault": true },
-    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
-    { "id": "export", "name": "Zero-rated export of goods", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "international-services", "name": "Zero-rated international services", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
-    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
-    { "id": "exempt-residential", "name": "Exempt residential property", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
-    { "id": "reverse-charge", "name": "Reverse charge GST {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "sg-gst" } ], "forSales": false },
-    { "id": "motor-car-gst", "name": "GST {rate} (motor car, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sg-gst", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
-    { "id": "motor-car-fuel-gst", "name": "GST {rate} (motor car running costs, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sg-gst", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false }
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope", "eInvoice": { "category": "O" } },
+    { "id": "gst", "name": "GST {rate}", "treatment": "Standard", "parts": [ { "partId": "sg-gst" } ], "isDefault": true, "eInvoice": { "category": "S" } },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated", "eInvoice": { "category": "Z" } },
+    { "id": "export", "name": "Zero-rated export of goods", "treatment": "ZeroRated", "forPurchases": false, "eInvoice": { "category": "G" } },
+    { "id": "international-services", "name": "Zero-rated international services", "treatment": "ZeroRated", "forPurchases": false, "eInvoice": { "category": "Z" } },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "eInvoice": { "category": "E", "vatexReason": "Exempt from VAT" } },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false, "eInvoice": { "category": "E", "vatexReason": "Exempt from VAT" } },
+    { "id": "exempt-residential", "name": "Exempt residential property", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false, "eInvoice": { "category": "E", "vatexReason": "Exempt from VAT" } },
+    { "id": "reverse-charge", "name": "Reverse charge GST {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "sg-gst" } ], "forSales": false, "eInvoice": { "category": "AE" } },
+    { "id": "motor-car-gst", "name": "GST {rate} (motor car, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sg-gst", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false, "eInvoice": { "category": "S" } },
+    { "id": "motor-car-fuel-gst", "name": "GST {rate} (motor car running costs, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sg-gst", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false, "eInvoice": { "category": "S" } }
   ],
   "placeOfSupply": {
     "goods": "customer",

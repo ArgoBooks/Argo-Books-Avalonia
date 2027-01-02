@@ -107,6 +107,20 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Spain.InvoiceSpain? Spain { get; set; }
 
+    /// <summary>The creditable tax a Philippine company's customer withholds from the invoice, fixed when it was saved, or null when none is withheld.</summary>
+    [JsonPropertyName("birCwt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Philippines.BirSaleWithholding? BirCwt { get; set; }
+
+    /// <summary>A Brazilian company's NFS-e facts: the service code, where ISS is due and what the customer withholds. Null for any other company.</summary>
+    [JsonPropertyName("brazil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Brazil.InvoiceBrazil? Brazil { get; set; }
+    /// <summary>A Pakistani company's FBR facts: the sale type, whether the buyer is registered and where the goods go. Null for any other company.</summary>
+    [JsonPropertyName("pakistan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Pakistan.InvoicePakistan? Pakistan { get; set; }
+
     /// <summary>Where the invoice stands with its country's e-invoicing system, or null for an invoice that doesn't go through one.</summary>
     [JsonPropertyName("eInvoice")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -342,7 +356,9 @@ public partial class Invoice : ObservableObject, IRecord
         {
             if (Total <= 0) return false;
             var places = CurrencyInfo.GetByCode(OriginalCurrency).DecimalPlaces;
-            return Math.Round(AmountPaid + AmountCredited + (Spain?.Withheld ?? 0m), places, MidpointRounding.AwayFromZero)
+            // Tax the customer withholds (Spanish IRPF, Brazilian ISS, Philippine creditable tax) is paid to the authority for the business, so it counts toward the invoice.
+            var withheld = (Spain?.Withheld ?? 0m) + (Brazil is { IssWithheld: true } brazil ? brazil.IssAmount : 0m) + (BirCwt?.Tax ?? 0m);
+            return Math.Round(AmountPaid + AmountCredited + withheld, places, MidpointRounding.AwayFromZero)
                    >= Math.Round(Total, places, MidpointRounding.AwayFromZero);
         }
     }

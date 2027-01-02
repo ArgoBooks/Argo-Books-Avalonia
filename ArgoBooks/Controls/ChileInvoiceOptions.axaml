@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="288" d:DesignHeight="420"
+             x:Class="ArgoBooks.Controls.ChileInvoiceOptions"
+             x:DataType="vm:InvoiceModalsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.sidebar-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The editor sidebar's DTE section for a Chilean invoice, between CURRENCY and DISPLAY. -->
+    <StackPanel Spacing="10">
+        <TextBlock Text="DTE" Classes="sidebar-label" Margin="0" />
+        <StackPanel Spacing="4">
+            <TextBlock Text="{loc:Loc 'Document type'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding ChileTypeChoices}" SelectedItem="{Binding ChileType}" Classes="form-combobox" HorizontalAlignment="Stretch" />
+            <TextBlock Text="{Binding ChileFolioLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding !ChileIsBoleta}">
+            <TextBlock Text="{loc:Loc 'Payment form'}" Classes="field-label" />
+            <ComboBox ItemsSource="{Binding ChilePaymentForms}" SelectedItem="{Binding ChilePaymentForm}" Classes="form-combobox" HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding !ChileIsBoleta}">
+            <TextBlock Text="{loc:Loc 'Customer\'s purchase order (optional)'}" Classes="field-label" />
+            <Grid ColumnDefinitions="*,8,*">
+                <TextBox Text="{Binding ChileOrderNumber}" Classes="form-input" MaxLength="18" PlaceholderText="{loc:Loc 'Number'}" />
+                <DatePicker Grid.Column="2" SelectedDate="{Binding ChileOrderDate}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+            </Grid>
+        </StackPanel>
+
+        <Border Background="{DynamicResource PrimaryIconBgBrush}" CornerRadius="6" Padding="8,6">
+            <Grid ColumnDefinitions="Auto,6,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                          Foreground="{DynamicResource InfoBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding ChileSendLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

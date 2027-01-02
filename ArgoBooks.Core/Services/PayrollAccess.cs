@@ -30,7 +30,8 @@ public static class PayrollAccess
         CraFormat.IsCanada(companyCountry) || CraFormat.IsUnitedStates(companyCountry) || CraFormat.IsIndia(companyCountry)
         || (ZaPayrollRelease.Ready && CraFormat.IsSouthAfrica(companyCountry))
         || (SgPayrollRelease.Ready && CraFormat.IsSingapore(companyCountry))
-        || (IePayrollRelease.Ready && CraFormat.IsIreland(companyCountry));
+        || (IePayrollRelease.Ready && CraFormat.IsIreland(companyCountry))
+        || (Payroll.Co.CoPayrollRelease.Ready && CraFormat.IsColombia(companyCountry));
 
     /// <summary>The country payroll access goes by: a company with no country that already runs Canadian payroll counts as Canadian, as payroll itself treats it.</summary>
     public static string? CountryFor(CompanyData? data) => CountryFor(data?.Settings.Company.Country, data);
@@ -41,8 +42,8 @@ public static class PayrollAccess
         if (!string.IsNullOrWhiteSpace(country) || data == null)
             return country;
 
-        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null && e.India == null && e.Za == null && e.Sg == null && e.Ie == null)
-                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null && l.India == null && l.Za == null && l.Sg == null && l.Ie == null));
+        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null && e.India == null && e.Za == null && e.Sg == null && e.Ie == null && e.Co == null)
+                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null && l.India == null && l.Za == null && l.Sg == null && l.Ie == null && l.Co == null));
         return runsCanadianPayroll ? "Canada" : country;
     }
 

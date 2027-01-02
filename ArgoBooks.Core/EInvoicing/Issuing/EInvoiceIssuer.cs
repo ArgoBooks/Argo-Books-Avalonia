@@ -31,6 +31,13 @@ public interface IEInvoiceValidatesFiles
     bool ValidatesFiles(CompanyData data);
 }
 
+/// <summary>A country module that checks and writes from the invoice or note itself, as Pakistan's posts carry fields EN 16931 has no place for.</summary>
+public interface IEInvoiceReadsSource
+{
+    /// <summary>Told before the checks which invoice, and which note if any, the document was built from; the invoice may not be saved yet.</summary>
+    void BuiltFrom(EInvoiceDocument document, Invoice invoice, CorrectionNote? note);
+}
+
 /// <summary>
 /// Issues invoices and corrective documents in an e-invoicing country: at the moment a document stops
 /// being a draft it is built, checked, numbered, written to its country's file and queued to send.
@@ -60,7 +67,8 @@ public static partial class EInvoiceIssuer
         {
             EInvoiceCountry.Italy => EInvoicingRelease.ItalyPec ? EInvoiceRouteKind.Mailbox : EInvoiceRouteKind.FileExport,
             EInvoiceCountry.Romania => EInvoicingRelease.RomaniaCertificate ? EInvoiceRouteKind.Direct : EInvoiceRouteKind.FileExport,
-            EInvoiceCountry.Greece or EInvoiceCountry.Croatia or EInvoiceCountry.Slovakia or EInvoiceCountry.Mexico or EInvoiceCountry.France => EInvoiceRouteKind.Provider,
+            EInvoiceCountry.Greece or EInvoiceCountry.Croatia or EInvoiceCountry.Slovakia or EInvoiceCountry.Mexico or EInvoiceCountry.Colombia or EInvoiceCountry.France or EInvoiceCountry.Singapore
+                or EInvoiceCountry.Peru or EInvoiceCountry.Chile => EInvoiceRouteKind.Provider,
             _ => EInvoiceRouteKind.Direct
         };
     }
@@ -84,9 +92,10 @@ public static partial class EInvoiceIssuer
             return issue.Stop(rejected);
 
         // A rejected invoice never existed for the tax system, so it goes again under the same number and date.
-        if (invoice.Series == null)
+        if (invoice.Series == null || PeruChileNumbers.TakesNewNumber(rejected))
         {
-            var claimed = new DocumentNumbering(data, country).Claim(DocumentKind.Invoice, invoice.IssueDate, place: PlaceOf(invoice));
+            if (ClaimNumber(data, country, invoice, null) is not { } claimed)
+                return issue.Stop(rejected, NoNumber(country));
             invoice.InvoiceNumber = claimed.Number;
             invoice.Series = claimed.Series;
             issue.Claimed = claimed.Series;
@@ -111,11 +120,12 @@ public static partial class EInvoiceIssuer
         var rejected = note.EInvoice;
         note.OriginalSystemId ??= CorrectionNotes.SystemIdOf(invoice);
 
-        if (note.Series == null)
+        if (note.Series == null || PeruChileNumbers.TakesNewNumber(rejected))
         {
-            var claimed = new DocumentNumbering(data, country).Claim(note.Kind, note.Date, place: PlaceOf(invoice));
+            if (ClaimNumber(data, country, invoice, note) is not { } claimed)
+                return issue.Stop(rejected, NoNumber(country));
             issue.DraftId = note.Id;
-            note.Id = claimed.Number;
+            note.Id = country == EInvoiceCountry.Peru ? PeruChileNumbers.NoteId(data, note, claimed.Number) : claimed.Number;
             note.Number = claimed.Number;
             note.Series = claimed.Series;
             issue.Claimed = claimed.Series;
@@ -146,6 +156,8 @@ public static partial class EInvoiceIssuer
             return issue.Stop(rejected, NotReady(country));
 
         var document = build();
+        if (module is IEInvoiceReadsSource reads)
+            reads.BuiltFrom(document, issue.Invoice, issue.Note);
         module.Prepare(data, document);
         var format = module.FormatFor(data, document);
         // A plain PDF, as a German consumer gets, is not an e-invoice, so nothing is checked, written or locked.
@@ -172,6 +184,7 @@ public static partial class EInvoiceIssuer
             History = rejected?.History ?? [],
             Ids = rejected?.Ids ?? new EInvoiceIdentifiers()
         };
+        TrackOwnNumber(issue, record, rejected, now);
 
         if (notNeeded)
         {
@@ -198,7 +211,7 @@ public static partial class EInvoiceIssuer
                 record.Log(now, validates ? EInvoiceResults.WaitingForCheck : rejected == null ? EInvoiceResults.Issued : EInvoiceResults.SentAgain,
                     EInvoiceHistoryState.Waiting);
             }
-            record.Deadline = EInvoiceDeadlines.ToSend(country, issue.IssuedOn, offline: false);
+            record.Deadline = EInvoiceDeadlines.ToSend(country, issue.IssuedOn, offline: false) ?? OwnDeadline(record, issue.IssuedOn);
         }
 
         issue.Document = document;
@@ -296,6 +309,8 @@ public static partial class EInvoiceIssuer
             return invoice.InvoiceNumber;
         if (CountryFor(data, issueDate) is not { } country)
             return null;
+        if (country is EInvoiceCountry.Peru or EInvoiceCountry.Chile)
+            return PeruChileNumbers.ForInvoice(data, invoice, issueDate);
         var place = invoice != null ? PlaceOf(invoice) : null;
         if (place == null && country == EInvoiceCountry.Croatia
             && data.Settings.EInvoicing!.Ensure(country) is CroatiaEInvoiceSettings { CurrentPremises: { Length: > 0 } premises, CurrentDevice: { Length: > 0 } device })

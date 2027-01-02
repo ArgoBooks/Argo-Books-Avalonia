@@ -35,6 +35,7 @@ public partial class AppShellViewModel : ViewModelBase
     private RefundModalsViewModel? _refundModalsViewModel;
     private GstNoteModalViewModel? _gstNoteModalViewModel;
     private EInvoiceDetailsModalViewModel? _eInvoiceDetailsModalViewModel;
+    private DianResolutionModalViewModel? _dianResolutionModalViewModel;
     private EInvoiceCorrectionModalViewModel? _eInvoiceCorrectionModalViewModel;
     private InvoiceTemplateDesignerViewModel? _invoiceTemplateDesignerViewModel;
     private ExpenseModalsViewModel? _expenseModalsViewModel;
@@ -61,6 +62,7 @@ public partial class AppShellViewModel : ViewModelBase
     private ZaPayrollHubViewModel? _zaPayrollHub;
     private SgPayrollHubViewModel? _sgPayrollHub;
     private IePayrollHubViewModel? _iePayrollHub;
+    private CoPayrollHubViewModel? _coPayrollHub;
     private FranchiseHubViewModel? _franchiseHub;
     private NonprofitHubViewModel? _nonprofitHub;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
@@ -91,6 +93,8 @@ public partial class AppShellViewModel : ViewModelBase
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private GifiExportModalViewModel? _gifiExportModalViewModel;
     private DatevExportModalViewModel? _datevExportModalViewModel;
+    private DominioExportModalViewModel? _dominioExportModalViewModel;
+    private SimplesDasModalViewModel? _simplesDasModalViewModel;
     private PohodaExportModalViewModel? _pohodaExportModalViewModel;
     private CzechFlatTaxModalViewModel? _czechFlatTaxModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
@@ -366,6 +370,20 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    /// <summary>A DIAN numbering resolution, opened from Settings, E-invoicing.</summary>
+    public DianResolutionModalViewModel DianResolutionModalViewModel
+    {
+        get
+        {
+            if (_dianResolutionModalViewModel == null)
+            {
+                _dianResolutionModalViewModel = new DianResolutionModalViewModel();
+                OnPropertyChanged();
+            }
+            return _dianResolutionModalViewModel;
+        }
+    }
+
     /// <summary>What the tax system said about an e-invoice, opened from the Invoices page.</summary>
     public EInvoiceDetailsModalViewModel EInvoiceDetailsModalViewModel
     {
@@ -589,6 +607,7 @@ public partial class AppShellViewModel : ViewModelBase
             if (_salesTaxModalsViewModel == null)
             {
                 _salesTaxModalsViewModel = new SalesTaxModalsViewModel();
+                DueDatesModalViewModel.RegisterOpener(PhBirDueDates.Opens, _salesTaxModalsViewModel.Bir.OpenFor);
                 OnPropertyChanged();
             }
             return _salesTaxModalsViewModel;
@@ -792,6 +811,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _sgPayrollHub;
+        }
+    }
+
+    public CoPayrollHubViewModel CoPayrollHub
+    {
+        get
+        {
+            if (_coPayrollHub == null)
+            {
+                _coPayrollHub = new CoPayrollHubViewModel();
+                OnPropertyChanged();
+            }
+            return _coPayrollHub;
         }
     }
 
@@ -1150,6 +1182,32 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _gifiExportModalViewModel;
+        }
+    }
+
+    public DominioExportModalViewModel DominioExportModalViewModel
+    {
+        get
+        {
+            if (_dominioExportModalViewModel == null)
+            {
+                _dominioExportModalViewModel = new DominioExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _dominioExportModalViewModel;
+        }
+    }
+
+    public SimplesDasModalViewModel SimplesDasModalViewModel
+    {
+        get
+        {
+            if (_simplesDasModalViewModel == null)
+            {
+                _simplesDasModalViewModel = new SimplesDasModalViewModel();
+                OnPropertyChanged();
+            }
+            return _simplesDasModalViewModel;
         }
     }
 
@@ -1846,10 +1904,11 @@ public partial class AppShellViewModel : ViewModelBase
         if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.GiftAid) is { } giftAid)
             giftAid.IsVisible = NonprofitPack.IsOn(settings) && NonprofitCountries.For(settings).Sections.GiftAid;
 
-        // An Indian company with a GST registration files GST returns and a Spanish company files AEAT models, so each has its own returns page.
+        // An Indian company with a GST registration files GST returns, a Spanish company files AEAT models and a Brazilian one pays the DAS, so each has its own page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)
             salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel
                 : SpainReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? SpainReturnsPageViewModel.SidebarLabel
+                : SimplesNacionalPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? SimplesNacionalPageViewModel.SidebarLabel
                 : "Sales Tax";
 
         RefreshPayrollAccess(settings);

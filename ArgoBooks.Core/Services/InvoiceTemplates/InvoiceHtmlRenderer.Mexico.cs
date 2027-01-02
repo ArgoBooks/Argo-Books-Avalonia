@@ -16,7 +16,7 @@ public partial class InvoiceHtmlRenderer
 
     /// <summary>The short name the company's tax goes by beside its tax line.</summary>
     private static string TaxName(string? country) =>
-        IsMexico(country) ? MexicanTaxName : TaxSystems.InvoiceLabel(TaxSystems.For(country));
+        IsMexico(country) ? MexicanTaxName : PeruChileTaxName(country) ?? TaxSystems.InvoiceLabel(TaxSystems.For(country));
 
     // A Mexican registration's number is the company's RFC, so it prints under that name rather than the SAT's.
     private List<string> RegistrationLines(CompanyData data)

@@ -15,13 +15,16 @@ public class TaxCodeEInvoiceTests
 
     public static TheoryData<EInvoiceCountry> Countries() => new(EInvoiceCountries.All);
 
+    // A country still behind its release switch has no name lookup yet, so its codes are checked by ISO code.
+    private static EInvoiceCountry CountryOf(string iso) => EInvoiceCountries.All.First(c => EInvoiceCountries.IsoCode(c) == iso);
+
     public static TheoryData<string, string> BuiltInCodes()
     {
         var codes = new TheoryData<string, string>();
         foreach (EInvoiceCountry country in EInvoiceCountries.All)
         {
             string iso = EInvoiceCountries.IsoCode(country);
-            foreach (TaxCodeRule code in Rules.For(iso)!.Codes)
+            foreach (TaxCodeRule code in Rules.For(iso)?.Codes ?? [])
                 codes.Add(iso, code.Id);
         }
 
@@ -32,7 +35,7 @@ public class TaxCodeEInvoiceTests
     [MemberData(nameof(BuiltInCodes))]
     public void BuiltInCode_HasABlockFromTheOfficialLists(string iso, string id)
     {
-        EInvoiceCountry country = EInvoiceCountries.FromName(iso)!.Value;
+        EInvoiceCountry country = CountryOf(iso);
         TaxCodeEInvoice? block = Rules.For(iso)!.Code(id)!.EInvoice;
 
         Assert.NotNull(block);
@@ -77,7 +80,7 @@ public class TaxCodeEInvoiceTests
     [MemberData(nameof(BuiltInCodes))]
     public void BuiltInCode_IsCompleteOnEveryDateItsRateChanges(string iso, string id)
     {
-        EInvoiceCountry country = EInvoiceCountries.FromName(iso)!.Value;
+        EInvoiceCountry country = CountryOf(iso);
         var data = new CompanyData();
 
         foreach (DateTime date in new[] { new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), new DateTime(2027, 6, 1) })

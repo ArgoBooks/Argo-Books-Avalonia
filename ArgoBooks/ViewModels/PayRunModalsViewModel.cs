@@ -71,6 +71,7 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
         PayrollRegion.SouthAfrica => "ZA",
         PayrollRegion.Singapore => "SG",
         PayrollRegion.Ireland => "IE",
+        PayrollRegion.Colombia => "CO",
         _ => "CA",
     };
 
@@ -264,6 +265,9 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
                 return;
             case PayrollRegion.Ireland:
                 IePayrollWindows.OpenRunPayroll();
+                return;
+            case PayrollRegion.Colombia:
+                CoPayrollWindows.OpenRunPayroll();
                 return;
         }
 

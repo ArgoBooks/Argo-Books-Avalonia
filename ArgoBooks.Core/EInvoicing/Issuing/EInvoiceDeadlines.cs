@@ -14,14 +14,16 @@ public static class EInvoiceDeadlines
     /// <summary>
     /// The limit for sending a document issued on <paramref name="issuedOn"/>: Romania's 5 working days
     /// (OUG 89/2025), Poland's Offline24 end of the next working day and Croatia's 5 working days to catch
-    /// up after an outage (Fiscalisation Act article 49) for a document issued offline, and Hungary's 48 hours after which
-    /// a report that has not gone must be keyed in by hand (decree 23/2014 NGM, 13/B (5)). Null when none applies.
+    /// up after an outage (Fiscalisation Act article 49) for a document issued offline, Pakistan's 24 hours for an invoice issued
+    /// in offline mode (Sales Tax Rules, rule 150XC), counted from the issue day because Argo can't know when FBR's system came back,
+    /// and Hungary's 48 hours after which a report that has not gone must be keyed in by hand (decree 23/2014 NGM, 13/B (5)). Null when none applies.
     /// </summary>
     public static DateTime? ToSend(EInvoiceCountry country, DateTime issuedOn, bool offline) => country switch
     {
         EInvoiceCountry.Romania => EndOf(AddWorkingDays(issuedOn.Date, 5)),
         EInvoiceCountry.Poland when offline => EndOf(AddWorkingDays(issuedOn.Date, 1)),
         EInvoiceCountry.Croatia when offline => EndOf(AddWorkingDays(issuedOn.Date, 5)),
+        EInvoiceCountry.Pakistan when offline => EndOf(issuedOn.Date.AddDays(1)),
         EInvoiceCountry.Hungary => EndOf(issuedOn.Date.AddDays(2)),
         _ => null
     };

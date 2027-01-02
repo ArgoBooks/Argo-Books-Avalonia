@@ -56,7 +56,16 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
                 unsavedBeforeTax, place, unitPrice));
     }
 
-    public TaxChoice ForSale(SaleContext ctx)
+    public TaxChoice ForSale(SaleContext ctx) => PeruHospitality(ChooseSale(ctx), ctx.Date);
+
+    // A small Peruvian restaurant or hotel that switched on Ley 32219's reduced rate charges it in place of the standard IGV.
+    private TaxChoice PeruHospitality(TaxChoice choice, DateTime date) =>
+        choice.CodeId == "PE:standard" && EInvoicing.Peruvian.PeruRelease.Ready && data.Settings.EInvoicing?.Peru is { HospitalityRate: true }
+        && catalog.Resolve("PE:mype-hospitality", date) is { Parts.Count: > 0 }
+            ? choice with { CodeId = "PE:mype-hospitality" }
+            : choice;
+
+    private TaxChoice ChooseSale(SaleContext ctx)
     {
         SalesTaxRules? homeFile = HomeFile;
         SupplyPlace home = HomePlace();

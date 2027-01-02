@@ -33,10 +33,27 @@ public class EInvoicingSettings
     [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MexicoEInvoiceSettings? Mexico { get; set; }
 
+    [JsonPropertyName("colombia")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ColombiaEInvoiceSettings? Colombia { get; set; }
+
     [JsonPropertyName("france")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FranceEInvoiceSettings? France { get; set; }
+
     [JsonPropertyName("spain")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SpainEInvoiceSettings? Spain { get; set; }
+    [JsonPropertyName("singapore")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SingaporeEInvoiceSettings? Singapore { get; set; }
+
+    [JsonPropertyName("brazil")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BrazilEInvoiceSettings? Brazil { get; set; }
+    [JsonPropertyName("pakistan")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PakistanEInvoiceSettings? Pakistan { get; set; }
+
+    [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PeruEInvoiceSettings? Peru { get; set; }
+
+    [JsonPropertyName("chile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChileEInvoiceSettings? Chile { get; set; }
 
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
@@ -52,8 +69,14 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Colombia => Colombia,
         EInvoiceCountry.France => France,
+        EInvoiceCountry.Peru => Peru,
+        EInvoiceCountry.Chile => Chile,
         EInvoiceCountry.Spain => Spain,
+        EInvoiceCountry.Singapore => Singapore,
+        EInvoiceCountry.Brazil => Brazil,
+        EInvoiceCountry.Pakistan => Pakistan,
         _ => Germany
     };
 
@@ -68,8 +91,14 @@ public class EInvoicingSettings
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
         EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
+        EInvoiceCountry.Colombia => Colombia ??= new ColombiaEInvoiceSettings(),
         EInvoiceCountry.France => France ??= new FranceEInvoiceSettings(),
+        EInvoiceCountry.Peru => Peru ??= new PeruEInvoiceSettings(),
+        EInvoiceCountry.Chile => Chile ??= new ChileEInvoiceSettings(),
         EInvoiceCountry.Spain => Spain ??= new SpainEInvoiceSettings(),
+        EInvoiceCountry.Singapore => Singapore ??= new SingaporeEInvoiceSettings(),
+        EInvoiceCountry.Brazil => Brazil ??= new BrazilEInvoiceSettings(),
+        EInvoiceCountry.Pakistan => Pakistan ??= new PakistanEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
 }
@@ -380,6 +409,66 @@ public class MexicoEInvoiceSettings : EInvoiceCountrySettings
     public List<string> PendingSteps { get; set; } = [];
 }
 
+/// <summary>Singapore's InvoiceNow through the business's own account at an IMDA-accredited access point, which also passes the business's invoice data to IRAS.</summary>
+public class SingaporeEInvoiceSettings : EInvoiceCountrySettings
+{
+    // The access point account decides where documents go, so Singapore has no test setting of its own.
+    public SingaporeEInvoiceSettings() => Environment = EInvoiceEnvironment.Production;
+
+    /// <summary>The access point the business has its account with, as IMDA's list names it.</summary>
+    [JsonPropertyName("accessPoint")]
+    public string AccessPoint { get; set; } = "Storecove";
+
+    /// <summary>The access point's id for the business, found by Test connection.</summary>
+    [JsonPropertyName("legalEntityId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegalEntityId { get; set; }
+
+    /// <summary>True once the access point reports the business's Peppol ID registered and able to receive.</summary>
+    [JsonPropertyName("peppolIdActive")]
+    public bool PeppolIdActive { get; set; }
+
+    /// <summary>Whether invoice data goes to IRAS under the GST InvoiceNow Requirement, which a Corppass Admin authorises once at the access point.</summary>
+    [JsonPropertyName("sendToIras")]
+    public bool SendToIras { get; set; }
+
+    [JsonPropertyName("corppassAuthorisedOn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CorppassAuthorisedOn { get; set; }
+
+    /// <summary>The first day the GST InvoiceNow Requirement applies to the business, from the date IRAS gave it.</summary>
+    [JsonPropertyName("requirementFrom")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? RequirementFrom { get; set; }
+
+    /// <summary>Whether a day's sales without an invoice, such as till takings, go to IRAS as one summary for the day.</summary>
+    [JsonPropertyName("summariseDailySales")]
+    public bool SummariseDailySales { get; set; } = true;
+
+    /// <summary>When the access point emailed the Corppass Admin to authorise sending invoice data to IRAS.</summary>
+    [JsonPropertyName("irasRequestedOn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? IrasRequestedOn { get; set; }
+
+    /// <summary>What the access point reported about sent documents, kept until each document's next check reads it.</summary>
+    [JsonPropertyName("accessPointEvents")]
+    public List<AccessPointEvent> AccessPointEvents { get; set; } = [];
+}
+
+/// <summary>One report from an access point about a document it was given, such as a failed delivery.</summary>
+public class AccessPointEvent
+{
+    /// <summary>The access point's id for the document.</summary>
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("failed")]
+    public bool Failed { get; set; }
+
+    /// <summary>The access point's own words.</summary>
+    [JsonPropertyName("text")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; set; }
+
+    [JsonPropertyName("at")]
+    public DateTime At { get; set; }
+}
+
 public class SpainEInvoiceSettings : EInvoiceCountrySettings
 {
     // The AEAT receives records only; supplier invoices don't come through VERI*FACTU.
@@ -411,6 +500,112 @@ public class SpainEInvoiceSettings : EInvoiceCountrySettings
     /// <summary>The earliest time the next batch may go, the last send's time plus the wait the AEAT asked for.</summary>
     [JsonPropertyName("nextSendAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? NextSendAt { get; set; }
+}
+
+public class PakistanEInvoiceSettings : EInvoiceCountrySettings
+{
+    // FBR Digital Invoicing carries only the seller's own sales; purchases reach Annex-A from the suppliers' invoices.
+    public PakistanEInvoiceSettings() => FetchIncoming = false;
+
+    /// <summary>The business's name exactly as its FBR registration gives it, sent as sellerBusinessName.</summary>
+    [JsonPropertyName("registeredName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RegisteredName { get; set; }
+
+    /// <summary>The 7-digit NTN, or the 13-digit CNIC of an individual, sent as sellerNTNCNIC.</summary>
+    [JsonPropertyName("ntn")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Ntn { get; set; }
+
+    /// <summary>The province the business is registered in, as FBR's province list names it (PUNJAB, SINDH and so on).</summary>
+    [JsonPropertyName("province")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Province { get; set; }
+
+    /// <summary>The business activity chosen in IRIS, such as Wholesaler, which decides the sandbox scenarios.</summary>
+    [JsonPropertyName("activity")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Activity { get; set; }
+
+    /// <summary>The sector chosen in IRIS, such as Wholesale / Retails.</summary>
+    [JsonPropertyName("sector")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Sector { get; set; }
+
+    /// <summary>The fixed internet address PRAL whitelisted for the business, the only one the token works from.</summary>
+    [JsonPropertyName("whitelistedIp")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WhitelistedIp { get; set; }
+
+    /// <summary>The last day the production token works, five years from when IRIS issued it.</summary>
+    [JsonPropertyName("tokenValidTo")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? TokenValidTo { get; set; }
+
+    /// <summary>The sandbox scenarios (SN001 and so on) the business has passed, with the day each passed.</summary>
+    [JsonPropertyName("scenariosPassed")]
+    public Dictionary<string, DateTime> ScenariosPassed { get; set; } = [];
+
+    /// <summary>FBR's list of units, from PRAL's uom reference API, as the product window offers them.</summary>
+    [JsonPropertyName("units")]
+    public List<string> Units { get; set; } = [];
+
+    /// <summary>The units FBR takes for each HS code the business sells, from PRAL's HS_UOM reference API.</summary>
+    [JsonPropertyName("hsUnits")]
+    public Dictionary<string, List<string>> HsUnits { get; set; } = [];
+
+    /// <summary>When the reference lists were last read from PRAL.</summary>
+    [JsonPropertyName("listsReadAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? ListsReadAt { get; set; }
+}
+
+/// <summary>How a Brazilian company stands with the Simples Nacional, sent in every DPS as opSimpNac.</summary>
+public enum BrazilSimplesOption
+{
+    NotOptant = 1,
+    Mei = 2,
+    MeEpp = 3
+}
+
+/// <summary>Where a Simples Nacional company pays IBS and CBS from March 2027, sent as regApIBSCBSSN.</summary>
+public enum BrazilIbsCbsRegime
+{
+    /// <summary>Inside the DAS with the company's other Simples taxes, which is the default.</summary>
+    InDas = 1,
+    /// <summary>Outside the DAS under the regular IBS and CBS rules, after the company opted for it in the March or September window.</summary>
+    Regular = 3
+}
+
+public class BrazilEInvoiceSettings : EInvoiceCountrySettings
+{
+    // Supplier NFS-e reach the business through the ADN's distribution, which the build adds once issuing works.
+    public BrazilEInvoiceSettings() => FetchIncoming = false;
+
+    /// <summary>The company's name exactly as its CNPJ card (cartão CNPJ) gives it.</summary>
+    [JsonPropertyName("legalName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegalName { get; set; }
+
+    /// <summary>The company's registration with its city (inscrição municipal, in São Paulo the CCM).</summary>
+    [JsonPropertyName("municipalRegistration")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MunicipalRegistration { get; set; }
+
+    /// <summary>The IBGE code of the city the company is established in, which every DPS and access key starts with.</summary>
+    [JsonPropertyName("municipalityCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MunicipalityCode { get; set; }
+
+    [JsonPropertyName("simples")]
+    public BrazilSimplesOption Simples { get; set; } = BrazilSimplesOption.MeEpp;
+
+    [JsonPropertyName("ibsCbs")]
+    public BrazilIbsCbsRegime IbsCbs { get; set; } = BrazilIbsCbsRegime.InDas;
+
+    /// <summary>The DPS series this copy of Argo numbers in; 00001 to 49999 belong to the company's own software. The invoice's number is the DPS number.</summary>
+    [JsonPropertyName("dpsSeries")]
+    public string DpsSeries { get; set; } = "00001";
+
+    /// <summary>The national service code (cTribNac) a new invoice starts with.</summary>
+    [JsonPropertyName("mainServiceCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MainServiceCode { get; set; }
+
+    /// <summary>The name on the e-CNPJ certificate, kept so the tab can show it without the password.</summary>
+    [JsonPropertyName("certificateName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CertificateName { get; set; }
+
+    [JsonPropertyName("certificateValidTo")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CertificateValidTo { get; set; }
 }
 
 /// <summary>
@@ -478,9 +673,44 @@ public class EInvoiceCredentials
     [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiKey { get; set; }
 
+    /// <summary>The Auth-token of the business's own Dataico account, which validates its documents with DIAN.</summary>
+    [JsonPropertyName("dataicoToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DataicoToken { get; set; }
+
+    /// <summary>The API key of the business's own account at its InvoiceNow access point.</summary>
+    [JsonPropertyName("accessPointApiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessPointApiKey { get; set; }
+
+    /// <summary>The Corppass Admin the access point emails to authorise the Peppol ID and the IRAS data, kept with the secrets as a person's contact details.</summary>
+    [JsonPropertyName("corppassAdminName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CorppassAdminName { get; set; }
+
+    [JsonPropertyName("corppassAdminEmail")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CorppassAdminEmail { get; set; }
+
     /// <summary>The client secret of the API application the business made in its own account on its French registered platform.</summary>
     [JsonPropertyName("frenchPlatformSecret")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FrenchPlatformSecret { get; set; }
+
+    /// <summary>The token of the business's Nubefact account, sent with every call to its ruta.</summary>
+    [JsonPropertyName("nubefactToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NubefactToken { get; set; }
+
+    /// <summary>The API key of the business's SimpleAPI account.</summary>
+    [JsonPropertyName("simpleApiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SimpleApiKey { get; set; }
+
+    /// <summary>The certificado digital (PKCS#12) of the person who signs the business's DTEs, which SimpleAPI needs on every call since it keeps nothing.</summary>
+    [JsonPropertyName("chileCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? ChileCertificate { get; set; }
+
+    [JsonPropertyName("chileCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ChileCertificatePassword { get; set; }
+
+    /// <summary>Each CAF's XML as the SII gave it, with the private key that signs each timbre, by DTE type and folio range such as 33:1201-1400.</summary>
+    [JsonPropertyName("chileCafs")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, byte[]>? ChileCafs { get; set; }
+
     /// <summary>The business's electronic certificate (PKCS#12) that signs in to the AEAT's VERI*FACTU service.</summary>
     [JsonPropertyName("aeatCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public byte[]? AeatCertificate { get; set; }
@@ -488,12 +718,29 @@ public class EInvoiceCredentials
     [JsonPropertyName("aeatCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? AeatCertificatePassword { get; set; }
 
+    /// <summary>The company's ICP-Brasil e-CNPJ certificate (A1, PKCS#12), which signs each DPS and opens the connection to the Sefin Nacional.</summary>
+    [JsonPropertyName("icpCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? IcpCertificate { get; set; }
+
+    [JsonPropertyName("icpCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? IcpCertificatePassword { get; set; }
+    /// <summary>The business's sandbox token from IRIS, used while it passes its scenarios.</summary>
+    [JsonPropertyName("fbrSandboxToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrSandboxToken { get; set; }
+
+    /// <summary>The business's production token from IRIS, which posts invoices that count for sales tax.</summary>
+    [JsonPropertyName("fbrProductionToken")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrProductionToken { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && FrenchPlatformSecret == null
-        && AeatCertificate == null && AeatCertificatePassword == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && DataicoToken == null && FrenchPlatformSecret == null
+        && AeatCertificate == null && AeatCertificatePassword == null && AccessPointApiKey == null && CorppassAdminName == null && CorppassAdminEmail == null
+        && IcpCertificate == null && IcpCertificatePassword == null && NubefactToken == null && SimpleApiKey == null
+        && ChileCertificate == null && ChileCertificatePassword == null && ChileCafs is not { Count: > 0 }
+        && FbrSandboxToken == null && FbrProductionToken == null;
 }

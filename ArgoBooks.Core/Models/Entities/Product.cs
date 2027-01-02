@@ -78,6 +78,11 @@ public class Product : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public India.ProductIndia? India { get; set; }
 
+    /// <summary>The HS code, FBR unit and retail price of a product sold by a Pakistani company.</summary>
+    [JsonPropertyName("pakistan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Pakistan.ProductPakistan? Pakistan { get; set; }
+
     /// <summary>
     /// Whether to track inventory for this product.
     /// </summary>

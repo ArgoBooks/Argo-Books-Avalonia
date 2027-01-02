@@ -292,8 +292,8 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     public bool ShowCancelPayroll => HasPayroll && !CanadaOnlyHere;
 
-    // The server goes by where the app connects from, so a company payroll covers still sees the plan while its owner is abroad.
-    private bool PayrollShownHere => IsPayrollOffered || PayrollAccess.CoversCountry(CompanyCountry);
+    // A company with a country goes by that country wherever its owner is, and only one without a country goes by where the app connects from.
+    private bool PayrollShownHere => string.IsNullOrWhiteSpace(CompanyCountry) ? IsPayrollOffered : PayrollAccess.CoversCountry(CompanyCountry);
 
     /// <summary>The payroll card stays for a customer who already has payroll, so they can still manage it.</summary>
     public bool ShowPayrollCard => PayrollShownHere || HasPayroll;
@@ -395,7 +395,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
         if (_payrollNoticeShown)
             Notice = ShowPayrollCard
                 ? "Payroll is part of Premium with payroll.".Translate()
-                : "Premium with payroll isn't available to buy in your region.".Translate();
+                : !string.IsNullOrWhiteSpace(CompanyCountry)
+                    ? "Payroll isn't available for companies in {0}.".TranslateFormat(CompanyCountry.Translate())
+                    : "Premium with payroll isn't available to buy in your region.".Translate();
     }
 
     #endregion
@@ -466,8 +468,8 @@ public partial class UpgradeModalViewModel : ViewModelBase
         PayrollCurrencyDisplay = _payrollPrice.SymbolBeforeAmount;
         PayrollCurrencyAfterDisplay = _payrollPrice.SymbolAfterAmount;
 
-        // The server's own figure can be payroll's saving, so it is only used where the server offers payroll.
-        var (savings, savingsExact) = _yearlySavings > 0 && IsPayrollOffered ? (_yearlySavings, _yearlySavingsExact) : LargestSaving();
+        // The server's own figure can be payroll's saving, so it is only used where the server offers payroll and the window shows its card.
+        var (savings, savingsExact) = _yearlySavings > 0 && IsPayrollOffered && PayrollShownHere ? (_yearlySavings, _yearlySavingsExact) : LargestSaving();
         // An empty pill when there is no saving, so a response without yearly prices does not keep the last figure.
         YearlySavingsDisplay = _premiumPrice.Yearly > 0 && savings > 0
             ? "Save up to {0}".TranslateFormat((_premiumPrice with { Exact = savingsExact }).Money(savings))

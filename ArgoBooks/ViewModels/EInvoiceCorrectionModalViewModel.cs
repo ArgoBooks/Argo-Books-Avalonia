@@ -23,13 +23,13 @@ public sealed partial class CorrectionLineRow : ObservableObject
     private readonly string _currency;
     private Action? _changed;
 
-    public CorrectionLineRow(LineItem? before, LineItem? after, string currency, Action changed)
+    public CorrectionLineRow(LineItem? before, LineItem? after, string currency, Action changed, int fewestPlaces = 2)
     {
         Before = before;
         _currency = currency;
         Description = after?.Description ?? before?.Description ?? string.Empty;
         QuantityText = Number(after?.Quantity ?? 0m);
-        PriceText = Amount(after?.UnitPrice ?? before?.UnitPrice ?? 0m);
+        PriceText = Amount(after?.UnitPrice ?? before?.UnitPrice ?? 0m, fewestPlaces);
         _changed = changed;
     }
 
@@ -81,7 +81,13 @@ public sealed partial class CorrectionLineRow : ObservableObject
     }
 
     private static string Number(decimal value) => value.ToString("0.###", CultureInfo.CurrentCulture);
-    private static string Amount(decimal value) => value.ToString("0.00", CultureInfo.CurrentCulture);
+    internal static string Amount(decimal value, int fewestPlaces)
+    {
+        var places = fewestPlaces;
+        while (places < 28 && decimal.Round(value, places) != value)
+            places++;
+        return value.ToString(places == 0 ? "0" : "0." + new string('0', places), CultureInfo.CurrentCulture);
+    }
 }
 
 /// <summary>A row of the before, after and difference box.</summary>
@@ -240,8 +246,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         Title = "Correct invoice {0}".TranslateFormat(invoice.InvoiceNumber);
         var decided = record.DecidedAt ?? record.SentAt ?? record.IssuedAt;
         Subtitle = record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered && decided is { } at
-            ? "{0} · accepted by {1} on {2}".TranslateFormat(customer?.Name ?? string.Empty, system, DateFormatService.Format(at))
-            : "{0} · {1}".TranslateFormat(customer?.Name ?? string.Empty, EInvoiceTexts.Status(record, customer));
+            ? "{0} · accepted by {1} on {2}".TranslateFormat(EInvoiceTexts.ShownName(record.Country, customer), system, DateFormatService.Format(at))
+            : "{0} · {1}".TranslateFormat(EInvoiceTexts.ShownName(record.Country, customer), EInvoiceTexts.Status(record, customer));
         var id = CorrectionNotes.SystemIdOf(invoice);
         LockInfo = id == null
             ? "{0} has this invoice, so it stays as it is. The change goes to {0} as a corrective invoice.".TranslateFormat(system)
@@ -260,7 +266,11 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         BuildRows();
         Recalculate();
         ShowMexico(customer);
+        ShowColombia();
+        ShowPeruChile(customer);
         ShowSpain(customer);
+        ShowBrazil(customer);
+        ShowPakistan(customer);
         IsOpen = true;
     }
 
@@ -301,7 +311,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         {
             var was = i < before.Count ? before[i] : null;
             var now = Kind == CorrectionKind.CancelInFull ? null : i < after.Count ? after[i] : was;
-            var row = new CorrectionLineRow(was, now ?? (was == null ? null : ZeroOf(was)), currency, Recalculate);
+            var row = new CorrectionLineRow(was, now ?? (was == null ? null : ZeroOf(was)), currency, Recalculate, PricePlaces);
             Rows.Add(row);
         }
         ApplyEditing();
@@ -329,7 +339,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (!CanAddLine || _invoice == null)
             return;
-        var row = new CorrectionLineRow(null, new LineItem { Quantity = 1 }, _invoice.OriginalCurrency, Recalculate);
+        var row = new CorrectionLineRow(null, new LineItem { Quantity = 1 }, _invoice.OriginalCurrency, Recalculate, PricePlaces);
         Rows.Add(row);
         ApplyEditing();
         Recalculate();
@@ -374,6 +384,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         Totals.Add(TotalRow(rate is { } r ? $"{vat} {r.ToString("0.##", CultureInfo.CurrentCulture)}%" : vat,
             figures.Before.Vat, figures.After.Vat, figures.Difference.Vat, currency, false));
         Totals.Add(TotalRow(total, figures.Before.Total, figures.After.Total, figures.Difference.Total, currency, true));
+        if (IsBrazil)
+            BrazilTotals(figures.Before, figures.After, currency);
         var owed = figures.Difference.Total - AddSpainWithholding(figures, currency);
 
         var document = CorrectionDocuments.For(Country, Kind);
@@ -382,6 +394,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         NumberText = _note.Series != null || string.IsNullOrEmpty(number) ? number : "{0}, next in the series".TranslateFormat(number);
         if (IsMexico && Kind == CorrectionKind.CancelInFull)
             NumberText = "None. The CFDI itself is cancelled.".Translate();
+        if (IsBrazil)
+            NumberText = BrazilNumberText(number);
         IssueDateText = DateFormatService.Format(_note.Date);
         InfoLine = Info(document, number, owed, currency);
     }
@@ -422,8 +436,12 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
             return MexicoInfo(number, difference, currency);
         if (IsSpain)
             return SpainInfo(number, difference, currency);
+        if (IsBrazil)
+            return BrazilInfo(number, difference, currency);
+        if (IsPakistan)
+            return PakistanInfo(document, number, difference, currency);
         var record = _invoice!.EInvoice!;
-        var system = EInvoiceCountries.SystemName(record.Country);
+        var system = IsChile ? "the SII".Translate() : EInvoiceCountries.SystemName(record.Country);
         var first = record.Route == EInvoiceRouteKind.FileExport
             ? "Argo issues {0} and saves its file for you to upload to {1}.".TranslateFormat(number, system)
             : "Argo issues {0} and sends it to {1}.".TranslateFormat(number, system);
@@ -448,6 +466,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         // A cancellation with the SAT carries its motive instead of a printed reason.
         if (string.IsNullOrWhiteSpace(ReasonText) && !ShowsSatCancellation)
             return "Give the reason, which is printed on the document.".Translate();
+        if (IsBrazil && ReasonText.Trim().Length < 15)
+            return "The Sefin Nacional needs a reason of at least 15 characters.".Translate();
 
         var rows = Rows.Where(r => r.Before != null).ToList();
         switch (Kind)
@@ -517,6 +537,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
                 return;
             }
 
+            await App.SaveClaimedFolioAsync(result.Issue);
             IsOpen = false;
             Saved?.Invoke(this, EventArgs.Empty);
             App.RefreshEInvoiceStatuses();
@@ -540,10 +561,10 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         {
             Problems.Add(new EInvoiceProblemRow
             {
-                Meaning = problem.Meaning.Translate(),
+                Meaning = EInvoiceTexts.MeaningOf(problem),
                 Code = problem.Code,
                 SystemText = problem.SystemText,
-                WhatToDo = problem.WhatToDo.Select(w => w.Translate()).ToList(),
+                WhatToDo = EInvoiceTexts.StepsOf(problem),
                 Field = problem.Field
             });
         }

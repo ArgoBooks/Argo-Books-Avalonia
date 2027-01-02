@@ -32,10 +32,20 @@ public enum EInvoiceFormat
     CisRacun,
     /// <summary>Mexico's CFDI 4.0, stamped by an authorised provider.</summary>
     Cfdi40,
+    /// <summary>Colombia's DIAN UBL 2.1 documents under Anexo Técnico 1.9, validated through a proveedor tecnológico.</summary>
+    DianUbl21,
     /// <summary>France's Factur-X: a PDF/A-3 with the EN 16931 CII inside, sent through a registered platform.</summary>
     FacturX,
+    /// <summary>Peru's UBL 2.1 comprobante, which Nubefact writes and signs from the JSON Argo sends.</summary>
+    SunatUbl21,
+    /// <summary>Chile's DTE XML with its timbre electrónico, signed with the business's certificate and folios.</summary>
+    SiiDte,
     /// <summary>Spain's VERI*FACTU invoice record (RegistroAlta or RegistroAnulacion), sent to the AEAT.</summary>
-    Verifactu
+    Verifactu,
+    /// <summary>Brazil's DPS, which the Sefin Nacional turns into an NFS-e of the national standard.</summary>
+    NfseNacional,
+    /// <summary>Pakistan's Digital Invoicing JSON, posted to FBR through PRAL.</summary>
+    FbrDigitalInvoice
 }
 
 /// <summary>How a document reaches the tax system.</summary>
@@ -119,6 +129,11 @@ public class EInvoiceRecord
     [JsonPropertyName("offline")]
     public bool Offline { get; set; }
 
+    /// <summary>Sent without an answer to a system that may have taken it, so it is never sent again until the owner has checked there.</summary>
+    [JsonPropertyName("awaitsOwner")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AwaitsOwner { get; set; }
+
     [JsonPropertyName("receipts")]
     public List<EInvoiceReceipt> Receipts { get; set; } = [];
 
@@ -133,6 +148,14 @@ public class EInvoiceRecord
     [JsonPropertyName("france")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public French.FrenchInvoiceTrack? France { get; set; }
 
+    /// <summary>A Peruvian comprobante's series and number, SUNAT's answer and any comunicación de baja.</summary>
+    [JsonPropertyName("peru")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Peruvian.PeruTrack? Peru { get; set; }
+
+    /// <summary>A Chilean DTE's type and folio, the SII's answer and the customer's acceptance or claim.</summary>
+    [JsonPropertyName("chile")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Chilean.ChileTrack? Chile { get; set; }
+
     /// <summary>True while the document can't be edited, deleted or cancelled, so every change is a corrective document.</summary>
     [JsonIgnore]
     public bool IsLocked => Status is EInvoiceStatus.Sending or EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered
@@ -140,6 +163,10 @@ public class EInvoiceRecord
 
     public void Log(DateTime at, string text, EInvoiceHistoryState state = EInvoiceHistoryState.Done) =>
         History.Add(new EInvoiceHistoryEntry { At = at, Text = text, State = state });
+
+    /// <summary>Adds a line whose text has placeholders, filled with <paramref name="values"/> once the text is translated.</summary>
+    public void Log(DateTime at, string text, string[] values, EInvoiceHistoryState state = EInvoiceHistoryState.Done) =>
+        History.Add(new EInvoiceHistoryEntry { At = at, Text = text, Values = values, State = state });
 }
 
 /// <summary>The identifiers a tax system or provider gives a document. Each country fills only its own.</summary>
@@ -255,6 +282,18 @@ public class EInvoiceIdentifiers
     [JsonPropertyName("satCertificateNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SatCertificateNumber { get; set; }
 
+    /// <summary>The CUFE, CUDE or CUDS of a Colombian document: the SHA-384 DIAN looks it up by.</summary>
+    [JsonPropertyName("cufe")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cufe { get; set; }
+
+    /// <summary>The text a Colombian document's QR code holds: its particulars, the CUFE and the address to check it.</summary>
+    [JsonPropertyName("dianQrText")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DianQrText { get; set; }
+
+    /// <summary>Dataico's id for the document, which its PDF and XML downloads go through.</summary>
+    [JsonPropertyName("dataicoId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DataicoId { get; set; }
+
     /// <summary>The Invopop job that sends the document, which Argo asks for the answer.</summary>
     [JsonPropertyName("invopopJobId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? InvopopJobId { get; set; }
@@ -280,6 +319,49 @@ public class EInvoiceIdentifiers
     /// <summary>The document's UUID, which Slovakia and Croatia carry in the file and which is a Mexican CFDI's folio fiscal.</summary>
     [JsonPropertyName("uuid")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Uuid { get; set; }
+
+    /// <summary>The access point's id for a Singapore invoice it sent over InvoiceNow.</summary>
+    [JsonPropertyName("accessPointId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessPointId { get; set; }
+
+    /// <summary>IRAS's answer to the invoice's data under the GST InvoiceNow Requirement: Received, Processing, Successful or Rejected.</summary>
+    [JsonPropertyName("irasStatus")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? IrasStatus { get; set; }
+
+    /// <summary>A Brazilian NFS-e's 50-digit access key (chave de acesso), which the QR code and the public lookup use.</summary>
+    [JsonPropertyName("nfseKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseKey { get; set; }
+
+    /// <summary>The number the Sefin Nacional gave the NFS-e (nNFSe), counted per município of the provider.</summary>
+    [JsonPropertyName("nfseNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseNumber { get; set; }
+
+    /// <summary>The 45-character id of the DPS the app signed and sent: DPS, the município, the CNPJ, the série and the DPS number.</summary>
+    [JsonPropertyName("dpsId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DpsId { get; set; }
+
+    /// <summary>The access key of the NFS-e this one replaced (substituição), or of the one that replaced it.</summary>
+    [JsonPropertyName("nfseReplaces")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseReplaces { get; set; }
+
+    [JsonPropertyName("nfseReplacedBy")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseReplacedBy { get; set; }
+
+    /// <summary>When the Sefin Nacional registered the cancellation event (e101101), or null while the NFS-e stands.</summary>
+    [JsonPropertyName("nfseCancelledAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? NfseCancelledAt { get; set; }
+
+    /// <summary>The number FBR gave a Pakistani invoice or debit note, such as 4821736DI1738127405132, which its QR code carries.</summary>
+    [JsonPropertyName("fbrInvoiceNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrInvoiceNumber { get; set; }
+
+    /// <summary>The number FBR gave each line, in the invoice's line order.</summary>
+    [JsonPropertyName("fbrItemNumbers")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FbrItemNumbers { get; set; }
+
+    /// <summary>When the business says it cancelled the invoice in IRIS, the only place FBR lets an invoice be cancelled.</summary>
+    [JsonPropertyName("fbrCancelledInIrisAt")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? FbrCancelledInIrisAt { get; set; }
 }
 
 /// <summary>A file the tax system or provider sent back, such as KSeF's UPO, SdI's receipt or ANAF's signed ZIP.</summary>
@@ -318,6 +400,10 @@ public class EInvoiceHistoryEntry
     /// <summary>Plain English, translated when shown.</summary>
     [JsonPropertyName("text")]
     public string Text { get; set; } = string.Empty;
+
+    /// <summary>What fills the text's placeholders, such as the numbers a document went under.</summary>
+    [JsonPropertyName("values")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Values { get; set; }
 
     [JsonPropertyName("state")]
     public EInvoiceHistoryState State { get; set; }
@@ -383,4 +469,8 @@ public class EInvoiceProblem
 
     [JsonPropertyName("field")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public EInvoiceFieldRef? Field { get; set; }
+
+    /// <summary>What fills the placeholders of the meaning and the steps, such as the line a check found.</summary>
+    [JsonPropertyName("values")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Values { get; set; }
 }

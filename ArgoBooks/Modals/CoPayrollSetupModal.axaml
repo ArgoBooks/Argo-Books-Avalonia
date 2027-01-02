@@ -1,0 +1,166 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.CoPayrollSetupModal"
+             x:DataType="vm:CoPayrollSetupModalViewModel">
+
+    <Design.DataContext>
+        <vm:CoPayrollSetupModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-name">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.column">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.quiet">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.strong">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="700" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Payroll setup'}" CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc Employer}" />
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="NIT" />
+                                    <TextBox Classes="form-input" Width="260" HorizontalAlignment="Left" IsReadOnly="True" Text="{Binding Nit}" />
+                                    <TextBlock Classes="field-help" Text="{Binding PilaDayLine}" />
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Classes="row-name" Text="{loc:Loc 'Exempt from employer health, SENA and ICBF up to 3 minimum wages'}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="field-help"
+                                                   Text="{loc:Loc 'For a company that declares income tax (ET art. 114-1). On pay above 3 minimum wages it pays 15% health, 5% ICBF and 3% SENA on the part above; without the exemption it pays 8.5%, 3% and 2% on all of it.'}" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" Classes="settings-switch" VerticalAlignment="Center"
+                                                  IsChecked="{Binding Exempt1141, Mode=TwoWay}" />
+                                </Grid>
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc 'Where contributions go'}" Margin="0,6,0,0" />
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="ARL" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding ArlChoices}" SelectedItem="{Binding Arl, Mode=TwoWay}" />
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'The occupational risk insurer that covers all your staff. Each employee\'s risk class is on their window.'}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Family compensation fund (caja)'}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding CajaChoices}" SelectedItem="{Binding Caja, Mode=TwoWay}" />
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'The caja of the department your staff work in. It takes 4% of pay.'}" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'PILA operator'}" />
+                                    <ComboBox Classes="form-combobox" Width="320" HorizontalAlignment="Left"
+                                              ItemsSource="{Binding OperatorChoices}" SelectedItem="{Binding PilaOperator, Mode=TwoWay}" />
+                                    <TextBlock Classes="field-help" Text="{loc:Loc 'Where you fill in and pay the planilla each month. Health and pension go to each employee\'s own EPS and fund through it.'}" />
+                                </StackPanel>
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc 'Pay day'}" Margin="0,6,0,0" />
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'How often'}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding FrequencyChoices}" SelectedIndex="{Binding FrequencyIndex, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Paid on'}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding PayDayChoices}" SelectedIndex="{Binding PayDayIndex, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc 'Nómina electrónica'}" Margin="0,6,0,0" />
+                                <TextBlock Classes="field-help" FontSize="13" Text="{Binding SendingLine}" />
+                                <Grid ColumnDefinitions="*,16,*,16,*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Prefix}" />
+                                        <TextBox Classes="form-input" Text="{Binding NominaPrefix, Mode=TwoWay}" MaxLength="4" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Next number'}" />
+                                        <TextBox Classes="form-input" Text="{Binding NextNominaNumber, Mode=TwoWay}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Adjustment prefix'}" />
+                                        <TextBox Classes="form-input" Text="{Binding AdjustmentPrefix, Mode=TwoWay}" MaxLength="4" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Next number'}" />
+                                        <TextBox Classes="form-input" Text="{Binding NextAdjustmentNumber, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Classes="field-help" Margin="0,-8,0,0"
+                                           Text="{loc:Loc 'Your own numbering: DIAN gives no resolution for payroll. A number sent once is never used again, even when a nota de ajuste replaces it.'}" />
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Send the month\'s documents on'}" />
+                                    <ComboBox Classes="form-combobox" Width="320" HorizontalAlignment="Left"
+                                              ItemsSource="{Binding SendDayChoices}" SelectedIndex="{Binding SendDayIndex, Mode=TwoWay}" />
+                                    <TextBlock Classes="field-help" Text="{loc:Loc 'DIAN must have them within the first ten days of the next month.'}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -65,6 +65,7 @@ public class InvoiceEmailService(ArgoEmailClient client) : IDisposable
         }
 
         await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData);
+        files ??= Brazil.DanfseHtml.EmailFiles(companyData, invoice);
         InvoiceEmailRequest request;
         try
         {

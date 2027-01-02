@@ -60,7 +60,14 @@ public partial class EInvoiceCorrectionModalViewModel
 
     private string? CompanyRfc => _data == null ? null : EInvoiceSettingsDraft.HomeRegistration(_data)?.Number;
 
-    partial void OnKindChanged(CorrectionKind value) => FollowMexicoKind();
+    partial void OnKindChanged(CorrectionKind value)
+    {
+        FollowMexicoKind();
+        FollowColombiaKind();
+        FollowBrazilKind();
+        FollowPeruChileKind();
+        FollowPakistanKind();
+    }
 
     private void FollowMexicoKind()
     {

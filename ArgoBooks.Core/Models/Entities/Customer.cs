@@ -52,6 +52,15 @@ public class Customer : BaseEntity, IAvatarOwner
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Spain.CustomerSpain? Spain { get; set; }
 
+    /// <summary>A Brazilian company's customer's city and ISS withholding. Their CNPJ or CPF is <see cref="TaxNumber"/>.</summary>
+    [JsonPropertyName("brazil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Brazil.CustomerBrazil? Brazil { get; set; }
+    /// <summary>A Pakistani company's customer's sales tax registration and province as FBR sees them. Their NTN or CNIC is <see cref="TaxNumber"/>.</summary>
+    [JsonPropertyName("pakistan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Pakistan.CustomerPakistan? Pakistan { get; set; }
+
     /// <summary>The customer's e-invoicing details, in a country with e-invoicing.</summary>
     [JsonPropertyName("eInvoicing")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

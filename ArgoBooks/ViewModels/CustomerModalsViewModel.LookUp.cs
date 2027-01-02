@@ -17,7 +17,31 @@ public partial class CustomerModalsViewModel
     private void SetUpLookUp(CompanyData? data)
     {
         EInvoicingFields.LookUpRequested = LookUpCustomerAsync;
+        EInvoicingFields.FbrCheckRequested = CheckWithFbrAsync;
         EInvoicingFields.CanLookUp = !IsIndia && EInvoiceCustomerLookups.Offers(data);
+    }
+
+    /// <summary>Asks FBR about the NTN or CNIC typed, with the company's own token, and shows what it said under the button.</summary>
+    internal async Task CheckWithFbrAsync()
+    {
+        if (App.CompanyManager?.CompanyData is not { } data)
+            return;
+        var fields = EInvoicingFields;
+        fields.IsCheckingWithFbr = true;
+        try
+        {
+            var day = Core.Services.Pakistan.FbrInvoiceHtml.PakistanTime(DateTime.UtcNow).Date;
+            var check = await Core.EInvoicing.Pakistani.FbrRoute.CheckBuyerAsync(
+                EInvoiceRouteContext.For(data, EInvoiceCountry.Pakistan, LookUpHttp), ModalTaxNumber, day, CancellationToken.None);
+            if (check is { Answered: true, Registered: { } registered })
+                fields.TakeFbrCheck(registered, check.Active, day);
+            else
+                fields.ShowFbrCheckProblem((check.Problem ?? Core.EInvoicing.Pakistani.FbrRoute.PralDown).Translate());
+        }
+        finally
+        {
+            fields.IsCheckingWithFbr = false;
+        }
     }
 
     /// <summary>Finds the customer in the tax system from the tax number typed, and fills the form once the owner agrees.</summary>

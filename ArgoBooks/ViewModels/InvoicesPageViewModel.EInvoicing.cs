@@ -50,6 +50,8 @@ public partial class InvoicesPageViewModel
     {
         LoadFrance(data);
         ShowsEInvoiceColumn = EInvoiceAttention.Shows(data);
+        ColumnWidths.FitPesoAmounts(Core.Services.Colombia.ColombiaRelease.IsOn(data));
+        ColumnWidths.FitFbrNumbers(Core.Services.Pakistan.PakistanRelease.IsOn(data));
         ColumnWidths.ShowEInvoiceColumn(ShowsEInvoiceColumn);
         if (!ShowsEInvoiceColumn || data == null || EInvoiceCountries.For(data) is not { } country)
         {
@@ -71,9 +73,19 @@ public partial class InvoicesPageViewModel
         if (bySystem.Count > 0)
         {
             EInvoiceRejectionTitle = bySystem.Count == 1
-                ? "1 invoice was rejected by {0}".TranslateFormat(system)
-                : "{0} invoices were rejected by {1}".TranslateFormat(bySystem.Count, system);
-            EInvoiceRejectionText = "Open it to see what to fix. Argo sends it again with the same number when you save.".Translate();
+                ? "1 invoice was rejected by {0}".TranslateFormat(EInvoiceCountries.Authority(country))
+                : "{0} invoices were rejected by {1}".TranslateFormat(bySystem.Count, EInvoiceCountries.Authority(country));
+            // SUNAT never takes a number twice, so a Peruvian comprobante goes again under the next one.
+            EInvoiceRejectionText = country == EInvoiceCountry.Peru
+                ? "Open it to see what to fix. Argo sends it again under the next number of its series when you save.".Translate()
+                : "Open it to see what to fix. Argo sends it again with the same number when you save.".Translate();
+        }
+        else if (byCustomer.Count > 0 && country == EInvoiceCountry.Chile)
+        {
+            EInvoiceRejectionTitle = byCustomer.Count == 1
+                ? "1 factura was claimed by the buyer".Translate()
+                : "{0} facturas were claimed by their buyers".TranslateFormat(byCustomer.Count);
+            EInvoiceRejectionText = "Open it to see why. Cancel it with a nota de crédito that cites it.".Translate();
         }
         else if (byCustomer.Count > 0)
         {
@@ -160,7 +172,7 @@ public sealed class EInvoiceCell
 
     public static EInvoiceCell For(EInvoiceRecord record, Customer? customer) => new()
     {
-        StatusText = EInvoiceTexts.Status(record, customer),
+        StatusText = EInvoiceTexts.ListStatus(record, customer),
         Line = EInvoiceTexts.ListLine(record),
         Chip = EInvoiceTexts.ChipFor(record),
         IsLocked = record.IsLocked

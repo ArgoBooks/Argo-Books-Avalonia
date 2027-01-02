@@ -195,6 +195,25 @@ public class CorrectionNote : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SatMotive { get; set; }
 
+    /// <summary>The DIAN concept of a Colombian nota crédito (1 to 6) or nota débito (1 to 4).</summary>
+    [JsonPropertyName("dianConcept")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DianConcept { get; set; }
+
+    /// <summary>The Sefin Nacional's motive for cancelling or replacing a Brazilian NFS-e: 1, 2 or 9 to cancel, 01 to 05 or 99 to replace.</summary>
+    [JsonPropertyName("nfseMotive")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NfseMotive { get; set; }
+    /// <summary>FBR's reason for a Pakistani debit note, such as "Goods returned", with the remarks in <see cref="ReasonText"/>.</summary>
+    [JsonPropertyName("fbrReason")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FbrReason { get; set; }
+
+    /// <summary>The country's code for why the note is issued: a Peruvian Catálogo 09 or 10 code, or a Chilean CodRef.</summary>
+    [JsonPropertyName("noteReasonCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NoteReasonCode { get; set; }
+
     /// <summary>The tax system's id for the corrected invoice, such as its KSeF number, SdI identifier or MARK, which the corrective document cites.</summary>
     [JsonPropertyName("originalSystemId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -243,7 +262,9 @@ public class CorrectionNote : IRecord
         After = from.After?.Select(l => l.Clone()).ToList();
         ReasonText = from.ReasonText;
         SatMotive = from.SatMotive;
+        DianConcept = from.DianConcept;
         IrpfChange = from.IrpfChange;
+        FbrReason = from.FbrReason;
         Tax = from.Tax;
         RoundOff = from.RoundOff;
         Total = from.Total;
