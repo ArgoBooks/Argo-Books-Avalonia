@@ -48,6 +48,12 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
         _httpClient = httpClient;
     }
 
+    /// <summary>Whether the business is on the free plan now, asked each time an invoice or quote is published.</summary>
+    public Func<bool>? IsOnFreePlan { get; init; }
+
+    /// <summary>The plan to send with a document, once the line is released; until then the request carries none, as before.</summary>
+    private bool? FreePlanToSend => MadeWithLineRelease.Ready ? IsOnFreePlan?.Invoke() : null;
+
     #region Portal Status
 
     /// <summary>
@@ -191,6 +197,7 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
             var publishRequest = BuildPublishRequest(invoice, companyData, customer, recipientEmail);
             publishRequest.EmailKey = emailKey;
             publishRequest.EmailRepeatOnly = emailRepeatOnly;
+            publishRequest.FreePlan = FreePlanToSend;
 
             // Render the invoice HTML so the portal displays the exact desktop template
             if (template != null)
@@ -345,6 +352,7 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
         try
         {
             var publishRequest = BuildQuotePublishRequest(quote, companyData, customer, sendEmail, message, status, revision);
+            publishRequest.FreePlan = FreePlanToSend;
 
             // Render with the user's own template so the portal page and the email look like the
             // invoices this customer already receives.

@@ -15,8 +15,8 @@ namespace ArgoBooks.Core.Services.PurchaseOrders;
 /// </summary>
 public static class PurchaseOrderPdfRenderer
 {
-    /// <param name="preparedInLine">True on the free plan, which prints the "Prepared in Argo Books" link under the page number.</param>
-    public static byte[] Render(PurchaseOrder order, CompanyData companyData, bool preparedInLine, SalesTaxRulesService? rules = null)
+    /// <param name="freePlanLine">True on the free plan, which prints the free plan's line under the page number.</param>
+    public static byte[] Render(PurchaseOrder order, CompanyData companyData, bool freePlanLine, SalesTaxRulesService? rules = null)
     {
         QuestPdfSetup.Apply();
 
@@ -198,7 +198,12 @@ public static class PurchaseOrderPdfRenderer
                     });
 
                     // The supplier reading this keeps books of their own.
-                    if (preparedInLine)
+                    if (freePlanLine && MadeWithLineRelease.Ready)
+                        footer.Item().PaddingTop(2).Text(t =>
+                            t.Hyperlink(MadeWithArgoBooks.Text, MadeWithArgoBooks.Url)
+                                .FontSize(MadeWithArgoBooks.FontSize)
+                                .FontColor(MadeWithArgoBooks.Grey));
+                    else if (freePlanLine)
                         footer.Item().PaddingTop(2).Text(t =>
                             t.Hyperlink(PreparedInArgoBooks.Text, PreparedInArgoBooks.Url(PreparedInArgoBooks.PurchaseOrderSource))
                                 .FontSize(8)

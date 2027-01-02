@@ -40,7 +40,7 @@ public static class CzechInvoiceFiles
         }
 
         var html = new InvoiceHtmlRenderer(SalesTaxRulesService.Shared)
-            .RenderInvoice(invoice, template, data, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), preparedInLine: !App.HasPremiumFeatures);
+            .RenderInvoice(invoice, template, data, CurrencyInfo.GetSymbol(invoice.OriginalCurrency), freePlanLine: !App.HasPremiumFeatures);
         if (await InvoicePdfService.PdfAsync(html) is not { } pdf)
             return (null, PdfMissingMessage.Translate());
 
