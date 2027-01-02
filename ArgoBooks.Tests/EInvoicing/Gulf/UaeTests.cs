@@ -330,4 +330,23 @@ public sealed class UaeTests : IDisposable
         Assert.Equal(new DateTime(2027, 1, 18), supplied.DeadlineFrom);
         Assert.Equal(new DateTime(2027, 1, 27), undated.DeadlineFrom);
     }
+
+    [Fact]
+    public void PintAe_AnExemptLineCarriesTheFtasReason_UnderPintAesRulesAlone()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "United Arab Emirates";
+        var invoice = new Core.Models.Transactions.Invoice
+        {
+            Id = "INV-AE-17", InvoiceNumber = "MB-2027-0017", IssueDate = new DateTime(2027, 1, 27), OriginalCurrency = "AED",
+            LineItems = [new Core.Models.Common.LineItem { Description = "Flat 702, February rent", Quantity = 1, UnitPrice = 9000m, TaxCodeId = "AE:exempt-residential-rent" }]
+        };
+        var module = new UaeModule();
+
+        var document = EInvoiceBuilder.FromInvoice(data, invoice);
+        module.Prepare(data, document);
+
+        Assert.Equal("DL8.46.2", Assert.Single(document.VatBreakdown).ExemptionReasonCode);
+        Assert.Null(module.CoreProfile(data, document));
+    }
 }

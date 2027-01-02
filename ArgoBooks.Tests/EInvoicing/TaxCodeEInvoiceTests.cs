@@ -2,6 +2,8 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Codes;
 using ArgoBooks.Core.EInvoicing.Details;
+using ArgoBooks.Core.EInvoicing.Emirati;
+using ArgoBooks.Core.EInvoicing.Saudi;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
@@ -23,6 +25,9 @@ public class TaxCodeEInvoiceTests
         var codes = new TheoryData<string, string>();
         foreach (EInvoiceCountry country in EInvoiceCountries.All)
         {
+            // FBR's file takes each line's sale type from the invoice, so Pakistan's tax codes carry no block.
+            if (country == EInvoiceCountry.Pakistan)
+                continue;
             string iso = EInvoiceCountries.IsoCode(country);
             foreach (TaxCodeRule code in Rules.For(iso)?.Codes ?? [])
                 codes.Add(iso, code.Id);
@@ -40,13 +45,28 @@ public class TaxCodeEInvoiceTests
 
         Assert.NotNull(block);
         Assert.Contains(block.Category, EInvoiceCodeLists.Categories);
-        Assert.True(block.Vatex == null || EInvoiceCodeLists.IsVatex(block.Vatex), $"{iso}:{id} has VATEX {block.Vatex}");
-        Assert.True(block.Vatex == null || EInvoiceCodeLists.VatexFor(block.Category).Contains(block.Vatex), $"{iso}:{id} pairs {block.Category} with {block.Vatex}");
-        if (block.Category is "S" or "Z")
-            Assert.True(string.IsNullOrEmpty(block.Vatex) && string.IsNullOrEmpty(block.VatexReason), $"{iso}:{id} gives a reason for a taxed supply");
+
+        // EN 16931's VATEX list and its ban on a reason for a taxed supply; the Gulf countries have their own lists, checked below.
+        if (country is not (EInvoiceCountry.SaudiArabia or EInvoiceCountry.UnitedArabEmirates))
+        {
+            Assert.True(block.Vatex == null || EInvoiceCodeLists.IsVatex(block.Vatex), $"{iso}:{id} has VATEX {block.Vatex}");
+            Assert.True(block.Vatex == null || EInvoiceCodeLists.VatexFor(block.Category).Contains(block.Vatex), $"{iso}:{id} pairs {block.Category} with {block.Vatex}");
+            if (block.Category is "S" or "Z")
+                Assert.True(string.IsNullOrEmpty(block.Vatex) && string.IsNullOrEmpty(block.VatexReason), $"{iso}:{id} gives a reason for a taxed supply");
+        }
 
         switch (country)
         {
+            case EInvoiceCountry.SaudiArabia:
+                // ZATCA wants a VATEX-SA reason on every line not taxed at the standard rate, zero-rated ones included (BR-KSA-69).
+                string zatca = ZatcaVatex.CategoryFor(block.Category);
+                Assert.True(zatca == "S" ? block.Vatex == null : ZatcaVatex.For(zatca).Contains(block.Vatex ?? string.Empty),
+                    $"{iso}:{id} pairs ZATCA's {zatca} with {block.Vatex}");
+                break;
+            case EInvoiceCountry.UnitedArabEmirates:
+                Assert.True(block.Category == "E" ? UaeFacts.ExemptionReasons.Any(r => r.Code == block.Vatex) : block.Vatex == null,
+                    $"{iso}:{id} pairs {block.Category} with {block.Vatex}");
+                break;
             case EInvoiceCountry.Poland:
                 Assert.True(EInvoiceCodeLists.Contains(EInvoiceCodeLists.KsefRates, block.KsefP12), $"{iso}:{id} has P_12 {block.KsefP12}");
                 break;

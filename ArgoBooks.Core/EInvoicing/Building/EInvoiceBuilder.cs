@@ -520,7 +520,7 @@ public static class EInvoiceBuilder
     /// <summary>One exemption reason per VAT category and rate, since EN 16931 has one breakdown row for each; different reasons under one row are joined.</summary>
     private static void AddReasons(EInvoiceDocument document, IReadOnlyList<EInvoiceLineTax> taxes)
     {
-        foreach (var group in taxes.Where(t => !EInvoiceLineTax.Taxed(t.Category)).GroupBy(t => (t.Category, Rate: t.Rate ?? 0m)))
+        foreach (var group in taxes.Where(t => !EInvoiceLineTax.Taxed(t.Category) || t.ReasonCode != null).GroupBy(t => (t.Category, Rate: t.Rate ?? 0m)))
         {
             var reasons = group.Select(t => t.Reason).OfType<string>().Distinct().ToList();
             document.VatBreakdown.Add(new EInvoiceVatBreakdown

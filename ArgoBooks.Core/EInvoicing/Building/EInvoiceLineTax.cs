@@ -27,7 +27,8 @@ internal sealed record EInvoiceLineTax(string Category, decimal? Rate, decimal P
         }
         else
         {
-            vatex = null;
+            // ZATCA wants its reason code on a zero-rated line too (BR-KSA-69), where EN 16931 allows none.
+            vatex = category == EInvoiceVatCategories.Zero && Saudi.ZatcaVatex.Find(vatex) != null ? vatex : null;
         }
 
         var name = Trimmed(block?.HrCategoryName) is { } given ? (given.StartsWith("HR:", StringComparison.Ordinal) ? given : "HR:" + given)

@@ -4,11 +4,13 @@ using System.Text.Json;
 using System.Xml.Linq;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Building;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Saudi;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Tests.Services.EInvoicing;
 using Org.BouncyCastle.Asn1;
@@ -198,6 +200,33 @@ public sealed class ZatcaTests : IDisposable
         var document = ZatcaSamples.Build(data, ZatcaCheckDocument.SimplifiedInvoice, _scope.Clock);
 
         Assert.Contains(new SaudiModule().Check(data, document), p => p.Code == "ARGO-SA-UNIT");
+    }
+
+    [Fact]
+    public void ZeroRatedExemptAndOutOfScopeLines_CarryZatcasReasons_UnderZatcasRulesAlone()
+    {
+        var data = Riyadh();
+        var invoice = new Invoice
+        {
+            Id = "INV-SA-60", InvoiceNumber = "NSM-2027-0060", IssueDate = new DateTime(2027, 1, 26), OriginalCurrency = "SAR",
+            LineItems =
+            [
+                new LineItem { Description = "Blood glucose meter", Quantity = 1, UnitPrice = 100m, TaxCodeId = "SA:zero" },
+                new LineItem { Description = "Flat lease, February", Quantity = 1, UnitPrice = 300m, TaxCodeId = "SA:exempt-residential-rent" },
+                new LineItem { Description = "Customs duty paid for the buyer", Quantity = 1, UnitPrice = 50m, TaxCodeId = "SA:none" }
+            ]
+        };
+        var module = new SaudiModule();
+
+        var document = EInvoiceBuilder.FromInvoice(data, invoice);
+        module.Prepare(data, document);
+
+        var codes = ZatcaXml.Breakdown(document).ToDictionary(r => r.Category, r => r.Code);
+        Assert.Equal("VATEX-SA-35", codes["Z"]);
+        Assert.Equal("VATEX-SA-30", codes["E"]);
+        Assert.Equal("VATEX-SA-OOS", codes["O"]);
+        Assert.DoesNotContain(module.Check(data, document), p => p.Code == "BR-KSA-69");
+        Assert.Null(module.CoreProfile(data, document));
     }
 
     [Fact]

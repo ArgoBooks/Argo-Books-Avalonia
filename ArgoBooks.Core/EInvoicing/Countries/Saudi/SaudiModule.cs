@@ -11,6 +11,7 @@ using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using EInvoiceProfile = ArgoBooks.Core.EInvoicing.Checks.EInvoiceProfile;
 
 namespace ArgoBooks.Core.EInvoicing.Saudi;
 
@@ -18,7 +19,7 @@ namespace ArgoBooks.Core.EInvoicing.Saudi;
 /// Saudi Arabia: every document is signed on this computer into the unit's chain; tax invoices are cleared by ZATCA
 /// before the customer gets them, and simplified invoices are given at once and reported within 24 hours.
 /// </summary>
-public sealed class SaudiModule : IEInvoiceCountryModule, IEInvoiceAfterIssue, IEInvoiceAnswersBeforePrinting
+public sealed class SaudiModule : IEInvoiceCountryModule, IEInvoiceAfterIssue, IEInvoiceAnswersBeforePrinting, IEInvoiceCoreProfile
 {
     // What a document was signed from waits here until it has gone out, so it can be signed again if the chain moved meanwhile.
     private static readonly ConditionalWeakTable<EInvoiceRecord, Signing> Pending = new();
@@ -37,6 +38,9 @@ public sealed class SaudiModule : IEInvoiceCountryModule, IEInvoiceAfterIssue, I
     }
 
     public EInvoiceFormat FormatFor(CompanyData data, EInvoiceDocument document) => EInvoiceFormat.ZatcaUbl;
+
+    // ZATCA's BR-KSA rules replace EN 16931's, which forbid a reason on a zero-rated line and know only the EU's VATEX codes.
+    public EInvoiceProfile? CoreProfile(CompanyData data, EInvoiceDocument document) => null;
 
     public bool NeedsAnswerBeforePrinting(CompanyData data, EInvoiceDocument document) => !IsSimplified(data, document);
 

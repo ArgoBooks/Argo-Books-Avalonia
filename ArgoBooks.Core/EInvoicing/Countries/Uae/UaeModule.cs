@@ -61,8 +61,8 @@ public sealed class UaeModule : IEInvoiceCountryModule, IEInvoiceCoreProfile
     /// <summary>Sales to businesses and government bodies are e-invoiced; sales to consumers are not (Guidelines 6.2).</summary>
     public static bool NeedsEInvoice(EInvoiceDocument document) => !document.Buyer.IsConsumer;
 
-    public EInvoiceProfile? CoreProfile(CompanyData data, EInvoiceDocument document) =>
-        FormatFor(data, document) == EInvoiceFormat.PintAe ? EInvoiceProfile.En16931 : null;
+    // PINT AE's own rules replace EN 16931's, whose VATEX list has no place for the FTA's exemption codes.
+    public EInvoiceProfile? CoreProfile(CompanyData data, EInvoiceDocument document) => null;
 
     public IReadOnlyList<EInvoiceProblem> Check(CompanyData data, EInvoiceDocument document)
     {
