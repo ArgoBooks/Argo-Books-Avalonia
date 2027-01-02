@@ -65,8 +65,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
     /// <summary>The name this computer's user signs the books with.</summary>
-    public static string CurrentUser =>
-        App.SettingsService?.GlobalSettings.BirUserName is { Length: > 0 } name ? name : Environment.UserName;
+    public static string CurrentUser => BirSignIn.Who(Data, App.SettingsService?.GlobalSettings.BirUserName);
 
     private static string Money(decimal amount) => Peso + amount.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
@@ -257,6 +256,7 @@ public partial class BirCasModalViewModel : ViewModelBase, ICompanyWindow
         foreach (BirUser user in cas.Users)
             Users.Add(new BirUserRow(user.Name, user.Role));
         ThisComputerText = "On this computer, changes and printouts are signed {0}.".TranslateFormat(CurrentUser);
+        FillAccess(data, cas);
 
         BirSystemChange? notice = cas.ChangeNotices.FirstOrDefault();
         if (IsRegistered && notice != null)

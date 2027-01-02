@@ -84,6 +84,10 @@ public sealed class BirUser
 
     [JsonPropertyName("role")]
     public string Role { get; set; } = string.Empty;
+
+    /// <summary>The person's password and sign-in record, or null for someone with no password yet.</summary>
+    [JsonPropertyName("access")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BirUserAccess? Access { get; set; }
 }
 
 /// <summary>A year's books registered through ORUS, with the QR Code Stamp BIR gave.</summary>

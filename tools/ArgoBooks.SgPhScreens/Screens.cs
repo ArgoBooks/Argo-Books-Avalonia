@@ -45,6 +45,7 @@ internal static class ScreenCatalog
         SgPhScreens.Register(list);
         BirVoidScreens.Register(list);
         WithholdingScreens.Register(list);
+        SgPhUserScreens.Register(list);
         var twice = list.Screens.GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
         if (twice.Count > 0)
             throw new InvalidOperationException($"More than one screen is called {string.Join(", ", twice)}.");

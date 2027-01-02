@@ -8,6 +8,7 @@
              xmlns:icons="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:ph="using:ArgoBooks.Core.Services.Philippines"
+             xmlns:modals="using:ArgoBooks.Modals"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.BirCasModal"
              x:DataType="vm:BirCasModalViewModel">
@@ -227,20 +228,7 @@
                                         </TextBlock>
                                     </StackPanel>
 
-                                    <StackPanel Margin="24,0" Spacing="8">
-                                        <TextBlock Text="{loc:Loc 'People who use the books'}" Classes="section" />
-                                        <ItemsControl ItemsSource="{Binding Users}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:BirUserRow">
-                                                    <Grid ColumnDefinitions="260,*" Margin="0,3">
-                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Role}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Text="{Binding ThisComputerText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
-                                    </StackPanel>
+                                    <modals:BirUsersSection />
                                 </StackPanel>
 
                                 <!-- Books: each book for the chosen period, and the year's registration through ORUS -->
@@ -621,5 +609,7 @@
                 </Border>
             </controls:ModalOverlay.ModalContent>
         </controls:ModalOverlay>
+
+        <modals:BirUserEditorModal />
     </Panel>
 </UserControl>

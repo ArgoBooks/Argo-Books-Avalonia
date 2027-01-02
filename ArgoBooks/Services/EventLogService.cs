@@ -23,6 +23,9 @@ public class EventLogService
     /// </summary>
     public event EventHandler? EventsChanged;
 
+    /// <summary>Names the person making a change, for companies where each person signs in; null leaves the entry to the name on this computer.</summary>
+    public Func<string?>? Author { get; set; }
+
     /// <summary>
     /// Creates a new EventLogService.
     /// </summary>
@@ -70,7 +73,8 @@ public class EventLogService
             EntityType = evt.EntityType,
             EntityName = evt.EntityName,
             Description = $"Undo: {evt.Description}",
-            RelatedEventId = evt.Id
+            RelatedEventId = evt.Id,
+            By = Author?.Invoke()
         };
         _events.Add(undoEvent);
 
@@ -99,7 +103,8 @@ public class EventLogService
             EntityType = evt.EntityType,
             EntityName = evt.EntityName,
             Description = $"Redo: {evt.Description}",
-            RelatedEventId = evt.Id
+            RelatedEventId = evt.Id,
+            By = Author?.Invoke()
         };
         _events.Add(redoEvent);
 
@@ -192,7 +197,8 @@ public class EventLogService
             EntityName = entityName,
             Description = description,
             Changes = changes,
-            Note = note
+            Note = note,
+            By = Author?.Invoke()
         };
 
         _events.Add(evt);

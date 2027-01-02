@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:Class="ArgoBooks.Modals.BirUserEditorModal"
+             x:DataType="vm:BirCasModalViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.editor-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.editor-error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The editor belongs to the BIR window, so it shows only while that window is open -->
+    <Panel IsVisible="{Binding IsOpen}">
+        <controls:ModalOverlay IsOpen="{Binding IsUserEditorOpen, Mode=OneWay}"
+                               ClosingCommand="{Binding CloseUserEditorCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="560" MaxHeight="720">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding UserEditorTitle}" CloseCommand="{Binding CloseUserEditorCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+                                <TextBlock Text="{Binding UserEditorNote}" FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                <!-- Who the person is and what they may do -->
+                                <StackPanel Spacing="16" IsVisible="{Binding ShowsUserFields}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="editor-label">
+                                            <Run Text="{loc:Loc Name}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                        </TextBlock>
+                                        <TextBox Text="{Binding EditName, Mode=TwoWay}" Classes="form-input" MaxLength="60"
+                                                 PlaceholderText="{loc:Loc 'Their full name'}" />
+                                        <TextBlock Text="{Binding EditNameError}" Classes="editor-error" IsVisible="{Binding HasEditNameError}" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{loc:Loc Role}" Classes="editor-label" />
+                                        <TextBox Text="{Binding EditRole, Mode=TwoWay}" Classes="form-input" MaxLength="120"
+                                                 PlaceholderText="{loc:Loc 'What they do in the books'}" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="4">
+                                        <CheckBox IsChecked="{Binding EditIsAdmin, Mode=TwoWay}" IsEnabled="{Binding CanEditAdmin}"
+                                                  Content="{loc:Loc 'Admin'}" />
+                                        <TextBlock Text="{loc:Loc 'Admins add people, set their passwords and remove them when they leave.'}"
+                                                   FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Your own password: the current one first -->
+                                <StackPanel Spacing="6" IsVisible="{Binding IsOwnPassword}">
+                                    <TextBlock Text="{loc:Loc 'Current password'}" Classes="editor-label" />
+                                    <TextBox Text="{Binding EditCurrentPassword, Mode=TwoWay}" Classes="form-input" PasswordChar="•" MaxLength="128" />
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{Binding EditPasswordLabel}" Classes="editor-label" />
+                                        <TextBox Text="{Binding EditPassword, Mode=TwoWay}" Classes="form-input" PasswordChar="•" MaxLength="128" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Type it again'}" Classes="editor-label" />
+                                        <TextBox Text="{Binding EditConfirm, Mode=TwoWay}" Classes="form-input" PasswordChar="•" MaxLength="128" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding PasswordRules}" FontSize="12" TextWrapping="Wrap" Margin="0,-8,0,0"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <TextBlock Text="{Binding EditPasswordError}" Classes="editor-error" IsVisible="{Binding HasEditPasswordError}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseUserEditorCommand}"
+                                        IsEnabled="{Binding !IsSavingUser}" />
+                                <Button Classes="primary-button" Command="{Binding SaveUserCommand}" IsEnabled="{Binding !IsSavingUser}">
+                                    <Panel>
+                                        <TextBlock Text="{loc:Loc Save}" IsVisible="{Binding !IsSavingUser}" />
+                                        <TextBlock Text="{loc:Loc 'Saving...'}" IsVisible="{Binding IsSavingUser}" />
+                                    </Panel>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
