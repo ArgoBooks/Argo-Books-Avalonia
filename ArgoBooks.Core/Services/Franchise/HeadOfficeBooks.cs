@@ -240,7 +240,7 @@ public static class HeadOfficeBooks
             return existing;
 
         invoice.Subtotal = invoice.LineItems.Sum(l => l.Quantity * l.UnitPrice);
-        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(data), received.Report.Month);
+        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(data));
         invoice.Balance = invoice.Total;
         invoice.History.Add(new InvoiceHistoryEntry { Action = "Created", Details = $"From location {location.Number}'s report", Timestamp = DateTime.UtcNow });
         UsdConversion.Apply(data, invoice, UsdConversion.CachedRate(invoice.OriginalCurrency, invoice.IssueDate));

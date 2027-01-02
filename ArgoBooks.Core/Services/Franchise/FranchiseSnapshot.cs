@@ -19,6 +19,7 @@ public sealed class FranchiseSnapshot
     private readonly string? _books;
     private readonly string? _link;
     private readonly Dictionary<string, string> _invoiceStates;
+    private readonly Dictionary<string, string> _revenueStates = [];
 
     private FranchiseSnapshot(CompanyData data)
     {
@@ -32,8 +33,10 @@ public sealed class FranchiseSnapshot
         _products = Json(data.Products);
         _books = data.Franchise == null ? null : Json(data.Franchise);
         _link = data.Settings.Company.Franchise == null ? null : Json(data.Settings.Company.Franchise);
-        // Paying or returning a debit changes the invoice in place, so each franchise invoice is held whole as well.
+        // Paying or returning a debit changes the invoice and its revenue in place, so both are held whole as well.
         _invoiceStates = FranchiseInvoices(data).ToDictionary(i => i.Id, Json);
+        foreach (var revenue in data.Revenues.Where(r => r.InvoiceId != null && _invoiceStates.ContainsKey(r.InvoiceId)))
+            _revenueStates[revenue.Id] = Json(revenue);
     }
 
     public static FranchiseSnapshot Take(CompanyData data) => new(data);
@@ -54,6 +57,11 @@ public sealed class FranchiseSnapshot
         {
             if (_invoiceStates.TryGetValue(data.Invoices[i].Id, out var held))
                 data.Invoices[i] = Read<Invoice>(held);
+        }
+        for (var i = 0; i < data.Revenues.Count; i++)
+        {
+            if (_revenueStates.TryGetValue(data.Revenues[i].Id, out var held))
+                data.Revenues[i] = Read<Revenue>(held);
         }
         data.InvalidateLookupCaches();
         data.MarkAsModified();

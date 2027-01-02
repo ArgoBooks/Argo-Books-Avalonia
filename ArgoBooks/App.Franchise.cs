@@ -231,7 +231,6 @@ public partial class App
                         OwnerName = report.SentBy,
                         CopyId = $"{report.Location}-{report.Month:yyyy-MM}-{report.Correction}",
                         DividingDate = report.Month,
-                        Note = report.Note,
                         AccountantEmail = head.ReportsEmail,
                         ClientEmail = data.Settings.Company.Email
                     }, key, LicenseService!.GetDeviceId());

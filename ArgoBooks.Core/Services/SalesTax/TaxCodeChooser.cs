@@ -64,7 +64,8 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         SupplyPlace? destination = ctx.Place ?? PlaceOf(customer?.Address, home);
         Product? product = ctx.ProductId is { } productId ? data.GetProduct(productId) : null;
         string? kind = product?.TaxKind;
-        if (product?.CategoryId is { } categoryId && data.GetCategory(categoryId) is { FranchiseAccount: not null, TaxCodeId: { } franchiseCode }
+        if (Franchise.FranchiseRelease.Ready && product?.CategoryId is { } categoryId
+            && data.GetCategory(categoryId) is { FranchiseAccount: not null, TaxCodeId: { } franchiseCode }
             && catalog.Resolve(franchiseCode, ctx.Date) is { Parts.Count: 0 })
         {
             // Head office's template puts some accounts outside the tax, such as gift cards sold, which are taxed only when spent.
