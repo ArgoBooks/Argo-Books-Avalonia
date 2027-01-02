@@ -290,7 +290,7 @@
                                         Command="{Binding CloseCommand}" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="16,0" VerticalAlignment="Center">
                                     <TextBox Text="{Binding Receipt}" IsVisible="{Binding IsEnteringReceipt}" Width="260"
-                                             Watermark="{loc:Loc 'Justificante number (optional)'}" />
+                                             PlaceholderText="{loc:Loc 'Justificante number (optional)'}" />
                                     <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="13"
                                                TextWrapping="Wrap" VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />

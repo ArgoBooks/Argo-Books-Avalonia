@@ -254,7 +254,7 @@ public static class SpainReturns
             hard = Math.Min(R((income - books) * share), cap);
         }
         var net = income - books - hard;
-        var rate = period.Year >= 2027 && income < 250_000m ? 19m : 20m;
+        var rate = Rate130(data, period.Year, income, period.End);
         var share130 = net > 0 ? R(net * rate / 100m) : 0m;
         var earlier = 0m;
         var negatives = 0m;
@@ -281,6 +281,35 @@ public static class SpainReturns
         var afterReduction = positive - reduction;
         var carried = afterReduction > 0 ? Math.Min(negatives, afterReduction) : 0m;
         return new Figures130(income, books, hard, net, rate, share130, earlier, withheld, quarterResult, reduction, carried, afterReduction - carried);
+    }
+
+    /// <summary>
+    /// Box 04's percentage: from 2027, 19% when the net turnover of the reference year is under €250,000 (RDL 43/2026). The reference year is
+    /// the last whose Renta was due before the year's first payment, two years back; a year the books don't cover uses this year's income.
+    /// </summary>
+    internal static decimal Rate130(CompanyData data, int year, decimal incomeSoFar, DateTime soFarTo)
+    {
+        if (year < 2027)
+            return 20m;
+        var start = new DateTime(year - 2, 1, 1);
+        var end = new DateTime(year - 2, 12, 31);
+        var began = SpainCompany.Details(data).ActivityStart?.Date;
+        if (began > end)
+            return 19m;
+        var turnover = Invoices(data, start, end).Sum(i => i.Subtotal) + Takings(data, start, end).Sum(NetOf)
+                       + Notes(data, start, end).Sum(n => NoteSign(n) * n.Taxable);
+        var counted = Invoices(data, start, end).Any() || Takings(data, start, end).Any();
+        if (!counted)
+        {
+            var days = (soFarTo - new DateTime(year, 1, 1)).Days + 1;
+            turnover = days > 0 ? incomeSoFar * 365m / days : 0m;
+        }
+        else if (began > start)
+        {
+            // An activity that started during the reference year has its turnover raised to a full year.
+            turnover = turnover * 365m / ((end - began.Value).Days + 1);
+        }
+        return turnover < 250_000m ? 19m : 20m;
     }
 
     private static SpainReturnForm Irpf130(CompanyData data, SpainPeriod period, ITranslationProvider t)
