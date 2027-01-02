@@ -224,6 +224,15 @@ public partial class BankFeedViewModel(BankFeedProvider provider) : FeedConnecti
         feed.EndedAt = null;
     }
 
+    protected override async Task AfterConnectAsync(CompanyData data, FeedApiClient api, DateTime now, CancellationToken ct)
+    {
+        if (IsQonto)
+            await new QontoFeedSync(api).ReadOrganizationAsync(data, ct);
+    }
+
+    protected override Task RunSyncAsync(CompanyData data, FeedApiClient api) =>
+        IsQonto ? QontoFeedSchedule.RunAsync(data, api) : Task.CompletedTask;
+
     public override bool HasChanges(CompanyData data)
     {
         var feed = FeedOf(data);

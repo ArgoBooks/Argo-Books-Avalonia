@@ -2599,6 +2599,15 @@ public class CompanyManager : IDisposable
             toWrite.Steam.Highwatermark = saved.Steam.Highwatermark;
             toWrite.Steam.LastSyncTime = saved.Steam.LastSyncTime;
         }
+        KeepBankFeedProgressAsSaved(toWrite.Qonto, saved.Qonto);
+    }
+
+    /// <summary>Keeps the time each connected bank account was last read as the file has it, because the lines that read brought in wait for the full save.</summary>
+    private static void KeepBankFeedProgressAsSaved(Models.Integrations.BankFeedSettings toWrite, Models.Integrations.BankFeedSettings saved)
+    {
+        toWrite.LastSyncTime = saved.LastSyncTime;
+        foreach (var account in toWrite.Accounts)
+            account.LastSyncTime = saved.Accounts.FirstOrDefault(a => a.Id == account.Id)?.LastSyncTime;
     }
 
     /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>
