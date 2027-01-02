@@ -143,6 +143,47 @@ public class SingaporeReturnsTests : ModalViewModelTestBase, IDisposable
     }
 
     [Fact]
+    public void ALateSaleABadDebtAndAReverseCharge_GoInTheNextGstF5_InEveryBoxTheyMoved()
+    {
+        Cafe(lateBill: 100.00m);
+        var q4 = new SalesTaxPeriods.Period(Q4, Q4.AddMonths(3).AddDays(-1), Q4.AddMonths(4).AddDays(-1));
+        Dictionary<string, SalesTaxFormLine> Lines() => SalesTaxForms.For(Company, Registration, q4, Rules)!.Sections.SelectMany(s => s.Lines).ToDictionary(l => l.Number);
+        decimal Result() => SalesTaxForms.For(Company, Registration, q4, Rules)!.Result;
+        decimal Net() => SingaporeReturns.Plan(Company, Registration, Rules).For(Company.SalesTaxFilings.Single())!.Correction.NetError;
+        var before = Lines();
+        var (resultBefore, netBefore) = (Result(), Net());
+
+        Sale("SG:gst", 500.00m, new DateTime(2026, 9, 25), includesTax: false);
+        Sale("SG:gst", 300.00m, new DateTime(2026, 9, 10), includesTax: false);
+        Revenue unpaid = Company.Revenues[^1];
+        unpaid.CustomerId = "CUS-1";
+        unpaid.InvoiceId = "INV-9";
+        unpaid.PaymentStatus = RevenuePaymentStatus.Unpaid;
+        var invoice = new Invoice
+        {
+            Id = "INV-9", InvoiceNumber = "INV-9", CustomerId = "CUS-1", IssueDate = unpaid.Date, DueDate = unpaid.Date.AddDays(14), OriginalCurrency = "SGD",
+            Total = unpaid.Total, TotalUSD = unpaid.TotalUSD, TaxAmount = unpaid.TaxAmount, Balance = unpaid.Total, BalanceUSD = unpaid.TotalUSD, Status = InvoiceStatus.Sent
+        };
+        Company.Invoices.Add(invoice);
+        Payment writeOff = BadDebts.Create(Company, invoice, new DateTime(2026, 9, 28));
+        writeOff.AmountUSD = writeOff.Amount * 0.74m;
+        Company.Payments.Add(writeOff);
+        Purchase("SG:reverse-charge", 400.00m, new DateTime(2026, 9, 15), enteredOn: new DateTime(2026, 12, 8));
+
+        SingaporeFiledCheck check = SingaporeReturns.Plan(Company, Registration, Rules).For(Company.SalesTaxFilings.Single())!;
+        Assert.False(check.Correction.NeedsF7);
+        Assert.Equal((800m, 27.00m, 400m), (check.Correction.BoxChanges["11"], check.Correction.BoxChanges["10b"], check.Correction.BoxChanges["12"]));
+
+        var after = Lines();
+        Assert.Equal(1200m, after["1"].Amount - before["1"].Amount);
+        Assert.Equal(400m, after["5"].Amount - before["5"].Amount);
+        Assert.Equal(800m, after["11"].Amount - before["11"].Amount);
+        Assert.Equal((27.00m, SalesTaxForms.SingaporeYes), (after["10b"].Amount, after["10b"].Answer));
+        Assert.Equal((400m, SalesTaxForms.SingaporeYes), (after["12"].Amount, after["12"].Answer));
+        Assert.Equal(Net() - netBefore, Result() - resultBefore);
+    }
+
+    [Fact]
     public void AnErrorInTheOtherBoxesOverFivePercentOfBox4_NeedsAGstF7()
     {
         Cafe(lateBill: 12000.00m);

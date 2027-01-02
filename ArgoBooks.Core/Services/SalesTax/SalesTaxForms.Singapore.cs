@@ -93,6 +93,10 @@ public static partial class SalesTaxForms
             "6" => line with { Amount = box6, Sources = [..line.Sources, ..From("6")] },
             "7" => line with { Amount = box7, Sources = [..line.Sources, ..From("7")] },
             "8" => line with { Amount = Math.Abs(result) },
+            "9" or "11" => line with { Amount = line.Amount + Moved(line.Number), Sources = [..line.Sources, ..From(line.Number)] },
+            // IRAS counts every box but 6, 7 and 10c towards the 5% test, so an error in a question box's amount is put right here too.
+            "10a" or "10b" or "12" or "13a" or "13b" or "14" when line.Amount + Moved(line.Number) is var amount && amount != line.Amount =>
+                line with { Amount = amount, Answer = amount != 0 ? SingaporeYes : SingaporeNo, Sources = [..line.Sources, ..From(line.Number)] },
             _ => line
         };
 
