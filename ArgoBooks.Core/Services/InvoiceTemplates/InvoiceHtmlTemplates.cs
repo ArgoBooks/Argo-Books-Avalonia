@@ -483,7 +483,7 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowTotal}}
                                             {{#WithholdingRows}}
                                             <tr>
-                                                <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}};">{{WordPaid}}</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}};">{{WithholdingLabel}}</td>
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}}; text-align: right;">{{WithholdingAmount}}</td>
                                             </tr>
                                             {{/WithholdingRows}}
@@ -986,7 +986,7 @@ public static class InvoiceHtmlTemplates
                                             {{/ShowTotal}}
                                             {{#WithholdingRows}}
                                             <tr>
-                                                <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}};">{{WordPaid}}</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}};">{{WithholdingLabel}}</td>
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{TextColor}}; text-align: right;">{{WithholdingAmount}}</td>
                                             </tr>
                                             {{/WithholdingRows}}
