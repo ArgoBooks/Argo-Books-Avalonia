@@ -32,12 +32,13 @@ public sealed class PeruIssuingTests : IDisposable
 
     public void Dispose() => _scope.Dispose();
 
-    private static string Answer(int numero = 482, bool accepted = true, string code = "0", string? note = null, string serie = "F001", int type = 1) => new JsonObject
+    private static string Answer(int numero = 482, bool accepted = true, string code = "0", string? note = null, string serie = "F001", int type = 1,
+        string total = "1299.50") => new JsonObject
     {
         ["tipo_de_comprobante"] = type, ["serie"] = serie, ["numero"] = numero, ["enlace"] = "https://www.nubefact.com/cpe/7f1c2d",
         ["aceptada_por_sunat"] = accepted, ["sunat_description"] = accepted ? $"La Factura numero {serie}-{numero}, ha sido aceptada" : "El RUC no tiene OSE",
         ["sunat_note"] = note, ["sunat_responsecode"] = code, ["sunat_soap_error"] = "",
-        ["cadena_para_codigo_qr"] = $"{Ruc} | 01 | {serie} | {numero} | 169.50 | 1299.50 | 20/01/2027 | 6 | 20549138277 |",
+        ["cadena_para_codigo_qr"] = $"{Ruc} | 01 | {serie} | {numero} | 169.50 | {total} | 20/01/2027 | 6 | 20549138277 |",
         ["codigo_hash"] = "xMLFMnbgp1/bHEy572RKRTE9hPY=",
         ["enlace_del_xml"] = "https://www.nubefact.com/cpe/7f1c2d.xml", ["enlace_del_cdr"] = "https://www.nubefact.com/cpe/7f1c2d.cdr"
     }.ToJsonString();
@@ -195,29 +196,51 @@ public sealed class PeruIssuingTests : IDisposable
         Assert.Single(pass.Rejections);
 
         _scope.Clock.Advance(TimeSpan.FromHours(1));
+        var sale = new Revenue { Id = "REV-1", InvoiceId = invoice.Id, Description = "Invoice F001-482", ReferenceNumber = "F001-482", Notes = "Auto-created from invoice F001-482" };
+        data.Revenues.Add(sale);
         var again = EInvoiceIssuer.Resubmit(data, invoice)!;
 
         Assert.False(again.Stopped);
         Assert.Equal("F001-483", invoice.InvoiceNumber);
+        Assert.Equal(("Invoice F001-483", "F001-483", "Auto-created from invoice F001-483"), (sale.Description, sale.ReferenceNumber, sale.Notes));
         Assert.Equal(484, data.Settings.EInvoicing!.Peru!.Series[0].NextNumber);
         Assert.Equal((483, EInvoiceStatus.WaitingToSend), (invoice.EInvoice!.Peru!.Numero, invoice.EInvoice.Status));
         Assert.Contains(invoice.EInvoice.History, h => h.Text == NubefactMessages.Rejected);
-        Assert.Contains(invoice.EInvoice.History, h => h.Text == EInvoiceIssuer.SentAgainUnder);
+        Assert.Contains(invoice.EInvoice.History, h => h.Text == EInvoiceIssuer.SentAgainUnder && h.Values is ["F001-482", "F001-483"]);
         Assert.Equal(483, (int)Body(invoice.EInvoice.File!)["numero"]!);
     }
 
     [Fact]
-    public async Task ANumberNubefactAlreadyHolds_OnTheFirstTry_IsUsedUp()
+    public async Task ANumberNubefactAlreadyHolds_ForAnotherSale_IsUsedUp()
     {
         var data = Peru();
         var (_, submission) = Issue(data, Accepted482(data));
-        var fake = new FakeProvider().On("generar_comprobante", Error(23, "Este documento ya existe en NubeFacT"), HttpStatusCode.BadRequest);
+        var fake = new FakeProvider()
+            .On("generar_comprobante", Error(23, "Este documento ya existe en NubeFacT"), HttpStatusCode.BadRequest)
+            .On("consultar_comprobante", Answer(total: "87.00"));
 
         var result = await Route(data, EInvoiceCountry.Peru, fake, _scope.Clock).SendAsync(submission, CancellationToken.None);
 
         Assert.Equal(EInvoiceStatus.Rejected, result.Status);
         Assert.Equal(("NUBEFACT-23", NubefactMessages.NumberTaken), (result.Problems[0].Code, result.Problems[0].Meaning));
         Assert.True(PeruChileNumbers.TakesNewNumber(new EInvoiceRecord { Status = EInvoiceStatus.Rejected, Country = EInvoiceCountry.Peru, Peru = submission.Record.Peru }));
+    }
+
+    [Fact]
+    public async Task ANumberNubefactAlreadyHolds_ForThisSameSale_IsTakenOver_EvenOnTheFirstTry()
+    {
+        var data = Peru();
+        var invoice = Accepted482(data);
+        var (_, submission) = Issue(data, invoice);
+        var fake = WithFiles(new FakeProvider()
+            .On("generar_comprobante", Error(23, "Este documento ya existe en NubeFacT"), HttpStatusCode.BadRequest)
+            .On("consultar_comprobante", Answer()));
+
+        var result = await Route(data, EInvoiceCountry.Peru, fake, _scope.Clock).SendAsync(submission, CancellationToken.None);
+
+        Assert.Equal((EInvoiceStatus.Accepted, PeruSunatAnswer.Accepted), (result.Status, submission.Record.Peru!.Answer));
+        Assert.Equal("F001-482", invoice.InvoiceNumber);
+        Assert.Empty(result.Problems);
     }
 
     [Fact]
@@ -369,5 +392,51 @@ public sealed class PeruIssuingTests : IDisposable
         Assert.True(PeruChileNumbers.Release(data, claimedDebit.Series));
         Assert.Contains(settings.Series, s => s is { Type: PeruDocumentType.DebitNote, NextNumber: 1 });
         Assert.Equal(25, settings.Series.Single(s => s is { Type: PeruDocumentType.CreditNote, Serie: "FC01" }).NextNumber);
+    }
+
+    [Fact]
+    public void ADebitNote_CountsOnlyDebitNotes_SoItDoesntSkipTheCreditNotesNumbers_AndKeepsAnIdOfItsOwn()
+    {
+        var data = Peru();
+        var original = Accepted482(data);
+        original.EInvoice = new EInvoiceRecord { Country = EInvoiceCountry.Peru, Peru = new PeruTrack { Type = PeruDocumentType.Factura, Serie = "F001", Numero = 482 } };
+        data.CorrectionNotes =
+        [
+            new CorrectionNote
+            {
+                Id = "FC01-1", Number = "FC01-1", Kind = DocumentKind.CreditNote, Date = Today,
+                EInvoice = new EInvoiceRecord { Country = EInvoiceCountry.Peru, Peru = new PeruTrack { Type = PeruDocumentType.CreditNote, Serie = "FC01", Numero = 1 } }
+            }
+        ];
+        var debit = new CorrectionNote { Kind = DocumentKind.DebitNote, Date = Today };
+
+        Assert.Equal("FC01-1", PeruChileNumbers.ForNote(data, original, debit, Today));
+        var claimed = PeruChileNumbers.Claim(data, EInvoiceCountry.Peru, original, debit, Today)!;
+
+        Assert.Equal("FC01-1", claimed.Number);
+        Assert.Equal("FC01-1-ND", PeruChileNumbers.NoteId(data, debit, claimed.Number));
+        Assert.Equal("FC01-24", PeruChileNumbers.ForNote(data, original, new CorrectionNote { Kind = DocumentKind.CreditNote, Date = Today }, Today));
+    }
+
+    [Fact]
+    public void ADollarComprobante_GoesAsMoneda2_WithItsExchangeRate_AndOtherCurrenciesAreRefused()
+    {
+        var data = Peru();
+        var invoice = Accepted482(data);
+        invoice.OriginalCurrency = "USD";
+
+        var document = EInvoiceIssuer.DocumentFor(data, EInvoiceCountry.Peru, invoice, null);
+        document.TaxCurrencyRate = 3.7468m;
+        var body = NubefactPayload.For(data, document, null);
+
+        Assert.Equal("USD", document.Currency);
+        Assert.Equal((2, 3.747m), ((int)body["moneda"]!, (decimal)body["tipo_de_cambio"]!));
+        Assert.DoesNotContain(new PeruModule().Check(data, document), p => p.Code is "ARGO-PE-CURRENCY" or "ARGO-RATE");
+
+        invoice.OriginalCurrency = "EUR";
+        var euros = EInvoiceIssuer.Begin(data, invoice)!;
+        Assert.Contains(euros.Problems, p => p.Code == "ARGO-PE-CURRENCY");
+        Assert.Equal(("DRAFT-PE-1", 482), (invoice.InvoiceNumber, data.Settings.EInvoicing!.Peru!.Series[0].NextNumber));
+        Assert.Null(Body(Issue(data, Accepted482(data, "DRAFT-PE-2")).Submission.File.Content)["tipo_de_cambio"]);
     }
 }

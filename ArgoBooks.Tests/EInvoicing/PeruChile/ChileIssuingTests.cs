@@ -22,6 +22,7 @@ public sealed class ChileIssuingTests : IDisposable
     private const string Send = "/api/v1/envio/enviar";
     private const string State = "/api/v1/consulta/envio";
     private const string Events = "/api/v1/compras/eventos";
+    private const string DteState = "/api/v1/consulta/dte";
 
     private static readonly byte[] Png = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
 
@@ -140,8 +141,11 @@ public sealed class ChileIssuingTests : IDisposable
         var data = Chile();
         var chile = data.Settings.EInvoicing!.Chile!;
         chile.Cafs[0].NextFolio = 1401;
-        Assert.Equal(ChileCafProblem.None, ChileCafFile.Add(chile, Rut, "FoliosSII331401.xml", Encoding.Latin1.GetBytes(CafXml(DteTypes.Factura, 1401, 1600, new DateTime(2027, 1, 18)))));
-        Assert.Equal(ChileCafProblem.AlreadyLoaded, ChileCafFile.Add(chile, Rut, "again.xml", Encoding.Latin1.GetBytes(CafXml(DteTypes.Factura, 1401, 1600, new DateTime(2027, 1, 18)))));
+        var credentials = data.Settings.EInvoicing.Credentials;
+        var caf = Encoding.Latin1.GetBytes(CafXml(DteTypes.Factura, 1401, 1600, new DateTime(2027, 1, 18)));
+        Assert.Equal(ChileCafProblem.None, ChileCafFile.Add(chile, credentials, Rut, "FoliosSII331401.xml", caf));
+        Assert.Equal(ChileCafProblem.AlreadyLoaded, ChileCafFile.Add(chile, credentials, Rut, "again.xml", caf));
+        Assert.Equal(caf, credentials.ChileCafs!["33:1401-1600"]);
 
         var next = Main1248(data, "DRAFT-CL-1");
         Issue(data, next).Issue.Complete();
@@ -325,5 +329,84 @@ public sealed class ChileIssuingTests : IDisposable
     {
         Assert.True(SimpleApiRoute.IsPicture(Png));
         Assert.False(SimpleApiRoute.IsPicture(Encoding.ASCII.GetBytes("<TED version=\"1.0\"><DD>")));
+    }
+
+    [Fact]
+    public void ADteInAnotherCurrency_IsRefused_AndTakesNoFolio()
+    {
+        var data = Chile();
+        var invoice = Main1248(data);
+        invoice.OriginalCurrency = "USD";
+
+        var issue = EInvoiceIssuer.Begin(data, invoice)!;
+
+        Assert.Contains(issue.Problems, p => p.Code == "ARGO-CL-CURRENCY");
+        Assert.Equal(1249, data.Settings.EInvoicing!.Chile!.Cafs[0].NextFolio);
+    }
+
+    [Fact]
+    public void ALineThatComesToAFractionOfAPeso_IsRefused_NamingTheLine()
+    {
+        var data = Chile();
+        var invoice = ChileSale(data, "DRAFT-CL-2", AndesId, DteTypes.Factura, ("Horas de soporte", 2.5m, 333m), ("Horas de desarrollo", 2.5m, 333m), ("Licencia anual", 1, 90_000m));
+
+        var issue = EInvoiceIssuer.Begin(data, invoice)!;
+
+        var lines = issue.Problems.Where(p => p.Code == "ARGO-CL-PESOS").ToList();
+        Assert.Equal([("1", 0), ("2", 1)], lines.Select(p => (p.Values![0], p.Field!.LineIndex!.Value)));
+        Assert.All(lines, p => Assert.Equal((2, ChileModule.PesosText, ChileModule.PesosStep), (p.Values!.Length, p.Meaning, p.WhatToDo.Single())));
+    }
+
+    [Fact]
+    public void ThePrintedCopy_ShowsTheDtesOwnAmounts_WithAnExemptLineApart()
+    {
+        var data = Chile();
+        var invoice = Main1248(data);
+        invoice.LineItems[1].TaxCodeId = "CL:exempt";
+        invoice.LineItems[1].TaxRate = 0;
+        (invoice.TaxAmount, invoice.Total) = (541_500m, 3_871_500m);
+        Issue(data, invoice).Issue.Complete();
+
+        var printout = ChileanPrintout.For(data, invoice);
+
+        Assert.Equal((2_850_000m, 480_000m, 541_500m, 3_871_500m), (printout.Neto, printout.Exento, printout.Iva, printout.Total));
+        Assert.Equal([2_850_000m, 480_000m], printout.Lines.Select(l => l.Amount));
+    }
+
+    [Fact]
+    public async Task ADteTheSiiAlreadyHas_FromATryWhoseAnswerWasLost_StandsWhenItMatches()
+    {
+        var data = Chile();
+        var invoice = Main1248(data);
+        Issue(data, invoice).Issue.Complete();
+        var fake = Sii()
+            .On(State, new JsonObject { ["estado"] = "RPT", ["glosa"] = "Envío rechazado - Repetido" }.ToJsonString())
+            .On(DteState, new JsonObject { ["estado"] = "DOK", ["glosa"] = "Documento Recibido por el SII. Datos Coinciden con los Registrados" }.ToJsonString());
+        await new EInvoiceOutboxService(_scope.Clock, fake.Client()).RunAsync(data);
+
+        _scope.Clock.Advance(TimeSpan.FromMinutes(5));
+        await new EInvoiceOutboxService(_scope.Clock, fake.Client()).RunAsync(data);
+
+        var record = invoice.EInvoice!;
+        Assert.Equal((EInvoiceStatus.Accepted, ChileSiiAnswer.Accepted), (record.Status, record.Chile!.Answer));
+        Assert.Contains(record.History, h => h.Text == SimpleApiMessages.AcceptedEarlier);
+        var asked = FakeProvider.Input(fake.To(DteState).Single().Body);
+        Assert.Equal((33, 1249, 3_962_700L, "2027-01-20", "76215843-4", "77482915-6"),
+            ((int)asked["Tipo"]!, (int)asked["Folio"]!, (long)asked["Total"]!, (string?)asked["FechaDTE"], (string?)asked["RutReceptor"], (string?)asked["RutEmpresa"]));
+    }
+
+    [Fact]
+    public async Task ADteTheSiiAlreadyHas_ForAnotherSale_StaysRejected()
+    {
+        var data = Chile();
+        var (_, submission) = Issue(data, Main1248(data));
+        submission.Record.Chile!.TrackId = "231884760";
+        var fake = new FakeProvider()
+            .On(State, new JsonObject { ["estado"] = "RPT", ["glosa"] = "Envío rechazado - Repetido" }.ToJsonString())
+            .On(DteState, new JsonObject { ["estado"] = "DNK", ["glosa"] = "Documento Recibido por el SII. Datos No Coinciden con los Registrados" }.ToJsonString());
+
+        var result = await Route(data, EInvoiceCountry.Chile, fake, _scope.Clock).PollAsync(submission, CancellationToken.None);
+
+        Assert.Equal((EInvoiceStatus.Rejected, ChileSiiAnswer.Rejected), (result.Status, submission.Record.Chile.Answer));
     }
 }

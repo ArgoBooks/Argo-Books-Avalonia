@@ -131,7 +131,8 @@ internal static class PeruChileKit
                      (DteTypes.Boleta, 301, 400, new DateTime(2026, 9, 14), 313), (DteTypes.CreditNote, 51, 100, new DateTime(2026, 7, 28), 58)
                  })
         {
-            Assert.Equal(ChileCafProblem.None, ChileCafFile.Add(chile, Rut, $"FoliosSII{type}{from}.xml", Encoding.Latin1.GetBytes(CafXml(type, from, to, authorised))));
+            Assert.Equal(ChileCafProblem.None, ChileCafFile.Add(chile, data.Settings.EInvoicing.Credentials, Rut, $"FoliosSII{type}{from}.xml",
+                Encoding.Latin1.GetBytes(CafXml(type, from, to, authorised))));
             chile.Cafs[^1].NextFolio = next;
         }
         data.Customers.Add(new Customer

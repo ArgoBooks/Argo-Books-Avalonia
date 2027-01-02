@@ -25,6 +25,12 @@ public static class PlantedEInvoiceSecrets
                 property.SetValue(credentials, bytes);
                 planted.Add(Convert.ToBase64String(bytes));
             }
+            else if (property.PropertyType == typeof(Dictionary<string, byte[]>))
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(value);
+                property.SetValue(credentials, new Dictionary<string, byte[]> { ["planted"] = bytes });
+                planted.Add(Convert.ToBase64String(bytes));
+            }
             else
             {
                 throw new InvalidOperationException($"{property.Name} is a secret of a kind this test cannot plant.");
