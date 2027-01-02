@@ -17,7 +17,7 @@ public static partial class EInvoicePrint
     /// <summary>The copy of a Colombian invoice: how it is paid, when it was generated and validated, its numbering authorization and its CUFE.</summary>
     private static EInvoicePrintout ColombianInvoice(CompanyData data, Invoice invoice, EInvoiceRecord record)
     {
-        var printout = new EInvoicePrintout();
+        var printout = new EInvoicePrintout { BreakOnlyWhenNeeded = true };
         ColombianStatus(printout, record);
         var dian = data.Settings.EInvoicing?.Colombia;
         var credit = invoice.DueDate.Date > invoice.IssueDate.Date;
@@ -34,7 +34,7 @@ public static partial class EInvoicePrint
     /// <summary>The copy of a nota crédito or débito: the invoice it corrects by number and CUFE, the DIAN concept, then its own CUDE.</summary>
     private static EInvoicePrintout ColombianNote(CorrectionNote note, Invoice? original, EInvoiceRecord record)
     {
-        var printout = new EInvoicePrintout();
+        var printout = new EInvoicePrintout { BreakOnlyWhenNeeded = true };
         ColombianStatus(printout, record);
         if (original != null)
             printout.Field("Factura que modifica", $"{original.InvoiceNumber} del {original.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}");
@@ -51,7 +51,7 @@ public static partial class EInvoicePrint
     /// <summary>The copy of a documento soporte, which prints under the support document's own numbering authorization.</summary>
     public static EInvoicePrintout ColombianSupport(CompanyData data, string number, EInvoiceRecord record, string paymentMeans)
     {
-        var printout = new EInvoicePrintout();
+        var printout = new EInvoicePrintout { BreakOnlyWhenNeeded = true };
         ColombianStatus(printout, record);
         printout.Field("Tipo de documento", "Documento soporte en adquisiciones efectuadas a no obligados a facturar");
         printout.Field("Forma de pago", "Contado");

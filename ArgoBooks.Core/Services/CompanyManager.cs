@@ -2576,7 +2576,7 @@ public class CompanyManager : IDisposable
             mobileSync.SyncRevision++;
     }
 
-    /// <summary>Keeps how far the Stripe, API, Shopify and Steam imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
+    /// <summary>Keeps how far the Stripe, API, Shopify, Steam, Square and Qonto imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
     private static void KeepImportProgressAsSaved(Models.Integrations.IntegrationsSettings toWrite, Models.Integrations.IntegrationsSettings saved)
     {
         // Disconnecting starts the import over, and that is saved at once.
@@ -2599,6 +2599,24 @@ public class CompanyManager : IDisposable
             toWrite.Steam.Highwatermark = saved.Steam.Highwatermark;
             toWrite.Steam.LastSyncTime = saved.Steam.LastSyncTime;
         }
+        if (toWrite.SquareIfUsed is { } square)
+        {
+            var savedSquare = saved.SquareIfUsed ?? new();
+            if (square.Connected)
+                square.LastSyncTime = savedSquare.LastSyncTime;
+            square.ImportedDays = savedSquare.ImportedDays;
+            square.ImportedPayouts = savedSquare.ImportedPayouts;
+        }
+        if (toWrite.QontoIfUsed is { } qonto)
+            KeepBankFeedProgressAsSaved(qonto, saved.QontoIfUsed ?? new());
+    }
+
+    /// <summary>Keeps the time each connected bank account was last read as the file has it, because the lines that read brought in wait for the full save.</summary>
+    private static void KeepBankFeedProgressAsSaved(Models.Integrations.BankFeedSettings toWrite, Models.Integrations.BankFeedSettings saved)
+    {
+        toWrite.LastSyncTime = saved.LastSyncTime;
+        foreach (var account in toWrite.Accounts)
+            account.LastSyncTime = saved.Accounts.FirstOrDefault(a => a.Id == account.Id)?.LastSyncTime;
     }
 
     /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>

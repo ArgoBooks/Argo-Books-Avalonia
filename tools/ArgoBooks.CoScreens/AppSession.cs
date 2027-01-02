@@ -5,7 +5,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
-using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.Services.Colombia;
 using ArgoBooks.Core.Services.Payroll.Co;
 using ArgoBooks.Modals;
 using ArgoBooks.Services;
@@ -73,7 +73,7 @@ internal sealed class AppSession
         MainWindow.SampleBannerDismissed = true;
         session.Shell.UpgradeModalViewModel.IsOpen = false;
         // DIAN invoicing and Colombian payroll are drawn before their release, so the tool turns the switches on for its own run only.
-        typeof(EInvoicingRelease).GetProperty(nameof(EInvoicingRelease.Colombia))!.SetValue(null, true);
+        typeof(ColombiaRelease).GetProperty(nameof(ColombiaRelease.Ready))!.SetValue(null, true);
         typeof(CoPayrollRelease).GetProperty(nameof(CoPayrollRelease.Ready))!.SetValue(null, true);
         session.Use(CoStage.Adjusted);
 

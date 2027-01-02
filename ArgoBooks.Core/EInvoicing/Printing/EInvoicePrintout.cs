@@ -23,6 +23,11 @@ public sealed class EInvoicePrintout
     /// <summary>Values too long for the fields table, such as a CFDI's seals, printed across the full width under it.</summary>
     public List<PrintedField> Texts { get; } = [];
 
+    /// <summary>Breaks a long value only where it would overflow, so a Spanish field such as a date and time stays whole; otherwise it breaks anywhere.</summary>
+    public bool BreakOnlyWhenNeeded { get; init; }
+
+    private string Wrap => BreakOnlyWhenNeeded ? "overflow-wrap: anywhere;" : "word-break: break-all;";
+
     public bool IsEmpty => Notices.Count == 0 && Fields.Count == 0 && Codes.Count == 0 && Texts.Count == 0;
 
     public EInvoicePrintout Notice(string text)
@@ -67,7 +72,7 @@ public sealed class EInvoicePrintout
             sb.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse: collapse;\">");
             foreach (var field in Fields)
                 sb.Append($"<tr><td style=\"padding: 1px 14px 1px 0; font-size: 12px; font-weight: 600; color: {color}; vertical-align: top; white-space: nowrap;\">{E(field.Label)}</td>"
-                    + $"<td style=\"padding: 1px 0; font-size: 12px; color: {color}; vertical-align: top; overflow-wrap: anywhere;\">{E(field.Value)}</td></tr>");
+                    + $"<td style=\"padding: 1px 0; font-size: 12px; color: {color}; vertical-align: top; {Wrap}\">{E(field.Value)}</td></tr>");
             sb.Append("</table>");
         }
         sb.Append("</td>");
@@ -112,7 +117,7 @@ public sealed class EInvoicePrintout
             sb.Append($"<td style=\"vertical-align: top; text-align: center; width: {QrSize + 16}px; padding: {padding};\">");
             sb.Append($"<img src=\"{DataUri(code.Payload)}\" alt=\"QR\" width=\"{QrSize}\" height=\"{QrSize}\" style=\"display: block; width: {QrSize}px; height: {QrSize}px; margin: 0 auto; background-color: #ffffff;\">");
             if (!string.IsNullOrWhiteSpace(code.Caption))
-                sb.Append($"<div style=\"margin-top: 3px; font-size: 10px; font-family: monospace; color: {color}; overflow-wrap: anywhere;\">{WebUtility.HtmlEncode(code.Caption)}</div>");
+                sb.Append($"<div style=\"margin-top: 3px; font-size: 10px; font-family: monospace; color: {color}; {Wrap}\">{WebUtility.HtmlEncode(code.Caption)}</div>");
             sb.Append("</td>");
         }
     }

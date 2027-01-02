@@ -22,6 +22,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Slovakia => "B2Brouter",
         EInvoiceCountry.Mexico => "Facturapi",
         EInvoiceCountry.Colombia => "Dataico",
+        EInvoiceCountry.Spain => "AEAT",
         _ => SystemName
     };
 
@@ -40,6 +41,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Germany => "Invoices to German businesses must be e-invoices: XRechnung, or ZUGFeRD, a PDF with the invoice data inside. Argo writes them in the format you choose and reads the ones you receive.".Translate(),
         EInvoiceCountry.Mexico => "Every invoice in Mexico is a CFDI, stamped by a provider the SAT authorises before your customer gets it. Argo stamps yours through Facturapi, on an account you open and pay for yourself.".Translate(),
         EInvoiceCountry.Colombia => "Every sale in Colombia is a factura electrónica that DIAN validates before your customer gets it. Argo sends yours through Dataico, a proveedor tecnológico, on an account you open and pay for yourself. Dataico also carries your support documents and the monthly nómina electrónica.".Translate(),
+        EInvoiceCountry.Spain => "Under VERI*FACTU, every invoice you issue leaves a record chained to the one before it, which Argo sends to the AEAT as you issue it. The printed invoice carries a QR code your customer can check on the AEAT's website.".Translate(),
         _ => string.Empty
     };
 
@@ -62,6 +64,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Slovakia => "Connected to B2Brouter's sandbox".Translate(),
             EInvoiceCountry.Mexico => "Connected to Facturapi in test mode".Translate(),
             EInvoiceCountry.Colombia => "Connected to Dataico in DIAN's test environment".Translate(),
+            EInvoiceCountry.Spain => "Connected to the AEAT's test environment".Translate(),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
         },
         _ => _country switch
@@ -72,6 +75,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Romania => "Connected to RO e-Factura with your qualified certificate".Translate(),
             EInvoiceCountry.Croatia => "Connected to FINA and the Tax Administration".Translate(),
             EInvoiceCountry.Colombia => "Sending to DIAN through Dataico".Translate(),
+            EInvoiceCountry.Spain => "Sending VERI*FACTU records to the AEAT".Translate(),
             _ => "Connected to {0}".TranslateFormat(ServiceName)
         }
     };
@@ -108,6 +112,7 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Slovakia => Join("Sandbox invoices aren't delivered.".Translate(), Plan),
                         EInvoiceCountry.Mexico => Join(Organization, "Test invoices never reach the SAT and don't count for tax.".Translate()),
                         EInvoiceCountry.Colombia => "Documents go to DIAN's habilitación environment and don't count for tax.".Translate(),
+                        EInvoiceCountry.Spain => "Signed with your certificate for NIF {0}. Test records don't count for tax.".TranslateFormat(VatNumber ?? string.Empty),
                         _ => "Test invoices don't count for tax.".Translate()
                     };
                 default:
@@ -132,6 +137,8 @@ public partial class EInvoicingSettingsViewModel
                             accepted != null ? "Last invoice stamped {0}.".TranslateFormat(accepted) : null),
                         EInvoiceCountry.Colombia => Join("NIT {0}. Each document is validated by DIAN as you issue it and emailed to your customer with its XML.".TranslateFormat(DianIds.Format(VatNumber)),
                             accepted != null ? "Last one validated {0}.".TranslateFormat(accepted) : null),
+                        EInvoiceCountry.Spain => Join("Signed with your certificate for NIF {0}.".TranslateFormat(VatNumber ?? string.Empty),
+                            accepted != null ? "Last record accepted {0}.".TranslateFormat(accepted) : null),
                         _ => string.Empty
                     };
             }
@@ -209,6 +216,12 @@ public partial class EInvoicingSettingsViewModel
                     new(2, "Ask for a numbering resolution in MUISCA (Formato 1302) for invoices, and another for support documents.".Translate()),
                     new(3, "Open a Dataico account, pass DIAN's test set there, then paste your account id and token above.".Translate(), "dataico.com", "https://www.dataico.com")
                 ],
+                (EInvoiceCountry.Spain, _) =>
+                [
+                    new(1, "Get an electronic certificate for the business from the FNMT: a persona física one for an autónomo, a representante one for a company.".Translate(), "sede.fnmt.gob.es", "https://www.sede.fnmt.gob.es/certificados"),
+                    new(2, "Export it with its private key as a .pfx file, choose it above and press Test connection.".Translate()),
+                    new(3, "Nothing to register with the AEAT: the first record Argo sends tells it you use VERI*FACTU.".Translate(), "sede.agenciatributaria.gob.es", "https://sede.agenciatributaria.gob.es")
+                ],
                 (EInvoiceCountry.Germany, _) =>
                 [
                     new(1, "Ask your business customers which format they take. ZUGFeRD suits most, since it is also a PDF anyone can read.".Translate()),
@@ -241,6 +254,7 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Slovakia => "The API key is kept in this company file, encrypted with its password, and is sent only to B2Brouter.".Translate(),
                 EInvoiceCountry.Mexico => "The key is kept in this company file, encrypted with its password, and is sent only to Facturapi.".Translate(),
                 EInvoiceCountry.Colombia => "The token is kept in this company file, encrypted with its password, and is sent only to Dataico.".Translate(),
+                EInvoiceCountry.Spain => "The certificate is kept in this company file, encrypted with its password, and is used only to sign in to the AEAT.".Translate(),
                 EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),
                 _ => null
             };

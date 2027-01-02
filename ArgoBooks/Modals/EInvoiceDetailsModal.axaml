@@ -165,25 +165,26 @@
                                         <TextBlock Text="{Binding Sentence}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
 
                                         <!-- What was wrong and what to do -->
-                                        <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource SurfaceBrush}"
+                                        <Border IsVisible="{Binding HasProblems}" Background="{DynamicResource DangerIconBgBrush}"
                                                 BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                                             <StackPanel Spacing="10">
-                                                <TextBlock Text="{Binding ProblemsHeading}" FontWeight="SemiBold" Foreground="{DynamicResource ErrorBrush}" />
+                                                <TextBlock Text="{Binding ProblemsHeading}" FontWeight="SemiBold" Foreground="{DynamicResource TagChipRedTextBrush}" />
                                                 <ItemsControl ItemsSource="{Binding Problems}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:EInvoiceProblemRow">
                                                             <StackPanel Spacing="6" Margin="0,0,0,8">
                                                                 <TextBlock Text="{Binding Meaning}" FontWeight="SemiBold" TextWrapping="Wrap"
                                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasCode}">
-                                                                    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="6,2">
+                                                                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasCode}">
+                                                                    <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="4" Padding="6,2"
+                                                                            VerticalAlignment="Top" Margin="0,0,8,0">
                                                                         <TextBlock Text="{Binding Code}" FontSize="12" FontFamily="Consolas,Menlo,monospace"
                                                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                                                     </Border>
-                                                                    <TextBlock Text="{Binding SystemText}" IsVisible="{Binding HasSystemText}" FontStyle="Italic" FontSize="12"
-                                                                               TextWrapping="Wrap" MaxWidth="380" VerticalAlignment="Center"
+                                                                    <TextBlock Grid.Column="1" Text="{Binding SystemText}" IsVisible="{Binding HasSystemText}" FontStyle="Italic" FontSize="12"
+                                                                               TextWrapping="Wrap" VerticalAlignment="Center"
                                                                                Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                                </StackPanel>
+                                                                </Grid>
                                                                 <StackPanel IsVisible="{Binding HasWhatToDo}" Spacing="3">
                                                                     <TextBlock Text="{loc:Loc 'What to do'}" FontSize="12" FontWeight="SemiBold"
                                                                                Foreground="{DynamicResource TextSecondaryBrush}" />

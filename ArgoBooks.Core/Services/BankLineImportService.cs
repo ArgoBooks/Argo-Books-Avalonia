@@ -175,7 +175,7 @@ public class BankLineImportService(UsdRateSource? rates = null, SalesTaxRulesSer
     {
         var creation = new BankImportCreation();
 
-        // Bank statements carry no currency, so amounts are in the company's currency.
+        // A statement file carries no currency, so its amounts are in the company's currency; a connected account's lines name theirs.
         var companyCurrency = string.IsNullOrWhiteSpace(data.Settings.Localization.Currency)
             ? "USD"
             : data.Settings.Localization.Currency;
@@ -205,7 +205,7 @@ public class BankLineImportService(UsdRateSource? rates = null, SalesTaxRulesSer
                     Date = r.Line.Date.Date,
                     Direction = r.Line.Amount > 0 ? OwnerMoneyDirection.In : OwnerMoneyDirection.Out,
                     Amount = Math.Abs(r.Line.Amount),
-                    Currency = companyCurrency,
+                    Currency = r.Line.Currency ?? companyCurrency,
                     Description = r.Line.Description.Trim(),
                     ImportSource = importSource ?? "Bank statement",
                     CreatedAt = DateTime.UtcNow
@@ -259,7 +259,7 @@ public class BankLineImportService(UsdRateSource? rates = null, SalesTaxRulesSer
                 Total: Math.Abs(r.Line.Amount),
                 CounterpartyId: counterpartyId,
                 Notes: ImportTracking.BankNote,
-                OriginalCurrency: companyCurrency,
+                OriginalCurrency: r.Line.Currency ?? companyCurrency,
                 ProductId: productId);
 
             Transaction tx = isExpense
@@ -268,7 +268,13 @@ public class BankLineImportService(UsdRateSource? rates = null, SalesTaxRulesSer
 
             // A statement gives only the money that moved, which holds any tax, so the tax is worked out from inside it whatever the country's prices usually do.
             var codeId = registered ? r.TaxCodeId : IntegrationTaxCodes.HomeNoTax(data, tax.Catalog, tax.Rules, tx.Date, tax.NewCodes);
-            ImportedTax.Apply(tax, tx, codeId, pricesIncludeTax: true, taxGiven: false);
+            var taxGiven = r.TaxAmount is { } given && given >= 0 && given < tx.Total;
+            if (taxGiven)
+            {
+                tx.TaxAmount = r.TaxAmount!.Value;
+                tx.TaxRate = Math.Round(tx.TaxAmount / (tx.Total - tx.TaxAmount) * 100m, 3, MidpointRounding.AwayFromZero);
+            }
+            ImportedTax.Apply(tax, tx, codeId, pricesIncludeTax: true, taxGiven: taxGiven);
 
             UsdConversion.Apply(data, tx, UsdConversion.CachedRate(tx.OriginalCurrency, tx.Date, rates));
             tx.ImportSource = importSource;
