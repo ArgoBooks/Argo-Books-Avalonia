@@ -441,6 +441,11 @@ public class EventLogService
             auditAction = AuditAction.Modified;
             desc = desc[7..];
         }
+        else if (desc.StartsWith("Void ", StringComparison.OrdinalIgnoreCase))
+        {
+            auditAction = AuditAction.Deleted;
+            desc = desc[5..];
+        }
 
         // Extract entity type (first word after action)
         var spaceIndex = desc.IndexOf(' ');

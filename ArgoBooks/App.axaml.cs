@@ -1862,6 +1862,12 @@ public partial class App : Application
             CompanyManager!.CompanyOpened += (_, _) => filedPeriodGuard.Rebaseline();
             WireAccountantBooks(filedPeriodGuard.Rebaseline);
 
+            // Puts back any step that changed a posted record of a company whose books are registered with the BIR.
+            var birPostedGuard = new BirPostedGuard(UndoRedoManager, () => CompanyManager?.CompanyData,
+                message => _ = ShowInfoDialogAsync("Posted record".Translate(), message),
+                ex => ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "BIR posted record guard"));
+            CompanyManager.CompanyOpened += (_, _) => birPostedGuard.Rebaseline();
+
             WireEInvoiceOutbox();
 
             WireFileMenuEvents(desktop);

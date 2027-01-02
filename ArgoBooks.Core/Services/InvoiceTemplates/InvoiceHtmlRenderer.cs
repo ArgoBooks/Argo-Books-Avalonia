@@ -186,6 +186,8 @@ public partial class InvoiceHtmlRenderer(
             var page = ProcessTemplate(html, context);
             if (bir)
                 page = Philippines.BirInvoiceHtml.AddWithholdingLine(page, invoice, companyData, template);
+            if (bir)
+                page = Philippines.BirInvoiceSeller.AddTo(page, template, companyData);
             return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : page);
         }
 

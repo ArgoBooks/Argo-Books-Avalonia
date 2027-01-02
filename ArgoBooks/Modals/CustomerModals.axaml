@@ -10,6 +10,7 @@
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:sys="using:System"
              xmlns:enums="using:ArgoBooks.Core.Enums"
+             xmlns:ph="using:ArgoBooks.Core.Services.Philippines"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="550"
              x:Class="ArgoBooks.Modals.CustomerModals"
              x:DataType="vm:CustomerModalsViewModel">
@@ -128,6 +129,14 @@
                                 <CheckBox IsChecked="{Binding ModalWithholds, Mode=TwoWay}">
                                     <TextBlock Text="{loc:Loc 'Withholds tax from what it pays you'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 </CheckBox>
+                                <ComboBox ItemsSource="{Binding AtcOptions}" SelectedItem="{Binding ModalWithholdingAtc, Mode=TwoWay}" IsVisible="{Binding ModalWithholds}"
+                                          Classes="form-combobox" HorizontalAlignment="Stretch" PlaceholderText="{loc:Loc 'Tax code (ATC) on its BIR Form 2307'}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="ph:BirAtc">
+                                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
                                 <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModalWithholds}">
                                     <TextBox Text="{Binding ModalWithholdingPercent, Mode=TwoWay}" Classes="form-input" Width="90" MaxLength="5" />
                                     <TextBlock Text="{loc:Loc '% of the amount before VAT'}" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />

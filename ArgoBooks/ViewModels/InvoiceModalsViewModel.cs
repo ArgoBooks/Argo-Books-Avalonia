@@ -1306,6 +1306,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (await RefusedAsLockedAsync(App.CompanyManager?.CompanyData?.GetInvoice(item.Id)))
                 return;
 
+            if (await OpenBirVoidInsteadAsync(item.Id))
+                return;
+
             if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
                 && DocumentNumbering.CancelsInsteadOfDeleting(numbered))
             {
@@ -1382,7 +1385,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// Cancels an invoice that keeps its number: it stays in the list as cancelled, while the revenue
     /// it booked and its rental links go as they would on a delete. Records the undo that puts them back.
     /// </summary>
-    internal void CancelInvoice(Invoice invoice)
+    internal void CancelInvoice(Invoice invoice, string? description = null, Action? alsoApply = null, Action? alsoUndo = null)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null) return;
@@ -1405,6 +1408,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             UsdConversion.Restore(companyData, queueKeys, []);
             restoreStatus = DocumentNumbering.Cancel(invoice);
             restoreEInvoice = EInvoiceLock.Withdraw(companyData, invoice, DateTime.UtcNow);
+            alsoApply?.Invoke();
             companyData.MarkAsModified();
             InvoiceSaved?.Invoke(this, EventArgs.Empty);
             if (published)
@@ -1415,11 +1419,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         Apply();
         HistoryFields.Invoice.Note(history, invoice);
         App.UndoRedoManager.RecordAction(new DelegateAction(
-            $"Cancel invoice '{invoice.Id}'",
+            description ?? $"Cancel invoice '{invoice.Id}'",
             () =>
             {
                 restoreStatus();
                 restoreEInvoice();
+                alsoUndo?.Invoke();
                 foreach (var revenue in linkedRevenues)
                 {
                     companyData.Revenues.RestoreRecord(revenue);

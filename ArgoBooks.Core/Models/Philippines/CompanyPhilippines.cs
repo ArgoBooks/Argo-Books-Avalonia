@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace ArgoBooks.Core.Models.Philippines;
 
 /// <summary>A Philippine business's BIR registration and the record of Argo Books as its registered computerized accounting system (CAS).</summary>
-public sealed class CompanyPhilippines
+public sealed partial class CompanyPhilippines
 {
     /// <summary>The 9-digit TIN, without the branch code.</summary>
     [JsonPropertyName("tin")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -114,7 +114,7 @@ public sealed class BirSystemChange
 }
 
 /// <summary>A customer that withholds creditable tax at a rate, such as a top withholding agent's 2% on services.</summary>
-public sealed class BirWithholdingCustomer
+public sealed partial class BirWithholdingCustomer
 {
     [JsonPropertyName("customerId")]
     public string CustomerId { get; set; } = string.Empty;

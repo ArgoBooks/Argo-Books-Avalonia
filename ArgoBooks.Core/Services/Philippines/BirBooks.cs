@@ -141,7 +141,7 @@ public sealed class BirBooks
 
     private void Build()
     {
-        foreach (Invoice invoice in _data.Invoices.Where(i => InPeriod(i.IssueDate) && i.Status != Enums.InvoiceStatus.Draft).OrderBy(i => i.IssueDate).ThenBy(i => i.InvoiceNumber))
+        foreach (Invoice invoice in _data.Invoices.Where(i => InPeriod(i.IssueDate) && i.Status is not (Enums.InvoiceStatus.Draft or Enums.InvoiceStatus.Cancelled)).OrderBy(i => i.IssueDate).ThenBy(i => i.InvoiceNumber))
         {
             Customer? customer = _data.GetCustomer(invoice.CustomerId);
             decimal vat = Cents(invoice.TaxAmount);

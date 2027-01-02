@@ -7,6 +7,7 @@
              xmlns:table="using:ArgoBooks.Controls.ArgoTable"
              xmlns:icons="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:ph="using:ArgoBooks.Core.Services.Philippines"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.BirCasModal"
              x:DataType="vm:BirCasModalViewModel">
@@ -418,6 +419,182 @@
                                                                 <table:ArgoTableCell Text="{Binding Name}" ColumnWidth="360" />
                                                                 <table:ArgoTableCell Text="{Binding Taxable}" ColumnWidth="190" />
                                                                 <table:ArgoTableCell Text="{Binding Vat}" ColumnWidth="190" ShowSeparator="False" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- BIR Form 2307: each certificate a customer sent, matched to the tax withheld on its collections -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding Is2307Open}">
+                                        <Grid Margin="24,0" ColumnDefinitions="*,12,Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding CertificatesTitle}" Classes="section" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Classes="secondary-button medium" Command="{Binding NewCertificateCommand}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <PathIcon Data="{x:Static icons:Icons.Add}" />
+                                                    <TextBlock Text="{loc:Loc 'Record a 2307'}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+
+                                        <Border Classes="form-card" IsVisible="{Binding IsCertificateFormOpen}">
+                                            <StackPanel Spacing="12">
+                                                <TextBlock Text="{Binding CertificateFormTitle}" Classes="section" TextWrapping="Wrap" />
+                                                <Grid ColumnDefinitions="*,12,160,12,*">
+                                                    <StackPanel Grid.Column="0" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc 'Customer (payor)'}" Classes="field-label" />
+                                                        <ComboBox ItemsSource="{Binding CertificateCustomers}" SelectedItem="{Binding CertificateCustomer, Mode=TwoWay}"
+                                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc Quarter}" Classes="field-label" />
+                                                        <ComboBox ItemsSource="{Binding CertificateQuarters}" SelectedIndex="{Binding CertificateQuarterIndex, Mode=TwoWay}"
+                                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc 'Tax code (ATC)'}" Classes="field-label" />
+                                                        <ComboBox ItemsSource="{Binding CertificateAtcs}" SelectedItem="{Binding CertificateAtc, Mode=TwoWay}"
+                                                                  Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="ph:BirAtc">
+                                                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid ColumnDefinitions="*,12,*,12,*,12,*,12,Auto">
+                                                    <StackPanel Grid.Column="0" Spacing="4">
+                                                        <TextBlock Text="{Binding Month1Label}" Classes="field-label" />
+                                                        <TextBox Text="{Binding Month1Text, Mode=TwoWay}" Classes="form-input" MaxLength="18" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="4">
+                                                        <TextBlock Text="{Binding Month2Label}" Classes="field-label" />
+                                                        <TextBox Text="{Binding Month2Text, Mode=TwoWay}" Classes="form-input" MaxLength="18" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4" Spacing="4">
+                                                        <TextBlock Text="{Binding Month3Label}" Classes="field-label" />
+                                                        <TextBox Text="{Binding Month3Text, Mode=TwoWay}" Classes="form-input" MaxLength="18" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="6" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc 'Tax withheld for the quarter'}" Classes="field-label" />
+                                                        <TextBox Text="{Binding TaxWithheldText, Mode=TwoWay}" Classes="form-input" MaxLength="18" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="8" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                                                        <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CancelCertificateCommand}" />
+                                                        <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCertificateCommand}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <TextBlock Text="{Binding CertificateError}" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasCertificateError}"
+                                                           Foreground="{DynamicResource ErrorBrush}" />
+                                                <TextBlock Classes="note" FontSize="12"
+                                                           Text="{loc:Loc 'Copy the figures from Part III of the certificate: the income payments for each month of the quarter and the tax withheld.'}" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBlock Margin="24,0" Classes="note" IsVisible="{Binding HasNoCertificateRows}"
+                                                   Text="{loc:Loc 'No customer withheld tax this year, and no certificate is recorded.'}" />
+                                        <StackPanel IsVisible="{Binding !HasNoCertificateRows}">
+                                            <Border Classes="table-head">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <table:ArgoTableHeader Header="{loc:Loc Customer}" ColumnName="Customer" ColumnWidth="230"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc Quarter}" ColumnName="Quarter" ColumnWidth="110"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc ATC}" ColumnName="Atc" ColumnWidth="80"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc 'In your books'}" ColumnName="Books" ColumnWidth="130"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc 'On the 2307'}" ColumnName="Certified" ColumnWidth="130"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="120"
+                                                                           IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding Certificates}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:Bir2307Row">
+                                                        <Border Classes="table-row">
+                                                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,24,0">
+                                                                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                                    <table:ArgoTableCell Text="{Binding Customer}" ColumnWidth="230" />
+                                                                    <table:ArgoTableCell Text="{Binding Quarter}" ColumnWidth="110" />
+                                                                    <table:ArgoTableCell Text="{Binding Atc}" ColumnWidth="80" />
+                                                                    <table:ArgoTableCell Text="{Binding Books}" ColumnWidth="130" />
+                                                                    <table:ArgoTableCell Text="{Binding Certified}" ColumnWidth="130" />
+                                                                    <table:ArgoTableCell ColumnWidth="120" ShowSeparator="False">
+                                                                        <table:ArgoTableCell.CellContent>
+                                                                            <Panel VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding Status}" FontSize="14" FontWeight="Medium" IsVisible="{Binding IsMatched}"
+                                                                                           Foreground="{DynamicResource SuccessBrush}" />
+                                                                                <TextBlock Text="{Binding Status}" FontSize="14" FontWeight="Medium" IsVisible="{Binding IsMissing}"
+                                                                                           Foreground="{DynamicResource WarningBrush}" />
+                                                                                <TextBlock Text="{Binding Status}" FontSize="14" FontWeight="Medium" IsVisible="{Binding IsDifferent}"
+                                                                                           Foreground="{DynamicResource ErrorBrush}" />
+                                                                            </Panel>
+                                                                        </table:ArgoTableCell.CellContent>
+                                                                    </table:ArgoTableCell>
+                                                                </StackPanel>
+                                                                <Button Grid.Column="2" Classes="secondary-button medium" VerticalAlignment="Center"
+                                                                        Content="{Binding ActionText}" Command="{Binding Command}" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- Void report: every record voided in the year, with who voided it, when and why -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding IsVoidReportOpen}">
+                                        <Grid Margin="24,0" ColumnDefinitions="*,12,Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding VoidReportTitle}" Classes="section" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Classes="secondary-button medium" Command="{Binding PrintVoidReportCommand}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <PathIcon Data="{x:Static icons:Icons.DocumentNotes}" />
+                                                    <TextBlock Text="{loc:Loc 'Print the void report'}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                        <StackPanel>
+                                            <Border Classes="table-head">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <table:ArgoTableHeader Header="{loc:Loc Voided}" ColumnName="When" ColumnWidth="160"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc Record}" ColumnName="Record" ColumnWidth="190"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount" ColumnWidth="120"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc 'Voided by'}" ColumnName="By" ColumnWidth="120"
+                                                                           IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc Reason}" ColumnName="Reason" ColumnWidth="320"
+                                                                           IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding VoidRows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:BirVoidRow">
+                                                        <Border Classes="table-row">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <table:ArgoTableCell Text="{Binding When}" ColumnWidth="160" />
+                                                                <table:ArgoTableCell ColumnWidth="190">
+                                                                    <table:ArgoTableCell.CellContent>
+                                                                        <StackPanel Margin="0,8" Spacing="2" VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding Record}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                            <TextBlock Text="{Binding Party}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                        </StackPanel>
+                                                                    </table:ArgoTableCell.CellContent>
+                                                                </table:ArgoTableCell>
+                                                                <table:ArgoTableCell Text="{Binding Amount}" ColumnWidth="120" />
+                                                                <table:ArgoTableCell Text="{Binding By}" ColumnWidth="120" />
+                                                                <table:ArgoTableCell ColumnWidth="320" ShowSeparator="False">
+                                                                    <table:ArgoTableCell.CellContent>
+                                                                        <TextBlock Text="{Binding Reason}" FontSize="13" TextWrapping="Wrap" Margin="0,8"
+                                                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                    </table:ArgoTableCell.CellContent>
+                                                                </table:ArgoTableCell>
                                                             </StackPanel>
                                                         </Border>
                                                     </DataTemplate>

@@ -2859,7 +2859,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// Deletes an expense or revenue with its receipt, taking back the stock it moved the way
     /// editing its lines down to nothing would, and records the undo.
     /// </summary>
-    protected void DeleteTransactionWithUndo<T>(CompanyData companyData, List<T> list, T transaction, bool isExpense)
+    protected void DeleteTransactionWithUndo<T>(CompanyData companyData, List<T> list, T transaction, bool isExpense,
+        string? description = null, Action? alsoRemove = null, Action? alsoRestore = null)
         where T : Transaction
     {
         TrackImportedRecordDeleted(transaction);
@@ -2877,7 +2878,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         // The queued conversion leaves with the row and comes back with it as it was, keeping the
         // date whose rate it waits for.
         RemoveWithUndo(companyData, list, transaction,
-            $"Delete {(isExpense ? "expense" : "revenue")} {transaction.Id}",
+            description ?? $"Delete {(isExpense ? "expense" : "revenue")} {transaction.Id}",
             () => RaiseTransactionDeleted(),
             onRemove: () =>
             {
@@ -2891,9 +2892,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                     assets = ExpenseAssetLink.RemoveFor(companyData, transaction.Id);
                 stockChanges = AdjustInventoryForEdit(companyData, transaction, transaction.LineItems, [], isExpense, reason);
                 followed = FollowMove(companyData, transaction, CounterpartyIdOf(transaction), transaction.Date);
+                alsoRemove?.Invoke();
             },
             onRestore: () =>
             {
+                alsoRestore?.Invoke();
                 followed?.Invoke();
                 foreach (var receipt in receipts)
                     companyData.Receipts.RestoreRecord(receipt);

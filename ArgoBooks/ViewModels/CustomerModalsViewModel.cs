@@ -273,15 +273,18 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var withholding = data?.Settings.Company.Philippines?.WithholdingCustomers.FirstOrDefault(w => w.CustomerId == customerId);
         ModalWithholds = withholding != null;
         ModalWithholdingPercent = (withholding?.Percent ?? 2m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        LoadAtc(withholding);
     }
 
     private void SaveWithholding(CompanyData data, string oldId, string newId)
     {
         if (!IsBirCompany || data.Settings.Company.Philippines is not { } ph)
             return;
+        var before = WithholdingOf(ph, oldId, newId);
         ph.WithholdingCustomers.RemoveAll(w => w.CustomerId == oldId || w.CustomerId == newId);
         if (ModalWithholds && decimal.TryParse(ModalWithholdingPercent, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var percent) && percent > 0)
             ph.WithholdingCustomers.Add(new Core.Models.Philippines.BirWithholdingCustomer { CustomerId = newId, Percent = percent });
+        RecordWithholdingChange(data, ph, before, newId);
     }
 
     private static CustomerIndia? Copy(CustomerIndia? india) => india == null ? null : india with { };
@@ -299,7 +302,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string FirstName, string LastName, string CompanyName, string Email, string Phone,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
-        string Tags, bool AvatarChanged, string TaxNumber, bool Withholds, string WithholdingPercent);
+        string Tags, bool AvatarChanged, string TaxNumber, bool Withholds, string WithholdingPercent, string? WithholdingAtc);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -307,7 +310,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalFirstName, ModalLastName, ModalCompanyName, ModalEmail, ModalPhone,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
-        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber, ModalWithholds, ModalWithholdingPercent);
+        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber, ModalWithholds, ModalWithholdingPercent, ModalWithholdingAtc?.Code);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -1504,6 +1507,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalTaxNumber = string.Empty;
         ModalWithholds = false;
         ModalWithholdingPercent = "2";
+        ModalWithholdingAtc = null;
         ModalEmail = string.Empty;
         ModalPhone = string.Empty;
         ModalStreetAddress = string.Empty;

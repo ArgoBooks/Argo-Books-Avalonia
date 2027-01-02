@@ -237,6 +237,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 await ShowLoanInterestNoticeAsync();
                 return;
             }
+            if (OpenBirVoidInstead(item.Id, enterAgain: true))
+                return;
             await WaitForReceiptsAsync();
             if (LoadIntoForm(item) is not { } expense) return;
 
@@ -384,6 +386,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 await ShowLoanInterestNoticeAsync();
                 return;
             }
+            if (OpenBirVoidInstead(item.Id, enterAgain: false))
+                return;
 
             var message = "Are you sure you want to delete this expense?\n\nID: {0}\nProduct: {1}\nAmount: {2}".TranslateFormat(item.Id, item.ProductDescription, item.TotalFormatted);
             var gst = App.CompanyManager?.CompanyData?.Expenses.FirstOrDefault(e => e.Id == item.Id)?.Gst;
