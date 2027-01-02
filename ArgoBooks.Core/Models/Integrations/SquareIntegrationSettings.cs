@@ -15,6 +15,11 @@ public class SquareIntegrationSettings
     [JsonPropertyName("merchantId")]
     public string? MerchantId { get; set; }
 
+    /// <summary>The currency the Square account takes payments in, such as CAD.</summary>
+    [JsonPropertyName("currency")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Currency { get; set; }
+
     /// <summary>The token this company file sends to argorobots.com, which keeps the Square tokens itself.</summary>
     [JsonPropertyName("connectionToken")]
     public string? ConnectionToken { get; set; }
@@ -49,6 +54,10 @@ public class SquareIntegrationSettings
     /// <summary>Square payouts that have been imported, so a bank statement's deposit is recognised instead of counted twice.</summary>
     [JsonPropertyName("importedPayouts")]
     public List<SquarePayoutRecord> ImportedPayouts { get; set; } = [];
+
+    /// <summary>The days brought in lately, each with what Square sent for it, so a later sync can tell which days changed.</summary>
+    [JsonPropertyName("importedDays")]
+    public List<SquareImportedDay> ImportedDays { get; set; } = [];
 
     /// <summary>The most recent syncs, newest first, for the sync status list.</summary>
     [JsonPropertyName("syncHistory")]
@@ -112,4 +121,18 @@ public class SquarePayoutRecord
     /// <summary>The day Square says the money reaches the bank.</summary>
     [JsonPropertyName("arrivalDate")]
     public DateTime ArrivalDate { get; set; }
+}
+
+/// <summary>One location's day as a sync brought it in.</summary>
+public class SquareImportedDay
+{
+    [JsonPropertyName("locationId")]
+    public string LocationId { get; set; } = string.Empty;
+
+    [JsonPropertyName("date")]
+    public DateTime Date { get; set; }
+
+    /// <summary>A short digest of the day's figures, which changes when a late order or a refund reaches Square.</summary>
+    [JsonPropertyName("fingerprint")]
+    public string Fingerprint { get; set; } = string.Empty;
 }
