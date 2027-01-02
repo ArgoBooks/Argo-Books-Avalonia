@@ -156,6 +156,9 @@ public sealed record SetupSections
     /// <summary>The setting that leaves out donors whose year's gifts come to less than a set amount; off where the law decides who needs a document.</summary>
     public bool MinimumGift { get; init; } = true;
 
+    /// <summary>The same setting, applied by the country's rules to each tax year rather than by the receipts page to the calendar year.</summary>
+    public bool MinimumByTaxYear { get; init; }
+
     /// <summary>The Gift Aid page, for donors' declarations and the tax claimed back on their gifts.</summary>
     public bool GiftAid { get; init; }
 }

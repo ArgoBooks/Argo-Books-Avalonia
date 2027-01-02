@@ -163,7 +163,7 @@ public partial class NonprofitSetupModalViewModel(NonprofitChanges changes) : Vi
         RegistrationFields = _rules.RegistrationFields(t).Select(f => new RegistrationFieldRow(f, setup.Field(f.Key))).ToList();
         ShowsLocation = _rules.Sections.LocationIssued;
         ShowsEventCosts = _rules.Sections.EventCosts;
-        ShowsMinimum = _rules.Sections.MinimumGift;
+        ShowsMinimum = _rules.Sections.MinimumGift || _rules.Sections.MinimumByTaxYear;
         NameOnFile = setup.NameOnFile ?? company.Name;
         AddressOnFile = setup.AddressOnFile ?? string.Join("\n", new[]
         {
