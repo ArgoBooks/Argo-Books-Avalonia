@@ -192,7 +192,7 @@ public partial class InvoiceHtmlRenderer(
             else if (spain)
                 Spain.SpanishInvoiceHtml.AddTo(context, invoice, customer, companyData, labels!, editable);
             var page = ProcessTemplate(html, context);
-            return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : colombia ? Colombia.ColombiaInvoiceHtml.Finish(page, marks) : page);
+            return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : colombia ? Colombia.ColombiaInvoiceHtml.Finish(page, marks, Colombia.ColombiaInvoiceHtml.HasNoDueDate(labels!)) : page);
         }
 
         // Three copies print the whole document once for each label, one after another in the same file.

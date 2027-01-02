@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Colombian;
@@ -70,9 +71,34 @@ public static class ColombiaInvoiceHtml
         + "@media print { [data-einvoice] td:has(> img[alt=\"QR\"]) { display: none; } .dian-pages > tbody > tr > td { page-break-inside: auto !important; break-inside: auto !important; } "
         + ".dian-pages > tbody > tr > td > table[role=presentation] { background: #fff !important; } .dian-pages > tbody > tr > td > table[role=presentation] > tbody > tr > td { padding: 0 !important; } }</style>";
 
-    /// <summary>The finished page, whose printed copy repeats the QR code and the CUFE, CUDE or CUDS at the foot of every page, as annex 1.9 section 11.7 asks.</summary>
-    public static string Finish(string page, EInvoicePrintout? marks)
+    /// <summary>True for a nota crédito, nota débito or documento soporte, which is settled on the day it is issued and so carries no due date.</summary>
+    public static bool HasNoDueDate(DocumentLabels labels) =>
+        labels.DocumentName is "Nota crédito electrónica" or "Nota débito electrónica" or "Documento soporte electrónico";
+
+    /// <summary>The page without its due date, whichever way the template lays the date out: a table row, a paragraph or a pair of grid cells.</summary>
+    public static string WithoutDueDate(string page)
     {
+        foreach (var pattern in DueDatePatterns)
+        {
+            var cut = pattern.Replace(page, string.Empty, 1);
+            if (cut.Length != page.Length)
+                return cut;
+        }
+        return page;
+    }
+
+    private static readonly Regex[] DueDatePatterns =
+    [
+        new(@"<tr\b(?:(?!</?tr\b).)*?data-field=""dueDate""(?:(?!</tr>).)*?</tr>", RegexOptions.Singleline | RegexOptions.CultureInvariant),
+        new(@"<p\b(?:(?!</?p\b).)*?data-field=""dueDate"".*?</p>", RegexOptions.Singleline | RegexOptions.CultureInvariant),
+        new(@"<span[^>]*>[^<]*</span>\s*<span[^>]*><span data-field=""dueDate""[^>]*>[^<]*</span></span>", RegexOptions.CultureInvariant),
+    ];
+
+    /// <summary>The finished page, whose printed copy repeats the QR code and the CUFE, CUDE or CUDS at the foot of every page, as annex 1.9 section 11.7 asks.</summary>
+    public static string Finish(string page, EInvoicePrintout? marks, bool dropDueDate = false)
+    {
+        if (dropDueDate)
+            page = WithoutDueDate(page);
         var head = page.IndexOf("</head>", StringComparison.Ordinal);
         if (head < 0)
             return page;
