@@ -279,6 +279,9 @@ public partial class App : Application
     public static Gstr1ChangesModalViewModel? Gstr1ChangesModalViewModel => _appShellViewModel?.Gstr1ChangesModalViewModel;
 
     public static Gstr3bModalViewModel? Gstr3bModalViewModel => _appShellViewModel?.Gstr3bModalViewModel;
+    public static SpainReturnModalViewModel? SpainReturnModalViewModel => _appShellViewModel?.SpainReturnModalViewModel;
+    public static VerifactuRecordsModalViewModel? VerifactuRecordsModalViewModel => _appShellViewModel?.VerifactuRecordsModalViewModel;
+    public static VerifactuDeclarationModalViewModel? VerifactuDeclarationModalViewModel => _appShellViewModel?.VerifactuDeclarationModalViewModel;
     public static Gstr9ModalViewModel? Gstr9ModalViewModel => _appShellViewModel?.Gstr9ModalViewModel;
     public static ShareOnWhatsAppViewModel? ShareOnWhatsAppViewModel => _appShellViewModel?.ShareOnWhatsAppViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
@@ -1241,6 +1244,10 @@ public partial class App : Application
     public static Controls.ColumnWidths.CompareTableColumnWidths CompareColumnWidths { get; } = new();
     public static Controls.ColumnWidths.FranchiseesTableColumnWidths FranchiseesColumnWidths { get; } = new();
     public static Controls.ColumnWidths.RoyaltiesTableColumnWidths RoyaltiesColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.FundsTableColumnWidths FundsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.GrantsTableColumnWidths GrantsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.DonationReceiptsTableColumnWidths DonationReceiptsColumnWidths { get; } = new();
+    public static Controls.ColumnWidths.GiftAidTableColumnWidths GiftAidColumnWidths { get; } = new();
     public static Controls.ColumnWidths.SalesTaxTableColumnWidths SalesTaxColumnWidths { get; } = new();
     public static Controls.ColumnWidths.EmployeesTableColumnWidths EmployeesColumnWidths { get; } = new();
 
@@ -1313,8 +1320,13 @@ public partial class App : Application
     private static RoyaltyRollUpPageViewModel? _royaltyRollUpPageViewModel;
     private static FranchiseesPageViewModel? _franchiseesPageViewModel;
     private static RoyaltiesPageViewModel? _royaltiesPageViewModel;
+    private static FundsPageViewModel? _fundsPageViewModel;
+    private static GrantsPageViewModel? _grantsPageViewModel;
+    private static DonationReceiptsPageViewModel? _donationReceiptsPageViewModel;
+    private static GiftAidPageViewModel? _giftAidPageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
     private static GstReturnsPageViewModel? _gstReturnsPageViewModel;
+    private static SpainReturnsPageViewModel? _spainReturnsPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
     private static RentalRecordsPageViewModel? _rentalRecordsPageViewModel;
     private static ReturnsPageViewModel? _returnsPageViewModel;
@@ -1333,10 +1345,11 @@ public partial class App : Application
             _revenuePageViewModel, _expensesPageViewModel, _invoicesPageViewModel, _quotesPageViewModel,
             _bankMatchingPageViewModel, _productsPageViewModel, _stockLevelsPageViewModel, _locationsPageViewModel,
             _stockAdjustmentsPageViewModel, _purchaseOrdersPageViewModel, _categoriesPageViewModel,
-            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _rentalInventoryPageViewModel,
+            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _spainReturnsPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
             _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
-            _mileagePageViewModel, _royaltyRollUpPageViewModel, _franchiseesPageViewModel, _royaltiesPageViewModel
+            _mileagePageViewModel, _royaltyRollUpPageViewModel, _franchiseesPageViewModel, _royaltiesPageViewModel,
+            _fundsPageViewModel, _grantsPageViewModel, _donationReceiptsPageViewModel, _giftAidPageViewModel
         })
             (vm as ICleanupViewModel)?.Cleanup();
 
@@ -1362,6 +1375,7 @@ public partial class App : Application
         _assetsPageViewModel = null;
         _salesTaxPageViewModel = null;
         _gstReturnsPageViewModel = null;
+        _spainReturnsPageViewModel = null;
         _rentalInventoryPageViewModel = null;
         _rentalRecordsPageViewModel = null;
         _returnsPageViewModel = null;
@@ -1375,6 +1389,10 @@ public partial class App : Application
         _royaltyRollUpPageViewModel = null;
         _franchiseesPageViewModel = null;
         _royaltiesPageViewModel = null;
+        _fundsPageViewModel = null;
+        _grantsPageViewModel = null;
+        _donationReceiptsPageViewModel = null;
+        _giftAidPageViewModel = null;
 
         // The "N recurring invoices were generated" banner count is process-wide static state.
         RecurringInvoiceService.ClearPendingGenerated();
@@ -3410,7 +3428,8 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.India,
             Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
                 Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1),
-            CompanyManager.CompanyData.Settings.Company.Czech);
+            CompanyManager.CompanyData.Settings.Company.Czech,
+            CompanyManager.CompanyData.Settings.Company.Spain);
     }
 
     /// <summary>
@@ -4417,12 +4436,12 @@ public partial class App : Application
             _mainWindowViewModel?.HideLoading();
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportAbandoned, "bank-matching:cancelled");
         }
-        catch (UnreadableStatementFileException)
+        catch (UnreadableStatementFileException ex)
         {
             _mainWindowViewModel?.HideLoading();
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, $"bank-matching:unreadable:{ext.TrimStart('.')}");
             _ = ImportDiagnosticOffer.SendAsync(filePath, $"bank-matching:unreadable:{ext.TrimStart('.')}");
-            await ShowInfoDialogAsync("Import Bank Statement".Translate(), ImportRescueMessages.UnreadableFile);
+            await ShowInfoDialogAsync("Import Bank Statement".Translate(), ImportRescueMessages.UnreadableStatement(ex));
         }
         catch (Exception ex)
         {
@@ -4534,8 +4553,14 @@ public partial class App : Application
     /// </summary>
     /// <param name="recognized">Given the Czech bank statement the file turned out to be, which names its bank and account.</param>
     internal static async Task<List<Core.Models.BankMatching.BankStatementLine>?> ReadStatementFileAsync(string filePath,
-        Action<Core.Services.Czech.CzechStatement>? recognized = null)
+        Action<Core.Services.Czech.CzechStatement>? recognized = null, Action<Core.Services.Spain.Norma43Statement>? norma43 = null)
     {
+        if (Core.Services.Spain.Norma43Reader.IsNorma43File(filePath))
+        {
+            var statements = await Task.Run(() => Core.Services.Spain.Norma43Reader.Read(filePath));
+            if (statements.Count > 0) norma43?.Invoke(statements[0]);
+            return statements.SelectMany(s => s.Lines).ToList();
+        }
         if (OfxStatementReader.IsOfxFile(filePath))
             return await Task.Run(() => OfxStatementReader.Read(filePath));
         if (QifStatementReader.IsQifFile(filePath))
@@ -5904,7 +5929,13 @@ public partial class App : Application
             _insightsPageViewModel.HasPremium = _appShellViewModel?.SidebarViewModel.HasTrialFeatures ?? false;
             return new InsightsPage { DataContext = _insightsPageViewModel };
         });
-        navigationService.RegisterPage("Reports", _ => new ReportsPage { DataContext = _reportsPageViewModel ??= new ReportsPageViewModel() });
+        navigationService.RegisterPage("Reports", param =>
+        {
+            _reportsPageViewModel ??= new ReportsPageViewModel();
+            if (param is ReportTemplateRequest request)
+                _reportsPageViewModel.SelectTemplateCommand.Execute(request.TemplateName);
+            return new ReportsPage { DataContext = _reportsPageViewModel };
+        });
 
         // Transactions Section
         navigationService.RegisterPage("Revenue", param =>
@@ -5977,6 +6008,30 @@ public partial class App : Application
             _royaltiesPageViewModel ??= new RoyaltiesPageViewModel(_appShellViewModel?.FranchiseHub);
             _royaltiesPageViewModel.Load();
             return new RoyaltiesPage { DataContext = _royaltiesPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.Funds, _ =>
+        {
+            _fundsPageViewModel ??= new FundsPageViewModel(_appShellViewModel?.NonprofitHub);
+            _fundsPageViewModel.Load();
+            return new FundsPage { DataContext = _fundsPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.Grants, _ =>
+        {
+            _grantsPageViewModel ??= new GrantsPageViewModel(_appShellViewModel?.NonprofitHub);
+            _grantsPageViewModel.Load();
+            return new GrantsPage { DataContext = _grantsPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.DonationReceipts, _ =>
+        {
+            _donationReceiptsPageViewModel ??= new DonationReceiptsPageViewModel(_appShellViewModel?.NonprofitHub);
+            _donationReceiptsPageViewModel.Load();
+            return new DonationReceiptsPage { DataContext = _donationReceiptsPageViewModel };
+        });
+        navigationService.RegisterPage(PageNames.GiftAid, _ =>
+        {
+            _giftAidPageViewModel ??= new GiftAidPageViewModel(_appShellViewModel?.NonprofitHub);
+            _giftAidPageViewModel.Load();
+            return new GiftAidPage { DataContext = _giftAidPageViewModel };
         });
         navigationService.RegisterPage("Quotes", param =>
         {
@@ -6188,7 +6243,9 @@ public partial class App : Application
         navigationService.RegisterPage("Assets", _ => new AssetsPage { DataContext = _assetsPageViewModel ??= new AssetsPageViewModel() });
         navigationService.RegisterPage("SalesTax", _ => GstReturnsPageViewModel.AppliesTo(CompanyManager?.CompanyData)
             ? new GstReturnsPage { DataContext = _gstReturnsPageViewModel ??= new GstReturnsPageViewModel() }
-            : new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
+            : SpainReturnsPageViewModel.AppliesTo(CompanyManager?.CompanyData)
+                ? new SpainReturnsPage { DataContext = _spainReturnsPageViewModel ??= new SpainReturnsPageViewModel() }
+                : new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
 
         // Rentals Section
         navigationService.RegisterPage("RentalInventory", _ => new RentalInventoryPage { DataContext = _rentalInventoryPageViewModel ??= new RentalInventoryPageViewModel() });

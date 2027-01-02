@@ -67,8 +67,9 @@ public static class InvoiceTotalsService
         return BalanceFrom(invoice, SumInInvoiceCurrency(invoice, counted));
     }
 
+    // IRPF a Spanish customer withholds is paid to the AEAT for the business, so it is never owed by the customer.
     private static decimal BalanceFrom(Invoice invoice, (decimal Paid, decimal Refunded, decimal Credited, decimal WrittenOff) sums) =>
-        Math.Max(0, invoice.Total - sums.Paid - sums.Credited - sums.WrittenOff);
+        Math.Max(0, invoice.Total - (invoice.Spain?.Withheld ?? 0m) - sums.Paid - sums.Credited - sums.WrittenOff);
 
     // A missing currency counts as USD and the codes compare without regard to case, as the payment portal compares them.
     private static bool MatchesInvoiceCurrency(Invoice invoice, Payment p) =>

@@ -141,6 +141,13 @@
                                          IsCollapsible="True"
                                          Items="{Binding FranchiseItems}"
                                          IsVisible="{Binding ShowFranchise}" />
+                <!-- Nonprofit Section, high up since funds, grants and receipts are what a nonprofit opens most -->
+                <controls:SidebarSection Title="{loc:Loc Nonprofit}"
+                                         SectionKey="Nonprofit"
+                                         IsCollapsed="{Binding IsCollapsed}"
+                                         IsCollapsible="True"
+                                         Items="{Binding NonprofitItems}"
+                                         IsVisible="{Binding ShowNonprofit}" />
 
                 <!-- Expenses Section -->
                 <controls:SidebarSection Title="{loc:Loc Expenses}"

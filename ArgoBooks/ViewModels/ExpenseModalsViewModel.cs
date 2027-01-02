@@ -529,6 +529,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         UsdConversion.Apply(companyData, expense, SaveRate);
         ApplyBillChoice(expense);
         expense.Gst = IndiaExpense.GstToSave(null);
+        Nonprofit.ApplyTo(expense);
         ReverseChargePurchases.Issue(companyData, expense);
         var issued = ReverseChargePurchases.Issued(null, expense.Gst);
         expense.Tds = SupplierTds.DeductionFor(companyData, expense);
@@ -635,6 +636,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.OriginalCurrency = SaveCurrency;
         ApplyBillChoice(expense);
         expense.Gst = IndiaExpense.GstToSave(expense.Gst);
+        Nonprofit.ApplyTo(expense);
         ReverseChargePurchases.Issue(companyData, expense);
         var issued = ReverseChargePurchases.Issued(original.Gst, expense.Gst);
         var laterTds = SupplierTds.RedoAfterEdit(companyData, expense, original.CounterpartyId, original.Date);
@@ -903,6 +905,10 @@ internal class TransactionState
     public bool StockCostAfterDiscount { get; set; }
     public ExpenseGst? Gst { get; set; }
     public SupplierTdsDeduction? Tds { get; set; }
+    public string? FundId { get; set; }
+    public string? GrantId { get; set; }
+    // A revenue's gift details; the form puts a new object on each save, so the old one stays as it was.
+    public Core.Models.Nonprofit.DonationGift? Gift { get; set; }
 
     /// <summary>The fields an edit can change that every transaction has. The caller adds anything of its own.</summary>
     public static TransactionState Capture(Transaction transaction, string? counterpartyId) => new()
@@ -935,7 +941,9 @@ internal class TransactionState
         ShippingCostUSD = transaction.ShippingCostUSD,
         TaxAmountUSD = transaction.TaxAmountUSD,
         DiscountUSD = transaction.DiscountUSD,
-        FeeUSD = transaction.FeeUSD
+        FeeUSD = transaction.FeeUSD,
+        FundId = transaction.FundId,
+        GrantId = transaction.GrantId
     };
 
     private static SupplyPlace? CopyOf(SupplyPlace? place) =>
@@ -972,5 +980,7 @@ internal class TransactionState
         transaction.TaxAmountUSD = TaxAmountUSD;
         transaction.DiscountUSD = DiscountUSD;
         transaction.FeeUSD = FeeUSD;
+        transaction.FundId = FundId;
+        transaction.GrantId = GrantId;
     }
 }

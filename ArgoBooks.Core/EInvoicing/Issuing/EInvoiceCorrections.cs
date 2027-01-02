@@ -52,6 +52,7 @@ public static class EInvoiceCorrections
     public static CorrectionIssued Issue(CompanyData data, Invoice invoice, CorrectionNote note, SalesTaxRulesService? rules = null)
     {
         CorrectionNotes.FigureCorrection(data, invoice, note, rules);
+        note.IrpfChange = Services.Spain.SpainCompany.IrpfChange(data, invoice, note);
         if (string.IsNullOrEmpty(note.Id))
             SaveDraft(data, note);
 

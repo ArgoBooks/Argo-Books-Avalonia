@@ -98,6 +98,9 @@ public interface ITransactionModalsViewModel
     IndiaExpenseViewModel? IndiaExpense { get; }
     ItalySelfInvoiceViewModel? ItalySelfInvoice { get; }
 
+    /// <summary>The fund, grant and gift fields, shown only for a nonprofit.</summary>
+    NonprofitFormViewModel Nonprofit { get; }
+
     string SubtotalFormatted { get; }
     string TaxAmountFormatted { get; }
     string ShippingAmountFormatted { get; }

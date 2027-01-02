@@ -301,8 +301,8 @@ public static class SupplierTds
             : a.Payment == b.Payment && a.SectionCode == b.SectionCode && a.Base == b.Base && a.NoPan == b.NoPan && a.Form141 == b.Form141
               && a.Rows.SequenceEqual(b.Rows);
 
-    /// <summary>What the supplier is paid for an expense: its total less the TDS taken from it.</summary>
-    public static decimal PaidToSupplier(Expense expense) => expense.Total - (expense.Tds?.Total ?? 0m);
+    /// <summary>What the supplier is paid for an expense: its total less the TDS, or Spain's IRPF, taken from it.</summary>
+    public static decimal PaidToSupplier(Expense expense) => expense.Total - (expense.Tds?.Total ?? 0m) - (expense.Spain?.Amount ?? 0m);
 
     /// <summary>A saved expense as the TDS rules see it, its amounts in rupees.</summary>
     public static TdsBill BillOf(Expense expense, decimal total) =>

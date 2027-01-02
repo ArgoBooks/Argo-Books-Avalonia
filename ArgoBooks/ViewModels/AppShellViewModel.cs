@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.DueDates;
+using ArgoBooks.Core.Services.Nonprofit;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels.Dashboard;
@@ -61,6 +62,7 @@ public partial class AppShellViewModel : ViewModelBase
     private SgPayrollHubViewModel? _sgPayrollHub;
     private IePayrollHubViewModel? _iePayrollHub;
     private FranchiseHubViewModel? _franchiseHub;
+    private NonprofitHubViewModel? _nonprofitHub;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -80,6 +82,9 @@ public partial class AppShellViewModel : ViewModelBase
     private Gstr1ModalViewModel? _gstr1ModalViewModel;
     private Gstr1ChangesModalViewModel? _gstr1ChangesModalViewModel;
     private Gstr3bModalViewModel? _gstr3bModalViewModel;
+    private SpainReturnModalViewModel? _spainReturnModalViewModel;
+    private VerifactuRecordsModalViewModel? _verifactuRecordsModalViewModel;
+    private VerifactuDeclarationModalViewModel? _verifactuDeclarationModalViewModel;
     private Gstr9ModalViewModel? _gstr9ModalViewModel;
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
     private ReferFriendModalViewModel? _referFriendModalViewModel;
@@ -804,6 +809,20 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public NonprofitHubViewModel NonprofitHub
+    {
+        get
+        {
+            if (_nonprofitHub == null)
+            {
+                _nonprofitHub = new NonprofitHubViewModel();
+                _nonprofitHub.Changed += RaiseUnsavedChanges;
+                OnPropertyChanged();
+            }
+            return _nonprofitHub;
+        }
+    }
+
     public IePayrollHubViewModel IePayrollHub
     {
         get
@@ -1027,6 +1046,45 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _gstr3bModalViewModel;
+        }
+    }
+
+    public SpainReturnModalViewModel SpainReturnModalViewModel
+    {
+        get
+        {
+            if (_spainReturnModalViewModel == null)
+            {
+                _spainReturnModalViewModel = new SpainReturnModalViewModel();
+                OnPropertyChanged();
+            }
+            return _spainReturnModalViewModel;
+        }
+    }
+
+    public VerifactuRecordsModalViewModel VerifactuRecordsModalViewModel
+    {
+        get
+        {
+            if (_verifactuRecordsModalViewModel == null)
+            {
+                _verifactuRecordsModalViewModel = new VerifactuRecordsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _verifactuRecordsModalViewModel;
+        }
+    }
+
+    public VerifactuDeclarationModalViewModel VerifactuDeclarationModalViewModel
+    {
+        get
+        {
+            if (_verifactuDeclarationModalViewModel == null)
+            {
+                _verifactuDeclarationModalViewModel = new VerifactuDeclarationModalViewModel();
+                OnPropertyChanged();
+            }
+            return _verifactuDeclarationModalViewModel;
         }
     }
 
@@ -1778,11 +1836,21 @@ public partial class AppShellViewModel : ViewModelBase
             showInventory: visible.Inventory,
             showRentals: visible.Rentals,
             showPayroll: visible.Payroll,
-            franchise: Core.Services.Franchise.FranchisePack.RoleOf(App.CompanyManager?.CompanyData));
+            franchise: Core.Services.Franchise.FranchisePack.RoleOf(App.CompanyManager?.CompanyData),
+            showNonprofit: NonprofitPack.IsOn(settings));
 
-        // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
+        // The page is named for the country's donor document, such as a US nonprofit's acknowledgments.
+        if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.DonationReceipts) is { } receipts)
+            receipts.Text = NonprofitCountries.For(settings).SidebarName;
+        // Gift Aid is a UK scheme, so only a UK charity has the page.
+        if (SidebarViewModel.NonprofitItems.FirstOrDefault(i => i.PageName == PageNames.GiftAid) is { } giftAid)
+            giftAid.IsVisible = NonprofitPack.IsOn(settings) && NonprofitCountries.For(settings).Sections.GiftAid;
+
+        // An Indian company with a GST registration files GST returns and a Spanish company files AEAT models, so each has its own returns page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)
-            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel : "Sales Tax";
+            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel
+                : SpainReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? SpainReturnsPageViewModel.SidebarLabel
+                : "Sales Tax";
 
         RefreshPayrollAccess(settings);
     }
