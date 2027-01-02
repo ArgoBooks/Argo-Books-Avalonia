@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="288" d:DesignHeight="300"
+             x:Class="ArgoBooks.Controls.SpainInvoiceOptions"
+             x:DataType="vm:InvoiceModalsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.sidebar-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The editor sidebar's IRPF section for a Spanish professional, between CURRENCY and DISPLAY. -->
+    <StackPanel Spacing="8">
+        <TextBlock Text="IRPF" Classes="sidebar-label" Margin="0" />
+        <CheckBox IsChecked="{Binding SpainWithholds}">
+            <TextBlock Text="{Binding SpainWithholdsText}" TextWrapping="Wrap" />
+        </CheckBox>
+        <TextBlock Text="{Binding SpainRateLine}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,6">
+            <Grid ColumnDefinitions="Auto,6,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                          Foreground="{DynamicResource InfoBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding SpainWithholdingLine}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -12,9 +12,9 @@ namespace ArgoBooks.Core.Services.InvoiceTemplates;
 public partial class InvoiceHtmlRenderer
 {
     /// <summary>Renders an e-invoicing corrective document with the invoice's own template: the lines it changes, its totals and its country's marks.</summary>
-    /// <param name="preparedInLine">True when the page is printed to a PDF on the free plan, which adds the "Prepared in Argo Books" link at its foot.</param>
+    /// <param name="freePlanLine">True when the page is printed to a PDF on the free plan, which adds the free plan's line at its foot.</param>
     public string RenderCorrectionNote(CorrectionNote note, Invoice original, InvoiceTemplate template, CompanyData companyData,
-        string currencySymbol = "$", bool preparedInLine = false)
+        string currencySymbol = "$", bool freePlanLine = false)
     {
         var name = _t.Translate(DocumentName(note, companyData));
         var caps = string.IsNullOrWhiteSpace(template.HeaderText) || template.HeaderText.Where(char.IsLetter).All(char.IsUpper);
@@ -28,7 +28,7 @@ public partial class InvoiceHtmlRenderer
             ShowsSupplyDate = false
         };
         return Render(NoteDocument(note, original), template, companyData, currencySymbol, editable: false, labels, taxLines: null, india: null,
-            preparedInLine, EInvoicePrint.ForNote(companyData, note, original, _t));
+            freePlanLine, EInvoicePrint.ForNote(companyData, note, original, _t));
     }
 
     private static string DocumentName(CorrectionNote note, CompanyData data) =>

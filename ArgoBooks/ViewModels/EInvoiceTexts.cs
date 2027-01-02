@@ -34,6 +34,7 @@ public static class EInvoiceTexts
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "File made".Translate(),
         EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) != null => "Cancelled".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico => "Stamped".Translate(),
+        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Spain && record.Problems.Count > 0 => "Accepted with errors".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil && record.Ids.NfseCancelledAt != null => "Cancelled".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil && record.Ids.NfseReplacedBy != null => "Replaced".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil => "Issued".Translate(),
@@ -46,9 +47,10 @@ public static class EInvoiceTexts
         _ => "Not needed".Translate()
     };
 
-    // A cancelled or replaced NFS-e no longer counts, so its chip is grey.
+    // A Spanish record the AEAT accepted with errors still needs a corrected record, and a cancelled or replaced NFS-e no longer counts.
     public static EInvoiceChip Chip(EInvoiceRecord record) =>
-        record is { Country: EInvoiceCountry.Brazil, Status: EInvoiceStatus.Accepted } && (record.Ids.NfseCancelledAt != null || record.Ids.NfseReplacedBy != null)
+        record is { Country: EInvoiceCountry.Spain, Status: EInvoiceStatus.Accepted, Problems.Count: > 0 } ? EInvoiceChip.Waiting
+        : record is { Country: EInvoiceCountry.Brazil, Status: EInvoiceStatus.Accepted } && (record.Ids.NfseCancelledAt != null || record.Ids.NfseReplacedBy != null)
             ? EInvoiceChip.Neutral
             : Chip(record.Status);
 
@@ -79,7 +81,7 @@ public static class EInvoiceTexts
         ?? ids.FinaElectronicId ?? ids.Jir ?? ids.B2BrouterId ?? ids.InvopopId
         // Slovak and Croatian files carry a UUID too, but only a Mexican CFDI is known by it.
         ?? (ids.FacturapiId != null ? ids.Uuid : null)
-        ?? ids.NfseKey;
+        ?? ids.Csv ?? ids.NfseKey;
 
     /// <summary>The panel's heading: the system's name, or Croatia's fiscalisation for a receipt to a consumer.</summary>
     public static string SystemTitle(EInvoiceRecord record, Customer? customer) =>
@@ -148,6 +150,14 @@ public static class EInvoiceTexts
             Add("Replaces".Translate(), ids.NfseReplaces);
             Add("Replaced by".Translate(), ids.NfseReplacedBy);
         }
+        if (record.Country == EInvoiceCountry.Spain)
+        {
+            Add("Record".Translate(), ids.Cancellation ? "Cancellation (RegistroAnulacion)".Translate() : "{0} (RegistroAlta)".TranslateFormat(ids.InvoiceType ?? "F1"));
+            Add("Fingerprint (huella)".Translate(), ids.Huella);
+            Add("Chained to".Translate(), ids.PreviousHuella ?? "First record".Translate());
+            Add("Record time".Translate(), ids.RecordTime);
+            Add("AEAT's receipt (CSV)".Translate(), ids.Csv);
+        }
         return fields;
     }
 
@@ -188,6 +198,12 @@ public static class EInvoiceTexts
                 "Facturapi stamped this test CFDI on {0} at {1}. Test CFDIs never reach the SAT and don't count for tax.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico =>
                 "Facturapi stamped the CFDI on {0} at {1} and sent it to the SAT. Your customer can check it with the folio fiscal below.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Spain && record.Problems.Count > 0 =>
+                "The AEAT took the record on {0} at {1} but found errors in it. The invoice stands; send a corrected record (subsanación) to put the record right.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Spain =>
+                "The AEAT took the record on {0} at {1} and gave the receipt below. Your customer can check the invoice with the QR code.".TranslateFormat(day, time),
+            EInvoiceStatus.Rejected when record.Country == EInvoiceCountry.Spain =>
+                "The AEAT refused the record on {0} at {1}. The invoice still stands, so fix what is listed below and Argo sends the record again.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil && record.Ids.NfseCancelledAt is { } gone =>
                 "The Sefin Nacional registered the cancellation on {0} at {1}. The NFS-e no longer counts, and its DANFSe prints CANCELADA.".TranslateFormat(
                     DateFormatService.Format(Local(gone)), Local(gone).ToString("HH:mm", CultureInfo.InvariantCulture)),
@@ -233,6 +249,8 @@ public static class EInvoiceTexts
                 "Locked because it was fiscalised. A refund is made with a fiscalised credit note.".Translate(),
             EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) != null =>
                 "Cancelled with the SAT, so it stays as it is.".Translate(),
+            EInvoiceStatus.Accepted or EInvoiceStatus.Rejected when record.Country == EInvoiceCountry.Spain =>
+                "Locked because its record went to the AEAT. To change it, issue a factura rectificativa. If it should never have been issued, cancel its record.".Translate(),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil && (record.Ids.NfseCancelledAt != null || record.Ids.NfseReplacedBy != null) =>
                 "The NFS-e no longer counts, so the invoice stays as it is.".Translate(),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Brazil =>
@@ -255,6 +273,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Poland => "QR code I, printed with the KSeF number on every copy you give outside KSeF, so anyone can check the invoice.".Translate(),
         EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
         EInvoiceCountry.Mexico => "Printed on the invoice, so anyone can check it on the SAT's Verifica CFDI page.".Translate(),
+        EInvoiceCountry.Spain => "Printed at the top of the invoice under «QR tributario:», so your customer can check it on the AEAT's website.".Translate(),
         EInvoiceCountry.Brazil => "Printed at the top of the DANFSe, so anyone can check the NFS-e on the national portal.".Translate(),
         _ => "Printed on the invoice, so anyone can check it with {0}.".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
     };
@@ -269,7 +288,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Romania => "Factura",
         EInvoiceCountry.Croatia => "Račun",
         EInvoiceCountry.Slovakia => "Faktúra",
-        EInvoiceCountry.Mexico => "Factura",
+        EInvoiceCountry.Mexico or EInvoiceCountry.Spain => "Factura",
         EInvoiceCountry.Brazil => "NFS-e",
         _ => "Rechnung"
     };
@@ -285,6 +304,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => "OIB",
         EInvoiceCountry.Slovakia => "IČ DPH",
         EInvoiceCountry.Mexico => "RFC",
+        EInvoiceCountry.Spain => "NIF",
         EInvoiceCountry.Brazil => "CNPJ",
         _ => "USt-IdNr."
     };
@@ -300,6 +320,7 @@ public static class EInvoiceTexts
         EInvoiceCountry.Croatia => ("Osnovica", "PDV", "Ukupno"),
         EInvoiceCountry.Slovakia => ("Základ dane", "DPH", "Spolu"),
         EInvoiceCountry.Mexico => ("Subtotal", "IVA", "Total"),
+        EInvoiceCountry.Spain => ("Base imponible", "IVA", "Total factura"),
         EInvoiceCountry.Brazil => ("Valor do serviço", "ISS retido", "Valor líquido"),
         _ => ("Netto", "USt.", "Brutto")
     };

@@ -67,9 +67,10 @@ public static class InvoiceTotalsService
         return BalanceFrom(invoice, SumInInvoiceCurrency(invoice, counted));
     }
 
-    // ISS a Brazilian customer withholds is paid to the city for the business, so it is never owed by the customer.
+    // Tax the customer withholds (Spanish IRPF, Brazilian ISS) is paid to the authority for the business, so it is never owed by the customer.
     private static decimal BalanceFrom(Invoice invoice, (decimal Paid, decimal Refunded, decimal Credited, decimal WrittenOff) sums) =>
-        Math.Max(0, invoice.Total - (invoice.Brazil is { IssWithheld: true } brazil ? brazil.IssAmount : 0m) - sums.Paid - sums.Credited - sums.WrittenOff);
+        Math.Max(0, invoice.Total - (invoice.Spain?.Withheld ?? 0m) - (invoice.Brazil is { IssWithheld: true } brazil ? brazil.IssAmount : 0m)
+            - sums.Paid - sums.Credited - sums.WrittenOff);
 
     // A missing currency counts as USD and the codes compare without regard to case, as the payment portal compares them.
     private static bool MatchesInvoiceCurrency(Invoice invoice, Payment p) =>

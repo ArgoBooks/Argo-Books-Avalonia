@@ -177,6 +177,7 @@ public static class FilePickerTypes
             .. Core.Services.OfxStatementReader.Extensions.Select(e => "*" + e),
             .. Core.Services.QifStatementReader.Extensions.Select(e => "*" + e),
             .. Core.Services.Czech.CzechBankStatements.Extensions.Select(e => "*" + e),
+            .. Core.Services.Spain.Norma43Reader.OfferedExtensions.Select(e => "*" + e),
             .. Core.Services.StatementImages.Extensions.Select(e => "*" + e)
         ]
     };

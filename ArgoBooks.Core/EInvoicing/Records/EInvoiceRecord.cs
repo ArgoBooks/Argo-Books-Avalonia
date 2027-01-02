@@ -32,6 +32,8 @@ public enum EInvoiceFormat
     CisRacun,
     /// <summary>Mexico's CFDI 4.0, stamped by an authorised provider.</summary>
     Cfdi40,
+    /// <summary>Spain's VERI*FACTU invoice record (RegistroAlta or RegistroAnulacion), sent to the AEAT.</summary>
+    Verifactu,
     /// <summary>Brazil's DPS, which the Sefin Nacional turns into an NFS-e of the national standard.</summary>
     NfseNacional
 }
@@ -220,6 +222,30 @@ public class EInvoiceIdentifiers
     /// <summary>Facturapi's id for a Mexican CFDI, which its downloads and cancellation go through.</summary>
     [JsonPropertyName("facturapiId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FacturapiId { get; set; }
+
+    /// <summary>A Spanish record's fingerprint (huella): the SHA-256 of its own fields and the previous record's fingerprint.</summary>
+    [JsonPropertyName("huella")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Huella { get; set; }
+
+    /// <summary>The fingerprint of the record before it in the business's chain, or null for the first record.</summary>
+    [JsonPropertyName("previousHuella")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreviousHuella { get; set; }
+
+    /// <summary>When the Spanish record was made, with its time zone, exactly as the fingerprint took it (FechaHoraHusoGenRegistro).</summary>
+    [JsonPropertyName("recordTime")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RecordTime { get; set; }
+
+    /// <summary>The Spanish invoice type the record declares: F1 invoice, F2 simplified, R1 to R5 rectifying.</summary>
+    [JsonPropertyName("invoiceType")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InvoiceType { get; set; }
+
+    /// <summary>The secure verification code (CSV) the AEAT answered a batch of Spanish records with.</summary>
+    [JsonPropertyName("csv")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Csv { get; set; }
+
+    /// <summary>True for a Spanish cancellation record (RegistroAnulacion), which takes an invoice issued by mistake out of the chain's count.</summary>
+    [JsonPropertyName("cancellation")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Cancellation { get; set; }
 
     /// <summary>The number of the SAT certificate that sealed a Mexican CFDI's stamp.</summary>
     [JsonPropertyName("satCertificateNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

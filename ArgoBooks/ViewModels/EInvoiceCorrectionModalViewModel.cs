@@ -261,6 +261,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         BuildRows();
         Recalculate();
         ShowMexico(customer);
+        ShowSpain(customer);
         ShowBrazil(customer);
         IsOpen = true;
     }
@@ -377,6 +378,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         Totals.Add(TotalRow(total, figures.Before.Total, figures.After.Total, figures.Difference.Total, currency, true));
         if (IsBrazil)
             BrazilTotals(figures.Before, figures.After, currency);
+        var owed = figures.Difference.Total - AddSpainWithholding(figures, currency);
 
         var document = CorrectionDocuments.For(Country, Kind);
         DocumentName = document.Name.Translate();
@@ -387,7 +389,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         if (IsBrazil)
             NumberText = BrazilNumberText(number);
         IssueDateText = DateFormatService.Format(_note.Date);
-        InfoLine = Info(document, number, figures.Difference.Total, currency);
+        InfoLine = Info(document, number, owed, currency);
     }
 
     private List<LineItem> AfterLines()
@@ -424,6 +426,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (IsMexico)
             return MexicoInfo(number, difference, currency);
+        if (IsSpain)
+            return SpainInfo(number, difference, currency);
         if (IsBrazil)
             return BrazilInfo(number, difference, currency);
         var record = _invoice!.EInvoice!;

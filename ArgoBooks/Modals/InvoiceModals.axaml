@@ -196,6 +196,7 @@
                                             <!-- An Indian company's document, place of supply, reverse charge and transport. -->
                                             <controls:IndiaInvoiceOptions IsVisible="{Binding IsIndia}" />
                                             <controls:MexicoInvoiceOptions IsVisible="{Binding IsMexico}" />
+                                            <controls:SpainInvoiceOptions IsVisible="{Binding ShowsSpainIrpf}" />
                                             <controls:BrazilInvoiceOptions IsVisible="{Binding IsBrazil}" />
                                             <TextBlock Text="{Binding CroatianNotice}" IsVisible="{Binding ShowsCroatianNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
 

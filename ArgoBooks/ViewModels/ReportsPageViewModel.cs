@@ -6,6 +6,7 @@ using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.TaxReturn;
 using ArgoBooks.Core.Services.AccountantExports;
 using ArgoBooks.Core.Services.Czech;
+using ArgoBooks.Core.Services.Nonprofit;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -76,6 +77,13 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             Report(ReportTemplateFactory.TemplateNames.FinancialOverview, "Financial Overview".Translate(), "Full financial breakdown".Translate()),
             Report(ReportTemplateFactory.TemplateNames.PerformanceAnalysis, "Performance Analysis".Translate(), "Business performance metrics".Translate())
         ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.Nonprofit,
+        [
+            Report(ReportTemplateFactory.TemplateNames.StatementOfActivities, StatementTitle().Translate(),
+                "Revenue, expenses and what each fund holds at the end of the year".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.FunctionalExpenses, "Statement of Functional Expenses".Translate(),
+                "Each expense split between programs, management and fundraising".Translate())
+        ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.WhoOwesYou,
         [
             Report(ReportTemplateFactory.TemplateNames.ARaging, "AR Aging".Translate(), "Who owes you and for how long".Translate()),
@@ -140,6 +148,9 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         ReportSections.Add(_customSection);
     }
 
+    private static string StatementTitle() =>
+        NonprofitCountries.For(App.CompanyManager?.CompanyData).Statement(LanguageServiceTranslationProvider.Instance).ShortTitle;
+
     private const string TaxReturnSummaryKey = "action:tax-return-summary";
     private const string SendToAccountantKey = "action:send-to-accountant";
     private const string GifiFileKey = "action:gifi-file";
@@ -184,6 +195,11 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         ReportListItemKind.DatevExport => AccountantExportAvailability.OffersDatev(country),
         ReportListItemKind.DominioExport => AccountantExportAvailability.OffersDominio(country),
         ReportListItemKind.PohodaExport or ReportListItemKind.CzechFlatTax => CzechPack.IsOn(country),
+        ReportListItemKind.Template when row.TemplateName == ReportTemplateFactory.TemplateNames.StatementOfActivities =>
+            NonprofitPack.IsOn(App.CompanyManager?.CompanyData?.Settings) && App.HasPremiumFeatures,
+        ReportListItemKind.Template when row.TemplateName == ReportTemplateFactory.TemplateNames.FunctionalExpenses =>
+            NonprofitPack.IsOn(App.CompanyManager?.CompanyData?.Settings) && App.HasPremiumFeatures
+            && NonprofitCountries.For(App.CompanyManager?.CompanyData).AnalysesExpensesByFunction,
         _ => true
     };
 
@@ -586,6 +602,10 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             LoadSalesCustomers();
         LoadTemplate(value);
 
+        // A nonprofit's statement reports a whole year, usually the one just finished.
+        if (value is ReportTemplateFactory.TemplateNames.StatementOfActivities or ReportTemplateFactory.TemplateNames.FunctionalExpenses)
+            SelectDatePreset(DatePresets.FirstOrDefault(o => o.Name == DatePresetNames.LastYear));
+
         // Clear radio button selection for point-in-time reports where date range is disabled
         if (!IsDateRangeEnabled)
         {
@@ -941,7 +961,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             or AccountingReportType.SalesByCustomer or AccountingReportType.ExpensesBySupplier or AccountingReportType.PayrollSummary
             or AccountingReportType.Rentals or AccountingReportType.AssetRegister or AccountingReportType.TrialBalance
             or AccountingReportType.InventoryValuation or AccountingReportType.OpenInvoices or AccountingReportType.UnpaidBills
-            or AccountingReportType.SalesTaxLiability;
+            or AccountingReportType.SalesTaxLiability or AccountingReportType.StatementOfActivities or AccountingReportType.FunctionalExpenses;
 
     /// <summary>
     /// Gets or sets the selected chart style as a ChartStyleOption for the ComboBox binding.
@@ -1942,7 +1962,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             Configuration.CompanyLogoPath = App.CompanyManager?.CurrentCompanyLogoPath;
             Configuration.MaxPieSlices = ChartSettingsService.GetMaxPieSlices();
             using var renderer = new ReportRenderer(Configuration, companyData, PageDimensions.RenderScale, LanguageServiceTranslationProvider.Instance, App.ErrorLogger,
-                Data.Regions.NameFor);
+                Data.Regions.NameFor) { FreePlan = !App.HasPremiumFeatures };
 
             bool success;
             string exportPath;
@@ -2849,6 +2869,9 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         if (ReportTemplateFactory.IsBuiltInTemplate(templateName))
         {
             Configuration = ReportTemplateFactory.CreateFromTemplate(templateName);
+            // The statement's name depends on the country the nonprofit reports in.
+            if (templateName == ReportTemplateFactory.TemplateNames.StatementOfActivities)
+                Configuration.Title = StatementTitle();
             UndoRedoManager.SuppressRecording = true;
             try { ApplyConfigurationToPageSettings(); }
             finally { UndoRedoManager.SuppressRecording = false; }
@@ -3250,6 +3273,9 @@ public partial class DatePresetOption(string name) : ObservableObject
 /// </summary>
 public sealed record CustomMonthOption(int? Month, string Name);
 
+/// <summary>Asks the Reports page to open with one of its built-in reports picked, as a page's own report button does.</summary>
+public sealed record ReportTemplateRequest(string TemplateName);
+
 /// <summary>
 /// The section titles of the Step 1 report list, in English; the list shows them translated.
 /// </summary>
@@ -3257,6 +3283,7 @@ public static class ReportSectionTitles
 {
     public const string Favorites = "Favorites";
     public const string BusinessOverview = "Business overview";
+    public const string Nonprofit = "Nonprofit";
     public const string WhoOwesYou = "Who owes you";
     public const string SalesAndCustomers = "Sales and customers";
     public const string WhatYouOwe = "What you owe";

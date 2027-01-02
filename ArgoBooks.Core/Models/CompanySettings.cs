@@ -314,6 +314,11 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Czech.CompanyCzech? Czech { get; set; }
 
+    /// <summary>A Spanish business's income tax method, activity and IRPF facts. Null outside Spain until set.</summary>
+    [JsonPropertyName("spain")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Spain.CompanySpain? Spain { get; set; }
+
     /// <summary>A Brazilian company's Simples Nacional facts. Null outside Brazil until set.</summary>
     [JsonPropertyName("brazil")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -348,6 +353,11 @@ public class CompanyInfo
     [JsonPropertyName("iePayroll")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Payroll.Ie.IePayrollSetup? IePayroll { get; set; }
+
+    /// <summary>A nonprofit's registration and receipt settings. Null until they are set up.</summary>
+    [JsonPropertyName("nonprofit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Nonprofit.NonprofitSetup? Nonprofit { get; set; }
 
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then

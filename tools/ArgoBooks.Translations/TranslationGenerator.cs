@@ -608,6 +608,11 @@ public partial class TranslationGenerator
         "IndiaSalaryTdsReturns.cs",
         "IndiaIncomeTaxRulesService.cs",
         "SatCatalogs.cs",
+        "Verifactu.cs",
+        "VerifactuDeclaration.cs",
+        "SpanishInvoiceHtml.cs",
+        "EInvoicePrint.Spain.cs",
+        "Norma43Reader.cs",
     };
 
     /// <summary>The short runs of capitals that really are shown to people.</summary>

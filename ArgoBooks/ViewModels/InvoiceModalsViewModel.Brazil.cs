@@ -41,7 +41,7 @@ public partial class InvoiceModalsViewModel
                 return string.Empty;
             var city = BrazilCities.Find(facts.IssCityCode)?.Label ?? facts.IssCityCode;
             if (facts.IssWithheld)
-                return "The customer withholds ISS for {0} at {1}%: {2}.".TranslateFormat(city, Percent(facts.IssRate ?? 0m), Money(facts.IssAmount));
+                return "The customer withholds ISS for {0} at {1}%: {2}.".TranslateFormat(city, BrazilPercent(facts.IssRate ?? 0m), Money(facts.IssAmount));
             return "ISS is due to {0} and paid in your DAS.".TranslateFormat(city);
         }
     }
@@ -53,7 +53,7 @@ public partial class InvoiceModalsViewModel
     public string BrazilCompetenceLine => "Competence {0} · IBS and CBS in the DAS (CST 000, cClassTrib 000001)".TranslateFormat(
         (ModalIssueDate?.DateTime ?? DateTime.Today).ToString("MM/yyyy", CultureInfo.InvariantCulture));
 
-    private static string Percent(decimal value) => value.ToString("0.00", CultureInfo.CurrentCulture);
+    private static string BrazilPercent(decimal value) => value.ToString("0.00", CultureInfo.CurrentCulture);
 
     private string Money(decimal value) => CurrencyInfo.FormatAmount(value, SelectedCurrencyCode);
 

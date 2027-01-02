@@ -29,8 +29,10 @@ public static class EInvoicingRelease
     /// <summary>Mexican CFDI stamped through the business's own Facturapi account.</summary>
     public static bool Mexico { get; internal set; }
 
+    /// <summary>Spanish VERI*FACTU records sent to the AEAT with the business's own electronic certificate.</summary>
+    public static bool Spain { get => Services.Spain.SpainRelease.Ready; internal set => Services.Spain.SpainRelease.Ready = value; }
     /// <summary>Brazilian NFS-e issued through the national system (Sefin Nacional) with the business's own e-CNPJ certificate.</summary>
-    public static bool Brazil { get; internal set; }
+    public static bool Brazil { get => Services.Brazil.BrazilRelease.Ready; internal set => Services.Brazil.BrazilRelease.Ready = value; }
 
     /// <summary>Supplier CFDI XML files added as expenses, which needs no outside service and works while stamping is off.</summary>
     public static bool MexicoReceived { get; internal set; } = true;
@@ -45,6 +47,7 @@ public static class EInvoicingRelease
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
         EInvoiceCountry.Mexico => Mexico,
+        EInvoiceCountry.Spain => Spain,
         EInvoiceCountry.Brazil => Brazil,
         _ => Germany
     };
@@ -61,6 +64,7 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Croatia: Croatia = on; break;
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
             case EInvoiceCountry.Mexico: Mexico = on; break;
+            case EInvoiceCountry.Spain: Spain = on; break;
             case EInvoiceCountry.Brazil: Brazil = on; break;
             default: Germany = on; break;
         }
