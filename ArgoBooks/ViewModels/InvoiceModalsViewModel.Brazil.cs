@@ -28,7 +28,9 @@ public partial class InvoiceModalsViewModel
     private EInvoicingChoice<string>? _brazilPlace;
 
     public string BrazilNbsLine => BrazilServices.Find(BrazilService?.Value) is { } service
-        ? "NBS {0} · item {1} of LC 116/2003".TranslateFormat(service.DottedNbs, service.Item)
+        ? service.Nbs.Length > 0
+            ? "NBS {0} · item {1} of LC 116/2003".TranslateFormat(service.DottedNbs, service.Item)
+            : "Item {0} of LC 116/2003".TranslateFormat(service.Item)
         : string.Empty;
 
     public bool BrazilIssWithheld => BrazilFacts() is { IssWithheld: true };

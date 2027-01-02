@@ -68,12 +68,17 @@ public static class BrazilCompany
         var service = BrazilServices.Find(serviceCode);
         var home = HomeCity(data);
         var place = string.IsNullOrEmpty(placeCode) ? home : placeCode;
-        var issCity = service?.IssPlace == IssPlace.Event ? place : home;
+        var issCity = service?.IssPlace switch
+        {
+            IssPlace.Event => place,
+            IssPlace.Customer when CityOf(customer) is { Length: 7 } customerCity => customerCity,
+            _ => home
+        };
         var withheld = service?.CompanyCustomerWithholds == true && IsCompany(customer) && customer?.Brazil?.WithholdsIss != false;
         var facts = new InvoiceBrazil
         {
             ServiceCode = serviceCode,
-            Nbs = service?.Nbs,
+            Nbs = string.IsNullOrEmpty(service?.Nbs) ? null : service.Nbs,
             PlaceCode = place,
             IssCityCode = issCity,
             IssWithheld = withheld,
