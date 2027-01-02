@@ -74,6 +74,8 @@ public partial class SidebarViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _showFranchise;
+
+    [ObservableProperty]
     private bool _showNonprofit;
 
     /// <summary>
