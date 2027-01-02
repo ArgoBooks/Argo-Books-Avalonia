@@ -356,9 +356,10 @@
                                                              TextWrapping="Wrap" MinHeight="60" PlaceholderText="{loc:Loc 'A note for the supplier'}" />
                                                     <Border Background="{DynamicResource WarningLightBrush}" CornerRadius="6" Padding="12,10" IsVisible="{Binding HasRefusedExpense}">
                                                         <StackPanel Spacing="8">
-                                                            <TextBlock Text="{Binding RefusedExpenseText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                            <CheckBox IsChecked="{Binding RemoveRefusedExpense, Mode=TwoWay}" IsVisible="{Binding CanRemoveRefusedExpense}"
-                                                                      Content="{Binding RemoveRefusedExpenseText}" />
+                                                            <TextBlock Text="{Binding RefusedExpenseText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource WarningTextBrush}" />
+                                                            <CheckBox IsChecked="{Binding RemoveRefusedExpense, Mode=TwoWay}" IsVisible="{Binding CanRemoveRefusedExpense}">
+                                                                <TextBlock Text="{Binding RemoveRefusedExpenseText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource WarningTextBrush}" />
+                                                            </CheckBox>
                                                         </StackPanel>
                                                     </Border>
                                                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">

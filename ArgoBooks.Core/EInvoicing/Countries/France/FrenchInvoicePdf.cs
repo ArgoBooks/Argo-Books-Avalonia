@@ -228,8 +228,14 @@ public static class FrenchInvoicePdf
             });
         });
 
-        private static string Label(EInvoiceAllowanceCharge charge) =>
-            (charge.IsCharge ? "Frais" : "Remise") + (string.IsNullOrWhiteSpace(charge.Reason) ? string.Empty : " : " + charge.Reason.Trim());
+        private static string Label(EInvoiceAllowanceCharge charge) => charge.ReasonCode switch
+        {
+            "95" => "Remise",
+            "FC" => "Frais de port",
+            _ => string.IsNullOrWhiteSpace(charge.Reason) || charge.Reason is "Fee" or "Discount"
+                ? (charge.IsCharge ? "Frais" : "Remise")
+                : (charge.IsCharge ? "Frais : " : "Remise : ") + charge.Reason.Trim()
+        };
 
         private void Total(ColumnDescriptor column, string label, decimal amount, bool strong = false) =>
             column.Item().PaddingVertical(1.5f).Row(row =>
