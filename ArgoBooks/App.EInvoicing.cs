@@ -35,6 +35,23 @@ public partial class App
             "{0} has invoice {1}, so it can't be edited, deleted or cancelled. Change it with a corrective invoice or a credit note.".TranslateFormat(system, invoice.InvoiceNumber));
     }
 
+    /// <summary>Saves the company file as soon as a Chilean folio is claimed, so a folio the SII may already hold is never handed out a second time.</summary>
+    internal static async Task SaveClaimedFolioAsync(Core.EInvoicing.Issuing.EInvoiceIssue issue)
+    {
+        if (issue.Country != EInvoiceCountry.Chile || !issue.TookNumber || CompanyManager is not { IsSampleCompany: false } manager)
+            return;
+        manager.MarkChangedWithoutUndo();
+        SuppressNextSavedFeedback();
+        try
+        {
+            await manager.SaveCompanyAsync(kind: "e-invoice");
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Saving a claimed folio");
+        }
+    }
+
     /// <summary>Shows e-invoice statuses changed outside an outbox pass, such as an SdI receipt added by hand, on the Invoices page.</summary>
     internal static void RefreshEInvoiceStatuses() => _invoicesPageViewModel?.RefreshInvoicesCommand.Execute(null);
 

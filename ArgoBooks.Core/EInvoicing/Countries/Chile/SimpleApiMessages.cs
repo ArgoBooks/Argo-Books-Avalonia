@@ -16,6 +16,7 @@ public static class SimpleApiMessages
     public const string Accepted = "The SII accepted the DTE";
     public const string AcceptedWithReparos = "The SII accepted the DTE with reparos";
     public const string Rejected = "The SII rejected the DTE";
+    public const string AcceptedEarlier = "The SII already had this DTE from an earlier try, with the same folio, total and date, so that one stands";
     public const string Unreachable = "Couldn't reach SimpleAPI, trying again soon";
     public const string BuyerAccepted = "The buyer accepted the factura in the SII's registry";
     public const string BuyerClaimed = "The buyer claimed the factura in the SII's registry";

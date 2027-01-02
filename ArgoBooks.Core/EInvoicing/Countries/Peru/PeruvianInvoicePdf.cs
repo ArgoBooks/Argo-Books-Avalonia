@@ -211,6 +211,8 @@ public static class PeruvianInvoicePdf
                 Total(c, "OP. GRAVADA", p.Gravada);
                 if (p.Exonerada != 0)
                     Total(c, "OP. EXONERADA", p.Exonerada);
+                if (p.Inafecta != 0)
+                    Total(c, "OP. INAFECTA", p.Inafecta);
                 Total(c, $"IGV ({Rate(p.IgvRate)})", p.Igv);
                 c.Item().PaddingVertical(3).LineHorizontal(1).LineColor(primary);
                 Total(c, "IMPORTE TOTAL", p.Total, strong: true);
@@ -336,6 +338,10 @@ public static class PeruvianInvoicePdf
                 }
                 Dashes(c);
                 Total(c, "OP. GRAVADA", p.Gravada);
+                if (p.Exonerada != 0)
+                    Total(c, "OP. EXONERADA", p.Exonerada);
+                if (p.Inafecta != 0)
+                    Total(c, "OP. INAFECTA", p.Inafecta);
                 Total(c, $"IGV ({Rate(p.IgvRate)})", p.Igv);
                 Total(c, "IMPORTE TOTAL", p.Total, strong: true);
                 c.Item().PaddingTop(4).Text(PeruWords.Amount(p.Total, p.Currency)).FontSize(7.5f);

@@ -498,6 +498,10 @@ public class EInvoiceCredentials
     [JsonPropertyName("chileCertificatePassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ChileCertificatePassword { get; set; }
 
+    /// <summary>Each CAF's XML as the SII gave it, with the private key that signs each timbre, by DTE type and folio range such as 33:1201-1400.</summary>
+    [JsonPropertyName("chileCafs")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, byte[]>? ChileCafs { get; set; }
+
     /// <summary>The business's electronic certificate (PKCS#12) that signs in to the AEAT's VERI*FACTU service.</summary>
     [JsonPropertyName("aeatCertificate")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public byte[]? AeatCertificate { get; set; }
@@ -513,5 +517,5 @@ public class EInvoiceCredentials
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
         && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null && AeatCertificate == null
         && AeatCertificatePassword == null && NubefactToken == null && SimpleApiKey == null
-        && ChileCertificate == null && ChileCertificatePassword == null;
+        && ChileCertificate == null && ChileCertificatePassword == null && ChileCafs is not { Count: > 0 };
 }

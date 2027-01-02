@@ -37,13 +37,21 @@ namespace ArgoBooks.Core.EInvoicing.Chilean
         public const string CodRefStep = "Choose what the note does in the correction window.";
         public const string OriginalText = "The DTE this note cites hasn't reached the SII yet.";
         public const string OriginalStep = "Wait for the SII to receive the DTE, then issue the note.";
+        public const string CurrencyText = "A DTE is issued in Chilean pesos.";
+        public const string CurrencyStep = "Change the invoice's currency to CLP.";
+        public const string PesosText = "Line {0}, {1}, comes to a fraction of a peso, and a DTE carries whole pesos.";
+        public const string PesosStep = "Change the quantity or price of line {0} so it comes to whole pesos.";
 
         public EInvoiceCountry Country => EInvoiceCountry.Chile;
 
         // The SII's Formato DTE, which SimpleAPI checks and the SII applies, replaces EN 16931's rules.
         public EInvoiceProfile? CoreProfile(CompanyData data, EInvoiceDocument document) => null;
 
-        public void Prepare(CompanyData data, EInvoiceDocument document) => document.Currency = "CLP";
+        public void Prepare(CompanyData data, EInvoiceDocument document)
+        {
+            if (string.IsNullOrWhiteSpace(document.Currency))
+                document.Currency = "CLP";
+        }
 
         public EInvoiceFormat FormatFor(CompanyData data, EInvoiceDocument document) => EInvoiceFormat.SiiDte;
 
@@ -53,6 +61,19 @@ namespace ArgoBooks.Core.EInvoicing.Chilean
             var settings = Settings(data);
             var type = TypeOf(data, document);
             var customer = PeruChileDocuments.CustomerFor(data, document);
+            if (document.Currency != "CLP")
+                problems.Add(Problem("ARGO-CL-CURRENCY", CurrencyText, CurrencyStep, EInvoiceFieldTarget.Invoice, "OriginalCurrency"));
+            for (var i = 0; i < document.Lines.Count; i++)
+            {
+                var amount = SimpleApiPayload.LineAmount(document.Lines[i], type);
+                if (Math.Abs(amount - Math.Round(amount, 0, MidpointRounding.AwayFromZero)) >= 0.01m)
+                    problems.Add(new EInvoiceProblem
+                    {
+                        Source = EInvoiceProblemSource.Check, Code = "ARGO-CL-PESOS", Meaning = PesosText, WhatToDo = [PesosStep],
+                        Values = [(i + 1).ToString(CultureInfo.InvariantCulture), document.Lines[i].Name],
+                        Field = new EInvoiceFieldRef { Target = EInvoiceFieldTarget.Line, Name = "UnitPrice", LineIndex = i }
+                    });
+            }
             if (!DteTypes.IsBoleta(type) && !ChileRut.IsValid(document.Buyer.VatId))
                 problems.Add(Problem("ARGO-CL-RUT", RutText, RutStep, EInvoiceFieldTarget.Customer, "TaxNumber"));
             if (!DteTypes.IsBoleta(type) && (string.IsNullOrWhiteSpace(customer?.EInvoicing?.ChileGiro) || string.IsNullOrWhiteSpace(customer.EInvoicing.ChileComuna)))
@@ -193,12 +214,19 @@ namespace ArgoBooks.Core.EInvoicing.Chilean
         private sealed record DteLine(JsonObject Json, long Amount, bool Exempt);
 
         // A boleta's lines carry the price with IVA, as the customer pays it; every other DTE's the price before IVA.
+        private static decimal Factor(EInvoiceLine line, int type) =>
+            DteTypes.IsBoleta(type) && !IsExempt(line, type) ? 1 + Iva / 100m : 1m;
+
+        private static bool IsExempt(EInvoiceLine line, int type) => DteTypes.IsExempt(type) || (line.VatRate ?? 0m) == 0m;
+
+        /// <summary>A line's amount as the DTE carries it before rounding to whole pesos: with IVA on a boleta, before it on any other DTE.</summary>
+        public static decimal LineAmount(EInvoiceLine line, int type) => line.NetAmount * Factor(line, type);
+
         private static DteLine Line(EInvoiceLine line, int number, int type)
         {
-            var exempt = DteTypes.IsExempt(type) || (line.VatRate ?? 0m) == 0m;
-            var gross = DteTypes.IsBoleta(type) && !exempt;
-            var factor = gross ? 1 + Iva / 100m : 1m;
-            var amount = Pesos(line.NetAmount * factor);
+            var exempt = IsExempt(line, type);
+            var factor = Factor(line, type);
+            var amount = Pesos(LineAmount(line, type));
             var json = new JsonObject
             {
                 ["NumeroLinea"] = number,

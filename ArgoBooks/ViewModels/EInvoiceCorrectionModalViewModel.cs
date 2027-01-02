@@ -23,13 +23,13 @@ public sealed partial class CorrectionLineRow : ObservableObject
     private readonly string _currency;
     private Action? _changed;
 
-    public CorrectionLineRow(LineItem? before, LineItem? after, string currency, Action changed)
+    public CorrectionLineRow(LineItem? before, LineItem? after, string currency, Action changed, int fewestPlaces = 2)
     {
         Before = before;
         _currency = currency;
         Description = after?.Description ?? before?.Description ?? string.Empty;
         QuantityText = Number(after?.Quantity ?? 0m);
-        PriceText = Amount(after?.UnitPrice ?? before?.UnitPrice ?? 0m, currency);
+        PriceText = Amount(after?.UnitPrice ?? before?.UnitPrice ?? 0m, fewestPlaces);
         _changed = changed;
     }
 
@@ -81,9 +81,11 @@ public sealed partial class CorrectionLineRow : ObservableObject
     }
 
     private static string Number(decimal value) => value.ToString("0.###", CultureInfo.CurrentCulture);
-    private static string Amount(decimal value, string currency)
+    internal static string Amount(decimal value, int fewestPlaces)
     {
-        var places = CurrencyInfo.GetByCode(currency).DecimalPlaces;
+        var places = fewestPlaces;
+        while (places < 28 && decimal.Round(value, places) != value)
+            places++;
         return value.ToString(places == 0 ? "0" : "0." + new string('0', places), CultureInfo.CurrentCulture);
     }
 }
@@ -306,7 +308,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         {
             var was = i < before.Count ? before[i] : null;
             var now = Kind == CorrectionKind.CancelInFull ? null : i < after.Count ? after[i] : was;
-            var row = new CorrectionLineRow(was, now ?? (was == null ? null : ZeroOf(was)), currency, Recalculate);
+            var row = new CorrectionLineRow(was, now ?? (was == null ? null : ZeroOf(was)), currency, Recalculate, PricePlaces);
             Rows.Add(row);
         }
         ApplyEditing();
@@ -334,7 +336,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (!CanAddLine || _invoice == null)
             return;
-        var row = new CorrectionLineRow(null, new LineItem { Quantity = 1 }, _invoice.OriginalCurrency, Recalculate);
+        var row = new CorrectionLineRow(null, new LineItem { Quantity = 1 }, _invoice.OriginalCurrency, Recalculate, PricePlaces);
         Rows.Add(row);
         ApplyEditing();
         Recalculate();
@@ -522,6 +524,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
                 return;
             }
 
+            await App.SaveClaimedFolioAsync(result.Issue);
             IsOpen = false;
             Saved?.Invoke(this, EventArgs.Empty);
             App.RefreshEInvoiceStatuses();
@@ -545,10 +548,10 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         {
             Problems.Add(new EInvoiceProblemRow
             {
-                Meaning = problem.Meaning.Translate(),
+                Meaning = EInvoiceTexts.MeaningOf(problem),
                 Code = problem.Code,
                 SystemText = problem.SystemText,
-                WhatToDo = problem.WhatToDo.Select(w => w.Translate()).ToList(),
+                WhatToDo = EInvoiceTexts.StepsOf(problem),
                 Field = problem.Field
             });
         }

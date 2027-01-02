@@ -83,7 +83,7 @@ public sealed class SimpleApiRoute(EInvoiceRouteContext context) : IEInvoiceRout
             var dte = record.Receipts.LastOrDefault(r => r.Kind == DteReceipt && r.At >= (record.IssuedAt ?? DateTime.MinValue))?.Content;
             if (dte == null)
             {
-                if (CafFor(track) is not { Content: { Length: > 0 } caf })
+                if (CafFor(track) is not { Length: > 0 } caf)
                     return Rejected(Check("ARGO-CL-CAF-FILE", SimpleApiMessages.CafMissing, SimpleApiMessages.CafStep, "Cafs"));
                 if (JsonNode.Parse(submission.File.Content) is not JsonObject input)
                     return Rejected(Check("ARGO-CL-FILE", SimpleApiMessages.Refused, SimpleApiMessages.RefusedStep, "Cafs"));
@@ -162,6 +162,8 @@ public sealed class SimpleApiRoute(EInvoiceRouteContext context) : IEInvoiceRout
                 return Rejected(KeyProblem());
             if (!answer.Ok || answer.Json is not JsonObject json)
                 return Retry($"SimpleAPI answered {(int)answer.Status} to the envío's state.", EInvoiceStatus.Sending);
+            if (IsRepeated(json, track))
+                return await RepeatedAsync(client, submission, track, json, cancellationToken);
             return FromEnvio(record, track, json);
         }
         catch (SimpleApiUnreachableException ex)
@@ -206,6 +208,39 @@ public sealed class SimpleApiRoute(EInvoiceRouteContext context) : IEInvoiceRout
 
         track.Answer = ChileSiiAnswer.Received;
         return new EInvoiceRouteResult { Status = EInvoiceStatus.Sending, CheckAgainAfter = SiiCheck, HistoryText = SimpleApiMessages.WaitingForSii };
+    }
+
+    /// <summary>Whether the SII turned the DTE away as one it already has, as it does when an earlier try's answer was lost and the same folio went again.</summary>
+    internal static bool IsRepeated(JsonObject json, ChileTrack track)
+    {
+        var state = SimpleApiJson.Text(SimpleApiJson.Field(json, "estado"))?.ToUpperInvariant();
+        var text = string.Join(" ", new[] { DetailFor(json, track), SimpleApiJson.Text(SimpleApiJson.Field(json, "glosa")) }.OfType<string>());
+        return state == "RPT" || DetailState(json, track) == "RPT" || text.Contains("repetid", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Asks the SII about the folio it already holds and keeps that DTE when its total, date and receiver are this one's; otherwise the rejection stands.</summary>
+    private async Task<EInvoiceRouteResult> RepeatedAsync(SimpleApiClient client, EInvoiceSubmission submission, ChileTrack track, JsonObject envio,
+        CancellationToken cancellationToken)
+    {
+        var record = submission.Record;
+        var header = (JsonNode.Parse(submission.File.Content) as JsonObject)?["Documento"]?["Encabezado"];
+        var answer = await client.PostAsync("/api/v1/consulta/dte", new JsonObject
+        {
+            ["Certificado"] = Certificate(), ["RutEmpresa"] = Plain(CompanyRut()), ["RutReceptor"] = SimpleApiJson.Text(header?["Receptor"]?["Rut"]),
+            ["Tipo"] = track.DteType, ["Folio"] = track.Folio, ["FechaDTE"] = SimpleApiJson.Text(header?["IdentificacionDTE"]?["FechaEmision"]),
+            ["Total"] = SimpleApiJson.Number(header?["Totales"]?["MontoTotal"]) ?? 0, ["Ambiente"] = Ambiente(record),
+            ["ServidorBoletaREST"] = DteTypes.IsBoleta(track.DteType)
+        }, [CertificateFile()], cancellationToken);
+        if (answer.KeyRefused)
+            return Rejected(KeyProblem());
+        if (!answer.Ok || answer.Json is not JsonObject json)
+            return Retry($"SimpleAPI answered {(int)answer.Status} to the DTE's state.", EInvoiceStatus.Sending);
+        // DOK is the SII's "received, and the data match what it holds".
+        if (SimpleApiJson.Text(SimpleApiJson.Field(json, "estado"))?.ToUpperInvariant() != "DOK")
+            return FromEnvio(record, track, envio);
+        track.EnvioState = SimpleApiJson.Text(SimpleApiJson.Field(envio, "estado"))?.ToUpperInvariant() ?? track.EnvioState;
+        track.Answer = ChileSiiAnswer.Accepted;
+        return AcceptedResult(track, SimpleApiMessages.AcceptedEarlier);
     }
 
     /// <summary>Reads the buyer's events on a factura until one accepts or claims it, or its eight days pass.</summary>
@@ -399,8 +434,10 @@ public sealed class SimpleApiRoute(EInvoiceRouteContext context) : IEInvoiceRout
         Field = new EInvoiceFieldRef { Target = EInvoiceFieldTarget.Settings, Name = field }
     };
 
-    private ChileCaf? CafFor(ChileTrack track) =>
-        Chile?.Cafs.FirstOrDefault(c => c.Type == track.DteType && c.From <= track.Folio && track.Folio <= c.To);
+    private byte[]? CafFor(ChileTrack track) =>
+        Chile?.Cafs.FirstOrDefault(c => c.Type == track.DteType && c.From <= track.Folio && track.Folio <= c.To) is { } caf
+            ? context.Credentials.ChileCafs?.GetValueOrDefault(caf.Key)
+            : null;
 
     private JsonObject Certificate() => new()
     {

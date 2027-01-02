@@ -14,7 +14,7 @@ public enum ChileCafProblem
     AlreadyLoaded
 }
 
-/// <summary>Reads the CAF XML the SII gives when the business asks for folios, and adds it to the settings.</summary>
+/// <summary>Reads the CAF XML the SII gives when the business asks for folios, and adds it to the settings and credentials.</summary>
 public static class ChileCafFile
 {
     /// <summary>Reads the DTE type, the folio range and the authorisation day from the CAF's DA block.</summary>
@@ -38,8 +38,7 @@ public static class ChileCafFile
                 To = to,
                 AuthorisedOn = authorised,
                 FileName = fileName,
-                NextFolio = from,
-                Content = content
+                NextFolio = from
             }, da.Element("RE")?.Value);
         }
         catch (System.Xml.XmlException)
@@ -48,8 +47,8 @@ public static class ChileCafFile
         }
     }
 
-    /// <summary>Adds the file's folios unless they belong to another RUT, a type Argo doesn't issue, or a range already loaded.</summary>
-    public static ChileCafProblem Add(ChileEInvoiceSettings settings, string? companyRut, string fileName, byte[] content)
+    /// <summary>Adds the file's folios to the settings and its XML to the encrypted credentials, unless the file is another RUT's, a type Argo doesn't issue or a range already loaded.</summary>
+    public static ChileCafProblem Add(ChileEInvoiceSettings settings, EInvoiceCredentials credentials, string? companyRut, string fileName, byte[] content)
     {
         var (caf, rut) = Read(fileName, content);
         if (caf == null)
@@ -61,6 +60,7 @@ public static class ChileCafFile
         if (settings.Cafs.Any(c => c.Type == caf.Type && c.From <= caf.To && caf.From <= c.To))
             return ChileCafProblem.AlreadyLoaded;
         settings.Cafs.Add(caf);
+        (credentials.ChileCafs ??= [])[caf.Key] = content;
         return ChileCafProblem.None;
     }
 }

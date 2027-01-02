@@ -112,7 +112,8 @@ internal static class SampleChile
             },
             Credentials = new EInvoiceCredentials
             {
-                SimpleApiKey = "4F2A-91C7-D3E8-5B60-7A1E", ChileCertificate = certificate, ChileCertificatePassword = CertificatePassword
+                SimpleApiKey = "4F2A-91C7-D3E8-5B60-7A1E", ChileCertificate = certificate, ChileCertificatePassword = CertificatePassword,
+                ChileCafs = Cafs().ToDictionary(c => c.Key, c => Encoding.Latin1.GetBytes(CafXml(c.Type, c.From, c.To, c.AuthorisedOn)))
             }
         };
     }
@@ -144,8 +145,7 @@ internal static class SampleChile
     private static ChileCaf Caf(int type, int from, int to, DateTime authorised, int next) => new()
     {
         Type = type, From = from, To = to, AuthorisedOn = authorised, NextFolio = next,
-        FileName = $"FoliosSII{Rut.Replace("-", string.Empty, StringComparison.Ordinal)}{type}{from}{authorised:yyyyMMddHHmm}.xml",
-        Content = Encoding.Latin1.GetBytes(CafXml(type, from, to, authorised))
+        FileName = $"FoliosSII{Rut.Replace("-", string.Empty, StringComparison.Ordinal)}{type}{from}{authorised:yyyyMMddHHmm}.xml"
     };
 
     private static string CafXml(int type, int from, int to, DateTime authorised) =>

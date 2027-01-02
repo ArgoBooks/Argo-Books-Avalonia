@@ -1,6 +1,7 @@
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Chilean;
 using ArgoBooks.Core.EInvoicing.Peruvian;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Localization;
@@ -15,6 +16,9 @@ public partial class EInvoiceCorrectionModalViewModel
     public bool IsPeru => _invoice?.EInvoice?.Country == EInvoiceCountry.Peru;
     public bool IsChile => _invoice?.EInvoice?.Country == EInvoiceCountry.Chile;
     public bool ShowsNoteReason => IsPeru || IsChile;
+
+    // Chile's peso has no cents, while every other country keeps the two places its prices always showed.
+    private int PricePlaces => IsChile ? CurrencyInfo.GetByCode(_invoice!.OriginalCurrency).DecimalPlaces : 2;
 
     public string NoteReasonLabel => IsPeru
         ? Kind == CorrectionKind.ChargeMore ? "Type of nota de débito (SUNAT catálogo 10)".Translate() : "Type of nota de crédito (SUNAT catálogo 09)".Translate()

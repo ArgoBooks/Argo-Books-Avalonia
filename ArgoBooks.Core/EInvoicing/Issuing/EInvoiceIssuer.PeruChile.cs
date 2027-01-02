@@ -16,7 +16,7 @@ public static partial class EInvoiceIssuer
     public const string NoPeruSeriesStep = "In Settings, E-invoicing, type the series you added in Nubefact under Locales y series for this type.";
     public const string NoChileFoliosMeaning = "There are no folios left for this type of document.";
     public const string NoChileFoliosStep = "Request folios on sii.cl under Timbraje electrónico and load the CAF file in Settings, E-invoicing, Folios.";
-    public const string SentAgainUnder = "Sent again under the next number of its series, since SUNAT keeps the rejected number";
+    public const string SentAgainUnder = "Sent again as {1}, the next number of its series, since SUNAT keeps the rejected {0}";
 
     private static ClaimedNumber? ClaimNumber(CompanyData data, EInvoiceCountry country, Invoice invoice, CorrectionNote? note)
     {
@@ -61,7 +61,7 @@ public static partial class EInvoiceIssuer
                     : PeruChileNumbers.ModifiedType(issue.Invoice) == PeruDocumentType.Boleta
             };
             if (rejected?.Peru is { } before && before.Number != record.Peru.Number)
-                record.Log(now, SentAgainUnder);
+                record.Log(now, SentAgainUnder, [before.Number, record.Peru.Number]);
         }
         else if (issue.Country == EInvoiceCountry.Chile && series is { Scope: { } chileScope } && chileScope.StartsWith("CL:", StringComparison.Ordinal))
         {
@@ -70,7 +70,7 @@ public static partial class EInvoiceIssuer
     }
 
     // A factura and its notes reach SUNAT by the end of the third day after their issue date, a boleta and its notes in the daily summary by the end of the seventh.
-    private static DateTime? OwnDeadline(EInvoiceRecord record, DateTime issuedOn) => record.Peru is { } track
+    internal static DateTime? OwnDeadline(EInvoiceRecord record, DateTime issuedOn) => record.Peru is { } track
         ? PeruDeadlines.SendBy(track.Type, issuedOn, track.InDailySummary).AddDays(1).AddTicks(-1)
         : null;
 

@@ -10,6 +10,7 @@ using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.EInvoicing.Routes
@@ -46,6 +47,8 @@ namespace ArgoBooks.Core.EInvoicing.Peruvian
         public const string ReasonStep = "Choose the reason from SUNAT's list in the correction window.";
         public const string OriginalText = "The comprobante this note modifies hasn't reached SUNAT yet.";
         public const string OriginalStep = "Wait for SUNAT to accept the comprobante, then issue the note.";
+        public const string CurrencyText = "A comprobante goes in soles or US dollars.";
+        public const string CurrencyStep = "Change the invoice's currency to PEN or USD.";
 
         /// <summary>The Nubefact code for an operation Argo sends: venta interna.</summary>
         private const int SaleInPeru = 1;
@@ -55,7 +58,18 @@ namespace ArgoBooks.Core.EInvoicing.Peruvian
         // SUNAT's UBL 2.1 rules, which Nubefact applies when it writes the XML, replace EN 16931's.
         public EInvoiceProfile? CoreProfile(CompanyData data, EInvoiceDocument document) => null;
 
-        public void Prepare(CompanyData data, EInvoiceDocument document) => document.Currency = "PEN";
+        public void Prepare(CompanyData data, EInvoiceDocument document)
+        {
+            if (string.IsNullOrWhiteSpace(document.Currency))
+                document.Currency = "PEN";
+            // A comprobante in dollars carries the soles per dollar of its issue date, which Peru's own rules don't ask the builder for.
+            if (document.Currency == "USD" && document.TaxCurrencyRate is not > 0
+                && InvoiceParticulars.ConversionRate(new HomeCurrencyRate("USD", "PEN", document.IssueDate.ToDateTime(TimeOnly.MinValue), "PE")) is { } rate)
+            {
+                document.TaxCurrency = "PEN";
+                document.TaxCurrencyRate = rate.Rate;
+            }
+        }
 
         public EInvoiceFormat FormatFor(CompanyData data, EInvoiceDocument document) => EInvoiceFormat.SunatUbl21;
 
@@ -67,6 +81,11 @@ namespace ArgoBooks.Core.EInvoicing.Peruvian
             var note = PeruChileDocuments.NoteFor(data, document);
             var original = note != null ? PeruChileDocuments.InvoiceFor(data, document) : null;
             var modifies = original != null ? PeruChileNumbers.ModifiedType(original) : (PeruDocumentType?)null;
+
+            if (document.Currency is not ("PEN" or "USD"))
+                problems.Add(Problem("ARGO-PE-CURRENCY", CurrencyText, CurrencyStep, EInvoiceFieldTarget.Invoice, "OriginalCurrency"));
+            else if (document.Currency == "USD" && document.TaxCurrencyRate is not > 0)
+                problems.Add(EInvoiceChecks.Problem(EInvoiceRules.RateMissing, null));
 
             var buyerId = PeruIds.Plain(document.Buyer.VatId);
             if (type == PeruDocumentType.Factura && !PeruIds.IsRuc(buyerId))
@@ -190,6 +209,9 @@ namespace ArgoBooks.Core.EInvoicing.Peruvian
                 ["formato_de_pdf"] = type == PeruDocumentType.Boleta && settings?.BoletaTicket == true ? "TICKET" : "A4",
                 ["items"] = new JsonArray([.. items])
             };
+
+            if (document.Currency == "USD" && document.TaxCurrencyRate is { } exchange)
+                body["tipo_de_cambio"] = Math.Round(exchange, 3, MidpointRounding.AwayFromZero);
 
             if (isNote)
             {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Chilean;
 using ArgoBooks.Core.EInvoicing.Peruvian;
@@ -40,7 +41,7 @@ public static class PeruChileNumbers
             case EInvoiceCountry.Peru when PeruSettings(data) is { } settings:
                 var type = credit ? PeruDocumentType.CreditNote : PeruDocumentType.DebitNote;
                 if (SeriesFor(settings, type, ModifiedType(original), null) is { } series)
-                    return PeruDocuments.Number(series.Serie, series.Type == type ? Free(data, series) : 1);
+                    return PeruDocuments.Number(series.Serie, Free(data, series.Type == type ? series : new PeruSeries { Type = type, Serie = series.Serie, NextNumber = 1 }));
                 return null;
             case EInvoiceCountry.Chile when ChileSettings(data) is { } settings:
                 var dte = credit ? DteTypes.CreditNote : DteTypes.DebitNote;
@@ -135,6 +136,29 @@ public static class PeruChileNumbers
     public static bool TakesNewNumber(EInvoiceRecord? rejected) =>
         rejected is { Status: EInvoiceStatus.Rejected, Country: EInvoiceCountry.Peru, Peru.Answer: PeruSunatAnswer.Rejected };
 
+    /// <summary>Puts a comprobante's new number on what was booked under the number SUNAT kept, once it has gone out under the new one.</summary>
+    internal static void Renumbered(CompanyData data, Invoice invoice, CorrectionNote? note, string before)
+    {
+        var after = note?.Number ?? invoice.InvoiceNumber;
+        if (before.Length == 0 || before == after)
+            return;
+        var pattern = new Regex($@"(?<![\w-]){Regex.Escape(before)}(?!\d)");
+        string Swap(string text) => pattern.Replace(text, after);
+        if (note == null)
+        {
+            foreach (var sale in data.Revenues.Where(r => r.InvoiceId == invoice.Id))
+                (sale.Description, sale.ReferenceNumber, sale.Notes) = (Swap(sale.Description), Swap(sale.ReferenceNumber), Swap(sale.Notes));
+            return;
+        }
+        var books = CorrectionNoteBooks.Find(data, note);
+        foreach (var payment in new[] { books.CreditPayment, books.RefundPayment }.OfType<Payment>())
+            (payment.ReferenceNumber, payment.Notes) = (payment.ReferenceNumber is { } reference ? Swap(reference) : null, Swap(payment.Notes));
+        if (books.Sale is { } debit)
+            (debit.Description, debit.ReferenceNumber, debit.Notes) = (Swap(debit.Description), Swap(debit.ReferenceNumber), Swap(debit.Notes));
+        if (books.Returned?.Record is { } returned)
+            returned.Notes = Swap(returned.Notes);
+    }
+
     /// <summary>The series a Peruvian document goes in: the one chosen if it fits, else the first of its type, and for a debit note with no series of its own, its credit notes' series.</summary>
     public static PeruSeries? SeriesFor(PeruEInvoiceSettings settings, PeruDocumentType type, PeruDocumentType? modifies, string? serie)
     {
@@ -147,18 +171,31 @@ public static class PeruChileNumbers
             : null;
     }
 
-    // The series' own next number, past any number a document already carries, so a next number typed too low never repeats one.
+    // The series' own next number, past any number a document of its type already carries, so a next number typed too low never repeats one.
     private static int Free(CompanyData data, PeruSeries series)
     {
         var numero = Math.Max(series.NextNumber, 1);
-        var taken = Taken(data);
+        var taken = Taken(data, series.Type);
         while (taken.Contains(PeruDocuments.Number(series.Serie, numero)))
             numero++;
         return numero;
     }
 
-    private static HashSet<string> Taken(CompanyData data) =>
-        [.. data.Invoices.Where(i => i.EInvoice != null).Select(i => i.InvoiceNumber).Concat((data.CorrectionNotes ?? []).Where(n => n.EInvoice != null).Select(n => n.Number))];
+    // SUNAT counts each comprobante type apart, so a nota de débito may carry a number a nota de crédito in the same series already has.
+    private static HashSet<string> Taken(CompanyData data, PeruDocumentType type) =>
+    [
+        .. data.Invoices.Where(i => i.EInvoice != null && (i.EInvoice.Peru?.Type ?? PeruTypeOf(i, null)) == type).Select(i => i.InvoiceNumber)
+            .Concat((data.CorrectionNotes ?? []).Where(n => n.EInvoice != null && (n.EInvoice.Peru?.Type ?? NoteType(n)) == type).Select(n => n.Number))
+    ];
+
+    private static PeruDocumentType NoteType(CorrectionNote note) =>
+        note.Kind == DocumentKind.CreditNote ? PeruDocumentType.CreditNote : PeruDocumentType.DebitNote;
+
+    /// <summary>The Id a Peruvian note takes with its number: the number itself, unless another note, such as a nota de crédito in the same series, already has it.</summary>
+    public static string NoteId(CompanyData data, CorrectionNote note, string number) =>
+        (data.CorrectionNotes ?? []).Any(n => n != note && n.Id == number)
+            ? $"{number}-{(note.Kind == DocumentKind.CreditNote ? "NC" : "ND")}"
+            : number;
 
     private static string PeruCode(PeruSeries series) => $"{(int)series.Type}:{series.Serie}";
 

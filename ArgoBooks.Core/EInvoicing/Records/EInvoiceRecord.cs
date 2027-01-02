@@ -146,6 +146,10 @@ public class EInvoiceRecord
 
     public void Log(DateTime at, string text, EInvoiceHistoryState state = EInvoiceHistoryState.Done) =>
         History.Add(new EInvoiceHistoryEntry { At = at, Text = text, State = state });
+
+    /// <summary>Adds a line whose text has placeholders, filled with <paramref name="values"/> once the text is translated.</summary>
+    public void Log(DateTime at, string text, string[] values, EInvoiceHistoryState state = EInvoiceHistoryState.Done) =>
+        History.Add(new EInvoiceHistoryEntry { At = at, Text = text, Values = values, State = state });
 }
 
 /// <summary>The identifiers a tax system or provider gives a document. Each country fills only its own.</summary>
@@ -325,6 +329,10 @@ public class EInvoiceHistoryEntry
     [JsonPropertyName("text")]
     public string Text { get; set; } = string.Empty;
 
+    /// <summary>What fills the text's placeholders, such as the numbers a document went under.</summary>
+    [JsonPropertyName("values")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Values { get; set; }
+
     [JsonPropertyName("state")]
     public EInvoiceHistoryState State { get; set; }
 }
@@ -389,4 +397,8 @@ public class EInvoiceProblem
 
     [JsonPropertyName("field")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public EInvoiceFieldRef? Field { get; set; }
+
+    /// <summary>What fills the placeholders of the meaning and the steps, such as the line a check found.</summary>
+    [JsonPropertyName("values")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Values { get; set; }
 }

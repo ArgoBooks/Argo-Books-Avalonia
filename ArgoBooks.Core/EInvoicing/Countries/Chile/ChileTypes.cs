@@ -91,9 +91,12 @@ public class ChileCaf
     [JsonPropertyName("nextFolio")]
     public int NextFolio { get; set; }
 
-    /// <summary>The CAF XML as the SII gave it, with the private key that signs each timbre.</summary>
-    [JsonPropertyName("content")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public byte[]? Content { get; set; }
+    /// <summary>The name the CAF's XML, with the private key that signs each timbre, is kept under in the encrypted credentials.</summary>
+    [JsonIgnore]
+    public string Key => KeyOf(Type, From, To);
+
+    public static string KeyOf(int type, int from, int to) =>
+        string.Create(CultureInfo.InvariantCulture, $"{type}:{from}-{to}");
 
     [JsonIgnore]
     public int Left => Math.Max(0, To - Math.Max(NextFolio, From) + 1);
@@ -195,7 +198,7 @@ public class ChileTrack
 
     /// <summary>The last day the buyer can claim: eight calendar days after the SII received the DTE.</summary>
     [JsonIgnore]
-    public DateTime? ClaimDeadline => SiiReceivedAt?.Date.AddDays(8);
+    public DateTime? ClaimDeadline => SiiReceivedAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc).ToLocalTime().Date.AddDays(8) : null;
 
     [JsonIgnore]
     public bool IsClaimed => BuyerEvents.Any(e => ChileBuyerActions.IsClaim(e.Code));

@@ -11,8 +11,8 @@ public static class PeruBajas
 {
     /// <summary>Whether SUNAT still takes a baja for the invoice: one it accepted, with none sent yet, within seven days of the day after it was issued.</summary>
     public static bool CanVoid(Invoice invoice, DateTime today) =>
-        invoice.EInvoice is { Status: EInvoiceStatus.Accepted, Peru: { Baja: null } } record
-        && today.Date <= PeruDeadlines.VoidBy(record.IssuedAt ?? invoice.IssueDate);
+        invoice.EInvoice is { Status: EInvoiceStatus.Accepted, Peru: { Baja: null } }
+        && today.Date <= PeruDeadlines.VoidBy(invoice.IssueDate);
 
     /// <summary>Records the baja with the owner's reason and queues it for Nubefact, or returns false when the invoice can't take one.</summary>
     public static bool Request(CompanyData data, Invoice invoice, string reason, DateTime now)

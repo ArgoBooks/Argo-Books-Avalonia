@@ -1,4 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
@@ -50,8 +53,9 @@ public sealed class ChileanPrintout
         var choices = invoice.EInvoiceDetails?.Chile;
         var customer = data.GetCustomer(invoice.CustomerId);
         var type = track?.DteType ?? choices?.DteType ?? DteTypes.Factura;
-        var exempt = DteTypes.IsExempt(type);
         var anonymous = DteTypes.IsBoleta(type) && string.IsNullOrWhiteSpace(customer?.TaxNumber);
+        var dte = Amounts(invoice.EInvoice?.File)
+                  ?? Amounts(SimpleApiPayload.For(data, EInvoiceIssuer.DocumentFor(data, EInvoiceCountry.Chile, invoice, null), track));
         return Seller(data, new ChileanPrintout
         {
             DteType = type,
@@ -65,12 +69,14 @@ public sealed class ChileanPrintout
             BuyerAddress = anonymous ? null : customer?.Address.Street,
             BuyerComuna = anonymous ? null : customer?.EInvoicing?.ChileComuna,
             BuyerCity = anonymous ? null : customer?.Address.City,
-            Lines = invoice.LineItems.Select(l => new ChilePrintLine(l.Description, l.Quantity, l.Unit, l.UnitPrice, l.Subtotal)).ToList(),
+            Lines = invoice.LineItems.Select((l, i) => dte?.Lines.Count == invoice.LineItems.Count
+                ? new ChilePrintLine(l.Description, l.Quantity, l.Unit, dte.Lines[i].Price, dte.Lines[i].Amount)
+                : new ChilePrintLine(l.Description, l.Quantity, l.Unit, l.UnitPrice, l.Subtotal)).ToList(),
             References = choices?.References.Select(r => new ChilePrintReference(ReferenceName(r.Type), r.Folio, r.Date, null)).ToList() ?? [],
-            Neto = exempt ? 0 : invoice.Total - invoice.TaxAmount,
-            Exento = exempt ? invoice.Total : 0,
-            Iva = exempt ? 0 : invoice.TaxAmount,
-            Total = invoice.Total,
+            Neto = dte?.Neto ?? invoice.Total - invoice.TaxAmount,
+            Exento = dte?.Exento ?? 0,
+            Iva = dte?.Iva ?? invoice.TaxAmount,
+            Total = dte?.Total ?? invoice.Total,
             Timbre = track?.Timbre,
             Notes = string.IsNullOrWhiteSpace(invoice.Notes) ? null : invoice.Notes.Trim()
         });
@@ -85,6 +91,7 @@ public sealed class ChileanPrintout
         var originalType = originalTrack?.DteType ?? original.EInvoiceDetails?.Chile?.DteType ?? DteTypes.Factura;
         var exempt = DteTypes.IsExempt(originalType);
         var code = ChileBuyerActions.ReferenceCodes.FirstOrDefault(c => c.Code == note.NoteReasonCode);
+        var dte = Amounts(note.EInvoice?.File);
         return Seller(data, new ChileanPrintout
         {
             DteType = track?.DteType ?? (note.Kind == DocumentKind.DebitNote ? DteTypes.DebitNote : DteTypes.CreditNote),
@@ -96,19 +103,50 @@ public sealed class ChileanPrintout
             BuyerAddress = customer?.Address.Street,
             BuyerComuna = customer?.EInvoicing?.ChileComuna,
             BuyerCity = customer?.Address.City,
-            Lines = note.Lines.Select(l => new ChilePrintLine(l.Description, l.Quantity, null,
-                l.Quantity == 0 ? l.Taxable : Math.Round(l.Taxable / l.Quantity, 0, MidpointRounding.AwayFromZero), l.Taxable)).ToList(),
+            Lines = note.Lines.Select((l, i) => dte?.Lines.Count == note.Lines.Count
+                ? new ChilePrintLine(l.Description, l.Quantity, null, dte.Lines[i].Price, dte.Lines[i].Amount)
+                : new ChilePrintLine(l.Description, l.Quantity, null,
+                    l.Quantity == 0 ? l.Taxable : Math.Round(l.Taxable / l.Quantity, 0, MidpointRounding.AwayFromZero), l.Taxable)).ToList(),
             References =
             [
                 new ChilePrintReference(DteTypes.Name(originalType), (originalTrack?.Folio ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture),
                     original.IssueDate, code == null ? note.ReasonText : $"{code.Name}. {note.ReasonText}".TrimEnd(' ', '.') + ".")
             ],
-            Neto = exempt ? 0 : note.Taxable,
-            Exento = exempt ? note.Taxable : 0,
-            Iva = note.Tax,
-            Total = note.Total,
+            Neto = dte?.Neto ?? (exempt ? 0 : note.Taxable),
+            Exento = dte?.Exento ?? (exempt ? note.Taxable : 0),
+            Iva = dte?.Iva ?? note.Tax,
+            Total = dte?.Total ?? note.Total,
             Timbre = track?.Timbre
         });
+    }
+
+    private sealed record DteLineAmount(decimal Price, decimal Amount);
+
+    private sealed record DteAmounts(decimal Neto, decimal Exento, decimal Iva, decimal Total, List<DteLineAmount> Lines);
+
+    private static DteAmounts? Amounts(byte[]? file)
+    {
+        if (file == null)
+            return null;
+        try
+        {
+            return Amounts(JsonNode.Parse(file));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    // The printed amounts are the DTE's own, the ones the timbre signs and the SII checks, not the invoice's before rounding to whole pesos.
+    private static DteAmounts? Amounts(JsonNode? json)
+    {
+        if (json?["Documento"] is not JsonObject document || document["Encabezado"]?["Totales"] is not JsonObject totals)
+            return null;
+        decimal Of(JsonNode? node) => node?.GetValueKind() == JsonValueKind.Number
+            && decimal.TryParse(node.ToJsonString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : 0m;
+        var lines = (document["Detalles"] as JsonArray ?? []).Select(l => new DteLineAmount(Of(l?["Precio"]), Of(l?["MontoItem"]))).ToList();
+        return new DteAmounts(Of(totals["MontoNeto"]), Of(totals["MontoExento"]), Of(totals["IVA"]), Of(totals["MontoTotal"]), lines);
     }
 
     public static string ReferenceName(string type) => type switch

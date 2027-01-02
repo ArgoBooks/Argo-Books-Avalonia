@@ -1,4 +1,8 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Issuing;
+using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
@@ -35,6 +39,7 @@ public sealed class PeruvianPrintout
     public List<PeruPrintLine> Lines { get; init; } = [];
     public decimal Gravada { get; init; }
     public decimal Exonerada { get; init; }
+    public decimal Inafecta { get; init; }
     public decimal Igv { get; init; }
     public decimal IgvRate { get; init; }
     public decimal Total { get; init; }
@@ -68,12 +73,14 @@ public sealed class PeruvianPrintout
         var lines = invoice.LineItems.Select(l => Line(l.Quantity, l.UnitCode, l.Description, l.UnitPrice, invoice.PricesIncludeTax, rate)).ToList();
         var total = invoice.Total;
         var type = track?.Type ?? choices?.Type ?? PeruDocumentType.Factura;
+        var sent = Split(invoice.EInvoice?.File)
+                   ?? Split(NubefactPayload.For(data, EInvoiceIssuer.DocumentFor(data, EInvoiceCountry.Peru, invoice, null), track));
         var anonymous = type == PeruDocumentType.Boleta && string.IsNullOrWhiteSpace(customer?.TaxNumber);
         return Seller(data, new PeruvianPrintout
         {
             Type = type,
             Number = track?.Number ?? invoice.InvoiceNumber,
-            IssuedAt = invoice.EInvoice?.IssuedAt ?? invoice.IssueDate,
+            IssuedAt = IssuedOn(invoice.IssueDate, invoice.EInvoice),
             DueDate = choices?.OnCredit == true ? invoice.DueDate : null,
             Currency = string.IsNullOrWhiteSpace(invoice.OriginalCurrency) ? "PEN" : invoice.OriginalCurrency,
             BuyerName = anonymous ? "CLIENTES VARIOS" : customer?.CompanyName ?? customer?.Name ?? string.Empty,
@@ -81,7 +88,9 @@ public sealed class PeruvianPrintout
             BuyerId = anonymous ? null : customer?.TaxNumber,
             BuyerAddress = anonymous ? null : Address(customer?.Address),
             Lines = lines,
-            Gravada = total - invoice.TaxAmount,
+            Gravada = sent?.Gravada ?? total - invoice.TaxAmount,
+            Exonerada = sent?.Exonerada ?? 0,
+            Inafecta = sent?.Inafecta ?? 0,
             Igv = invoice.TaxAmount,
             IgvRate = rate,
             Total = total,
@@ -106,6 +115,7 @@ public sealed class PeruvianPrintout
         var type = track?.Type ?? (note.Kind == DocumentKind.DebitNote ? PeruDocumentType.DebitNote : PeruDocumentType.CreditNote);
         var reasons = type == PeruDocumentType.DebitNote ? PeruDocuments.DebitReasons : PeruDocuments.CreditReasons;
         var reason = reasons.FirstOrDefault(r => r.SunatCode == note.NoteReasonCode);
+        var sent = Split(note.EInvoice?.File);
         var lines = note.Lines.Select(l =>
         {
             var value = Math.Round(l.Taxable, 2, MidpointRounding.AwayFromZero);
@@ -116,14 +126,16 @@ public sealed class PeruvianPrintout
         {
             Type = type,
             Number = track?.Number ?? note.Number,
-            IssuedAt = note.EInvoice?.IssuedAt ?? note.Date,
+            IssuedAt = IssuedOn(note.Date, note.EInvoice),
             Currency = string.IsNullOrWhiteSpace(original.OriginalCurrency) ? "PEN" : original.OriginalCurrency,
             BuyerName = customer?.CompanyName ?? customer?.Name ?? string.Empty,
             BuyerIdType = customer?.EInvoicing?.PeruIdentityType ?? PeruDocuments.Ruc,
             BuyerId = customer?.TaxNumber,
             BuyerAddress = Address(customer?.Address),
             Lines = lines,
-            Gravada = note.Taxable,
+            Gravada = sent?.Gravada ?? note.Taxable,
+            Exonerada = sent?.Exonerada ?? 0,
+            Inafecta = sent?.Inafecta ?? 0,
             Igv = note.Tax,
             IgvRate = rate,
             Total = note.Total,
@@ -138,6 +150,36 @@ public sealed class PeruvianPrintout
             Link = track?.Link
         });
     }
+
+    private sealed record Operations(decimal Gravada, decimal Exonerada, decimal Inafecta);
+
+    private static Operations? Split(byte[]? file)
+    {
+        if (file == null)
+            return null;
+        try
+        {
+            return Split(JsonNode.Parse(file));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    // The gravada, exonerada and inafecta amounts are the ones sent to Nubefact, which split them line by line.
+    private static Operations? Split(JsonNode? json)
+    {
+        if (json is not JsonObject body || body["total_gravada"] == null)
+            return null;
+        decimal Of(string name) => body[name]?.GetValueKind() == JsonValueKind.Number
+            && decimal.TryParse(body[name]!.ToJsonString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : 0m;
+        return new Operations(Of("total_gravada"), Of("total_exonerada"), Of("total_inafecta"));
+    }
+
+    // The fecha de emisión is the document's own date, the one sent to SUNAT, shown with the local time it went out.
+    private static DateTime IssuedOn(DateTime date, EInvoiceRecord? record) =>
+        date.Date + (record?.IssuedAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc).ToLocalTime().TimeOfDay : TimeSpan.Zero);
 
     private static PeruvianPrintout Seller(CompanyData data, PeruvianPrintout printout)
     {

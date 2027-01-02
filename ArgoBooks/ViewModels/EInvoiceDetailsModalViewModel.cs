@@ -527,7 +527,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         {
             var entry = entries[i];
             var now = stillWaiting && i == entries.Count - 1 && entry.State == EInvoiceHistoryState.Waiting;
-            History.Add(new EInvoiceHistoryRow(now ? EInvoiceTexts.WaitingTime(record) : EInvoiceTexts.HistoryTime(entry.At), entry.Text.Translate(), entry.State));
+            History.Add(new EInvoiceHistoryRow(now ? EInvoiceTexts.WaitingTime(record) : EInvoiceTexts.HistoryTime(entry.At),
+                entry.Values is { Length: > 0 } values ? entry.Text.TranslateFormat(values) : entry.Text.Translate(), entry.State));
         }
     }
 
@@ -542,10 +543,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             {
                 Problems.Add(new EInvoiceProblemRow
                 {
-                    Meaning = problem.Meaning.Translate(),
+                    Meaning = EInvoiceTexts.MeaningOf(problem),
                     Code = problem.Code,
                     SystemText = problem.SystemText,
-                    WhatToDo = problem.WhatToDo.Select(w => w.Translate()).ToList(),
+                    WhatToDo = EInvoiceTexts.StepsOf(problem),
                     FixText = problem.Field is { } field && FixTextFor(field.Target) is { } text && record.Problems.Count > 1 ? text : null,
                     Field = problem.Field
                 });
@@ -949,6 +950,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
 
     private async Task SendNoteAgainAsync(CompanyData data, Invoice invoice, CorrectionNote note)
     {
+        var numberBefore = note.Number;
         var issue = EInvoiceIssuer.BeginCorrection(data, invoice, note);
         if (issue == null)
             return;
@@ -960,7 +962,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         }
         issue.Complete();
         data.MarkAsModified();
-        Changed("Sent again with the same number.".Translate());
+        Changed(note.Number == numberBefore ? "Sent again with the same number.".Translate() : "Sent again as {0}.".TranslateFormat(note.Number));
         await RunOutbox();
     }
 

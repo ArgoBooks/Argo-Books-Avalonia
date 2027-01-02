@@ -118,7 +118,7 @@ public static partial class EInvoiceIssuer
             if (ClaimNumber(data, country, invoice, note) is not { } claimed)
                 return issue.Stop(rejected, NoNumber(country));
             issue.DraftId = note.Id;
-            note.Id = claimed.Number;
+            note.Id = country == EInvoiceCountry.Peru ? PeruChileNumbers.NoteId(data, note, claimed.Number) : claimed.Number;
             note.Number = claimed.Number;
             note.Series = claimed.Series;
             issue.Claimed = claimed.Series;

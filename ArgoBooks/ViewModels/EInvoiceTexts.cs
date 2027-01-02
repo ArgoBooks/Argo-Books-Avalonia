@@ -57,12 +57,20 @@ public static partial class EInvoiceTexts
         _ => EInvoiceChip.Neutral
     };
 
+    /// <summary>A problem's meaning in the owner's language, with the values it names, such as the line a check found.</summary>
+    public static string MeaningOf(EInvoiceProblem problem) => Fill(problem.Meaning, problem.Values);
+
+    /// <summary>A problem's steps in the owner's language, with the values they name.</summary>
+    public static List<string> StepsOf(EInvoiceProblem problem) => problem.WhatToDo.Select(w => Fill(w, problem.Values)).ToList();
+
+    private static string Fill(string text, string[]? values) => values is { Length: > 0 } ? text.TranslateFormat(values) : text.Translate();
+
     /// <summary>The line under the chip in the invoices list: the tax system's number once it has one, or what went wrong.</summary>
     public static string? ListLine(EInvoiceRecord record)
     {
         if (record.Status is EInvoiceStatus.Rejected or EInvoiceStatus.RejectedByCustomer && record.Problems.FirstOrDefault() is { } problem)
         {
-            var meaning = string.IsNullOrWhiteSpace(problem.Meaning) ? problem.SystemText ?? string.Empty : problem.Meaning.Translate();
+            var meaning = string.IsNullOrWhiteSpace(problem.Meaning) ? problem.SystemText ?? string.Empty : MeaningOf(problem);
             return string.IsNullOrWhiteSpace(problem.Code) ? meaning : "{0}, {1}".TranslateFormat(problem.Code, meaning);
         }
         return PeruChileListLine(record) ?? MainId(record.Ids);

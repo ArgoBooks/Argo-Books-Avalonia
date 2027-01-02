@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using ArgoBooks.Core.EInvoicing.Incoming;
 using ArgoBooks.Core.EInvoicing.Issuing;
@@ -74,9 +75,10 @@ public sealed class NubefactRoute(EInvoiceRouteContext context) : IEInvoiceRoute
             var answer = await client.PostRawAsync(submission.File.Content, cancellationToken);
             if (answer.ErrorCode == NubefactAnswer.AlreadyExists)
             {
-                if (!TriedBefore(submission.Record))
-                    return NumberTaken(track, answer);
+                var taken = answer;
                 answer = await client.PostAsync(Consult(track), cancellationToken);
+                if (answer.Ok && !(IsThisSale(submission.File.Content, answer.Json!) ?? TriedBefore(submission.Record)))
+                    return NumberTaken(track, taken);
             }
             if (answer.Passing)
                 return Retry($"Nubefact answered {(int)answer.Status} {answer.ErrorCode}".Trim());
@@ -327,6 +329,42 @@ public sealed class NubefactRoute(EInvoiceRouteContext context) : IEInvoiceRoute
         Source = EInvoiceProblemSource.Check, Code = "ARGO-PE-NO-SERIES", Meaning = EInvoiceIssuer.NoPeruSeriesMeaning, WhatToDo = [EInvoiceIssuer.NoPeruSeriesStep],
         Field = new EInvoiceFieldRef { Target = EInvoiceFieldTarget.Settings, Name = "Series" }
     };
+
+    /// <summary>Whether the comprobante Nubefact holds under the number has this sale's total, customer document and date; null when the answer names none of them.</summary>
+    internal static bool? IsThisSale(byte[] sent, JsonObject held)
+    {
+        JsonObject? body;
+        try
+        {
+            body = JsonNode.Parse(sent) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        if (body == null)
+            return null;
+        // RUC | tipo | serie | número | IGV | total | fecha | tipo de documento | número de documento | hash
+        var qr = (Text(held["cadena_para_codigo_qr"]) ?? string.Empty).Split('|').Select(p => p.Trim()).ToArray();
+        string? Part(int index) => index < qr.Length && qr[index].Length > 0 ? qr[index] : null;
+        var total = Text(held["total"]) ?? Part(5);
+        var person = Text(held["cliente_numero_de_documento"]) ?? Part(8);
+        var day = Text(held["fecha_de_emision"]) ?? Part(6);
+        if (total == null && person == null && day == null)
+            return null;
+        return (total == null || Amount(total) == Amount(Text(body["total"])))
+               && (person == null || Person(person) == Person(Text(body["cliente_numero_de_documento"])))
+               && (day == null || Day(day) == Day(Text(body["fecha_de_emision"])));
+    }
+
+    private static decimal? Amount(string? text) =>
+        decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) ? Math.Round(amount, 2, MidpointRounding.AwayFromZero) : null;
+
+    // A boleta to nobody in particular carries a placeholder such as 00000000 or a dash, so any of them is the same customer.
+    private static string Person(string? text) => text?.Trim() is { Length: > 0 } id && id.Trim('0', '-').Length > 0 ? id : string.Empty;
+
+    private static DateOnly? Day(string? text) =>
+        DateOnly.TryParseExact(text, ["dd-MM-yyyy", "dd/MM/yyyy", "yyyy-MM-dd"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
     // An earlier try of this record that may have reached Nubefact left one of these lines, so Nubefact's number is this comprobante's own.
     private static bool TriedBefore(EInvoiceRecord record) =>

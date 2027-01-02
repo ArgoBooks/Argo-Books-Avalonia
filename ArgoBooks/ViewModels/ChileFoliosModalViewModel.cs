@@ -34,15 +34,17 @@ public partial class ChileFoliosModalViewModel : ViewModelBase
 {
     private readonly Func<CompanyData?> _data;
     private readonly Func<Task> _save;
+    private readonly Func<bool> _fileHasPassword;
 
-    public ChileFoliosModalViewModel() : this(() => App.CompanyManager?.CompanyData, SaveCompanyAsync)
+    public ChileFoliosModalViewModel() : this(() => App.CompanyManager?.CompanyData, SaveCompanyAsync, () => App.CompanyManager?.IsEncrypted == true)
     {
     }
 
-    public ChileFoliosModalViewModel(Func<CompanyData?> data, Func<Task> save)
+    public ChileFoliosModalViewModel(Func<CompanyData?> data, Func<Task> save, Func<bool> fileHasPassword)
     {
         _data = data;
         _save = save;
+        _fileHasPassword = fileHasPassword;
     }
 
     /// <summary>The day expiry and the low-folio warnings count from; the screens tool fixes it.</summary>
@@ -128,8 +130,16 @@ public partial class ChileFoliosModalViewModel : ViewModelBase
     {
         if (Settings is not { } chile || await PickCaf() is not { } file)
             return;
-        var companyRut = EInvoiceSettingsDraft.HomeRegistration(_data()!)?.Number;
-        var problem = ChileCafFile.Add(chile, companyRut, file.Name, file.Content);
+        var data = _data()!;
+        var companyRut = EInvoiceSettingsDraft.HomeRegistration(data)?.Number;
+        var problem = ChileCafProblem.None;
+        // A CAF carries the private key that signs each timbre, so it is kept only where the file's password encrypts it.
+        if (!EInvoiceCredentialStore.Set(data, _fileHasPassword(), credentials => problem = ChileCafFile.Add(chile, credentials, companyRut, file.Name, file.Content)))
+        {
+            MessageIsProblem = true;
+            Message = "Set a password for this company file first. A CAF holds the key that signs each timbre, so Argo keeps it only in a file encrypted with a password.".Translate();
+            return;
+        }
         MessageIsProblem = problem != ChileCafProblem.None;
         Message = problem switch
         {
