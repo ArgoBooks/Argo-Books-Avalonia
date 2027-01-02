@@ -141,7 +141,7 @@ public partial class CoPayRunModalViewModel : ViewModelBase
     private void FollowMonth()
     {
         List<string> notes = [];
-        if (Month.Month == 1 && Data?.Employees.Any(e => e.Co is { OpeningCesantias: > 0 } co && co.OpeningYear == Month.Year - 1) == true)
+        if (Month.Month == 1 && Data is { } data && data.Employees.Any(e => e.Co != null && CoPayrollService.CesantiasFor(data, e, Month.Year - 1).Amount > 0))
             notes.Add("January pays the interest on {0}'s cesantías, which employees must have by 31 January.".TranslateFormat(Month.Year - 1));
         if (Month.Month is 6 or 12)
             notes.Add("This month pays half of the year's prima de servicios.".Translate());
@@ -190,9 +190,8 @@ public partial class CoPayRunModalViewModel : ViewModelBase
         {
             if (data.Employees.FirstOrDefault(e => e.Id == chosen.Id) is not { Co: { } co } employee)
                 continue;
-            decimal interest = Month.Month == 1 && co.OpeningYear == Month.Year - 1
-                ? CoPayrollCalculator.CesantiasInterest(co.OpeningCesantias, co.OpeningDays)
-                : 0m;
+            (decimal cesantias, int days) = Month.Month == 1 ? CoPayrollService.CesantiasFor(data, employee, Month.Year - 1) : (0m, 0);
+            decimal interest = cesantias > 0 ? CoPayrollCalculator.CesantiasInterest(cesantias, days) : 0m;
             var row = new CoPayRunHoursRow
             {
                 EmployeeId = employee.Id,
@@ -232,6 +231,12 @@ public partial class CoPayRunModalViewModel : ViewModelBase
         {
             PayRunLine? line = _draft.Lines.FirstOrDefault(l => l.EmployeeId == row.EmployeeId);
             row.Earned = line == null ? string.Empty : Money(line.GrossPay);
+            List<string> extras = [];
+            if (line?.Co is { CesantiasInterestPaid: > 0 } interest)
+                extras.Add("Cesantías interest {0}".TranslateFormat(Money(interest.CesantiasInterestPaid)));
+            if (line?.Co is { PrimaPaid: > 0 } prima)
+                extras.Add("Prima {0}".TranslateFormat(Money(prima.PrimaPaid)));
+            row.Extras = extras.Count == 0 ? "–" : string.Join(", ", extras);
         }
         TotalEarned = Money(_draft.TotalGross);
     }

@@ -137,6 +137,7 @@ public partial class CoPilaModalViewModel : ViewModelBase
     private static string PartName(string subsystem) => subsystem switch
     {
         "eps" => "Health (EPS)".Translate(),
+        "colpensiones" => "Pension on the first 2.3 minimum wages (Colpensiones)".Translate(),
         "afp" => "Pension (AFP and solidarity fund)".Translate(),
         "arl" => "Occupational risk (ARL)".Translate(),
         "ccf" => "Family compensation fund (caja)".Translate(),

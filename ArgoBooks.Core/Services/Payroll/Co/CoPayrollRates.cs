@@ -32,7 +32,13 @@ public sealed record CoPayrollRates
 
     public decimal HolidaySurcharge(DateTime day) => day < HolidaySurchargeRisesOn ? HolidaySurchargeBefore : HolidaySurchargeAfter;
 
-    /// <summary>The initial ARL rate for each risk class, I to V.</summary>
+    /// <summary>The day Ley 2381 de 2024's pension system starts: its solidarity table, and the first 2.3 minimum wages of every IBC going to Colpensiones.</summary>
+    public DateTime PensionReformStartsOn { get; init; }
+
+    /// <summary>The minimum wages of IBC whose pension contribution goes to Colpensiones once the reform starts (Ley 2381 art. 19).</summary>
+    public decimal ColpensionesWages { get; init; }
+
+    /// <summary>The initial ARL rate for each risk class, I to V (Decreto 1072 de 2015 art. 2.2.4.3.5).</summary>
     public IReadOnlyList<decimal> ArlRates { get; init; } = [];
 
     public decimal ArlRate(int riskClass) => ArlRates[Math.Clamp(riskClass, 1, 5) - 1];
@@ -50,6 +56,8 @@ public sealed record CoPayrollRates
         HolidaySurchargeBefore = 0.90m,
         HolidaySurchargeAfter = 1.00m,
         HolidaySurchargeRisesOn = new DateTime(2027, 7, 1),
+        PensionReformStartsOn = new DateTime(2027, 4, 1),
+        ColpensionesWages = 2.3m,
         ArlRates = [0.00522m, 0.01044m, 0.02436m, 0.04350m, 0.06960m],
     };
 
@@ -63,10 +71,12 @@ public sealed record CoPayrollRates
         return wages <= 3m ? 0.04m : wages <= 4m ? 0.045m : wages <= 10m ? 0.055m : wages <= 20m ? 0.06m : 0.065m;
     }
 
-    /// <summary>The fondo de solidaridad pensional rate until the pension reform's table starts on 1 April 2027.</summary>
-    public decimal SolidarityRate(decimal ibc)
+    /// <summary>The fondo de solidaridad pensional rate: Ley 797 de 2003's table, then Ley 2381 de 2024 art. 20's once the reform starts.</summary>
+    public decimal SolidarityRate(decimal ibc, DateTime day)
     {
         decimal wages = ibc / MinimumWage;
+        if (day >= PensionReformStartsOn)
+            return wages < 4m ? 0m : wages < 7m ? 0.015m : wages < 11m ? 0.018m : wages < 19m ? 0.025m : wages <= 20m ? 0.028m : 0.03m;
         return wages < 4m ? 0m : wages < 16m ? 0.01m : wages < 17m ? 0.012m : wages < 18m ? 0.014m : wages < 19m ? 0.016m : wages < 20m ? 0.018m : 0.02m;
     }
 

@@ -127,21 +127,24 @@ public partial class CoPrestacionesModalViewModel : ViewModelBase
         LastYearTitle = "Cesantías for {0}".TranslateFormat(lastYear);
         LastYear.Clear();
         decimal cesantiasTotal = 0m, interestTotal = 0m;
-        foreach (Employee employee in people.Where(e => e.Co!.OpeningYear == lastYear && e.Co.OpeningCesantias > 0))
+        foreach (Employee employee in people)
         {
             CoEmployee co = employee.Co!;
-            decimal interest = CoPayrollCalculator.CesantiasInterest(co.OpeningCesantias, co.OpeningDays);
+            (decimal cesantias, int days) = CoPayrollService.CesantiasFor(data, employee, lastYear);
+            if (cesantias <= 0)
+                continue;
+            decimal interest = CoPayrollCalculator.CesantiasInterest(cesantias, days);
             PayRun? paidIn = data.PayRuns.FirstOrDefault(r => CoPayrollService.IsColombian(r) && r.Status == PayRunStatus.Approved
                 && r.Lines.Any(l => l.EmployeeId == employee.Id && l.Co?.CesantiasInterestPaid > 0));
-            cesantiasTotal += co.OpeningCesantias;
+            cesantiasTotal += cesantias;
             interestTotal += interest;
             LastYear.Add(new CoCesantiasRow
             {
                 Name = employee.Name,
                 Fund = co.CesantiasFund,
-                Days = co.OpeningDays.ToString(),
-                Base = Money(Math.Round(co.OpeningCesantias * 360m / Math.Max(1, co.OpeningDays))),
-                Cesantias = Money(co.OpeningCesantias),
+                Days = days.ToString(),
+                Base = Money(Math.Round(cesantias * 360m / Math.Max(1, days))),
+                Cesantias = Money(cesantias),
                 Interest = Money(interest),
                 InterestPaid = paidIn == null ? "Due by 31 Jan".Translate() : "Paid {0}".TranslateFormat(PayrollDateText.DayMonth(paidIn.PayDate)),
             });

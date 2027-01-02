@@ -5,7 +5,7 @@ using ArgoBooks.Core.Models.Payroll.Co;
 
 namespace ArgoBooks.Core.Services.Payroll.Co;
 
-/// <summary>One subsystem's share of a month's PILA, keyed eps, afp, arl, ccf, icbf or sena: who is paid, the employee and employer parts, and the total.</summary>
+/// <summary>One subsystem's share of a month's PILA, keyed eps, colpensiones, afp, arl, ccf, icbf or sena: who is paid, the employee and employer parts, and the total.</summary>
 public sealed record CoPilaPart(string Subsystem, string Administrators, decimal Employee, decimal Employer)
 {
     public decimal Total => Employee + Employer;
@@ -46,7 +46,10 @@ public static class CoPayrollService
         };
         foreach (Employee employee in data.Employees.Where(e => e is { IsArchived: false, Co: not null } && inputs.ContainsKey(e.Id)))
         {
-            CoPayLine line = CoPayrollCalculator.Calculate(employee.Co!, inputs[employee.Id], setup, rates, payDate);
+            CoPayInputs input = inputs[employee.Id];
+            CoPayLine line = CoPayrollCalculator.Calculate(employee.Co!, input, setup, rates, payDate);
+            if (input.Prima == null && first.Month is 6 or 12 && line.PrimaProvision > 0)
+                line = CoPayrollCalculator.Calculate(employee.Co!, input with { Prima = PrimaFor(data, employee, first, line.PrimaProvision) }, setup, rates, payDate);
             run.Lines.Add(new PayRunLine
             {
                 EmployeeId = employee.Id,
@@ -87,10 +90,30 @@ public static class CoPayrollService
             string.Join(", ", lines.Select(l => data.Employees.FirstOrDefault(e => e.Id == l.EmployeeId)?.Co).OfType<CoEmployee>().Select(of).Where(n => n.Length > 0).Distinct());
         decimal Sum(Func<CoPayLine, decimal> of) => lines.Sum(l => of(l.Co!));
 
+        CoPayrollRates rates = CoPayrollRates.For(month);
+        var pension = new CoPilaPart("afp", Funds(c => c.PensionFund), Sum(c => c.Pension + c.Solidarity), Sum(c => c.EmployerPension));
+        List<CoPilaPart> parts = [new CoPilaPart("eps", Funds(c => c.Eps), Sum(c => c.Health), Sum(c => c.EmployerHealth))];
+        if (new DateTime(month.Year, month.Month, 1) >= rates.PensionReformStartsOn)
+        {
+            // From the reform, the pension on the first 2.3 minimum wages of every IBC goes to Colpensiones and only the rest to the fund.
+            decimal employee = 0m, employer = 0m;
+            foreach (PayRunLine line in lines)
+            {
+                CoPayLine co = line.Co!;
+                decimal total = co.Pension + co.EmployerPension;
+                bool inColpensiones = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId)?.Co?.PensionFund.Contains("Colpensiones", StringComparison.OrdinalIgnoreCase) == true;
+                decimal share = inColpensiones ? total : Math.Min(total, CoPayrollCalculator.Up100(Math.Min(co.Ibc, rates.ColpensionesWages * rates.MinimumWage) * 0.16m));
+                decimal employeeShare = total == 0 ? 0m : Math.Round(share * co.Pension / total, 0, MidpointRounding.AwayFromZero);
+                employee += employeeShare;
+                employer += share - employeeShare;
+            }
+            parts.Add(new CoPilaPart("colpensiones", "Colpensiones", employee, employer));
+            pension = pension with { Employee = pension.Employee - employee, Employer = pension.Employer - employer };
+        }
+        parts.Add(pension);
         return
         [
-            new CoPilaPart("eps", Funds(c => c.Eps), Sum(c => c.Health), Sum(c => c.EmployerHealth)),
-            new CoPilaPart("afp", Funds(c => c.PensionFund), Sum(c => c.Pension + c.Solidarity), Sum(c => c.EmployerPension)),
+            .. parts,
             new CoPilaPart("arl", setup.Arl, 0m, Sum(c => c.Arl)),
             new CoPilaPart("ccf", setup.Caja, 0m, Sum(c => c.Caja)),
             new CoPilaPart("icbf", "ICBF", 0m, Sum(c => c.Icbf)),
@@ -118,6 +141,42 @@ public static class CoPayrollService
         int[] upTo = [7, 14, 21, 28, 35, 42, 49, 56, 63, 69, 75, 81, 87, 93, 99];
         return Array.FindIndex(upTo, limit => lastTwo <= limit) + 2;
     }
+
+    /// <summary>
+    /// The prima de servicios June or December pays (CST art. 306): what the half year's standing runs set aside, with this month's,
+    /// and a month's share at this month's pay for each month worked before the business ran payroll in Argo.
+    /// </summary>
+    public static decimal PrimaFor(CompanyData data, Employee employee, DateTime month, decimal provision)
+    {
+        var first = new DateTime(month.Year, month.Month <= 6 ? 1 : 7, 1);
+        var current = new DateTime(month.Year, month.Month, 1);
+        List<(DateTime Month, CoPayLine Line)> earlier = StandingLines(data, employee.Id).Where(x => x.Month >= first && x.Month < current).ToList();
+        decimal total = provision + earlier.Sum(x => x.Line.PrimaProvision);
+        DateTime firstRun = earlier.Count == 0 ? current : earlier.Min(x => x.Month);
+        DateTime start = employee.StartDate?.Date ?? DateTime.MinValue;
+        for (DateTime m = first; m < firstRun; m = m.AddMonths(1))
+        {
+            if (start >= m.AddMonths(1))
+                continue;
+            int days = start > m ? 30 - Math.Min(start.Day, 30) + 1 : 30;
+            total += Math.Round(provision * days / 30m, 0, MidpointRounding.AwayFromZero);
+        }
+        return total;
+    }
+
+    /// <summary>An employee's cesantías for a year and the days they cover: brought from before Argo, or set aside by the year's standing runs.</summary>
+    public static (decimal Amount, int Days) CesantiasFor(CompanyData data, Employee employee, int year)
+    {
+        if (employee.Co is { OpeningCesantias: > 0 } co && co.OpeningYear == year)
+            return (co.OpeningCesantias, co.OpeningDays);
+        List<CoPayLine> lines = StandingLines(data, employee.Id).Where(x => x.Month.Year == year).Select(x => x.Line).ToList();
+        return (lines.Sum(l => l.CesantiasProvision), Math.Min(360, lines.Sum(l => l.Days)));
+    }
+
+    private static IEnumerable<(DateTime Month, CoPayLine Line)> StandingLines(CompanyData data, string employeeId) =>
+        data.PayRuns
+            .Where(r => IsColombian(r) && r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 })
+            .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employeeId && l.Co != null).Select(l => (MonthOf(r), l.Co!)));
 
     /// <summary>The last day to send the month's nómina electrónica: the tenth calendar day of the next month (Resolución 000013 de 2021 art. 8).</summary>
     public static DateTime NominaDueDate(DateTime month) => new DateTime(month.Year, month.Month, 1).AddMonths(1).AddDays(9);

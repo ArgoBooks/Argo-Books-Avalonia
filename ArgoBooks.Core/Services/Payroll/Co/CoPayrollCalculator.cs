@@ -10,7 +10,8 @@ public sealed record CoPayInputs
     public decimal HolidayHours { get; init; }
     public decimal OvertimeHours { get; init; }
     public decimal CesantiasInterest { get; init; }
-    public decimal Prima { get; init; }
+    /// <summary>The prima paid this month, or null for the half year's prima worked out in June and December.</summary>
+    public decimal? Prima { get; init; }
 }
 
 /// <summary>Works out a Colombian employee's month: pay, the employee's health, pension and withholding, the employer's PILA contributions and the benefits set aside.</summary>
@@ -33,7 +34,7 @@ public static class CoPayrollCalculator
             NonSalaryPay = Round(employee.NonSalaryAmount * inputs.Days / 30m),
             NonSalaryName = employee.NonSalaryAmount > 0 ? employee.NonSalaryName : null,
             CesantiasInterestPaid = inputs.CesantiasInterest,
-            PrimaPaid = inputs.Prima,
+            PrimaPaid = inputs.Prima ?? 0m,
         };
 
         decimal salaryPay = line.Salary + line.NightPay + line.HolidayPay + line.OvertimePay;
@@ -45,23 +46,25 @@ public static class CoPayrollCalculator
         decimal excess = Math.Max(0m, line.NonSalaryPay - 0.40m * (salaryPay + line.NonSalaryPay));
         decimal ibc = (employee.IntegralSalary ? salaryPay * 0.70m : salaryPay) + excess;
         ibc = Math.Clamp(ibc, rates.MinimumWage * inputs.Days / 30m, 25m * rates.MinimumWage);
-        line.Ibc = Round(ibc);
+        // The IBC goes up to the next peso and each contribution up to the next hundred (Decreto 780 de 2016 art. 3.2.1.5).
+        line.Ibc = Math.Ceiling(ibc);
 
         line.HealthRate = rates.EmployeeHealthRate(line.Ibc);
         line.Health = Round(line.Ibc * line.HealthRate);
         line.Pension = employee.NoPension ? 0m : Round(line.Ibc * 0.04m);
-        line.Solidarity = employee.NoPension ? 0m : Round(line.Ibc * rates.SolidarityRate(line.Ibc));
+        line.Solidarity = employee.NoPension ? 0m : Up100(line.Ibc * rates.SolidarityRate(line.Ibc, payDate));
 
         (line.Withholding, line.WithholdingBaseUvt) = Withholding(salaryPay + line.PrimaPaid, line.Health + line.Pension + line.Solidarity, rates);
 
         decimal overThree = setup.Exempt1141 ? Math.Max(0m, line.Ibc - 3m * rates.MinimumWage) : 0m;
-        line.EmployerHealth = setup.Exempt1141 ? Round(overThree * 0.15m) : Round(line.Ibc * 0.085m);
-        line.Icbf = setup.Exempt1141 ? Round(overThree * 0.05m) : Round(line.Ibc * 0.03m);
-        line.Sena = setup.Exempt1141 ? Round(overThree * 0.03m) : Round(line.Ibc * 0.02m);
-        line.EmployerPension = employee.NoPension ? 0m : Round(line.Ibc * 0.12m);
+        // The employee's share stays at the peso on the payslip, so the employer's share takes the rounding of each subsystem.
+        line.EmployerHealth = Up100(line.Health + (setup.Exempt1141 ? overThree * 0.15m : line.Ibc * 0.085m)) - line.Health;
+        line.Icbf = Up100(setup.Exempt1141 ? overThree * 0.05m : line.Ibc * 0.03m);
+        line.Sena = Up100(setup.Exempt1141 ? overThree * 0.03m : line.Ibc * 0.02m);
+        line.EmployerPension = employee.NoPension ? 0m : Up100(line.Pension + line.Ibc * 0.12m) - line.Pension;
         line.ArlRate = rates.ArlRate(employee.RiskClass);
-        line.Arl = Round(line.Ibc * line.ArlRate);
-        line.Caja = Round(line.Ibc * 0.04m);
+        line.Arl = Up100(line.Ibc * line.ArlRate);
+        line.Caja = Up100(line.Ibc * 0.04m);
 
         if (!employee.IntegralSalary)
         {
@@ -89,4 +92,6 @@ public static class CoPayrollCalculator
     public static decimal CesantiasInterest(decimal cesantias, int days) => Round(cesantias * 0.12m * days / 360m);
 
     private static decimal Round(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);
+
+    internal static decimal Up100(decimal value) => Math.Ceiling(value / 100m) * 100m;
 }

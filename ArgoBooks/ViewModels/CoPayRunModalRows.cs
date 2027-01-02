@@ -38,7 +38,8 @@ public partial class CoPayRunHoursRow : ObservableObject
 
     public decimal CesantiasInterest { get; init; }
 
-    public decimal Prima { get; init; }
+    /// <summary>A prima typed for the month, or null for the half year's prima June and December work out.</summary>
+    public decimal? Prima { get; init; }
 
     partial void OnDaysChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
 

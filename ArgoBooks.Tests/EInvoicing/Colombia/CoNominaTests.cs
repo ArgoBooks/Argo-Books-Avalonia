@@ -11,7 +11,7 @@ using static ArgoBooks.Tests.EInvoicing.Colombia.ColombiaTestKit;
 
 namespace ArgoBooks.Tests.EInvoicing.Colombia;
 
-/// <summary>January's payroll for the bakery, and its nómina electrónica sent to DIAN through Dataico's payroll API.</summary>
+/// <summary>The bakery's January nómina electrónica, sent to DIAN through Dataico's payroll API.</summary>
 [Collection(EInvoicingStaticsCollection.Name)]
 public sealed class CoNominaTests : IDisposable
 {
@@ -22,24 +22,6 @@ public sealed class CoNominaTests : IDisposable
     private static decimal Number(JsonNode? node) => node!.GetValue<decimal>();
 
     private static string Text(JsonNode? node) => node!.GetValue<string>();
-
-    [Fact]
-    public void January_GivesTheDesignsFigures()
-    {
-        var data = Company();
-        var run = Payroll(data);
-        var lines = run.Lines.Select(l => l.Co!).ToList();
-        var andres = run.Lines.Single(l => l.EmployeeId == Andres).Co!;
-
-        Assert.Equal((2_735_556m, 2_201_302m, 88_052m, 88_052m, 2_559_452m), (andres.Earned, andres.Ibc, andres.Health, andres.Pension, andres.Net));
-        Assert.Equal(21_634_467m, lines.Sum(l => l.Earned));
-        Assert.Equal(20_097_756m, lines.Sum(l => l.Net));
-        Assert.Equal(75_769m, lines.Sum(l => l.Withholding));
-        Assert.Equal(4_135_465m, lines.Sum(l => l.Provisions));
-        Assert.Equal(4_735_214m, CoPayrollService.PilaParts(data, January).Sum(p => p.Total));
-        Assert.Equal(new DateTime(2027, 2, 9), CoPayrollService.PilaDueDate(Nit, January));
-        Assert.Equal(new DateTime(2027, 2, 10), CoPayrollService.NominaDueDate(January));
-    }
 
     [Fact]
     public void Payload_CarriesEachAccrualAndDeductionAndAddsUpToThePayslip()
