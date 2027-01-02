@@ -25,15 +25,30 @@ public class IntegrationsSettings
     [JsonPropertyName("steam")]
     public SteamIntegrationSettings Steam { get; set; } = new();
 
-    /// <summary>The seller's Square account: daily sales, tips, refunds, card fees and payouts.</summary>
+    /// <summary>The seller's Square account as the file has it, left out of the file until Square is first used.</summary>
     [JsonPropertyName("square")]
-    public SquareIntegrationSettings Square { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SquareIntegrationSettings? SquareIfUsed { get; set; }
+
+    /// <summary>The seller's Square account: daily sales, tips, refunds, card fees and payouts.</summary>
+    [JsonIgnore]
+    public SquareIntegrationSettings Square { get => SquareIfUsed ??= new(); set => SquareIfUsed = value; }
+
+    /// <summary>The business's Wise account as the file has it, left out of the file until Wise is first used.</summary>
+    [JsonPropertyName("wise")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BankFeedSettings? WiseIfUsed { get; set; }
 
     /// <summary>The business's Wise account: each currency balance comes into Bank Matching.</summary>
-    [JsonPropertyName("wise")]
-    public BankFeedSettings Wise { get; set; } = new();
+    [JsonIgnore]
+    public BankFeedSettings Wise { get => WiseIfUsed ??= new(); set => WiseIfUsed = value; }
+
+    /// <summary>The business's Qonto accounts as the file has them, left out of the file until Qonto is first used.</summary>
+    [JsonPropertyName("qonto")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BankFeedSettings? QontoIfUsed { get; set; }
 
     /// <summary>The business's Qonto accounts, with the receipts added in Qonto.</summary>
-    [JsonPropertyName("qonto")]
-    public BankFeedSettings Qonto { get; set; } = new() { ConversionsAsTransfers = false };
+    [JsonIgnore]
+    public BankFeedSettings Qonto { get => QontoIfUsed ??= new() { ConversionsAsTransfers = false }; set => QontoIfUsed = value; }
 }

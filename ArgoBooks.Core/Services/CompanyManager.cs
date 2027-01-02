@@ -2599,13 +2599,16 @@ public class CompanyManager : IDisposable
             toWrite.Steam.Highwatermark = saved.Steam.Highwatermark;
             toWrite.Steam.LastSyncTime = saved.Steam.LastSyncTime;
         }
-        if (toWrite.Square.Connected)
+        if (toWrite.SquareIfUsed is { } square)
         {
-            toWrite.Square.LastSyncTime = saved.Square.LastSyncTime;
-            toWrite.Square.ImportedDays = saved.Square.ImportedDays;
+            var savedSquare = saved.SquareIfUsed ?? new();
+            if (square.Connected)
+                square.LastSyncTime = savedSquare.LastSyncTime;
+            square.ImportedDays = savedSquare.ImportedDays;
+            square.ImportedPayouts = savedSquare.ImportedPayouts;
         }
-        toWrite.Square.ImportedPayouts = saved.Square.ImportedPayouts;
-        KeepBankFeedProgressAsSaved(toWrite.Qonto, saved.Qonto);
+        if (toWrite.QontoIfUsed is { } qonto)
+            KeepBankFeedProgressAsSaved(qonto, saved.QontoIfUsed ?? new());
     }
 
     /// <summary>Keeps the time each connected bank account was last read as the file has it, because the lines that read brought in wait for the full save.</summary>
