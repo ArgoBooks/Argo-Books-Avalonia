@@ -30,7 +30,7 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style Selector="Button.pill.selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         </Style>
         <Style Selector="Border.status">
@@ -68,7 +68,7 @@
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
         <Style Selector="ListBox.incoming ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
         </Style>
         <Style Selector="TextBlock.head">
             <Setter Property="FontSize" Value="13" />
