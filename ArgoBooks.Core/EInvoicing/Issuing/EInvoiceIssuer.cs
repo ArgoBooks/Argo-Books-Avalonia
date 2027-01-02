@@ -60,7 +60,8 @@ public static partial class EInvoiceIssuer
         {
             EInvoiceCountry.Italy => EInvoicingRelease.ItalyPec ? EInvoiceRouteKind.Mailbox : EInvoiceRouteKind.FileExport,
             EInvoiceCountry.Romania => EInvoicingRelease.RomaniaCertificate ? EInvoiceRouteKind.Direct : EInvoiceRouteKind.FileExport,
-            EInvoiceCountry.Greece or EInvoiceCountry.Croatia or EInvoiceCountry.Slovakia or EInvoiceCountry.Mexico or EInvoiceCountry.France => EInvoiceRouteKind.Provider,
+            EInvoiceCountry.Greece or EInvoiceCountry.Croatia or EInvoiceCountry.Slovakia or EInvoiceCountry.Mexico or EInvoiceCountry.France
+                or EInvoiceCountry.UnitedArabEmirates => EInvoiceRouteKind.Provider,
             _ => EInvoiceRouteKind.Direct
         };
     }

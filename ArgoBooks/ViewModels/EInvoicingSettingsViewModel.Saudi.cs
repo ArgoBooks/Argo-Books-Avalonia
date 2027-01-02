@@ -180,7 +180,10 @@ public partial class EInvoicingSettingsViewModel
             PasswordNeeded?.Invoke();
             return;
         }
-        App.ZatcaConnectModalViewModel?.Open(_data, renew: HasZatcaCertificate);
+        // The certificate request carries what the tab shows, so edits not yet saved go into the company first.
+        if (HasChanges && SaveProblem == null)
+            Save();
+        App.ZatcaConnectModalViewModel?.Open(_data, renew: HasZatcaCertificate, connected: Revert);
     }
 
     [RelayCommand]

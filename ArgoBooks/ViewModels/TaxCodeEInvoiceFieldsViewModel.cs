@@ -32,7 +32,7 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
     private EInvoicingChoice<string?>? _selectedVatex;
 
     /// <summary>Exempt, reverse-charge, export and out-of-scope supplies say why no tax is charged, except on a CFDI, which has no place for it.</summary>
-    public bool ShowReason => EInvoiceCodeLists.TakesReason(Category) && Country != EInvoiceCountry.Mexico;
+    public bool ShowReason => (EInvoiceCodeLists.TakesReason(Category) || Country == EInvoiceCountry.SaudiArabia && Category == "Z") && Country != EInvoiceCountry.Mexico;
 
     [ObservableProperty]
     private string _reason = "";
@@ -89,7 +89,10 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
 
         VatexChoices.Clear();
         VatexChoices.Add(new EInvoicingChoice<string?>(null, "None".Translate()));
-        foreach (string vatex in EInvoiceCodeLists.VatexFor(value.Value))
+        // ZATCA takes its own VATEX-SA list, and only for zero-rated, exempt and out-of-scope codes.
+        var codes = Country == EInvoiceCountry.SaudiArabia ? Core.EInvoicing.Saudi.ZatcaVatex.For(Core.EInvoicing.Saudi.ZatcaVatex.CategoryFor(value.Value))
+            : EInvoiceCodeLists.VatexFor(value.Value);
+        foreach (string vatex in codes)
             VatexChoices.Add(new EInvoicingChoice<string?>(vatex, VatexLabel(vatex)));
 
         TaxCodeEInvoice defaults = TaxCodeEInvoices.WithDefaults(Country, value.Value, 0m);
@@ -172,7 +175,8 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
     }
 
     private static string VatexLabel(string vatex) =>
-        EInvoiceCodeLists.VatexName(vatex) is var name && name != vatex
+        Core.EInvoicing.Saudi.ZatcaVatex.Find(vatex) is { } saudi ? $"{vatex} · {saudi.English.Translate()}"
+        : EInvoiceCodeLists.VatexName(vatex) is var name && name != vatex
             ? $"{vatex} · {name.Translate()}"
             : EInvoiceCodeLists.VatexArticle(vatex) is { } article ? $"{vatex} · {"VAT Directive article {0}".TranslateFormat(article)}" : vatex;
 

@@ -77,9 +77,16 @@ public sealed partial class ZatcaCheckRow(ZatcaCheckDocument document) : Observa
 public partial class ZatcaConnectModalViewModel : ViewModelBase
 {
     private CompanyData? _data;
+    private bool _renew;
+    private Action? _connected;
 
-    /// <summary>Runs the onboarding with ZATCA; the build replaces it with the real calls, and until then the window says it can't connect.</summary>
+    public ZatcaConnectModalViewModel() => Onboard = (window, cancellationToken) => window.RunOnboardingAsync(cancellationToken);
+
+    /// <summary>Runs the onboarding with ZATCA; tests and the screens tool put a stand-in in its place.</summary>
     internal Func<ZatcaConnectModalViewModel, CancellationToken, Task<bool>>? Onboard { get; set; }
+
+    /// <summary>The HTTP client onboarding calls ZATCA with, which tests replace.</summary>
+    internal HttpClient Http { get; set; } = Core.EInvoicing.Routes.EInvoiceRouteContext.SharedHttp;
 
     [ObservableProperty]
     private bool _isOpen;
@@ -134,9 +141,12 @@ public partial class ZatcaConnectModalViewModel : ViewModelBase
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    public void Open(CompanyData data, bool renew = false)
+    /// <param name="connected">Runs once the unit has its certificate, so the settings tab can show it.</param>
+    public void Open(CompanyData data, bool renew = false, Action? connected = null)
     {
         _data = data;
+        _renew = renew;
+        _connected = connected;
         var saudi = (SaudiEInvoiceSettings)(data.Settings.EInvoicing ??= new EInvoicingSettings()).Ensure(Core.EInvoicing.EInvoiceCountry.SaudiArabia);
         saudi.UnitSerial ??= ZatcaFacts.UnitSerial(AppInfo.VersionNumber, Guid.NewGuid());
         Title = renew ? "Renew this unit's certificate".Translate() : "Connect with ZATCA".Translate();
@@ -192,6 +202,41 @@ public partial class ZatcaConnectModalViewModel : ViewModelBase
             ? "Invoices from this unit now go to ZATCA's simulation, where they don't count for tax.".Translate()
             : "From now on, tax invoices are cleared by ZATCA before your customer gets them, and simplified invoices are reported within 24 hours.".Translate();
         Step = ZatcaConnectStep.Done;
+    }
+
+    /// <summary>The real onboarding: each compliance check shows as it runs, and the finished unit is kept in the company.</summary>
+    private async Task<bool> RunOnboardingAsync(CancellationToken cancellationToken)
+    {
+        if (_data is not { } data)
+            return false;
+        var environment = UseSimulation ? EInvoiceEnvironment.Test : EInvoiceEnvironment.Production;
+        var progress = new ZatcaOnboardingProgress
+        {
+            Step = text => CheckingText = text.Translate(),
+            CheckStarted = document =>
+            {
+                if (Checks.FirstOrDefault(c => c.Document == document) is { } row)
+                    row.State = ZatcaCheckState.Running;
+            },
+            CheckFinished = check =>
+            {
+                if (Checks.FirstOrDefault(c => c.Document == check.Document) is not { } row)
+                    return;
+                row.Warnings = check.Warnings;
+                row.State = check.Passed ? ZatcaCheckState.Passed : ZatcaCheckState.Failed;
+            }
+        };
+        var result = await ZatcaOnboarding.RunAsync(data, Code, environment, _renew, Http, progress, TimeProvider.System, cancellationToken);
+        if (!result.Ok)
+        {
+            ErrorMessage = (result.Error ?? ZatcaOnboarding.Unreachable).Translate();
+            if (result.Detail != null)
+                App.ErrorLogger?.LogWarning($"ZATCA onboarding stopped: {result.Detail}", "ZATCA");
+            return false;
+        }
+        ShowDone((SaudiEInvoiceSettings)data.Settings.EInvoicing!.For(Core.EInvoicing.EInvoiceCountry.SaudiArabia)!);
+        _connected?.Invoke();
+        return true;
     }
 
     [RelayCommand]
