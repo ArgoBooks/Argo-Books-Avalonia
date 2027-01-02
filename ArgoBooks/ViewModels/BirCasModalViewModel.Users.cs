@@ -10,8 +10,9 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>A person on the Registration tab: their role, whether they are an admin, how their sign-in stands, and the admin's buttons.</summary>
-public sealed class BirAccessRow(string name, string role, string access, string status, bool isWarning, IRelayCommand? edit, IRelayCommand? remove)
+public sealed class BirAccessRow(string name, string role, string access, string status, bool isWarning, IRelayCommand? edit, IRelayCommand? remove, string removeTip)
 {
+    public string RemoveTip { get; } = removeTip;
     public string Name { get; } = name;
     public string Role { get; } = role;
     public string Access { get; } = access;
@@ -74,7 +75,10 @@ public partial class BirCasModalViewModel
             // The only person with a password may remove themselves, which turns signing in off again.
             bool removable = onlyOnePassword || (!IsMe(user) && !BirSignIn.IsLastAdmin(data, user));
             IRelayCommand? remove = CanManageUsers && removable ? new AsyncRelayCommand(() => RemoveUserAsync(chosen)) : null;
-            AccessRows.Add(new BirAccessRow(user.Name, user.Role, access, status, warning, edit, remove));
+            string removeTip = removable ? "Remove".Translate()
+                : IsMe(user) ? "You can't remove yourself while others have passwords.".Translate()
+                : "Make someone else an admin first.".Translate();
+            AccessRows.Add(new BirAccessRow(user.Name, user.Role, access, status, warning, edit, remove, removeTip));
         }
         UserCount = AccessRows.Count;
 

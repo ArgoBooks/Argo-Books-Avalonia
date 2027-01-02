@@ -69,7 +69,8 @@
                                     <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Edit}" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}">
                                         <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
                                     </Button>
-                                    <Button Classes="icon-button danger" ToolTip.Tip="{loc:Loc Remove}" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}">
+                                    <Button Classes="icon-button danger" ToolTip.Tip="{Binding RemoveTip}" ToolTip.ShowOnDisabled="True"
+                                            Command="{Binding RemoveCommand}" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanRemove}">
                                         <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
                                     </Button>
                                 </StackPanel>

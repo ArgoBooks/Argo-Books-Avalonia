@@ -41,8 +41,10 @@ public partial class BirSignInModal : UserControl
         Dispatcher.UIThread.Post(() =>
         {
             TextBox? box = _subscribed?.ShowsNewPassword == true ? NewPasswordTextBox : PasswordTextBox;
-            box?.Focus();
-            box?.SelectAll();
+            if (box == null)
+                return;
+            box.Focus();
+            box.CaretIndex = box.Text?.Length ?? 0;
         }, DispatcherPriority.Background);
     }
 
