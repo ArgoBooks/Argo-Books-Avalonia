@@ -435,7 +435,7 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:GrantReportEdit">
                                                         <Border Classes="table-row" Padding="0,8,0,12">
-                                                            <Grid ColumnDefinitions="140,8,*,8,*,8,*,44" RowDefinitions="Auto,Auto">
+                                                            <Grid ColumnDefinitions="162,6,*,6,*,6,*,38" RowDefinitions="Auto,Auto">
                                                                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="head" Text="{loc:Loc Report}" Margin="0,0,0,4" />
                                                                 <TextBlock Grid.Row="0" Grid.Column="2" Classes="head" Text="{loc:Loc 'Covers from'}" Margin="0,0,0,4" />
                                                                 <TextBlock Grid.Row="0" Grid.Column="4" Classes="head" Text="{loc:Loc To}" Margin="0,0,0,4" />

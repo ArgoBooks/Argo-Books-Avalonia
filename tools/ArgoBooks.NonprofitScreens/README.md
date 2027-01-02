@@ -1,6 +1,6 @@
 # Nonprofit Pack Sample Screens
 
-Renders the nonprofit pack's screens from the real app, without a window. The app starts in a sandbox with its own settings and temp folder, opens the sample company, turns the nonprofit pages on for this run only, and fills the company with one of the sample organizations. Each screen is saved as a PNG at 1600×900, scale 1.5, in light and dark. Receipts, acknowledgment letters, the grant report, the statements and the Gift Aid declaration are saved as a PDF from the app's own renderers, with a PNG of each page.
+Renders the nonprofit pack's screens from the real app, without a window. The app starts in a sandbox with its own settings and temp folder, opens the sample company, turns the nonprofit pages and Premium on for this run only, and fills the company with one of the sample organizations. Receipt emails are answered inside the run by `SampleEmail.cs`, so a batch can be issued and sent on screen while nothing leaves the machine. Each screen is saved as a PNG at 1600×900, scale 1.5, in light and dark. Receipts, acknowledgment letters, the grant report, the statements and the Gift Aid declaration are saved as a PDF from the app's own renderers, with a PNG of each page.
 
 The design is `docs/superpowers/specs/2027-01-01-nonprofit-pack-design.md` in the main checkout.
 
@@ -32,7 +32,7 @@ Every screen is shown on Friday 15 January 2027, with the 2026 books closed.
 - `SampleLeague.cs`: Cedar Valley Youth Sports League in Cedar Rapids, a 501(c)(3), for the US acknowledgments and the Statement of Activities.
 - `SampleMontreal.cs`: Les Ateliers de musique Villeray in Montréal, a registered charity in Quebec with four donors, for receipts in French and in both languages.
 - `SampleAmsterdam.cs`: Stichting Buurtkeuken De Pijp in Amsterdam, a small ANBI in euros on the general rules, for the plain receipt and the statement by fund.
-- The UK Gift Aid declaration is built in `PackScreens.cs` for Hollins Lane Community Garden in Sheffield.
+- `SampleSheffield.cs`: Hollins Lane Community Garden in Sheffield, a registered charity in pounds, for the Gift Aid page, a claim, the confirmation letter and the Statement of Financial Activities. Its printed Gift Aid declaration for a donor to sign is built in `PackScreens.cs`.
 
 Each sample's figures add up to the design's statement. The signature on receipts is the signatory's name in a script face, written beside the company file as an uploaded signature would be.
 
@@ -47,7 +47,7 @@ list.AddDocument("28-netherlands-plain-receipt", "Netherlands: plain donation re
     d => PackScreens.SaveReceiptAsync(d, SampleAmsterdam.Organization, r => r.Donor.Id == SampleAmsterdam.MonthlyDonor.Id));
 ```
 
-`PackScreens` holds the steps they share: `ShowPageAsync`, `OpenSetupAsync`, `OpenIssueAsync`, `ShowStatementAsync`, `SaveReceiptAsync`, `SaveStatementAsync` and `IssueAll`.
+`PackScreens` holds the steps they share: `ShowPageAsync`, `OpenSetupAsync`, `OpenIssueAsync`, `ShowStatementAsync`, `ShowReportAsync`, `SaveReceiptAsync`, `SaveStatementAsync`, `SaveReportAsync`, `IssueAll` and `Hub` for the nonprofit windows. `PackActionScreens.cs` and `UkScreens.cs` show the pack at work: moving money, editing a grant, issuing, cancelling and replacing, the upgrade prompt, Gift Aid and the UK and US statements.
 
 - The name is the design's number, an optional letter, and a few words in lower case, joined by hyphens.
-- A screen says which sample it shows; the company is refilled only when that changes.
+- A screen says which sample it shows; the company is refilled only when that changes, or after a screen that changed it calls `context.OnDone(context.ForgetSample)`.

@@ -99,7 +99,7 @@ public class NonprofitStatementTests
         Assert.Equal([10_000m, 0m, 0m, 10_000m], Line(table, "Program supplies"));
         Assert.Equal([14_000m, 4_000m, 2_000m, 20_000m], Line(table, "Salaries"));
         Assert.Equal([24_000m, 4_000m, 2_000m, 30_000m], Line(table, "Total expenses"));
-        Assert.Equal([0m, 0m, 0m, 6_200m], Line(table, "Cost of direct benefits to donors, netted against event revenue"));
+        Assert.Equal([0m, 0m, 0m, 6_200m], Line(table, "Cost of direct benefits to donors"));
         Assert.Equal([24_000m, 4_000m, 2_000m, 36_200m], table.Rows[^1].Values);
     }
 

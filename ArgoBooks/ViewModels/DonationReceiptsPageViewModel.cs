@@ -280,7 +280,7 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
         {
             IsLoadingRecords = true;
             var pdf = await Task.Run(() => NonprofitReceiptFiles.CopyOf(data, item.Row, Year));
-            using var client = new ArgoEmailClient(TimeSpan.FromSeconds(60));
+            using var client = NonprofitReceiptFiles.NewClient();
             var (error, _) = await NonprofitReceiptFiles.EmailAsync(client, data, item.Row, receipt, pdf, NonprofitDocuments.FileName(data, item.Row, Year),
                 NonprofitReceiptFiles.EmailFor(data, Year));
             if (error != null)
@@ -357,7 +357,7 @@ public partial class DonationReceiptsPageViewModel : SortablePageViewModelBase
 
             if (document.Receipt.Delivery == ReceiptDelivery.Email)
             {
-                using var client = new ArgoEmailClient(TimeSpan.FromSeconds(60));
+                using var client = NonprofitReceiptFiles.NewClient();
                 var (error, _) = await NonprofitReceiptFiles.EmailAsync(client, data, document.Row, document.Receipt, document.Pdf, document.FileName,
                     NonprofitReceiptFiles.EmailFor(data, year));
                 if (error == null)

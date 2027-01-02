@@ -26,6 +26,9 @@ internal sealed class ScreenContext(AppSession session, bool isDark)
 
     public void ForgetReportsPage() => session.ForgetReportsPage();
 
+    /// <summary>Fills the company again for the next screen, for a screen that changes the sample.</summary>
+    public void ForgetSample() => session.ForgetSample();
+
     /// <summary>Adds a view of windows to the app's window layer above the page.</summary>
     public T AddModals<T>(T modals) where T : Control => session.AddModals(modals);
 

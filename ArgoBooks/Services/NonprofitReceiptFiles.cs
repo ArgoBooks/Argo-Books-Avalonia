@@ -9,6 +9,9 @@ namespace ArgoBooks.Services;
 /// <summary>The kept copies of issued receipts, and emailing one to its donor.</summary>
 public static class NonprofitReceiptFiles
 {
+    /// <summary>Makes the client receipts are emailed through, replaceable so the sample screens can show a batch going out without the email service.</summary>
+    internal static Func<ArgoEmailClient> NewClient { get; set; } = () => new ArgoEmailClient(TimeSpan.FromSeconds(60));
+
     /// <summary>The copy kept when the receipt was issued, or null for one issued before copies were kept.</summary>
     public static byte[]? Stored(string number) =>
         App.CompanyManager?.CompanyFilePath(NonprofitIssuing.StoredName(number), NonprofitIssuing.Folder) is { } path ? File.ReadAllBytes(path) : null;

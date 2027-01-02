@@ -34,14 +34,16 @@ public partial class AccountingReportDataService
     private AccountingTableData StatementTable(NonprofitStatementTable statement)
     {
         var currency = GetCurrencyCode();
-        var valueWidth = statement.Columns.Count == 3 ? 0.18 : 0.15;
+        var valueShare = (statement.Columns.Count == 3 ? 0.18 : 0.15) * statement.Columns.Count;
+        // Columns share their room by the length of their heading, so a long one such as "Management and general" is not cut off.
+        var weights = statement.Columns.Select(c => (double)Math.Max(c.Length, 16)).ToList();
 
         var data = new AccountingTableData
         {
             Title = statement.Title,
             Subtitle = $"{statement.Period}. Amounts in {currency}",
             ColumnHeaders = ["", .. statement.Columns],
-            ColumnWidthRatios = [1 - valueWidth * statement.Columns.Count, .. statement.Columns.Select(_ => valueWidth)]
+            ColumnWidthRatios = [1 - valueShare, .. weights.Select(w => valueShare * w / weights.Sum())]
         };
 
         string Money(decimal amount)

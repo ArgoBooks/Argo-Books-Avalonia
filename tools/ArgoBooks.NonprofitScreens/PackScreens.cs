@@ -13,7 +13,7 @@ namespace ArgoBooks.NonprofitScreens;
 /// <summary>The nonprofit pack's screens and printed documents, drawn by the app's own pages, windows and renderers on Friday 15 January 2027. Its public steps are shared with each country's screens.</summary>
 internal static class PackScreens
 {
-    private static readonly DateTime Today = new(2027, 1, 15);
+    public static readonly DateTime Today = new(2027, 1, 15);
     private static readonly DateTime YearStart = new(2026, 1, 1);
     private static readonly DateTime YearEnd = new(2026, 12, 31);
 
@@ -57,9 +57,9 @@ internal static class PackScreens
         list.AddDocument("24-uk-gift-aid-declaration", "UK: Gift Aid declaration for a donor to sign, filled in with their details", SaveGiftAidAsync);
     }
 
-    private static NonprofitHubViewModel Hub(ScreenContext context) => context.Shell.NonprofitHub;
+    public static NonprofitHubViewModel Hub(ScreenContext context) => context.Shell.NonprofitHub;
 
-    private static CompanyData Data => App.CompanyManager!.CompanyData!;
+    public static CompanyData Data => App.CompanyManager!.CompanyData!;
 
     public static async Task ShowPageAsync(ScreenContext context, string page, Sample? sample = null)
     {
@@ -68,20 +68,20 @@ internal static class PackScreens
         await context.WaitAsync(500);
     }
 
-    private static async Task ShowFundsAsync(ScreenContext context)
+    public static async Task ShowFundsAsync(ScreenContext context)
     {
         await ShowPageAsync(context, PageNames.Funds);
         context.All<FundsPage>().Last().DataContext.As<FundsPageViewModel>().SelectedYear = 2026;
         await context.WaitAsync(300);
     }
 
-    private static async Task OpenFundAsync(ScreenContext context, string fundId)
+    public static async Task OpenFundAsync(ScreenContext context, string fundId)
     {
         await ShowFundsAsync(context);
         Hub(context).Fund.OpenEdit(NonprofitHubViewModel.BooksOf(Data).Funds.Single(f => f.Id == fundId), 2026);
     }
 
-    private static async Task OpenGrantAsync(ScreenContext context, int tab)
+    public static async Task OpenGrantAsync(ScreenContext context, int tab)
     {
         await ShowPageAsync(context, PageNames.Grants);
         Hub(context).Grant.OpenEdit(NonprofitHubViewModel.BooksOf(Data).Grants.Single(g => g.Id == "GRT-002"), tab);
@@ -100,37 +100,27 @@ internal static class PackScreens
     private static async Task OpenSnackPurchaseAsync(ScreenContext context)
     {
         await ShowPageAsync(context, "Expenses");
-        var window = context.Shell.ExpenseModalsViewModel;
-        await OpenTwiceAsync(context, () => window.OpenEditModal(new ExpenseDisplayItem { Id = SampleFoodBank.SnackPurchase.Id }),
-            () => window.IsAddEditModalOpen = false);
+        context.Shell.ExpenseModalsViewModel.OpenEditModal(new ExpenseDisplayItem { Id = SampleFoodBank.SnackPurchase.Id });
+        await context.WaitAsync(800);
     }
 
     private static async Task OpenGalaTicketsAsync(ScreenContext context)
     {
         await ShowPageAsync(context, "Revenue");
-        var window = context.Shell.RevenueModalsViewModel;
-        await OpenTwiceAsync(context, () => window.OpenEditModal(new RevenueDisplayItem { Id = SampleFoodBank.GalaTickets.Id }),
-            () => window.IsAddEditModalOpen = false);
+        context.Shell.RevenueModalsViewModel.OpenEditModal(new RevenueDisplayItem { Id = SampleFoodBank.GalaTickets.Id });
+        await context.WaitAsync(800);
         context.ScrollTo("FUND AND GRANT");
     }
 
-    /// <summary>Opens a transaction window, closes it and opens it again, since the supplier or customer box draws empty the first time the window opens in a headless run.</summary>
-    private static async Task OpenTwiceAsync(ScreenContext context, Action open, Action close)
-    {
-        open();
-        await context.WaitAsync(800);
-        close();
-        await context.WaitAsync(300);
-        open();
-        await context.WaitAsync(800);
-    }
-
     /// <summary>Opens the statement from the Reports page as the Funds page's button does, on a fresh Reports page so no earlier report is still open.</summary>
-    public static async Task ShowStatementAsync(ScreenContext context, Sample sample, int step)
+    public static Task ShowStatementAsync(ScreenContext context, Sample sample, int step) =>
+        ShowReportAsync(context, sample, ReportTemplateFactory.TemplateNames.StatementOfActivities, step);
+
+    public static async Task ShowReportAsync(ScreenContext context, Sample sample, string template, int step)
     {
         context.UseSample(sample);
         context.ForgetReportsPage();
-        context.ShowAppPage("Reports", new ReportTemplateRequest(ReportTemplateFactory.TemplateNames.StatementOfActivities));
+        context.ShowAppPage("Reports", new ReportTemplateRequest(template));
         await context.WaitAsync(600);
         var reports = context.All<ReportsPage>().Last().DataContext.As<ReportsPageViewModel>();
         for (var at = 1; at < step; at++)
@@ -214,11 +204,15 @@ internal static class PackScreens
         SaveReceiptAsync(document, Sample.League, r => r.Donor.Id == donor().Id);
 
     /// <summary>Prints the statement through the report renderer, the way Export to PDF on the Reports page does.</summary>
-    public static async Task SaveStatementAsync(DocumentContext document, Sample sample)
+    public static Task SaveStatementAsync(DocumentContext document, Sample sample) =>
+        SaveReportAsync(document, sample, ReportTemplateFactory.TemplateNames.StatementOfActivities);
+
+    public static async Task SaveReportAsync(DocumentContext document, Sample sample, string template)
     {
         var data = sample.Build();
-        var config = ReportTemplateFactory.CreateFromTemplate(ReportTemplateFactory.TemplateNames.StatementOfActivities);
-        config.Title = NonprofitCountries.For(data).Statement(LanguageServiceTranslationProvider.Instance).ShortTitle;
+        var config = ReportTemplateFactory.CreateFromTemplate(template);
+        if (template == ReportTemplateFactory.TemplateNames.StatementOfActivities)
+            config.Title = NonprofitCountries.For(data).Statement(LanguageServiceTranslationProvider.Instance).ShortTitle;
         config.Filters.DatePresetName = DatePresetNames.Custom;
         config.Filters.StartDate = YearStart;
         config.Filters.EndDate = YearEnd;
@@ -248,6 +242,6 @@ internal static class PackScreens
         return document.SavePdfAsync(GiftAidDeclarationPdf.Render(issuer, donor, null));
     }
 
-    private static T As<T>(this object? value) where T : class =>
+    public static T As<T>(this object? value) where T : class =>
         value as T ?? throw new InvalidOperationException($"Expected a {typeof(T).Name} here.");
 }

@@ -264,7 +264,7 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
             ProgressMaximum = byEmail.Count;
             ProgressValue = 0;
             _stopEmailing = new CancellationTokenSource();
-            using var client = new ArgoEmailClient(TimeSpan.FromSeconds(60));
+            using var client = NonprofitReceiptFiles.NewClient();
             string? stoppedBy = null;
             foreach (var document in byEmail)
             {
@@ -310,7 +310,7 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
             catch (Exception ex)
             {
                 App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Export, "Nonprofit.PrintBatch");
-                Failures.Add("The file to print could not be made: {0}. Save each one from the page instead.".TranslateFormat(ErrorText.For(ex)));
+                Failures.Add("The receipts going by post could not be put in one file. Save each one from the page to print it.".Translate());
             }
         }
 
@@ -322,8 +322,10 @@ public partial class IssueReceiptsModalViewModel : ViewModelBase
             ResultLines.Add("{0} to print and mail".TranslateFormat(byMail.Count.ToString("N0", CultureInfo.CurrentCulture)));
         ResultLines.Add("A copy of each is kept with your books".Translate());
         HasFailures = Failures.Count > 0;
-        FailuresTitle = "{0} not emailed. They stay on the page as Not sent, to email again once this is sorted.".TranslateFormat(
-            (byEmail.Count - emailed).ToString("N0", CultureInfo.CurrentCulture));
+        var notEmailed = byEmail.Count - emailed;
+        FailuresTitle = notEmailed > 0
+            ? "{0} not emailed. They stay on the page as Not sent, to email again once this is sorted.".TranslateFormat(notEmailed.ToString("N0", CultureInfo.CurrentCulture))
+            : "The file to print could not be made.".Translate();
         HasPrintBatch = _printBatch != null;
         PrintText = "{0} going by post, in one PDF to print in one go.".TranslateFormat(byMail.Count.ToString("N0", CultureInfo.CurrentCulture));
         IsIssuing = false;

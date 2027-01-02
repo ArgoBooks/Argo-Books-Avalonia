@@ -35,7 +35,8 @@ internal static class Program
         }
 
         Sandbox.Prepare(Path.Combine(AppContext.BaseDirectory, "sandbox-appdata"));
-        Sandbox.UseOwnTemp(Path.Combine(AppContext.BaseDirectory, "sandbox-temp"));
+        // The PDF merge tool cannot open paths over 260 characters, which a temp folder under bin can pass.
+        Sandbox.UseOwnTemp(Path.Combine(Path.GetTempPath(), "argo-nonprofit-screens"));
         var lifetime = new ClassicDesktopStyleApplicationLifetime { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         AppBuilder.Configure<App>()
             .UseSkia()

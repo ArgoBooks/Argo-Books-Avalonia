@@ -78,6 +78,9 @@ internal sealed class AppSession
         typeof(NonprofitRelease).GetProperty(nameof(NonprofitRelease.Ready))!.SetValue(null, true);
         Func<DateTime> friday = () => new DateTime(2027, 1, 15);
         typeof(NonprofitPack).GetProperty("Clock", Any)!.SetValue(null, friday);
+        // The pack is part of Premium, so the run shows what a charity with Premium sees.
+        session.Shell.SetPlanStatus(PlanTier.Premium);
+        SampleEmail.Use();
         session.UseSample(Sample.FoodBank);
 
         session._modalLayer = window.GetVisualDescendants().OfType<SalesTaxModals>().First().Parent as Panel
@@ -105,6 +108,9 @@ internal sealed class AppSession
         Shell.ApplyFeatureVisibility(data.Settings);
         Current = sample;
     }
+
+    /// <summary>Makes the next screen fill the company again, after a screen that changed the sample, such as by issuing its receipts.</summary>
+    public void ForgetSample() => Current = null;
 
     public void UseTheme(bool dark) => ThemeService.Instance.SetTheme(dark ? ThemeMode.Dark : ThemeMode.Light);
 

@@ -80,7 +80,7 @@ public static class NonprofitStatement
         var total = Add(table, lines, "Expenses", "Total expenses");
         if (eventCosts != 0)
         {
-            table.Rows.Add(new StatementRow("Cost of direct benefits to donors, netted against event revenue", StatementRowKind.Line, [0, 0, 0, eventCosts]));
+            table.Rows.Add(new StatementRow("Cost of direct benefits to donors", StatementRowKind.Line, [0, 0, 0, eventCosts]));
             table.Rows.Add(new StatementRow("Total expenses and cost of direct benefits to donors", StatementRowKind.GrandTotal,
                 [.. WithTotal(total).Take(3), total.Sum() + eventCosts]));
         }

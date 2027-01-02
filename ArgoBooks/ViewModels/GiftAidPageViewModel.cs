@@ -124,7 +124,7 @@ public partial class GiftAidPageViewModel : SortablePageViewModelBase
         WaitingDetail = "{0} donors without a declaration".TranslateFormat(waiting.Count.ToString("N0", CultureInfo.CurrentCulture));
         var confirm = rows.Count(r => r.Block == GiftAidBlock.AwaitingConfirmation);
         ConfirmText = confirm.ToString("N0", CultureInfo.CurrentCulture);
-        ConfirmDetail = confirm == 0 ? "Nothing waiting".Translate() : "Oral declarations count once confirmed in writing".Translate();
+        ConfirmDetail = confirm == 0 ? "Nothing waiting".Translate() : "They count once confirmed in writing".Translate();
         var start = GiftAid.TaxYearStart(today);
         var claims = books.GiftAidClaims.Where(c => c.MadeOn.Date >= start).ToList();
         ClaimedText = CurrencyService.Format(claims.Sum(c => GiftAid.TaxOn(c.Donations)));
@@ -245,7 +245,7 @@ public partial class GiftAidPageViewModel : SortablePageViewModelBase
             try
             {
                 var pdf = await Task.Run(() => GiftAidConfirmationPdf.Render(issuer, donor, declaration, gift, sentOn));
-                using var client = new ArgoEmailClient(TimeSpan.FromSeconds(60));
+                using var client = NonprofitReceiptFiles.NewClient();
                 var request = NonprofitEmail.Request(data, donor, "gift-aid-" + donor.Id, GiftAidConfirmationPdf.Title,
                     "Thank you for your Gift Aid declaration. Our written record of it is attached: please check the details and let us know if anything is wrong.\n\n{0}"
                         .TranslateFormat(issuer.Name), pdf, fileName);

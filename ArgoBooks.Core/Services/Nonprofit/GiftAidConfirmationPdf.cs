@@ -35,8 +35,8 @@ public static class GiftAidConfirmationPdf
         Document.Create(container => container.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.Margin(48);
-            page.DefaultTextStyle(t => t.FontSize(10.5f).FontFamily("Helvetica").FontColor(Ink).LineHeight(1.3f));
+            page.Margin(40);
+            page.DefaultTextStyle(t => t.FontSize(10f).FontFamily("Helvetica").FontColor(Ink).LineHeight(1.22f));
 
             page.Content().Column(col =>
             {
@@ -55,7 +55,7 @@ public static class GiftAidConfirmationPdf
                     row.ConstantItem(160).AlignRight().Text(DayMonthYear(sentOn));
                 });
 
-                col.Item().PaddingTop(20).Text(Title).FontSize(15).SemiBold();
+                col.Item().PaddingTop(16).Text(Title).FontSize(15).SemiBold();
                 col.Item().PaddingTop(10).Text(greeting);
                 col.Item().PaddingTop(6).Text(
                     $"Thank you for telling us on {DayMonthYear(declaration.MadeOn)} that you want {issuer.Name} to claim Gift Aid on your donations. " +
@@ -97,7 +97,7 @@ public static class GiftAidConfirmationPdf
                 });
 
                 if (!string.IsNullOrWhiteSpace(issuer.SignatoryName))
-                    col.Item().PaddingTop(20).Column(c => Signature(c, issuer, issuer.Name));
+                    col.Item().PaddingTop(16).ShowEntire().Column(c => Signature(c, issuer, issuer.Name));
             });
         })).GeneratePdf(ms);
 
